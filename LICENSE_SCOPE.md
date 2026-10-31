@@ -39,3 +39,7 @@ MIT 不授予 Probably Stolen 或其他产品的商标权、认可或合作关�
 标准条款允许使用、修改和再分发受许可的原创代码，并要求保留版权与许可通知；它不抹除依赖或素材的独立条件。参考 [OSI MIT](https://opensource.org/license/mit) 与 [GitHub 许可说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)。
 
 资源库另有独立 [许可范围](https://github.com/xiepeixuan/SmartInventoryArrange-Resources/blob/main/LICENSE_SCOPE.md)，其中游戏素材与打包运行时不按本项目代码 MIT 处理。
+
+## 2026-10-31 Mono 维护树补充
+
+mono/src、mono/tests、mono/tools、mono/packaging中的原创代码及原创合成金标同样采用根MIT；测试替身不构成游戏实现。mono/src/PortedShared/Models/directional21.json是既有项目模型。游戏/Unity/Harmony/Newtonsoft程序集、玩家真实库存与原始日志不分发。此前声明继续适用，原始私有回归语料不因本次更新公开。

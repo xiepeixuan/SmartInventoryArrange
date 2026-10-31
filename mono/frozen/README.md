@@ -1,0 +1,1 @@
+公开金标：golden-json.json为原创合成JSON用例8205项；replay.json为GeneratedInputs201..408的208个合成布局及2项附加记录。初始金标通过未修改的发布原DLL（VERSION.json中的SHA256）执行公开测试宿主冻结；前200个生成例与此前私有回归集对应行逐项一致。额外8例并非私人实物快照。正常测试不能覆盖oracle。

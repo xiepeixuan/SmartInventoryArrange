@@ -3,29 +3,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{0B50D5FF-F891-4087-A3C1-10467A8F7805}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "mono", "mono", "{5FB44AFD-8F3D-4956-B2EE-E8DAD152D665}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange", "src\SmartInventoryArrange\SmartInventoryArrange.csproj", "{E8C367AE-D80D-4C6D-8427-A498A50413E8}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{4C0E9500-1EA1-4375-B46F-38A1A446F114}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{6192ECD5-A270-41BA-8EFE-AC09A88B2644}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.Tests", "tests\SmartInventoryArrange.Tests\SmartInventoryArrange.Tests.csproj", "{87C08E40-B370-484F-9D02-0C68DE4030D3}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.NativeSafety", "tests\SmartInventoryArrange.NativeSafety\SmartInventoryArrange.NativeSafety.csproj", "{9A563342-290B-45F0-8E4B-010136F1B623}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.PerformanceSafety", "tests\SmartInventoryArrange.PerformanceSafety\SmartInventoryArrange.PerformanceSafety.csproj", "{A50BBD0D-64F4-4D62-A8EE-B1ADAF7CBDE6}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.SnapshotSafety", "tests\SmartInventoryArrange.SnapshotSafety\SmartInventoryArrange.SnapshotSafety.csproj", "{A1A5E738-AF40-4B24-AD32-2DABC1842995}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.SessionSafety", "tests\SmartInventoryArrange.SessionSafety\SmartInventoryArrange.SessionSafety.csproj", "{E1148695-181C-4702-9164-6CB693A6DFA2}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.UiText", "tests\SmartInventoryArrange.UiText\SmartInventoryArrange.UiText.csproj", "{51051D48-0EA1-4499-84D6-C4AB55B36A62}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.ContainerSafety", "tests\SmartInventoryArrange.ContainerSafety\SmartInventoryArrange.ContainerSafety.csproj", "{1531FDDF-1CC6-496D-BE2A-11A5CFBE2B63}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.PowerblockSafety", "tests\SmartInventoryArrange.PowerblockSafety\SmartInventoryArrange.PowerblockSafety.csproj", "{469949D2-3343-4566-9524-8E242D449D9D}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.TemperatureSafety", "tests\SmartInventoryArrange.TemperatureSafety\SmartInventoryArrange.TemperatureSafety.csproj", "{6BE5E12F-A36D-45A7-A722-41B3E7FA0C05}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartInventoryArrange.Mono", "mono\src\SmartInventoryArrange.Mono\SmartInventoryArrange.Mono.csproj", "{01A035CF-40AF-4308-BDB7-05E246E6CA10}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -36,57 +18,13 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{E8C367AE-D80D-4C6D-8427-A498A50413E8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{E8C367AE-D80D-4C6D-8427-A498A50413E8}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{E8C367AE-D80D-4C6D-8427-A498A50413E8}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{E8C367AE-D80D-4C6D-8427-A498A50413E8}.Release|Any CPU.Build.0 = Release|Any CPU
-		{87C08E40-B370-484F-9D02-0C68DE4030D3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{87C08E40-B370-484F-9D02-0C68DE4030D3}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{87C08E40-B370-484F-9D02-0C68DE4030D3}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{87C08E40-B370-484F-9D02-0C68DE4030D3}.Release|Any CPU.Build.0 = Release|Any CPU
-		{9A563342-290B-45F0-8E4B-010136F1B623}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{9A563342-290B-45F0-8E4B-010136F1B623}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{9A563342-290B-45F0-8E4B-010136F1B623}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{9A563342-290B-45F0-8E4B-010136F1B623}.Release|Any CPU.Build.0 = Release|Any CPU
-		{A50BBD0D-64F4-4D62-A8EE-B1ADAF7CBDE6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{A50BBD0D-64F4-4D62-A8EE-B1ADAF7CBDE6}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{A50BBD0D-64F4-4D62-A8EE-B1ADAF7CBDE6}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{A50BBD0D-64F4-4D62-A8EE-B1ADAF7CBDE6}.Release|Any CPU.Build.0 = Release|Any CPU
-		{A1A5E738-AF40-4B24-AD32-2DABC1842995}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{A1A5E738-AF40-4B24-AD32-2DABC1842995}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{A1A5E738-AF40-4B24-AD32-2DABC1842995}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{A1A5E738-AF40-4B24-AD32-2DABC1842995}.Release|Any CPU.Build.0 = Release|Any CPU
-		{E1148695-181C-4702-9164-6CB693A6DFA2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{E1148695-181C-4702-9164-6CB693A6DFA2}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{E1148695-181C-4702-9164-6CB693A6DFA2}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{E1148695-181C-4702-9164-6CB693A6DFA2}.Release|Any CPU.Build.0 = Release|Any CPU
-		{51051D48-0EA1-4499-84D6-C4AB55B36A62}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{51051D48-0EA1-4499-84D6-C4AB55B36A62}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{51051D48-0EA1-4499-84D6-C4AB55B36A62}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{51051D48-0EA1-4499-84D6-C4AB55B36A62}.Release|Any CPU.Build.0 = Release|Any CPU
-		{1531FDDF-1CC6-496D-BE2A-11A5CFBE2B63}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{1531FDDF-1CC6-496D-BE2A-11A5CFBE2B63}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{1531FDDF-1CC6-496D-BE2A-11A5CFBE2B63}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{1531FDDF-1CC6-496D-BE2A-11A5CFBE2B63}.Release|Any CPU.Build.0 = Release|Any CPU
-		{469949D2-3343-4566-9524-8E242D449D9D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{469949D2-3343-4566-9524-8E242D449D9D}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{469949D2-3343-4566-9524-8E242D449D9D}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{469949D2-3343-4566-9524-8E242D449D9D}.Release|Any CPU.Build.0 = Release|Any CPU
-		{6BE5E12F-A36D-45A7-A722-41B3E7FA0C05}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{6BE5E12F-A36D-45A7-A722-41B3E7FA0C05}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{6BE5E12F-A36D-45A7-A722-41B3E7FA0C05}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{6BE5E12F-A36D-45A7-A722-41B3E7FA0C05}.Release|Any CPU.Build.0 = Release|Any CPU
+		{01A035CF-40AF-4308-BDB7-05E246E6CA10}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{01A035CF-40AF-4308-BDB7-05E246E6CA10}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{01A035CF-40AF-4308-BDB7-05E246E6CA10}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{01A035CF-40AF-4308-BDB7-05E246E6CA10}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
-		{E8C367AE-D80D-4C6D-8427-A498A50413E8} = {0B50D5FF-F891-4087-A3C1-10467A8F7805}
-		{87C08E40-B370-484F-9D02-0C68DE4030D3} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{9A563342-290B-45F0-8E4B-010136F1B623} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{A50BBD0D-64F4-4D62-A8EE-B1ADAF7CBDE6} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{A1A5E738-AF40-4B24-AD32-2DABC1842995} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{E1148695-181C-4702-9164-6CB693A6DFA2} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{51051D48-0EA1-4499-84D6-C4AB55B36A62} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{1531FDDF-1CC6-496D-BE2A-11A5CFBE2B63} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{469949D2-3343-4566-9524-8E242D449D9D} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
-		{6BE5E12F-A36D-45A7-A722-41B3E7FA0C05} = {6192ECD5-A270-41BA-8EFE-AC09A88B2644}
+		{4C0E9500-1EA1-4375-B46F-38A1A446F114} = {5FB44AFD-8F3D-4956-B2EE-E8DAD152D665}
+		{01A035CF-40AF-4308-BDB7-05E246E6CA10} = {4C0E9500-1EA1-4375-B46F-38A1A446F114}
 	EndGlobalSection
 EndGlobal

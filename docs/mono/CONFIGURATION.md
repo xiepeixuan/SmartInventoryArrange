@@ -1,0 +1,19 @@
+# 配置与UI
+
+原生 ModHelper.GetConfig("smart_inventory_arrange") → ModConfig.Define/Save。以实际源码为准，不按旧MelonPreferences路径找文件。新开关默认值不覆盖已有用户配置。
+
+|键|默认|行为|
+|---|---|---|
+|OpenSettingsHotkey|F6|设置入口，必须有绑定|
+|ArrangeOpenContainersHotkey|None|整理快捷键，Ctrl/Alt/Shift组合和合法鼠标侧键；拒绝重复|
+|ArrangeHotkeyEnabled|false|是否启用整理快捷键|
+|ArrangeShortcutScope|AllOpen|AllOpen/UnderMouse；无鼠标目标不退回全部|
+|PreserveContainersMenuEnabled|true|显示保留容器排列入口|
+|KeepContainers|true|仅保留模式固定contentWindow容器与精确powerblock|
+|ArrangeMenuOnTop|false|模组菜单项置顶|
+|ShowArrangeNotifications|false|包括忙碌/队列/进度/终态的全部整理通知门控|
+|ExperimentalDefaultOrientation|false|仅可移动物品严格0朝向；找不到保留原样|
+|DetailedDiagnostics|false|按需有界输入/摘要导出，最多8对|
+|MeasureArrangeTimings|false|每次简短阶段耗时日志|
+
+窗口570×420上限居中并缩放，关闭不绘制。绘制只画状态；Update检测矩形。捕获支持Esc取消。切场景/存档加载/禁用清理打开、捕获、队列和旧任务。语言跟随游戏，中文/英文，错误日志不被通知开关屏蔽。没有诊断页面或复制诊断按钮。

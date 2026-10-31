@@ -1,3 +1,5 @@
+> 历史 IL2CPP/MelonLoader 文档；当前 Mono 维护入口：[START_HERE](mono/START_HERE.md)。以下保留历史记录，不代表当前安装方式。
+
 # 真实日志布局对比：来源与边界
 
 ## 这三组是什么

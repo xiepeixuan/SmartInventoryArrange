@@ -11,3 +11,11 @@ dist/
 *.runtimeconfig.json
 .installed-backup
 SmartInventoryArrange-Snapshot.log
+
+# Mono generated files and local configuration
+**/artifacts/
+**/evidence/
+**/package/
+**/local.settings.json
+**/__pycache__/
+*.zip

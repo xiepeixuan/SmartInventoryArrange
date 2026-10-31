@@ -1,0 +1,98 @@
+// Headless API doubles only. None of this file is compiled into the player DLL.
+using Il2Cpp;
+public sealed class EmporiumEntry {public static EmporiumEntry? Instance;public Il2Cpp.GameGridInventory? showcaseElement;}
+public static class LocHelper {public static int Reads;private static string _code="";public static string Code {get=>_code;set{_code=value;UnityEngine.Localization.Settings.LocalizationSettings.Set(value);}}public static bool Fail;public static string GetCurrentLocaleCode(){Reads++;if(Fail)throw new InvalidOperationException("locale not ready");return Code;}}
+public interface IMod {void Init(ModManifest manifest);void OnEnable();void OnDisable();}
+public sealed class ModManifest {public string ID="smart_inventory_arrange";}
+public sealed class ModConfig
+{
+    public readonly string ModId; public int Saves;public bool FailSave;
+    public readonly Dictionary<string,Func<string>> Labels=new(),Tips=new();
+    public readonly Dictionary<string,object> Entries=new();public Dictionary<string,string> Saved=new();
+    public ModConfig(string id){ModId=id;}
+    private ConfigEntry<T> Entry<T>(string key,T fallback)
+    {if(Entries.TryGetValue(key,out var found))return (ConfigEntry<T>)found;if(Saved.TryGetValue(key,out var saved))fallback=(T)Convert.ChangeType(saved,typeof(T));var e=new ConfigEntry<T>(fallback,this);Entries.Add(key,e);return e;}
+    public ConfigEntry<bool> Define(string key,bool fallback,string section,Func<string> label,Func<string>? tip,bool restart){Labels[key]=label;if(tip!=null)Tips[key]=tip;return Entry(key,fallback);}
+    public ConfigEntry<string> Define(string key,string fallback,string section,Func<string> label,string[]? options,Func<string>? tip,bool restart){Labels[key]=label;if(tip!=null)Tips[key]=tip;return Entry(key,fallback);}
+    public void Save(){if(FailSave)throw new IOException("simulated disk failure");Saves++;foreach(var row in Entries){var f=row.Value.GetType().GetField("Value")!;Saved[row.Key]=f.GetValue(row.Value)?.ToString()??"";}}
+}
+public static class ModHook {public static event Action? OnGameLoadedInit;public static void Load()=>OnGameLoadedInit?.Invoke();}
+namespace Il2Cpp
+{
+    public sealed class ItemMouseDragHandler {public static ItemMouseDragHandler? current;public bool IsDraggingItem;}
+    public sealed class TreeNodeRender {public PixelWindow? window;public object? element;public TreeNodeRender? parent;public void OnPointerDown(){}public void OnPointerUp(){}public void OnPointerClick(){}public void OnBeginDrag(){}public void OnDrag(){}public void OnEndDrag(){}public void OnDrop(){}public void OnScroll(){}public void OnPointerDoubleClick(){}public void OnInitializePotentialDrag(){}}
+    public sealed class WindowsHandler
+    {public static WindowsHandler? current=new();public List<PixelWindow> visibleWindows=new();public bool Cancel()=>true;}
+    public sealed class GameSlotInventory:GameInventory { }
+}
+namespace UnityEngine
+{
+    [AttributeUsage(AttributeTargets.Class)]public sealed class DefaultExecutionOrder:Attribute {public DefaultExecutionOrder(int order){}}
+    public class Object
+    {public static void DontDestroyOnLoad(Object o){}public static void Destroy(Object o){if(o is GameObject g)g.SetActive(false);}}
+    public class GameObject:Object
+    {
+        public string name;public bool activeSelf=true;public bool activeInHierarchy=>activeSelf;
+        public GameObject? parent;
+        private readonly Dictionary<Type,object> components=new();
+        public GameObject(string name="Test"){this.name=name;}
+        public void SetActive(bool b)=>activeSelf=b;
+        public T AddComponent<T>() where T:new(){var t=new T();components[typeof(T)]=t;return t;}
+        public T? GetComponent<T>() where T:class=>components.TryGetValue(typeof(T),out var c)?(T)c:null;
+        public T? GetComponentInParent<T>() where T:class=>GetComponent<T>()??parent?.GetComponentInParent<T>();
+    }
+    public class MonoBehaviour:Object { }
+    public enum KeyCode {None=0,Backspace=8,Return=13,Escape=27,Space=32,A=97,B=98,C=99,R=114,F1=282,F6=287,F7=288,F8=289,RightShift=303,LeftShift=304,RightControl=305,LeftControl=306,RightAlt=307,LeftAlt=308,RightCommand=309,LeftCommand=310,AltGr=313,Mouse0=323,Mouse1=324,Mouse2=325,Mouse3=326,Mouse4=327,JoystickButton0=330}
+    public readonly record struct Vector2(float x,float y);
+    public readonly record struct Vector3(float x,float y,float z=0){public static implicit operator Vector2(Vector3 v)=>new(v.x,v.y);}
+    public readonly record struct Rect(float x,float y,float width,float height)
+    {public bool Contains(Vector2 v)=>v.x>=x&&v.y>=y&&v.x<x+width&&v.y<y+height;}
+    public static class Screen {public static int width=1280,height=720;}
+    public static class Time {public static int frameCount;}
+    public static class Input
+    {
+        public static HashSet<KeyCode> Held=new(),Down=new();public static Vector3 mousePosition;
+        public static bool MouseDown,MouseUp;public static bool anyKey=>Held.Count>0||MouseDown;
+        public static bool GetKey(KeyCode k)=>Held.Contains(k);public static bool GetKeyDown(KeyCode k)=>Down.Contains(k);
+        public static bool GetMouseButtonDown(int b)=>MouseDown;public static bool GetMouseButtonUp(int b)=>MouseUp;
+        public static void Frame(params KeyCode[] keys){Time.frameCount++;Down=new(keys);Held=new(keys);MouseDown=MouseUp=false;}
+    }
+    public struct Matrix4x4 {public static Matrix4x4 identity=>new();}
+    public static class GUIUtility {public static int keyboardControl;}
+    public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
+    public sealed class GUIStyle
+    {public int fontSize;public bool wordWrap;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
+    public sealed class GUISkin {public GUIStyle label=new(),button=new(),box=new(),toggle=new();}
+    public static class GUI
+    {public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}}
+    public enum EventType {Repaint,Layout,MouseDown}
+    public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;}
+}
+namespace UnityEngine.UI {public sealed class InputField {public bool isFocused;}}
+namespace TMPro {public sealed class TMP_InputField {public bool isFocused;}}
+namespace UnityEngine.EventSystems {
+ public sealed class PointerEventData {public PointerEventData(EventSystem e){}public UnityEngine.Vector2 position;}
+ public struct RaycastResult {public UnityEngine.GameObject gameObject;}
+ public sealed class EventSystem {public static EventSystem? current;public UnityEngine.GameObject? currentSelectedGameObject;public List<RaycastResult> Hits=new();public int Raycasts;public UnityEngine.Vector2 LastPosition;public void RaycastAll(PointerEventData p,List<RaycastResult> hits){Raycasts++;LastPosition=p.position;hits.AddRange(Hits);}}
+}
+namespace UnityEngine.SceneManagement
+{
+    public struct Scene { }
+    public static class SceneManager {public static event Action<Scene,Scene>? activeSceneChanged;public static void Change()=>activeSceneChanged?.Invoke(new(),new());}
+}
+
+namespace UnityEngine.Localization.Settings
+{
+ public sealed class LocalizationSettings
+ {
+  private static LocalizationSettings? s_Instance;
+  private Handle m_SelectedLocaleAsync=new();
+  public static int DangerousReads;
+  public static object SelectedLocale {get{DangerousReads++;throw new Exception("must not initialize");}}
+  public static void Set(string code,bool valid=true,bool done=true,string status="Succeeded") {s_Instance=new LocalizationSettings();s_Instance.m_SelectedLocaleAsync=new Handle {Valid=valid,IsDone=done,Status=status,Result=new Locale(code)};}
+  public static void Clear()=>s_Instance=null;
+ }
+ public sealed class Handle {public bool Valid=true;public bool IsValid()=>Valid;public bool IsDone {get;set;}=true;public string Status {get;set;}="Succeeded";public Locale? Result {get;set;}}
+ public sealed class Locale {public Locale(string code){Identifier=new Identifier(code);}public Identifier Identifier {get;}}
+ public sealed class Identifier {public Identifier(string code){Code=code;}public string Code {get;}}
+}

@@ -1,3 +1,5 @@
+> 历史 IL2CPP/MelonLoader 文档；当前 Mono 维护入口：[START_HERE](mono/START_HERE.md)。以下保留历史记录，不代表当前安装方式。
+
 # SmartInventoryArrange 视觉偏好分析
 
 整理日期：2026-10-21。根据用户历次看图、盲选和具体修改反馈归纳。

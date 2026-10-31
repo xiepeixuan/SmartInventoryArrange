@@ -1,0 +1,10 @@
+{
+  "version": "3.17.22-mono.1",
+  "assemblyVersion": "3.17.22.0",
+  "runtime": "native Mono IMod",
+  "activeRoot": "mono",
+  "workshopItemId": "3829206666",
+  "publishedDllSha256": "556EA20DC518B27BB8115973DEB0D443CB69653896CC99086786D7A8F4A8C75F",
+  "userRuntimeFeedback": "User reported testing normal before Workshop publication.",
+  "publicReplayCorpus": "208 synthetic generated inputs; distinct from private historic 208"
+}

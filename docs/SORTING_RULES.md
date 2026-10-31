@@ -1,3 +1,5 @@
+> 历史 IL2CPP/MelonLoader 文档；当前 Mono 维护入口：[START_HERE](mono/START_HERE.md)。以下保留历史记录，不代表当前安装方式。
+
 # SmartInventoryArrange 已确认的组内排序规则
 
 版本：v3.17.9；规则记录与实际游戏验收状态分开。

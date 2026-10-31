@@ -1,131 +1,42 @@
-# SmartInventoryArrange · 智能排列
+# SmartInventoryArrange · 智能仓库排列
 
-为 **Probably Stolen Demo** 提供确定性、视觉优先的库存整理。
+当前维护版本：**3.17.22-mono.1**，游戏原生 **Mono / IMod** 加载，目标 netstandard2.1。不是 MelonLoader 模组。适配指纹对应 Probably Stolen 0.46D、Unity 2021.3.45f2、Windows x64；换游戏程序集必须重新核验。
 
-**当前版本：v3.17.10（预发布）** · [下载发布包](https://github.com/xiepeixuan/SmartInventoryArrange/releases/tag/v3.17.10) · [验证记录](docs/VALIDATION.md)
+- 玩家：[下载当前版本](https://github.com/xiepeixuan/SmartInventoryArrange/releases/tag/v3.17.22-mono.1) · [Steam 工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829206666)
+- 接手维护：先读 [START_HERE](docs/mono/START_HERE.md)，再读 [构建测试](docs/mono/BUILD_TEST.md)、[架构与修改地图](docs/mono/ARCHITECTURE.md)。
+- AI：读根目录 [AGENTS.md](AGENTS.md)，再按 [AI_HANDOFF](docs/mono/AI_HANDOFF.md) 执行。
+- 当前源代码唯一入口：`mono/`。根 `src/`、`tests/`、`scripts/`、旧 docs 均为历史 IL2CPP 版；不要混编或照旧安装脚本安装当前 Mono 包。历史发布和提交保留。
 
-## 许可证与素材范围
+## 功能
 
-本项目可授权的原创代码采用 **[MIT License](LICENSE)**；具体文件范围见 [LICENSE_SCOPE.md](LICENSE_SCOPE.md)，第三方依赖见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。**游戏图片、游戏导出数据和第三方组件不随本项目改为 MIT。** 游戏素材再分发的明确授权仍待核实；公开仓库和标注出处不等于取得授权。
+在游戏原生右键菜单增加智能排列及可选保留容器排列；原生禁用整理菜单后仍提供模组行；支持菜单置顶。F6 打开自定义 IMGUI 设置，支持组合快捷键改绑与鼠标侧键，整理范围为所有打开容器或鼠标所在容器。批量所有打开模式跳过原生展示柜；单独整理不受影响。
 
-## v3.17.10 更新说明
+整理通知默认关闭，关闭后包含进度、忙碌、队列及结果在内的整理通知全部隐藏，错误日志照常记录。跟随游戏语言运行中切换。
 
-修复水类容器自然温度变化导致智能排列反复取消的问题。只有温度变化且其他状态、位置、原生资格复核均通过时，才同步最新校验基准；真实含量/成分/品质或成员变化仍取消并保留保护。增加逐字段诊断、固定物品提交后校验和温度专项回归。排列算法、视觉规则与组内排序不变。
+实验性默认朝向默认关闭。开启后只为可移动物品生成原版0朝向布局，固定物品及保留的容器不动；当前预算找不到符合要求的新布局时保持原样。不静默切回自由旋转。
 
-## v3.17.9 更新说明
+算法是确定性视觉优先的完整布局搜索，非数学最优保证。支持真实不规则碰撞格、固定障碍及安全事务；同类实例在布局完成后按真实状态分配已有槽位。重复整理续搜已有前沿。运行时不需要素材库、Python或在线训练。
 
-“保留容器排列”新增能量阵列固定例外：即使没有内部储物窗口，也保持原位置和原方向，其他物品绕着它排列。只匹配精确 ItemId=`powerblock`，沿用 KeepContainers 开关，普通智能排列和其他机器不变。
+## 安装
 
-## v3.17.6 → v3.17.8 更新说明
+退出游戏，将发布包中的整个 `SmartInventoryArrange.Mono` 文件夹放进 `<游戏>/Mods/`。目录内应有且仅有主 DLL、manifest.xml、README.txt、LICENSE 四个发布文件。依赖使用游戏自带程序集。不要把源码测试依赖装进游戏；不要与旧 IL2CPP DLL 同时启用。备份旧包到 Mods 外，重启确认日志加载3.17.22。本地同ID副本可能覆盖工坊副本，排障先确认实际加载位置。
 
-- 物资箱智能排列时保持默认横向，其他物品旋转规则不变。
-- 新增“保留容器排列”：让带内部储物窗口的机器、货架、箱子等保持原位不转动，只整理周围物品；不按类别一刀切，空容器或关闭窗口也可能固定。
-- 配置 `KeepContainers` 默认开启；原“智能排列”不增加本固定规则。
-- 核心装箱/评分策略与组内真实状态排序保持不变，保留完整快照、资格复核和事务回滚。
+## 从零构建与验证
 
-[合并更新日志及上一公开版以来的补充](docs/CHANGELOG.md) · [组内状态排序规则](docs/SORTING_RULES.md) · [视觉偏好分析](docs/VISUAL_PREFERENCES.md)
-
-## 排列思路
-
-- 同物品优先相邻成排，必要时使用少量相邻换行；容器、机器及大件优先靠上靠左。
-- 使用游戏真实占格与合法旋转，支持不规则物品拼合、固定障碍和不同尺寸库存。
-- 从固定/禁用格约束出发，对可移动物品生成全新完整候选；原布局用于失败保全，不作为视觉评分否决新方案。
-- 再次点击保留搜索迭代器和前沿；没有更好候选时画面可以不变，但日志会显示新增工作。物品、影响布局/排序的状态或外部位置变化后重建搜索；仅自然温度变化通过严格复核时保留会话。
-- 首批最多25万DFS节点/64个原始解，后续每批2.5万/64；种子生成和评分不计入DFS节点。最多4096唯一候选，保留最佳256个；不是400ms硬截止或数学全局最优保证。
-
-## 素材库与离线研发流程
-
-本项目的离线渲染与算法研发使用公开素材库 **[SmartInventoryArrange-Resources](https://github.com/xiepeixuan/SmartInventoryArrange-Resources)**，包含物品贴图、ItemId、分类、真实占格、合法方向、库存测试集和渲染工具。
-
-**算法开发与偏好模型训练主要在离线环境完成，不需要为每次试验实际进入游戏。** 根据素材库的结构化数据、库存测试输入和已采集的真实日志生成合法候选，渲染排列图，结合人工评价进行偏好训练、校准与回归验证；离线结果准备好后，再构建 DLL 进入游戏验证真实效果。
-
-```text
-素材库 + 库存测试输入 / 已采集的真实日志
-  → 离线生成候选与硬约束校验
-  → 渲染比较、人工偏好标注
-  → 偏好模型训练 / 校准与离线回归
-  → 构建 DLL
-  → 进入游戏验证排列、原生 API、事务应用与完整回滚
-```
-
-这里的“训练”是利用布局特征和人工偏好训练、校准可解释的偏好模型，不是仅靠物品 PNG 自动学会装箱；确定性候选生成与安全约束仍由代码负责。当前内嵌偏好模型只在显式几何排名相同时辅助决胜，不接管安全约束或修改物品。
-
-素材库本身只提供数据与渲染工具，不是训练系统；离线图像、指标或测试通过也不等于游戏内通过。玩家使用已发布 DLL 时，排列仍在游戏中计算，但无需下载素材库或进行在线训练。
-
-## 环境与安装
-
-Probably Stolen Demo **0.46D** · Unity **2021.3.45f2 / IL2CPP** · MelonLoader **0.7.3 x64** · Windows / .NET 6。
-
-1. 退出游戏，从[发布页](https://github.com/xiepeixuan/SmartInventoryArrange/releases/tag/v3.17.10)下载ZIP。
-2. 将当前DLL备份到Mods以外；只复制新的 `SmartInventoryArrange.dll` 至 `<游戏目录>/Mods`。
-3. 启动后在日志确认加载 `v3.17.10`。使用DLL不需要Python、离线资源或源码依赖。
-
-发布DLL的SHA256：
-
-```text
-EBED2B6680D1F56733DBFF8ADB09BDB52D559D888C569E66CE5B5718EF7171F1
-```
-
-## 使用与保护
-
-容器右键 → 游戏排序菜单：
-
-- **智能排列 / Smart Arrange**：普通全局智能排列。
-- **保留容器排列 / Preserve Containers**：在 `KeepContainers=true` 时，具有内部窗口或精确 ItemId 为 `powerblock`（能量阵列）的实例保持原坐标和朝向，其他物品绕开固定障碍；不检查内容物数量或窗口显示状态。
-
-本 Mod 配置为 `[SmartInventoryArrange] KeepContainers = true`（默认）；关闭后不额外固定，原生锁定规则仍有效。不读取其他 Mod 的 `[InventorySorter]` 配置。固定的物资箱保留当前实际方向；可移动物资箱按默认横向排列。
-
-同 ID 合法兼容槽位内按名称和已确认真实状态顺序分配实例，只读状态，不改变物品鉴定标记或内部物品；详见[规则](docs/SORTING_RULES.md)。运行中重复请求不会并发启动；完成后再次点击会继续搜索。
-
-捕获完整快照，在游戏主线程检查原生实例、父容器指针、状态、坐标、方向、占格和容器几何；后台只计算托管数据。固定物品不移动，最终必须一一对应、不重叠、不越界。事务应用失败恢复快照，不以创建或销毁物品实现排列。
-
-计算期间请不要移动目标库存物品。除严格复核通过的精确温度字段变化外，快照发生变化时取消提交；日志给出stage、物品和具体旧/新字段。通过检查不等于所有原生API故障、存档重载或多Mod兼容性已完成验证。
-
-## 构建与公开测试
-
-安装.NET SDK **6.0.428**。本机需游戏及MelonLoader生成的程序集；仓库不提供这些依赖。
+安装 Python 3.10+、.NET SDK 6.0.428，并有本机合法安装的目标 Mono 游戏。在仓库根 PowerShell：
 
 ```powershell
-dotnet build ./src/SmartInventoryArrange/SmartInventoryArrange.csproj -c Release --nologo -warnaserror -p:GameDir="<游戏目录>"
+$env:PROBABLY_STOLEN_MONO_DIR = 'C:/Games/Steam/steamapps/common/Probably Stolen'
+# 若 SDK 不在 PATH，指定实际 dotnet.exe
+# $env:DOTNET_EXE = 'C:/path/to/dotnet.exe'
+python -X utf8 mono/tools/dev.py check
+python -X utf8 mono/tools/dev.py all
 ```
 
-也可通过 `PROBABLY_STOLEN_DIR` 环境变量指定游戏目录。发布DLL沿用已验证、已安装的精确产物；不同路径重编译因调试信息可能产生不同哈希。
+不需要复制作者的 local.settings.json。脚本不安装、不发布、不改玩家数据。构建输出 `mono/package/SmartInventoryArrange.Mono/`。完整命令与故障定位见 [BUILD_TEST](docs/mono/BUILD_TEST.md)。
 
-以下测试直接编译Core及内嵌模型，不需要游戏程序集：
+## 权威记录
 
-```powershell
-dotnet run --project ./tests/SmartInventoryArrange.Tests -c Release
-dotnet run --project ./tests/SmartInventoryArrange.NativeSafety -c Release
-dotnet run --project ./tests/SmartInventoryArrange.PerformanceSafety -c Release
-dotnet run --project ./tests/SmartInventoryArrange.SnapshotSafety -c Release
-dotnet run --project ./tests/SmartInventoryArrange.SessionSafety -c Release
-dotnet run --project ./tests/SmartInventoryArrange.ContainerSafety -c Release
-dotnet run --project ./tests/SmartInventoryArrange.PowerblockSafety -c Release
+[版本与验收](docs/mono/VALIDATION.md) · [配置](docs/mono/CONFIGURATION.md) · [诊断](docs/mono/DIAGNOSTICS.md) · [算法与性能](docs/mono/ALGORITHM.md) · [发布与回滚](docs/mono/RELEASE.md) · [纯文本更新说明](CHANGELOG.txt)
 
-dotnet run --project ./tests/SmartInventoryArrange.TemperatureSafety -c Release
-```
-
-构建DLL后，可用纯.NET元数据检查两个中英文按钮常量，不加载Unity：
-
-```powershell
-dotnet run --project ./tests/SmartInventoryArrange.UiText -c Release -- ./src/SmartInventoryArrange/bin/Release/net6.0/SmartInventoryArrange.dll
-```
-
-[完整验证范围、测试计数和局限](docs/VALIDATION.md)。私人日志、玩家库存、盲选标注、旧DLL备份和游戏依赖不随源码发布。
-
-## 历史真实日志对比
-
-下面图片保留自 **v3.13**，不是v3.17.10效果图；由日志坐标、原生图标和图鉴占格重绘，不是游戏截图。两侧来自不同时间，同物品集合不等于已核实同一批实例/状态；左图不宣称游戏原版排序。
-
-![24×10仓库历史布局与v3.13实际应用](assets/comparisons/warehouse-24x10.png)
-![10×10医疗库存历史布局与v3.13实际应用](assets/comparisons/medical-10x10.png)
-
-[三组历史案例与配对说明](docs/COMPARISONS.md) · [v3.13历史性能记录](docs/VALIDATION-v3.13.md)
-
-## 日志、回滚及限制
-
-日志位于 `<游戏目录>/MelonLoader/Logs`，物品坐标在 `SmartInventoryArrange-Snapshot.log`，原生占格输入在 `SmartInventoryArrange-Inputs`。反馈时附尺寸、占用率、截图和相关日志，公开前检查物品等私人内容。
-
-卸载/回滚：退出游戏后移走本DLL，或恢复安装前的精确备份。仓库安装脚本记录备份，可用对应Uninstall脚本/ROLLBACK.sh恢复；不要混用研发隔离基线与真实安装前版本。
-
-有限确定性搜索不保证任意高密度异形库存都更美观。最新版已完成构建、离线测试、安装校验和隔离回滚，**仍待最新游戏内菜单、排列、存档重载与多Mod兼容性确认**，因此保留预发布标记。旧版截图和旧性能数据不能证明新版游戏效果或提速。
+原创代码沿用 MIT；第三方程序集、游戏素材、玩家库存与原始日志不随本次源码更新分发。参见 LICENSE_SCOPE.md 和 THIRD_PARTY_NOTICES.md。

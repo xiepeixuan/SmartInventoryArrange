@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>SmartInventoryArrange.Mono</AssemblyName>
+    <RootNamespace>SmartInventoryArrange</RootNamespace>
+    <Version>3.17.22-mono.1</Version>
+    <Deterministic>true</Deterministic>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <DebugType>portable</DebugType>
+    <MonoGameDir Condition="'$(MonoGameDir)' == ''">$(PROBABLY_STOLEN_MONO_DIR)</MonoGameDir>
+    <MonoManagedDir Condition="'$(MonoManagedDir)' == '' and '$(MonoGameDir)' != ''">$(MonoGameDir)/Probably Stolen_Data/Managed</MonoManagedDir>
+  </PropertyGroup>
+  <!-- Native Mono game references only; no NuGet runtime dependency or automatic installation. -->
+  <Target Name="RequireVerifiedMonoMigration" BeforeTargets="PrepareForBuild;ResolveAssemblyReferences">
+    <Error Condition="'$(MonoApiVerified)' != 'true'" Text="Mono migration preparation: target game APIs and adapter implementation await verification." />
+    <Error Condition="'$(MonoCompatibilityVerified)' != 'true'" Text="Mono migration preparation: .NET Standard/JSON compatibility awaits verification." />
+    <Error Condition="!Exists('$(MonoManagedDir)/Assembly-CSharp.dll')" Text="Provide the actual Mono Managed directory after target-game inspection." />
+    <Error Condition="!Exists('Adapters/SmartArrangeMonoMod.cs') or !Exists('Adapters/InventoryTransaction.Mono.cs') or !Exists('Adapters/InstanceOrderNative.Mono.cs') or !Exists('Adapters/NativeSmartMenu.Mono.cs')" Text="Verified Mono lifecycle, transaction, state-reader and menu adapters are required." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="../PortedShared/**/*.cs" Link="Shared/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Runtime/**/*.cs" Link="Runtime/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Compatibility/**/*.cs" Link="Compatibility/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="Adapters/**/*.cs" />
+    <Compile Include="../Serialization/**/*.cs" Link="Serialization/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../PortedShared/Models/directional21.json" LogicalName="SmartInventoryArrange.directional21.json" />
+    <None Include="Templates/**/*" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(MonoManagedDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(MonoManagedDir)/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(MonoManagedDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(MonoManagedDir)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(MonoManagedDir)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(MonoManagedDir)/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(MonoManagedDir)/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(MonoManagedDir)/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(MonoManagedDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- No post-build copying, game writes, auto-install, fake API DLLs. -->
+</Project>
