@@ -37,7 +37,7 @@ Check(tx.DetailedEnabled&&typeof(InventoryTransaction).GetField("_diagnostics",B
 string snapshot=tx.WriteDiagnosticSnapshot(),input=tx.WriteExactInput();tx.WriteResultSnapshot(tx.OriginalPlacements,"probe");
 Check(GameItem.DisplayNameReads==names+1,"diagnostic names read once and cached across result export");
 var exact=JObject.Parse(ModHelper.Data[MonoDiagnostics.ModId+"/"+input]);
-Check((int)exact["schemaVersion"]! ==2&&(string)exact["version"]! =="3.17.22-mono.1","full exact input schema preserved");
+Check((int)exact["schemaVersion"]! ==2&&(string)exact["version"]! =="3.17.33-mono.1","full exact input schema preserved");
 Check(ModHelper.Data[MonoDiagnostics.ModId+"/"+snapshot].Contains((string)exact["diagnosticSessionId"]!),"input and log correlated by per-request session id");
 Check(snapshot.StartsWith("Diagnostics/session-")&&input.StartsWith("Diagnostics/session-"),"only bounded diagnostic namespace written");NoReads();
 

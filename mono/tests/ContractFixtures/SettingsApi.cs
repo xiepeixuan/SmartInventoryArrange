@@ -20,7 +20,7 @@ public static class ModHook {public static event Action? OnGameLoadedInit;public
 namespace Il2Cpp
 {
     public sealed class ItemMouseDragHandler {public static ItemMouseDragHandler? current;public bool IsDraggingItem;}
-    public sealed class TreeNodeRender {public PixelWindow? window;public object? element;public TreeNodeRender? parent;public void OnPointerDown(){}public void OnPointerUp(){}public void OnPointerClick(){}public void OnBeginDrag(){}public void OnDrag(){}public void OnEndDrag(){}public void OnDrop(){}public void OnScroll(){}public void OnPointerDoubleClick(){}public void OnInitializePotentialDrag(){}}
+    public class TreeNodeRender {public UnityEngine.GameObject gameObject=new();public TreeNodeRender(){gameObject.Register(this);}public PixelWindow? window;public object? element;public TreeNodeRender? parent;public void OnPointerDown(){}public void OnPointerUp(){}public void OnPointerClick(){}public void OnBeginDrag(){}public void OnDrag(){}public void OnEndDrag(){}public void OnDrop(){}public void OnScroll(){}public void OnPointerDoubleClick(){}public void OnInitializePotentialDrag(){}}
     public sealed class WindowsHandler
     {public static WindowsHandler? current=new();public List<PixelWindow> visibleWindows=new();public bool Cancel()=>true;}
     public sealed class GameSlotInventory:GameInventory { }
@@ -30,16 +30,27 @@ namespace UnityEngine
     [AttributeUsage(AttributeTargets.Class)]public sealed class DefaultExecutionOrder:Attribute {public DefaultExecutionOrder(int order){}}
     public class Object
     {public static void DontDestroyOnLoad(Object o){}public static void Destroy(Object o){if(o is GameObject g)g.SetActive(false);}}
+    public sealed class Transform
+    {
+        private readonly GameObject _owner;public Transform(GameObject owner){_owner=owner;}
+        public bool IsChildOf(Transform root){var seen=new HashSet<GameObject>();for(GameObject? at=_owner;at!=null&&seen.Add(at);at=at.parent)if(ReferenceEquals(at,root._owner))return true;return false;}
+    }
     public class GameObject:Object
     {
-        public string name;public bool activeSelf=true;public bool activeInHierarchy=>activeSelf;
-        public GameObject? parent;
-        private readonly Dictionary<Type,object> components=new();
-        public GameObject(string name="Test"){this.name=name;}
+        public string name,tag="";public bool activeSelf=true;
+        public bool activeInHierarchy=>activeSelf&&(parent?.activeInHierarchy??true);
+        private GameObject? _parent;public readonly List<GameObject> Children=new();
+        public GameObject? parent {get=>_parent;set{_parent?.Children.Remove(this);_parent=value;if(value!=null&&!value.Children.Contains(this))value.Children.Add(this);}}
+        public Transform transform;private readonly Dictionary<Type,object> components=new();
+        public static int DiscoveryCalls;
+        public GameObject(string name="Test"){this.name=name;transform=new(this);}
         public void SetActive(bool b)=>activeSelf=b;
-        public T AddComponent<T>() where T:new(){var t=new T();components[typeof(T)]=t;return t;}
-        public T? GetComponent<T>() where T:class=>components.TryGetValue(typeof(T),out var c)?(T)c:null;
+        public void Register(object component){components[component.GetType()]=component;}
+        public T AddComponent<T>() where T:new(){var t=new T();if(t is Il2Cpp.TreeNodeRender render)render.gameObject=this;Register(t!);return t;}
+        public T? GetComponent<T>() where T:class=>components.Values.OfType<T>().FirstOrDefault();
         public T? GetComponentInParent<T>() where T:class=>GetComponent<T>()??parent?.GetComponentInParent<T>();
+        public T[] GetComponentsInChildren<T>(bool includeInactive=false) where T:class
+        {DiscoveryCalls++;var list=new List<T>();var seen=new HashSet<GameObject>();var stack=new Stack<GameObject>();stack.Push(this);while(stack.Count>0){var at=stack.Pop();if(!seen.Add(at)||(!includeInactive&&!at.activeInHierarchy))continue;list.AddRange(at.components.Values.OfType<T>());foreach(var child in at.Children)stack.Push(child);}return list.ToArray();}
     }
     public class MonoBehaviour:Object { }
     public enum KeyCode {None=0,Backspace=8,Return=13,Escape=27,Space=32,A=97,B=98,C=99,R=114,F1=282,F6=287,F7=288,F8=289,RightShift=303,LeftShift=304,RightControl=305,LeftControl=306,RightAlt=307,LeftAlt=308,RightCommand=309,LeftCommand=310,AltGr=313,Mouse0=323,Mouse1=324,Mouse2=325,Mouse3=326,Mouse4=327,JoystickButton0=330}
@@ -48,10 +59,10 @@ namespace UnityEngine
     public readonly record struct Rect(float x,float y,float width,float height)
     {public bool Contains(Vector2 v)=>v.x>=x&&v.y>=y&&v.x<x+width&&v.y<y+height;}
     public static class Screen {public static int width=1280,height=720;}
-    public static class Time {public static int frameCount;}
+    public static class Time {public static int frameCount;public static float unscaledDeltaTime=1f/60;}
     public static class Input
     {
-        public static HashSet<KeyCode> Held=new(),Down=new();public static Vector3 mousePosition;
+        public static HashSet<KeyCode> Held=new(),Down=new();public static Vector3 mousePosition;public static Vector2 mouseScrollDelta;
         public static bool MouseDown,MouseUp;public static bool anyKey=>Held.Count>0||MouseDown;
         public static bool GetKey(KeyCode k)=>Held.Contains(k);public static bool GetKeyDown(KeyCode k)=>Down.Contains(k);
         public static bool GetMouseButtonDown(int b)=>MouseDown;public static bool GetMouseButtonUp(int b)=>MouseUp;
@@ -60,11 +71,17 @@ namespace UnityEngine
     public struct Matrix4x4 {public static Matrix4x4 identity=>new();}
     public static class GUIUtility {public static int keyboardControl;}
     public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
+    public enum TextAnchor {MiddleLeft,MiddleCenter}
+    public enum TextureFormat {RGBA32}
+    public enum HideFlags {HideAndDontSave}
+    public readonly record struct Color(float r,float g,float b,float a) {public static Color white=>new(1,1,1,1);}
+    public sealed class Texture2D:Object {public static Texture2D whiteTexture=new(1,1,TextureFormat.RGBA32,false);public HideFlags hideFlags;public Texture2D(int w,int h,TextureFormat f,bool mip){}public void SetPixel(int x,int y,Color c){}public void Apply(){}}
+    public sealed class GUIStyleState {public Color textColor=Color.white;}
     public sealed class GUIStyle
-    {public int fontSize;public bool wordWrap;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
+    {public TextAnchor alignment;public GUIStyleState normal=new();public int fontSize;public bool wordWrap;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
     public sealed class GUISkin {public GUIStyle label=new(),button=new(),box=new(),toggle=new();}
     public static class GUI
-    {public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}}
+    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r,color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r,text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter});}}
     public enum EventType {Repaint,Layout,MouseDown}
     public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;}
 }
@@ -87,12 +104,20 @@ namespace UnityEngine.Localization.Settings
  {
   private static LocalizationSettings? s_Instance;
   private Handle m_SelectedLocaleAsync=new();
-  public static int DangerousReads;
+  public static int DangerousReads,AsyncReads,HasSettingsReads;
+  public static bool ThrowAsync;
+  public static bool HasSettings {get{HasSettingsReads++;return s_Instance!=null;}}
+  public static Handle SelectedLocaleAsync {get{AsyncReads++;if(ThrowAsync)throw new Exception("selection unavailable");return s_Instance?.m_SelectedLocaleAsync??new Handle{Valid=false};}}
+  public static object InitializationOperation {get{DangerousReads++;throw new Exception("must not initialize synchronously");}}
   public static object SelectedLocale {get{DangerousReads++;throw new Exception("must not initialize");}}
-  public static void Set(string code,bool valid=true,bool done=true,string status="Succeeded") {s_Instance=new LocalizationSettings();s_Instance.m_SelectedLocaleAsync=new Handle {Valid=valid,IsDone=done,Status=status,Result=new Locale(code)};}
+  public static void Set(string code,bool valid=true,bool done=true,string status="Succeeded") {s_Instance=new LocalizationSettings();s_Instance.m_SelectedLocaleAsync=new Handle {Valid=valid,IsDone=done,Status=Enum.TryParse<UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus>(status,out var parsed)?parsed:UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.None,Result=new Locale(code)};}
   public static void Clear()=>s_Instance=null;
  }
- public sealed class Handle {public bool Valid=true;public bool IsValid()=>Valid;public bool IsDone {get;set;}=true;public string Status {get;set;}="Succeeded";public Locale? Result {get;set;}}
+ public sealed class Handle {public bool Valid=true;public bool IsValid()=>Valid;public bool IsDone {get;set;}=true;public UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus Status {get;set;}=UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.Succeeded;private Locale? _result;
+ public static int ResultReads;
+ public Locale? Result {get{ResultReads++;if(!Valid||!IsDone||Status!=UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.Succeeded)throw new Exception("Result read before success");return _result;}set=>_result=value;}}
  public sealed class Locale {public Locale(string code){Identifier=new Identifier(code);}public Identifier Identifier {get;}}
  public sealed class Identifier {public Identifier(string code){Code=code;}public string Code {get;}}
 }
+
+namespace UnityEngine.ResourceManagement.AsyncOperations { public enum AsyncOperationStatus {None,Succeeded,Failed} }

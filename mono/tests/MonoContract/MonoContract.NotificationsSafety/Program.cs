@@ -71,7 +71,7 @@ Check(ModHelper.DataWrites==dataWrites&&!MonoDiagnostics.DetailedEnabled,"off do
 SettingsRuntime.SetNotifications(true);mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();gui=SettingsRuntime.Gui!;Check(SettingsRuntime.ShowArrangeNotifications,"explicit opt-in survives reload");
 gui.Model.IsOpen=true;Click(SettingsAction.Defaults);Check(!SettingsRuntime.ShowArrangeNotifications&&config.Saved["ShowArrangeNotifications"]=="False","reset turns all notifications off");
 SettingsRuntime.SetNotifications(true);SettingsRuntime.Status("QUEUE_STATUS");SettingsRuntime.SetNotifications(false);gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();Check(!GUI.Texts.Contains("QUEUE_STATUS"),"off clears previously shown settings batch status");
-gui.Activate(SettingsAction.ArrangeModify);GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains("Press a key")||x.Contains("请按新按键")),"ordinary settings/binding feedback remains functional");gui.Close();
+gui.Activate(SettingsAction.OpenModify);GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains("Press key… Esc cancels")||x.Contains("请按键… Esc 取消")),"ordinary settings/binding feedback remains functional");gui.Close();
 config.FailSave=true;try{SettingsRuntime.SetNotifications(true);}catch(IOException){}config.FailSave=false;Check(SettingsRuntime.ShowArrangeNotifications,"save failure preserves session opt-in");SettingsRuntime.SetNotifications(false);
 mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();gui=SettingsRuntime.Gui!;Check(!SettingsRuntime.ShowArrangeNotifications,"explicit opt-out persists across reload");mod.OnDisable();
 var dir=args.Length>0?args[0]:".";Directory.CreateDirectory(dir);File.WriteAllLines(Path.Combine(dir,"notification-checks.txt"),labels);

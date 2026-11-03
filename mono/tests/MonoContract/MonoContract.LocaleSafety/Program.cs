@@ -6,7 +6,7 @@ foreach(var os in new[]{SystemLanguage.English,SystemLanguage.ChineseSimplified}
 foreach(var code in new[]{"zh-Hans","zh-CN","zh-Hant","zh-TW","ZH_hans","en","en-US","ja"})
 {
  Application.systemLanguage=os;LocHelper.Code=code;GameLanguage.Refresh();bool cn=code.StartsWith("zh",StringComparison.OrdinalIgnoreCase);Check(GameLanguage.Chinese==cn,"game overrides OS "+os+code);
- gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(t=>t.Contains(cn?"显示整理通知":"Show notifications")),"F6 uses live game locale");gui.Close();
+ gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(t=>t.Contains(cn?"显示整理通知":"Show arrange notifications")),"F6 uses live game locale");gui.Close();
  Check(config.Labels["DetailedDiagnostics"]()==(cn?"详细整理诊断导出":"Detailed arrangement exports"),"export delegate live localized");
  Check(config.Labels["MeasureArrangeTimings"]()==(cn?"记录整理阶段耗时":"Measure arrangement phases"),"timing delegate live localized");
  Check(config.Tips["DetailedDiagnostics"]().Contains(cn?"不控制屏幕通知":"does not control screen notifications"),"tip explains independent scope");

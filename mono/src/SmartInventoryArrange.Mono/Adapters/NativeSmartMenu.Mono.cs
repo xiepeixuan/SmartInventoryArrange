@@ -19,6 +19,8 @@ internal static class MenuAccess
     internal static RenderHandler.ColorPalette Color(ItemContextHandler owner)=>(RenderHandler.ColorPalette)ColorField.GetValue(owner)!;
     private static readonly System.Reflection.FieldInfo SourceField=Field<ItemContextHandler,RichTextElement>("buttonSortSmallEnd");
     internal static RichTextElement Source(ItemContextHandler owner)=>(RichTextElement)SourceField.GetValue(owner)!;
+    private static readonly System.Reflection.FieldInfo UndoField=Field<ItemContextHandler,RichTextElement>("buttonSortUndo");
+    internal static RichTextElement Undo(ItemContextHandler owner)=>(RichTextElement)UndoField.GetValue(owner)!;
     private static readonly System.Reflection.FieldInfo XSpacingField=Field<GridPixelElement,int>("_xSpacing");
     internal static int XSpacing(GridPixelElement owner)=>(int)XSpacingField.GetValue(owner)!;
     private static readonly System.Reflection.FieldInfo YSpacingField=Field<GridPixelElement,int>("_ySpacing");
@@ -41,7 +43,7 @@ internal static class NativeSmartMenu
     private static int _width,_height;
     private static bool _withPreserve;
     private static bool _modsOnly;
-    private static bool _onTop,_chinese;
+    private static bool _onTop,_chinese,_russian;
     private static (PixelElement element,int x,int y)[] _children=Array.Empty<(PixelElement,int,int)>();
     internal static bool IsCurrent(ItemContextHandler owner)=>_grid!=null && ReferenceEquals(MenuAccess.Window(owner),_window) && ReferenceEquals(_window?.childElement,_grid);
     internal static bool TryOpen(ItemContextHandler owner)
@@ -53,7 +55,7 @@ internal static class NativeSmartMenu
     {
         NativeIdentity.AssertMainThread();
         bool modsOnly=EmporiumOption.SortMenuDisabled;
-        if(IsCurrent(owner)&&_withPreserve==SettingsRuntime.PreserveMenuEnabled&&_modsOnly==modsOnly&&_onTop==SettingsRuntime.MenuOnTop&&_chinese==GameLanguage.Chinese)return;
+        if(IsCurrent(owner)&&_withPreserve==SettingsRuntime.PreserveMenuEnabled&&_modsOnly==modsOnly&&_onTop==SettingsRuntime.MenuOnTop&&_chinese==GameLanguage.Chinese&&_russian==GameLanguage.Russian)return;
         Restore();
         var window=MenuAccess.Window(owner);
         var original=window.childElement as GridPixelElement ?? throw new InvalidOperationException("Native sort grid type changed.");
@@ -72,10 +74,10 @@ internal static class NativeSmartMenu
             b.handler.gameObject.tag="ContextMenuNode";
             return b;
         }
-        var smart=Make(chinese?"\u667A\u80FD\u6392\u5217":"Smart Arrange");
-        var preserve=SettingsRuntime.PreserveMenuEnabled?Make(chinese?"\u4FDD\u7559\u5BB9\u5668\u6392\u5217":"Preserve Containers"):null;
+        var smart=Make(GameLanguage.Text("\u667A\u80FD\u6392\u5217","Smart Arrange"));
+        var preserve=SettingsRuntime.PreserveMenuEnabled?Make(GameLanguage.Text("\u4FDD\u7559\u5BB9\u5668\u6392\u5217","Preserve Containers")):null;
         int addedRows=preserve!=null?2:1;
-        int nativeRows=modsOnly?0:original.gridHeight;
+        int nativeRows=modsOnly?1:original.gridHeight;
         width=Math.Max(width,Math.Max(smart.widthPixels,preserve?.widthPixels??0));
         var grid=new GridPixelElement(1,nativeRows+addedRows,false).SetSpacing(MenuAccess.XSpacing(original),MenuAccess.YSpacing(original));
         grid.justifyWidth=original.justifyWidth;grid.searchUsingPriority=original.searchUsingPriority;
@@ -87,11 +89,12 @@ internal static class NativeSmartMenu
             int smartOffset=SettingsRuntime.MenuOnTop?0:nativeRows;
             int nativeOffset=SettingsRuntime.MenuOnTop?addedRows:0;
             if(!modsOnly)foreach(var c in children)if(!grid.AttachPos(c.element,c.x,c.y+nativeOffset))throw new InvalidOperationException("Native button attach failed.");
+            if(modsOnly&&!grid.AttachPos(MenuAccess.Undo(owner),0,nativeOffset))throw new InvalidOperationException("Undo button attach failed.");
             if(!grid.AttachPos(smart,0,smartOffset)||(preserve!=null&&!grid.AttachPos(preserve,0,smartOffset+1))||!window.Attach(grid))throw new InvalidOperationException("Smart rows attach failed.");
             // PixelWindow.Validate recomputes final padding/chrome from child
             // content. The mods-only grid has NO five-row placeholder slots.
-            int height=modsOnly?addedRows*rowHeight+Math.Max(0,addedRows-1)*Math.Max(0,MenuAccess.YSpacing(original)):_height+addedRows*(rowHeight+MenuAccess.YSpacing(original));
-            window.ResizePixels(width,height);window.Validate();Button=smart;PreserveButton=preserve;_withPreserve=preserve!=null;_modsOnly=modsOnly;_onTop=SettingsRuntime.MenuOnTop;_chinese=chinese;
+            int height=modsOnly?(nativeRows+addedRows)*rowHeight+Math.Max(0,nativeRows+addedRows-1)*Math.Max(0,MenuAccess.YSpacing(original)):_height+addedRows*(rowHeight+MenuAccess.YSpacing(original));
+            window.ResizePixels(width,height);window.Validate();Button=smart;PreserveButton=preserve;_withPreserve=preserve!=null;_modsOnly=modsOnly;_onTop=SettingsRuntime.MenuOnTop;_chinese=chinese;_russian=GameLanguage.Russian;
         }
         catch(Exception originalError)
         {

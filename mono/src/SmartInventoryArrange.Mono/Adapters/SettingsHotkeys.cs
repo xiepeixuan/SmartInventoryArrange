@@ -27,22 +27,23 @@ internal readonly record struct SettingsHotkey(KeyCode Key, bool Ctrl=false, boo
     }
 }
 
-internal enum SettingsBinding { None, Open, Arrange }
+internal enum SettingsBinding { None, Open, Arrange, Undo }
 internal sealed class SettingsHotkeys
 {
     internal SettingsHotkey Open {get;private set;}=SettingsHotkey.DefaultOpen;
     internal SettingsHotkey Arrange {get;private set;}=SettingsHotkey.None;
+    internal SettingsHotkey Undo {get;private set;}=SettingsHotkey.None;
     internal SettingsBinding Capture;
     internal bool IsOpen;
     internal bool TrySet(SettingsBinding target,SettingsHotkey key,out string error)
     {
         error="";
-        if(target is not (SettingsBinding.Open or SettingsBinding.Arrange)){error="请选择快捷键。";return false;}
+        if(target is not (SettingsBinding.Open or SettingsBinding.Arrange or SettingsBinding.Undo)){error="请选择快捷键。";return false;}
         if(target==SettingsBinding.Open&&!key.Bound){error="设置窗口必须保留一个快捷键。";return false;}
         if(key.Bound&&!SettingsHotkey.Valid(key.Key)){error="请选择键盘按键，Esc 用于取消。";return false;}
-        if(key.Bound&&key==(target==SettingsBinding.Open?Arrange:Open)){error="快捷键重复，请选择其他按键或组合。";return false;}
-        if(target==SettingsBinding.Open)Open=key;else Arrange=key;
+        if(key.Bound&&((target!=SettingsBinding.Open&&key==Open)||(target!=SettingsBinding.Arrange&&key==Arrange)||(target!=SettingsBinding.Undo&&key==Undo))){error="快捷键重复，请选择其他按键或组合。";return false;}
+        if(target==SettingsBinding.Open)Open=key;else if(target==SettingsBinding.Arrange)Arrange=key;else Undo=key;
         Capture=SettingsBinding.None;return true;
     }
-    internal void Reset(){Open=SettingsHotkey.DefaultOpen;Arrange=SettingsHotkey.None;Capture=SettingsBinding.None;}
+    internal void Reset(){Open=SettingsHotkey.DefaultOpen;Arrange=SettingsHotkey.None;Undo=SettingsHotkey.None;Capture=SettingsBinding.None;}
 }

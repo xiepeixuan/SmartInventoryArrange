@@ -34,13 +34,27 @@ Frame(gui,KeyCode.F6);Check(gui.Model.IsOpen,"F6 opens");
 Frame(gui,KeyCode.LeftControl,KeyCode.F6);Check(gui.Model.IsOpen,"exact modifiers required");
 Frame(gui);GUI.Draws=0;gui.Draw();gui.Draw();Check(GUI.Draws>0&&!SettingsRuntime.ArrangeHotkeyEnabled,"draw never activates controls");
 Check(GUI.depth==0&&GUI.enabled,"GUI state restored");
-foreach(var lang in new[]{SystemLanguage.English,SystemLanguage.Chinese}){Application.systemLanguage=lang;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains(lang==SystemLanguage.English?"Smart Arrange Settings":"智能仓库排列设置")),"localized title "+lang);}
-var box=UnifiedSettingsGui.Panel();Check(box.width==570&&box.height==420,"panel maximum");
+foreach(var lang in new[]{SystemLanguage.English,SystemLanguage.Chinese}){Application.systemLanguage=lang;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains(lang==SystemLanguage.English?"Smart Inventory Arrange Settings":"智能仓库排列设置")),"localized title "+lang);}
+var box=UnifiedSettingsGui.Panel();Check(box.width==570&&box.height==449,"panel maximum");
 Screen.width=480;Screen.height=360;box=UnifiedSettingsGui.Panel();Check(box.width==460&&box.height==340&&box.x==10&&box.y==10,"small screen scaled panel");Screen.width=1280;Screen.height=720;
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Mouse(gui,SettingsAction.BatchEnabled,false,true,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"drag outside cancels click");
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Screen.width=1281;Mouse(gui,SettingsAction.BatchEnabled,false,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"resize cancels click");Screen.width=1280;
+// Disabled subordinate controls cannot be activated through either pointer or direct dispatch.
+foreach(var action in new[]{SettingsAction.ArrangeModify,SettingsAction.ArrangeClear,SettingsAction.UndoModify,SettingsAction.UndoClear,SettingsAction.ModeSmart,SettingsAction.ModePreserve,SettingsAction.ScopeMouse,SettingsAction.ScopeAll})
+{Check(!UnifiedSettingsGui.ActionEnabled(action),"disabled child "+action);Click(gui,action);gui.Activate(action);}
+Check(gui.Model.Capture==SettingsBinding.None&&!SettingsRuntime.ShortcutPreserve&&SettingsRuntime.ShortcutScope==ArrangeShortcutScope.AllOpen,"disabled children cannot mutate settings");
+Click(gui,SettingsAction.OpenModify);Check(gui.Model.Capture==SettingsBinding.Open,"F6 rebinding independent of hotkey enable");Frame(gui);Frame(gui,KeyCode.Escape);Frame(gui);Frame(gui);
+Check(UnifiedSettingsGui.Bounds(SettingsAction.OpenModify).x==UnifiedSettingsGui.Bounds(SettingsAction.ArrangeModify).x&&UnifiedSettingsGui.Bounds(SettingsAction.OpenDefault).x==UnifiedSettingsGui.Bounds(SettingsAction.ArrangeClear).x,"right-aligned button columns");
+foreach(var action in Enum.GetValues<SettingsAction>().Where(a=>a!=SettingsAction.None))
+ foreach(var other in Enum.GetValues<SettingsAction>().Where(b=>(int)b>(int)action))
+ {var a=UnifiedSettingsGui.Bounds(action);var b=UnifiedSettingsGui.Bounds(other);Check(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,"non-overlap "+action+" "+other);}
 Click(gui,SettingsAction.BatchEnabled);Check(SettingsRuntime.ArrangeHotkeyEnabled,"pointer down/up toggles batch");
 Check(config.Saved["ArrangeHotkeyEnabled"]=="True","toggle saved");
+Click(gui,SettingsAction.ModePreserve);Check(SettingsRuntime.ShortcutPreserve&&config.Saved["ArrangeShortcutMode"]=="Preserve","preserve mode persisted");
+SettingsRuntime.SetPreserve(false);Check(SettingsRuntime.ShortcutPreserve,"menu visibility does not alter shortcut mode");SettingsRuntime.SetPreserve(true);
+Click(gui,SettingsAction.ModeSmart);Check(!SettingsRuntime.ShortcutPreserve,"smart mode restored");
+Click(gui,SettingsAction.ArrangeModify);Click(gui,SettingsAction.BatchEnabled);Check(gui.Model.Capture==SettingsBinding.None&&!SettingsRuntime.ArrangeHotkeyEnabled,"disable cancels subordinate capture");Click(gui,SettingsAction.BatchEnabled);
+
 Click(gui,SettingsAction.ArrangeModify);Frame(gui);Frame(gui,KeyCode.F6);Check(gui.Model.Capture==SettingsBinding.Arrange&&!gui.Model.Arrange.Bound,"conflict rejected without dispatch");
 Frame(gui);Frame(gui,KeyCode.LeftControl,KeyCode.LeftAlt,KeyCode.LeftShift,KeyCode.A);
 Check(gui.Model.Capture==SettingsBinding.None&&gui.Model.Arrange==new SettingsHotkey(KeyCode.A,true,true,true),"capture combined shortcut");
@@ -79,6 +93,14 @@ Check(!OpenInventories.Contains(unopened),"never descends through container item
 Window(unopened);Check(OpenInventories.Contains(unopened),"separately opened nested container included");
 WindowsHandler.current=null;Check(OpenInventories.Snapshot().Count==0,"no windows host handled");
 
+// The shortcut dispatch selects the existing preserve path, independent from menu visibility.
+ClearWindows();first=Inventory();Window(first);SettingsRuntime.SetBatch(true);SettingsRuntime.SetPreserve(false);SettingsRuntime.SetShortcutPreserve(true);
+MelonLogger.Lines.Clear();OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Drain();
+Check(MelonLogger.Lines.Any(s=>s.Contains("requested=preserve-containers, keepContainers=True")),"hidden menu still dispatches preserve mode");
+SettingsRuntime.SetShortcutPreserve(false);MelonLogger.Lines.Clear();OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Drain();
+Check(MelonLogger.Lines.Any(s=>s.Contains("requested=smart, keepContainers=False")),"smart shortcut uses original smart path");
+ClearWindows();first=Inventory();Window(first);OpenInventoryBatch.Start();SettingsRuntime.SetShortcutPreserve(true);Check(OpenInventoryBatch.PendingCount==0,"mode change clears queued work");
+OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Jobs.Single().MoveNext();SettingsRuntime.SetShortcutPreserve(false);MelonCoroutines.Drain();Check(first.Validations==0,"mode change invalidates in-flight work");SettingsRuntime.SetPreserve(true);
 ClearWindows();first=Inventory();second=Inventory();w1=Window(first);var w2=Window(second);
 SettingsRuntime.SetBatch(false);OpenInventoryBatch.Start();Check(OpenInventoryBatch.PendingCount==0,"disabled batch never queues");
 SettingsRuntime.SetBatch(true);OpenInventoryBatch.Start();Check(OpenInventoryBatch.PendingCount==2,"single trigger snapshots all targets");
@@ -89,7 +111,7 @@ MelonCoroutines.Drain();Check(first.Validations==1&&!SmartArrangeMod.Busy,"first
 w2.Visible=false;OpenInventoryBatch.Tick();Check(second.Validations==0&&OpenInventoryBatch.PendingCount==0,"closed pending target skipped");
 ClearWindows();first=Inventory();second=Inventory();Window(first);Window(second);OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Drain();OpenInventoryBatch.Tick();MelonCoroutines.Drain();
 Check(first.Validations==1&&second.Validations==1&&!SmartArrangeMod.Busy,"all open targets execute sequentially");
-ClearWindows();empty=Inventory(true);Window(empty);OpenInventoryBatch.Start();OpenInventoryBatch.Tick();Check(!SmartArrangeMod.Busy&&empty.Validations==0,"empty inventory completes without stall");
+ClearWindows();empty=Inventory(true);Window(empty);OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Drain();Check(!SmartArrangeMod.Busy&&empty.Validations==0,"empty inventory completes without stall");
 ClearWindows();first=Inventory();w1=Window(first);OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Jobs.Single().MoveNext();w1.Visible=false;MelonCoroutines.Drain();
 Check(first.Validations==0&&!SmartArrangeMod.Busy,"closing in-flight window discards result before commit");
 ClearWindows();first=Inventory();Window(first);OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Jobs.Single().MoveNext();SettingsRuntime.SetBatch(false);SettingsRuntime.SetBatch(true);MelonCoroutines.Drain();
@@ -127,5 +149,21 @@ gui.Activate(SettingsAction.Defaults);Check(!SettingsRuntime.DefaultOrientation&
 gui.Activate(SettingsAction.OpenModify);mod.OnDisable();mod.OnDisable();Check(SettingsRuntime.Gui==null&&!SmartArrangeMod.Lifecycle.Enabled&&OpenInventoryBatch.PendingCount==0,"disable clears runtime idempotently");
 config.Entries.Clear();mod.Init(new());mod.OnEnable();Check(SettingsRuntime.Gui!.Model.Open==new SettingsHotkey(KeyCode.F6),"reload persisted settings through fresh config entries");
 SettingsRuntime.Gui.Model.IsOpen=true;SettingsRuntime.Gui.Activate(SettingsAction.ArrangeModify);ModHook.Load();Check(!SettingsRuntime.Gui.Model.IsOpen&&SettingsRuntime.Gui.Model.Capture==SettingsBinding.None,"save-load clears capture and window");mod.OnDisable();
+// Recreate GUI for bilingual actual draw-command snapshots, no game UI claims.
+mod.OnEnable();gui=SettingsRuntime.Gui!;
+SettingsRuntime.SetShortcutPreserve(true);SettingsRuntime.SetScope(ArrangeShortcutScope.UnderMouse);SettingsRuntime.SetBatch(true);gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.R,true),out _);gui.Activate(SettingsAction.ModePreserve);
+mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();gui=SettingsRuntime.Gui!;
+Check(SettingsRuntime.ShortcutPreserve&&SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse&&SettingsRuntime.ArrangeHotkeyEnabled&&gui.Model.Arrange==new SettingsHotkey(KeyCode.R,true),"mode and existing bindings persist together on reload");
+gui.Activate(SettingsAction.Defaults);Check(!SettingsRuntime.ShortcutPreserve&&SettingsRuntime.ShortcutScope==ArrangeShortcutScope.AllOpen&&!SettingsRuntime.ArrangeHotkeyEnabled&&SettingsRuntime.PreserveMenuEnabled&&!SettingsRuntime.MenuOnTop&&!SettingsRuntime.ShowArrangeNotifications&&!SettingsRuntime.DefaultOrientation,"all specified defaults restored");
+gui.Model.IsOpen=true;
+var preview=args.Length>0?args[0]:".";Directory.CreateDirectory(preview);
+foreach(var locale in new[]{"zh-Hans","en"})foreach(var on in new[]{false,true})
+{
+ LocHelper.Code=locale;GameLanguage.Reset();GameLanguage.Refresh();SettingsRuntime.SetBatch(on);GUI.Operations.Clear();GUI.Texts.Clear();gui.Draw();
+ Check(GUI.Texts.Contains(locale=="en"?"Hotkey":"快捷键"),"localized group "+locale);
+ Check(!GUI.Texts.Any(x=>x.Contains("仅影响快捷键")||x.Contains("default off")||x.Contains("无目标")),"obsolete hints absent "+locale);
+ File.WriteAllText(Path.Combine(preview,$"draw-{locale}-{on}.json"),System.Text.Json.JsonSerializer.Serialize(GUI.Operations));
+}
+mod.OnDisable();
 var output=args.Length>0?args[0]:".";Directory.CreateDirectory(output);File.WriteAllText(Path.Combine(output,"settings-checks.json"),System.Text.Json.JsonSerializer.Serialize(labels));
 Console.WriteLine($"SETTINGS_SAFETY checks={checks}/{checks} hotkeys=True persistence=True drawOnly=True pointerState=True visibleWindows=True batchSerial=True staleTargetRejected=True menuToggle=True lifecycle=True syntheticOnly=True exit=0");

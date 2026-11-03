@@ -1,0 +1,312 @@
+using System.Collections;
+using System.Runtime.CompilerServices;
+using System.Text;
+using HarmonyLib;
+using UnityEngine;
+
+namespace SmartInventoryArrange;
+
+// Geometry only. Never retains InventoryTransaction, search frontier or saved
+// game state. State at the moment of undo is validated, never rewound in time.
+internal sealed class UndoInventory
+{
+    internal sealed record Entry(GameItem Item, string Identifier, int UniqueId, int Count,
+        bool Anchored, string Types, GridShape Shape, string Geometry);
+    internal GameGridInventory Inventory {get;}
+    internal Entry[] Before {get;}
+    internal Entry[] After {get;}
+    private readonly string _container;
+    private readonly Dictionary<GameItem,Entry> _before,_after;
+    internal int Count=>After.Length;
+    private UndoInventory(GameGridInventory inventory, Entry[] before, Entry[] after, string container)
+    {Inventory=inventory;Before=before;After=after;_container=container;_before=before.ToDictionary(e=>e.Item);_after=after.ToDictionary(e=>e.Item);}
+
+    internal static string Geometry(GridShape shape)
+    {
+        var b=new StringBuilder().Append(shape.minX).Append(',').Append(shape.minY).Append(',')
+            .Append(shape.orientation).Append(',').Append(shape.flipped).Append(',')
+            .Append(shape.width).Append(',').Append(shape.height).Append(':');
+        for(int y=0;y<shape.globalHeight;y++)for(int x=0;x<shape.globalWidth;x++)
+            b.Append((int)shape.Get(shape.minX+x,shape.minY+y)).Append(',');
+        return b.ToString();
+    }
+    private static string Types(GameItem item)=>string.Join("\u001f",(item.itemTypes??new()).OrderBy(x=>x,StringComparer.Ordinal));
+    internal static Entry[] Capture(GameGridInventory inventory)
+    {
+        NativeIdentity.AssertMainThread();
+        return inventory.childItems.Select(item=>{
+            if(item==null||item.modifiedShape==null)throw new InvalidOperationException("Undo snapshot: missing item/shape.");
+            return new Entry(item,item.identifier,item.uniqueId,item.unitCount,NativeRules.IsAnchored(item),Types(item),item.modifiedShape.Clone(),Geometry(item.modifiedShape));
+        }).ToArray();
+    }
+    internal static UndoInventory? Finish(GameGridInventory inventory,Entry[] before)
+    {
+        var after=Capture(inventory);
+        var map=after.ToDictionary(e=>e.Item);
+        if(before.Length!=after.Length||before.Any(a=>!map.ContainsKey(a.Item)))
+            throw new InvalidOperationException("Undo snapshot membership changed during arrangement.");
+        if(before.Any(a=>{var b=map[a.Item];return a.Identifier!=b.Identifier||a.UniqueId!=b.UniqueId||a.Count!=b.Count||a.Anchored!=b.Anchored||a.Types!=b.Types;}))
+            throw new InvalidOperationException("Undo snapshot identity/count/lock/type changed during arrangement.");
+        if(before.All(a=>map[a.Item].Geometry==a.Geometry))return null;
+        return new(inventory,before,after,Geometry(inventory.inventoryShape));
+    }
+    internal static UndoInventory? FromTransaction(GameGridInventory inventory,IReadOnlyList<(GameItem item,GridShape shape)> originals)
+    {
+        // The transaction already captured these original native masks. Read
+        // identity/count from the now-verified post-commit native items only.
+        var before=originals.Select(o=>new Entry(o.item,o.item.identifier,o.item.uniqueId,o.item.unitCount,
+            NativeRules.IsAnchored(o.item),Types(o.item),o.shape,Geometry(o.shape))).ToArray();
+        return Finish(inventory,before);
+    }
+    internal void AssertCurrent()
+    {
+        if(Geometry(Inventory.inventoryShape)!=_container||Inventory.childItems.Count!=After.Length)
+            throw new InvalidOperationException("Undo rejected: container geometry or membership changed.");
+        var members=new HashSet<GameItem>(Inventory.childItems);
+        foreach(var e in After)
+            if(!members.Remove(e.Item)||!ReferenceEquals(e.Item.parentInventory,Inventory)||
+                e.Item.identifier!=e.Identifier||e.Item.uniqueId!=e.UniqueId||e.Item.unitCount!=e.Count||
+                e.Item.modifiedShape==null||Geometry(e.Item.modifiedShape)!=e.Geometry||
+                NativeRules.IsAnchored(e.Item)!=e.Anchored||Types(e.Item)!=e.Types)
+                throw new InvalidOperationException("Undo rejected: item membership, pose, count, lock or type changed: "+e.Identifier);
+        if(!InventorySortHelper.CanSort(Inventory))throw new InvalidOperationException("Undo rejected: native inventory eligibility changed.");
+    }
+    internal IEnumerable<int> Precheck()
+    {
+        AssertCurrent();
+        var moving=Before.Where(b=>_after[b.Item].Geometry!=b.Geometry).ToArray();
+        var ignored=moving.Select(x=>x.Item).ToList();
+        foreach(var e in moving)
+        {
+            if(NativeRules.IsAnchored(e.Item)||!e.Item.MayRemove()||e.Item.MaxNumRemove()<e.Item.unitCount||
+                !Inventory.CheckShapePlacement(e.Item,e.Shape,ignored))
+                throw new InvalidOperationException("Undo rejected by native target/movement validation: "+e.Identifier);
+            yield return 0;
+        }
+    }
+    internal void Stage(bool undo)
+    {
+        foreach(var e in undo?Before:After)
+        {
+            var other=(undo?_after:_before)[e.Item];
+            if(e.Geometry!=other.Geometry)e.Item.modifiedShape=e.Shape.Clone();
+        }
+    }
+    internal void CheckSlots()
+    {
+        foreach(var e in After)
+            if(!Inventory.CheckInventorySlotStillValid(e.Item,e.Item.modifiedShape,e.Item.state))
+                throw new InvalidOperationException("Undo native slot/state validation rejected "+e.Identifier);
+    }
+    internal void Refresh(){Inventory.Validate();Inventory.ForceRecomputeDynamicBackground();}
+    internal void AssertResult(bool undone)
+    {
+        if(Geometry(Inventory.inventoryShape)!=_container||Inventory.childItems.Count!=After.Length)
+            throw new InvalidOperationException("Undo verification: container changed.");
+        var members=new HashSet<GameItem>(Inventory.childItems);
+        foreach(var e in undone?Before:After)
+            if(!members.Remove(e.Item)||!ReferenceEquals(e.Item.parentInventory,Inventory)||
+                e.Item.identifier!=e.Identifier||e.Item.uniqueId!=e.UniqueId||e.Item.unitCount!=e.Count||
+                Geometry(e.Item.modifiedShape)!=e.Geometry||NativeRules.IsAnchored(e.Item)!=e.Anchored||Types(e.Item)!=e.Types)
+                throw new InvalidOperationException("Undo verification: item changed: "+e.Identifier);
+    }
+}
+
+internal static class ArrangeUndo
+{
+    private static readonly System.Reflection.FieldInfo NativeStore=AccessTools.Field(typeof(InventorySortHelper),"undoSnapshots")??throw new MissingFieldException("InventorySortHelper.undoSnapshots");
+    // Retire only the superseded vanilla history, so disabling this mod cannot
+    // reveal a native snapshot from two arrangements ago.
+    private static void ForgetNative(GameGridInventory inventory)
+    {
+        if(NativeStore.GetValue(null) is not Dictionary<GameGridInventory,List<(GameItem item,GridShape shape)>> store)
+            throw new InvalidOperationException("Native undo store type changed.");
+        store.Remove(inventory);
+    }
+    internal sealed class Group
+    {
+        internal readonly List<UndoInventory> Inventories=new();
+        internal bool Valid=true;
+        internal int Count=>Inventories.Sum(x=>x.Count);
+    }
+    private sealed class Marker {internal Group? Group;}
+    private static readonly ConditionalWeakTable<GameGridInventory,Marker> Markers=new();
+    private static readonly List<Group> Groups=new();
+    private static Group? _latest;
+    private static long _epoch;
+    internal static long Epoch=>_epoch;
+    internal static bool Running {get;private set;}
+    internal static bool NativeSorting;
+    internal static int RetainedItems=>Groups.Sum(g=>g.Count);
+    internal static bool BlocksNewSort=>Running||NativeSorting||OpenInventoryBatch.PendingCount>0;
+    internal static void Clear()
+    {
+        _epoch++;foreach(var g in Groups.ToArray())Remove(g);_latest=null;
+    }
+    private static void Remove(Group group)
+    {
+        group.Valid=false;Groups.Remove(group);
+        foreach(var i in group.Inventories)Markers.GetOrCreateValue(i.Inventory).Group=null;
+        if(ReferenceEquals(_latest,group))_latest=null;
+        group.Inventories.Clear();
+    }
+    internal static void Remember(UndoInventory? snapshot,Group? batch=null)
+    {
+        if(snapshot==null)return;
+        ForgetNative(snapshot.Inventory);
+        var marker=Markers.GetOrCreateValue(snapshot.Inventory);
+        if(marker.Group is {} previous&&!ReferenceEquals(previous,batch))Remove(previous);
+        var g=batch??new Group();
+        if(!g.Valid){marker.Group=null;return;}
+        if(!Groups.Contains(g))Groups.Add(g);
+        g.Inventories.Add(snapshot);marker.Group=g;_latest=g;
+        // Bound every retained native reference and shape. Expired markers remain
+        // weak tombstones: an older vanilla snapshot must never reappear.
+        while(Groups.Count>16||RetainedItems>8192)Remove(Groups[0]);
+    }
+    internal static void Discard(GameGridInventory inventory)
+    {var marker=Markers.GetOrCreateValue(inventory);if(marker.Group is {} g)Remove(g);ForgetNative(inventory);}
+    internal static bool Route(GameGridInventory inventory,out bool available)
+    {
+        if(!SmartArrangeMod.Lifecycle.Enabled||!Markers.TryGetValue(inventory,out var marker))
+        {available=false;return false;}
+        available=marker.Group?.Valid==true&&!Running&&!NativeSorting&&!SmartArrangeMod.Busy&&OpenInventoryBatch.PendingCount==0;
+        return true;
+    }
+    internal static bool StartLatest()=>StartGroup(_latest);
+    internal static bool Start(GameGridInventory inventory)
+        =>Markers.TryGetValue(inventory,out var m)&&StartGroup(m.Group);
+    private static bool StartGroup(Group? group)
+    {
+        NativeIdentity.AssertMainThread();
+        if(!SmartArrangeMod.Lifecycle.Enabled||group?.Valid!=true||group.Inventories.Count==0||BlocksNewSort||SmartArrangeMod.Busy)return false;
+        Running=true;long epoch=_epoch;
+        try{ModLoader.Instance.StartCoroutine(Execute(group,epoch));return true;}
+        catch(Exception ex){Running=false;SortErrorRecord.External("undo-start",ex);return false;}
+    }
+    private static IEnumerator Execute(Group group,long epoch)
+    {
+        bool staged=false;string rollback="not-attempted";Exception? recovery=null;
+        // Freeze the group: lifecycle cleanup can release its retained records.
+        var inventories=group.Inventories.ToArray();
+        try
+        {
+            var budget=new CaptureFrameBudget();
+            using var steps=Checks().GetEnumerator();bool done=false;
+            while(!done)
+            {
+                Exception? failure=null;
+                try
+                {
+                    if(epoch!=_epoch||!group.Valid||!SmartArrangeMod.Lifecycle.Enabled)throw new OperationCanceledException("Undo lifecycle changed.");
+                    if(budget.BeginFrame(Time.unscaledDeltaTime*1000d,ItemMouseDragHandler.current?.IsDraggingItem??false,Input.mouseScrollDelta.y!=0))
+                    {do{done=!steps.MoveNext();}while(!done&&budget.CanContinue());budget.EndFrame();}
+                }
+                catch(Exception ex){failure=ex;}
+                if(failure!=null){Report(failure);yield break;}
+                if(!done)yield return null;
+            }
+            // Fresh atomic geometry + state boundary after all sliced prechecks.
+            Dictionary<GameItem,CapturedNativeState>? states=null;
+            try
+            {
+                if(epoch!=_epoch||!group.Valid||!SmartArrangeMod.Lifecycle.Enabled)throw new OperationCanceledException("Undo lifecycle changed.");
+                foreach(var i in inventories)i.AssertCurrent();
+                states=inventories.SelectMany(i=>i.After).ToDictionary(e=>e.Item,e=>InstanceOrderNative.CaptureRaw(e.Item));
+                staged=true;
+                foreach(var i in inventories)i.Stage(true);
+                foreach(var i in inventories)i.CheckSlots();
+                foreach(var i in inventories)i.Refresh();
+                foreach(var i in inventories)i.AssertResult(true);
+                foreach(var pair in states)if(!pair.Value.SameValues(InstanceOrderNative.CaptureRaw(pair.Key)))
+                    throw new InvalidOperationException("Undo callbacks changed item state: "+pair.Key.identifier);
+                SmartArrangeMod.Invalidate();
+                Remove(group);
+                ArrangeFeedback.Notice("已撤销上一次整理。","Last arrangement undone.");
+                MonoLog.Msg($"Smart arrange undo: restoredInventories={inventories.Length}, searchNotRun=True, stateRewound=False.");
+            }
+            catch(Exception ex)
+            {
+                if(staged)
+                {
+                    try
+                    {
+                        foreach(var i in inventories)i.Stage(false);foreach(var i in inventories)i.Refresh();foreach(var i in inventories)i.AssertResult(false);
+                        if(states!=null&&states.Any(pair=>!pair.Value.SameValues(InstanceOrderNative.CaptureRaw(pair.Key))))
+                            throw new InvalidOperationException("Undo recovery restored layout but native callback state differs; no saved item state was written.");
+                        rollback="restored-verified";
+                    }
+                    catch(Exception r){rollback="failed";recovery=r;}
+                }
+                Report(ex);
+            }
+            IEnumerable<int> Checks(){foreach(var i in inventories)foreach(var step in i.Precheck())yield return step;}
+            void Report(Exception ex)
+            {
+                // Discard the entire stale group; never resurrect the native undo
+                // snapshot which predates this mod operation.
+                Remove(group);
+                var error=new InvalidOperationException("Undo rejected/failed; rollback="+rollback,ex);
+                new SortErrorRecord(source:"undo"){Stage="undo"}.Write(error,recovery:recovery);
+                ArrangeFeedback.Notice("本次撤销未完成，请查看日志。","Undo did not complete; see the log.");
+            }
+        }
+        finally{Running=false;}
+    }
+}
+
+// The vanilla sorter itself is unchanged. Observe its successful geometry
+// change and let the same validated undo journal coordinate both producers.
+[HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.Sort))]
+internal static class NativeArrangeUndoCapture
+{
+    private sealed record CaptureState(UndoInventory.Entry[] Before,long Epoch);
+    private static bool Prefix(GameGridInventory inventory,ref bool __result,out CaptureState? __state)
+    {
+        __state=null;
+        if(!SmartArrangeMod.Lifecycle.Enabled)return true;
+        if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}
+        ArrangeUndo.NativeSorting=true;
+        long epoch=ArrangeUndo.Epoch;
+        try{__state=new(UndoInventory.Capture(inventory),epoch);}
+        catch(Exception ex){ArrangeUndo.NativeSorting=false;SortErrorRecord.External("native-undo-capture",ex);__result=false;return false;}
+        return true;
+    }
+    private static void Postfix(GameGridInventory inventory,bool __result,CaptureState? __state)
+    {
+        if(!__result||__state==null)return;
+        try
+        {
+            if(!SmartArrangeMod.Lifecycle.Enabled||__state.Epoch!=ArrangeUndo.Epoch){ArrangeUndo.Discard(inventory);return;}
+            ArrangeUndo.Remember(UndoInventory.Finish(inventory,__state.Before));
+        }
+        catch(Exception ex){ArrangeUndo.Discard(inventory);SortErrorRecord.External("native-undo-record",ex);}
+    }
+    private static Exception? Finalizer(GameGridInventory inventory,CaptureState? __state,Exception? __exception)
+    {
+        if(__state!=null)
+        {
+            ArrangeUndo.NativeSorting=false;
+            if(__exception!=null)try{ArrangeUndo.Discard(inventory);}catch(Exception recovery){SortErrorRecord.External("native-undo-abort",recovery);}
+        }
+        return __exception;
+    }
+}
+[HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.MayUndo))]
+internal static class UnifiedMayUndoPatch
+{
+    private static bool Prefix(GameGridInventory inventory,ref bool __result)
+    {if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
+}
+[HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.CanUndo))]
+internal static class UnifiedCanUndoPatch
+{
+    private static bool Prefix(GameGridInventory inventory,ref bool __result)
+    {if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
+}
+[HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.Undo))]
+internal static class UnifiedUndoPatch
+{
+    private static bool Prefix(GameGridInventory inventory,ref bool __result)
+    {if(!SmartArrangeMod.Lifecycle.Enabled)return true;if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready&&ArrangeUndo.Start(inventory);return false;}
+}

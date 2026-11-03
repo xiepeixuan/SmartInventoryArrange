@@ -42,7 +42,7 @@ foreach(var size in new[]{(8,8),(24,10),(30,30)}){
 // The production UI runner captures preference once and leaves normal sorting intact.
 foreach(bool config in new[]{false,true})foreach(bool keepMode in new[]{false,true}){
  var inv=new GameGridInventory();var a=Item("powerblock",7,5);inv.Add(a);string before=State(inv);SmartArrangeMod.KeepContainers.Value=config;SmartArrangeMod.Run(inv,keepMode);bool fixedExpected=!baseline&&config&&keepMode;
- if(fixedExpected)Check(MelonCoroutines.Jobs.Count==0&&State(inv)==before,"all-array preserve mode makes no application");
+ if(fixedExpected){MelonCoroutines.Drain();Check(MelonCoroutines.Jobs.Count==0&&inv.Validations==0&&State(inv)==before,"all-array preserve mode makes no application");}
  else{Check(MelonCoroutines.Jobs.Count==1,"normal/config-off or baseline runs full solver");MelonCoroutines.Drain();Check(a.modifiedShape.minX==0&&a.modifiedShape.minY==0,"normal mode may move the array");}
  Check(!SmartArrangeMod.Busy,"busy reset");
 }

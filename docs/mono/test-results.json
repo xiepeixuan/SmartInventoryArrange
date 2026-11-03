@@ -1,272 +1,228 @@
-[
-  {
-    "label": "build-main",
-    "exitStatus": 0,
-    "seconds": 5.592999999993481,
-    "result": ""
-  },
-  {
-    "label": "build-Mono.NativeSafety",
-    "exitStatus": 0,
-    "seconds": 3.7820000000065193,
-    "result": ""
-  },
-  {
-    "label": "run-Mono.NativeSafety",
-    "exitStatus": 0,
-    "seconds": 0.8120000000053551,
-    "result": "SAFETY_NATIVE checks=53/53 immutable=True fixed=True orientationMapping=True deterministic=True exit=0"
-  },
-  {
-    "label": "build-Mono.PerformanceSafety",
-    "exitStatus": 0,
-    "seconds": 2.687999999994645,
-    "result": ""
-  },
-  {
-    "label": "run-Mono.PerformanceSafety",
-    "exitStatus": 0,
-    "seconds": 1.3280000000086147,
-    "result": "PERF_SAFETY checks=711/711 collisionEquality=True mixedRadix=True nativeMaskTranslation=True crossInputReset=True exit=0"
-  },
-  {
-    "label": "build-Mono.SessionSafety",
-    "exitStatus": 0,
-    "seconds": 2.7969999999913853,
-    "result": ""
-  },
-  {
-    "label": "run-Mono.SessionSafety",
-    "exitStatus": 0,
-    "seconds": 0.9059999999881256,
-    "result": "SESSION checks=12/12 actualFrontier=True removalReset=True deterministic=True exit=0"
-  },
-  {
-    "label": "build-Mono.SnapshotSafety",
-    "exitStatus": 0,
-    "seconds": 2.797000000020489,
-    "result": ""
-  },
-  {
-    "label": "run-Mono.SnapshotSafety",
-    "exitStatus": 0,
-    "seconds": 0.7339999999967404,
-    "result": "SNAPSHOT checks=27/27 aliasAccepted=True realChangesRejected=True fixedParentPreserved=True diagnostics=True exit=0"
-  },
-  {
-    "label": "build-Mono.Tests",
-    "exitStatus": 0,
-    "seconds": 3.125,
-    "result": ""
-  },
-  {
-    "label": "run-Mono.Tests",
-    "exitStatus": 0,
-    "seconds": 15.171999999991385,
-    "result": "PASS empty warehouse\nPASS single item\nPASS identical sizes\nPASS one category\nPASS multiple categories\nPASS unknown category\nPASS rotation required\nPASS square avoids meaningless rotation\nPASS rotation forbidden\nPASS irregular mask\nPASS disabled cell\nPASS fixed obstacle\nPASS split regions\nPASS narrow fragment metric\nPASS stable identical tie\nPASS stack state separated by stable id\nPASS different quality remains separate\nPASS no full solution retains original\nPASS same input deterministic\nPASS timeout bounded\nPASS current layout comparison stable\nPASS repeat invocation idempotent\nPASS rollback restores snapshot\nPASS duplicate id rejected\nPASS v2 vertical preference\nPASS v2 category order alignment\nPASS v3 arbitrary small backpack\nPASS v3 arbitrary large container\nPASS v3 internal-space priority\nPASS v3 same type stays together\nPASS v3 large type group first\nPASS v3 top row compact\nPASS v3 minimum horizontal exceptions\nPASS v3.2 representative deadline\nPASS v3.3 identical items form one shelf\nPASS v3.3 same-height items align\nPASS v3.3 exact groups do not interleave\nPASS v3.3 portrait remains strict\nPASS v3.4 visual score rejects interleaving\nPASS v3.4 exact type is atomic across metadata\nPASS v3.4 screenshot-like groups remain shelves\nPASS v3.5 visual split beats priority order\nPASS v3.5 same category and height forms cohort\nPASS v3.5 cohort keeps exact subgroups\nPASS v3.6 real-scale atomic rows\nPASS v3.6 row planner is fast\nPASS v3.6 split diagnostics\nPASS v3.7 skyline fills beside tall block\nPASS v3.7 skyline remains deterministic\nPASS v3.8 mixed-size same id remains atomic\nPASS v3.8 real snapshot shape mix avoids fallback\nPASS v3.9 179-item frontier deadline\nPASS v3.10 density thresholds\nPASS v3.10 dense grid remains complete and deterministic\nPASS v3.11 dense local slot grouping\nPASS v3.11 wrapped type block stays connected\nPASS v3.11 comparison explains first metric\nPASS v3.11 real 19x12 97.4 percent replay\nPASS v3.11 real 30x30 95.1 percent replay\nRESULT 59/59"
-  },
-  {
-    "label": "build-Mono.UiText",
-    "exitStatus": 0,
-    "seconds": 2.75,
-    "result": ""
-  },
-  {
-    "label": "run-Mono.UiText",
-    "exitStatus": 0,
-    "seconds": 0.40600000001722947,
-    "result": "UI_TEXT version=3.17.22.0 chineseExact=True englishExact=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.DiagnosticsSafety",
-    "exitStatus": 0,
-    "seconds": 3.702999999979511,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.DiagnosticsSafety",
-    "exitStatus": 0,
-    "seconds": 1.437999999994645,
-    "result": "DIAGNOSTICS_SAFETY checks=63/63 defaultZeroIO=True lazyDTO=True boundedSlots=8 legacyUntouched=True ioFailureIsolated=True realRollbackRetained=True optionalPhases=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.DisabledSortMenu",
-    "exitStatus": 0,
-    "seconds": 3.0780000000086147,
-    "result": ""
-  },
-  {
-    "label": "build-embed-host",
-    "exitStatus": 0,
-    "seconds": 2.437000000005355,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.DisabledSortMenu",
-    "exitStatus": 0,
-    "seconds": 1.8910000000032596,
-    "result": "DISABLED_SORT_MENU checks=282/282 combinations=4 languages=4 realHarmonyDoubles=True nativeGuards=True nativeOptionUnchanged=True dynamicRows=True restored=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.FeedbackSafety",
-    "exitStatus": 0,
-    "seconds": 3.312999999994645,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.FeedbackSafety",
-    "exitStatus": 0,
-    "seconds": 1.2650000000139698,
-    "result": "FEEDBACK_SAFETY checks=258/258 menuCombinations=8 toast=True diagnosticsRemoved=True minimalToastState=True lifecycle=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.LocaleSafety",
-    "exitStatus": 0,
-    "seconds": 3.35999999998603,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.LocaleSafety",
-    "exitStatus": 0,
-    "seconds": 0.5,
-    "result": "LOCALE_SAFETY checks=145/145 gameLocaleFirst=True runtimeSwitch=True diagnosticsLocalized=True menuRefresh=True fallback=True defaultFlagsUnchanged=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.MenuLifecycle",
-    "exitStatus": 0,
-    "seconds": 3.312000000005355,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.MenuLifecycle",
-    "exitStatus": 0,
-    "seconds": 1.1410000000032596,
-    "result": "MONO_MENU_LIFECYCLE checks=81/81 nativeRows=5 smartRows=2 undoPreserved=True partialMenuRestore=True staleCommitRejected=True uniqueIds=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.NotificationsSafety",
-    "exitStatus": 0,
-    "seconds": 3.3589999999967404,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.NotificationsSafety",
-    "exitStatus": 0,
-    "seconds": 1.2030000000086147,
-    "result": "NOTIFICATIONS_SAFETY checks=111/111 defaultOff=True allStatesHidden=True transientBusyQueueSkippedHidden=True noStaleReplay=True taskStateUnchanged=True fullErrorLogs=True legacyKeyInert=True persistence=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.PowerblockSafety",
-    "exitStatus": 0,
-    "seconds": 3.4059999999881256,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.PowerblockSafety",
-    "exitStatus": 0,
-    "seconds": 1.4070000000065193,
-    "result": "POWERBLOCK_MODIFIED checks=962/962 predicateCases=192 preserveWithoutWindow=True normalMovable=True exactIdOnly=True transactionRollback=True gameNativeExecuted=False exit=0"
-  },
-  {
-    "label": "build-MonoContract.ScopeSafety",
-    "exitStatus": 0,
-    "seconds": 3.3429999999934807,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.ScopeSafety",
-    "exitStatus": 0,
-    "seconds": 1.2820000000065193,
-    "result": "SCOPE_SAFETY checks=44/44 defaultAll=True radioPersistence=True firstHit=True noFallback=True frozenTarget=True exactWindow=True existingBatch=True contextMenuUnchanged=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.SettingsSafety",
-    "exitStatus": 0,
-    "seconds": 3.375,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.SettingsSafety",
-    "exitStatus": 0,
-    "seconds": 1.9219999999913853,
-    "result": "SETTINGS_SAFETY checks=97/97 hotkeys=True persistence=True drawOnly=True pointerState=True visibleWindows=True batchSerial=True staleTargetRejected=True menuToggle=True lifecycle=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-MonoContract.TemperatureSafety",
-    "exitStatus": 0,
-    "seconds": 3.562000000005355,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.TemperatureSafety",
-    "exitStatus": 0,
-    "seconds": 1.3280000000086147,
-    "result": "TEMPERATURE_SAFETY checks=177/177 cases=71 syntheticOnly=True thermalRebase=True semanticChangesRejected=True rollback=True gameNativeExecuted=False exit=0"
-  },
-  {
-    "label": "build-MonoContract.UpdateSafety",
-    "exitStatus": 0,
-    "seconds": 3.35999999998603,
-    "result": ""
-  },
-  {
-    "label": "run-MonoContract.UpdateSafety",
-    "exitStatus": 0,
-    "seconds": 1.3439999999827705,
-    "result": "UPDATE_SAFETY checks=103/103 notificationsDefaultOff=True nativeShowcaseAllOpenOnly=True uniformErrorBlocks=True primaryAndRollbackRetained=True defaultZeroExportIO=True syntheticOnly=True exit=0"
-  },
-  {
-    "label": "build-embed-host",
-    "exitStatus": 0,
-    "seconds": 1.8440000000118744,
-    "result": ""
-  },
-  {
-    "label": "build-goldens",
-    "exitStatus": 0,
-    "seconds": 2.437000000005355,
-    "result": ""
-  },
-  {
-    "label": "run-goldens",
-    "exitStatus": 0,
-    "seconds": 1.1099999999860302,
-    "result": "JSON_GOLDEN rows=8205 bmp=65536 concurrent=128 exit=0"
-  },
-  {
-    "label": "build-embed-host",
-    "exitStatus": 0,
-    "seconds": 1.922000000020489,
-    "result": ""
-  },
-  {
-    "label": "build-replay",
-    "exitStatus": 0,
-    "seconds": 2.4679999999934807,
-    "result": ""
-  },
-  {
-    "label": "run-replay",
-    "exitStatus": 0,
-    "seconds": 5.625,
-    "result": "EQUIVALENCE_EXPORT layouts=208 jsonAndState=True exit=0\nNATIVE_MONO_SCANNER refused=False hardFlags=0 capabilities=reflection-external methods=2221"
-  },
-  {
-    "label": "build-embed-host",
-    "exitStatus": 0,
-    "seconds": 2.0469999999913853,
-    "result": ""
-  },
-  {
-    "label": "build-menu-native",
-    "exitStatus": 0,
-    "seconds": 2.485000000015134,
-    "result": ""
-  },
-  {
-    "label": "run-menu-native",
-    "exitStatus": 0,
-    "seconds": 1.4219999999913853,
-    "result": "NATIVE_MENU_PATCH PASS instructions=99 changedOperands=1 actualGameHarmony=True patchApplied=True unpatched=True UnityUiInvoked=False exit=0"
-  }
-]
+{
+  "version": "3.17.33-mono.1",
+  "publicCorpus": "208 synthetic GeneratedInputs201..408; unchanged original public oracle",
+  "builds": 36,
+  "runs": [
+    {
+      "suite": "run-Mono.NativeSafety",
+      "exitStatus": 0,
+      "result": [
+        "SAFETY_NATIVE checks=53/53 immutable=True fixed=True orientationMapping=True deterministic=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-Mono.PerformanceSafety",
+      "exitStatus": 0,
+      "result": [
+        "PERF_SAFETY checks=711/711 collisionEquality=True mixedRadix=True nativeMaskTranslation=True crossInputReset=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-Mono.SessionSafety",
+      "exitStatus": 0,
+      "result": [
+        "SESSION checks=12/12 actualFrontier=True removalReset=True deterministic=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-Mono.SnapshotSafety",
+      "exitStatus": 0,
+      "result": [
+        "SNAPSHOT checks=27/27 aliasAccepted=True realChangesRejected=True fixedParentPreserved=True diagnostics=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-Mono.StateSerialization",
+      "exitStatus": 0,
+      "result": [
+        "STATE_SERIALIZATION checks=2714/2714 canonicalBytes=True hashAndSession=True utf16AndCulture=True concurrent=128 poolBounded=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-Mono.Tests",
+      "exitStatus": 0,
+      "result": [
+        "PASS v3.11 wrapped type block stays connected",
+        "PASS v3.11 comparison explains first metric",
+        "PASS v3.11 real 19x12 97.4 percent replay",
+        "PASS v3.11 real 30x30 95.1 percent replay"
+      ]
+    },
+    {
+      "suite": "run-Mono.UiText",
+      "exitStatus": 0,
+      "result": [
+        "UI_TEXT version=3.17.33.0 chineseExact=True englishExact=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.ContainerVisibilitySafety",
+      "exitStatus": 0,
+      "result": [
+        "CONTAINER_VISIBILITY_SAFETY checks=43/43 nativeRoles=True batchOnly=True inlineBackpack=True exactVisibleWindow=True noClosedContents=True staleTargetsRejected=True noPerFrameScan=True algorithmUnchanged=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.DiagnosticsSafety",
+      "exitStatus": 0,
+      "result": [
+        "DIAGNOSTICS_SAFETY checks=63/63 defaultZeroIO=True lazyDTO=True boundedSlots=8 legacyUntouched=True ioFailureIsolated=True realRollbackRetained=True optionalPhases=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.DisabledSortMenu",
+      "exitStatus": 0,
+      "result": [
+        "DISABLED_SORT_MENU checks=282/282 combinations=4 languages=4 realHarmonyDoubles=True nativeGuards=True nativeOptionUnchanged=True dynamicRows=True restored=True syntheticOnly=True exit=0",
+        "EMBEDDED_MONO exit=0 UnityGameLaunched=False installed=False"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.EnergyCellSafety",
+      "exitStatus": 0,
+      "result": [
+        "ENERGY_CELL_SAFETY checks=223/223 baseline=False exactCategory=True chargeIndependent=True sharedCaptureAndGuard=True rollbackVerified=True normalModeUnchanged=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.FeedbackSafety",
+      "exitStatus": 0,
+      "result": [
+        "FEEDBACK_SAFETY checks=258/258 menuCombinations=8 toast=True diagnosticsRemoved=True minimalToastState=True lifecycle=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.FrameBudgetSafety",
+      "exitStatus": 0,
+      "result": [
+        "FRAME_BUDGET_SAFETY checks=1748/1748 nativeCallsRetained=True crossFrameMutationRejected=True workerNativeReads=0 budgetSoft=True noSpeculation=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.LocaleSafety",
+      "exitStatus": 0,
+      "result": [
+        "LOCALE_SAFETY checks=145/145 gameLocaleFirst=True runtimeSwitch=True diagnosticsLocalized=True menuRefresh=True fallback=True defaultFlagsUnchanged=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.MenuLifecycle",
+      "exitStatus": 0,
+      "result": [
+        "MONO_MENU_LIFECYCLE checks=81/81 nativeRows=5 smartRows=2 undoPreserved=True partialMenuRestore=True staleCommitRejected=True uniqueIds=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.NotificationsSafety",
+      "exitStatus": 0,
+      "result": [
+        "NOTIFICATIONS_SAFETY checks=111/111 defaultOff=True allStatesHidden=True transientBusyQueueSkippedHidden=True noStaleReplay=True taskStateUnchanged=True fullErrorLogs=True legacyKeyInert=True persistence=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.PowerblockSafety",
+      "exitStatus": 0,
+      "result": [
+        "POWERBLOCK_MODIFIED checks=962/962 predicateCases=192 preserveWithoutWindow=True normalMovable=True exactIdOnly=True transactionRollback=True gameNativeExecuted=False exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.PublicApiSafety",
+      "exitStatus": 0,
+      "result": [
+        "PUBLIC_API_SAFETY checks=2932/2932 publicAsyncLocale=True blockingLocaleReads=0 threeLanguages=True legacyDtoBytes=True cultures=5 concurrent=64 localMetadataOnly=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.RawCaptureSafety",
+      "exitStatus": 0,
+      "result": [
+        "RAW_CAPTURE_SAFETY checks=2980/2980 legacyByteEquality=True detached=True workerNativeReads=0 lazyFormatting=True rawComparison=True cultures=3 sourceOrderFallback=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.ScopeSafety",
+      "exitStatus": 0,
+      "result": [
+        "SCOPE_SAFETY checks=44/44 defaultAll=True radioPersistence=True firstHit=True noFallback=True frozenTarget=True exactWindow=True existingBatch=True contextMenuUnchanged=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.SettingsSafety",
+      "exitStatus": 0,
+      "result": [
+        "SETTINGS_SAFETY checks=262/262 hotkeys=True persistence=True drawOnly=True pointerState=True visibleWindows=True batchSerial=True staleTargetRejected=True menuToggle=True lifecycle=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.ShapeOffsetSafety",
+      "exitStatus": 0,
+      "result": [
+        "SHAPE_OFFSET_SAFETY checks=295/295 masks=5 orientations=4 flips=2 fixedPadding=True offsetAtEdge=True perItemPadding=True nativeSlotAndRollback=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.StateReuseSafety",
+      "exitStatus": 0,
+      "result": [
+        "STATE_REUSE_SAFETY checks=1087/1087 fullFieldEquality=True boundedPerTransaction=True freshNativeReads=True nativeChecks=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.TemperatureSafety",
+      "exitStatus": 0,
+      "result": [
+        "TEMPERATURE_SAFETY checks=177/177 cases=71 syntheticOnly=True thermalRebase=True semanticChangesRejected=True rollback=True gameNativeExecuted=False exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.UndoSafety",
+      "exitStatus": 0,
+      "result": [
+        "UNDO_SAFETY checks=197/197 nativeAndModOrdering=True batchAtomic=True staleRejected=True stateNotRewound=True nativeSlots=True rollback=True hotkeyThreeLanguages=True retentionBounded=True realHarmonyDoubles=True UnityGameLaunched=False exit=0",
+        "EMBEDDED_MONO exit=0 UnityGameLaunched=False installed=False"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.UpdateSafety",
+      "exitStatus": 0,
+      "result": [
+        "UPDATE_SAFETY checks=111/111 notificationsDefaultOff=True nativeShowcaseAllOpenOnly=True uniformErrorBlocks=True primaryAndRollbackRetained=True defaultZeroExportIO=True syntheticOnly=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-MonoContract.ValidationEvidenceSafety",
+      "exitStatus": 0,
+      "result": [
+        "VALIDATION_EVIDENCE_SAFETY checks=166/166 fullPredicateOracle=True noNativeBoundaryElided=True callbackGuardsRetained=True pointerAliases=True rollover=True inputBytes=True exit=0"
+      ]
+    },
+    {
+      "suite": "run-goldens",
+      "exitStatus": 0,
+      "result": [
+        "JSON_GOLDEN rows=8205 bmp=65536 concurrent=128 exit=0",
+        "EMBEDDED_MONO exit=0 UnityGameLaunched=False installed=False"
+      ]
+    },
+    {
+      "suite": "run-replay",
+      "exitStatus": 0,
+      "result": [
+        "EQUIVALENCE_EXPORT layouts=208 jsonAndState=True exit=0",
+        "NATIVE_MANIFEST parsed=True listedAssemblies=1 exit=0",
+        "EMBEDDED_MONO exit=0 UnityGameLaunched=False installed=False"
+      ]
+    },
+    {
+      "suite": "run-menu-native",
+      "exitStatus": 0,
+      "result": [
+        "NATIVE_UNDO_PATCH PASS methods=4/4 actualGameHarmony=True nativeStoreTypeVerified=True patchedAndUnpatched=True UnityUiInvoked=False exit=0",
+        "NATIVE_MENU_PATCH PASS instructions=99 changedOperands=1 actualGameHarmony=True patchApplied=True unpatched=True UnityUiInvoked=False exit=0",
+        "EMBEDDED_MONO exit=0 UnityGameLaunched=False installed=False"
+      ]
+    }
+  ],
+  "UnityGameLaunched": false
+}

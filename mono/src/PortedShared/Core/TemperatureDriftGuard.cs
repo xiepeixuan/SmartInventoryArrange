@@ -8,7 +8,7 @@ namespace SmartInventoryArrange.Core;
 // rebased, never a missing tag, other payload field, NaN, or semantic change.
 public sealed record StateTag(string Key,bool Missing,string? Identifier,bool Enabled,int Int,long Long,int FloatBits,long DoubleBits,bool Bool,string? Text)
 {
-    public string Row()=>Missing?JsonSerializer.Serialize(new{key=Key,missing=true}):JsonSerializer.Serialize(new{key=Key,identifier=Identifier,valueEnabled=Enabled,valueInt=Int,valueLong=Long,floatBits=FloatBits,doubleBits=DoubleBits,valueBool=Bool,internalValueString=Text});
+    public string Row()=>JsonSerializer.StateTagRow(this);
 }
 public sealed record ItemStateSnapshot
 {

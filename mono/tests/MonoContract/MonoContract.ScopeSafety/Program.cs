@@ -21,9 +21,9 @@ void Click(SettingsAction action)
  var r=UnifiedSettingsGui.Bounds(action);Input.mousePosition=new(r.x+r.width/2,Screen.height-r.y-r.height/2);
  Input.Frame();Input.MouseDown=true;gui.Update();Input.Frame();Input.MouseUp=true;gui.Update();
 }
-gui.Model.IsOpen=true;Click(SettingsAction.ScopeMouse);
+SettingsRuntime.SetBatch(true);gui.Model.IsOpen=true;Click(SettingsAction.ScopeMouse);
 Check(SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse&&config.Saved["ArrangeShortcutScope"]=="UnderMouse","single-choice pointer action saves UnderMouse");
-GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(t=>t.StartsWith("● ")&&t.Contains("Container under mouse"))&&GUI.Texts.Any(t=>t.StartsWith("○ ")&&t.Contains("All open containers")),"two exclusive visible choices");
+GUI.Texts.Clear();GUI.Operations.Clear();gui.Draw();Check(GUI.Texts.Contains("Container under cursor")&&GUI.Texts.Contains("All open containers")&&GUI.Operations.Count(o=>o.GetType().GetProperty("circle")?.GetValue(o) is true)==10,"four circular radios with exactly two selected dots");
 Click(SettingsAction.ScopeAll);Check(SettingsRuntime.ShortcutScope==ArrangeShortcutScope.AllOpen,"selecting other option deselects mouse");
 Click(SettingsAction.ScopeMouse);Click(SettingsAction.ScopeMouse);Check(SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse,"click selected radio does not deselect both");gui.Close();
 
@@ -79,7 +79,7 @@ OpenInventoryBatch.Start();SettingsRuntime.SetScope(ArrangeShortcutScope.UnderMo
 Clear();a=Inventory();(wa,na)=Window(a);Aim(Hit(a,na));OpenInventoryBatch.Start();OpenInventoryBatch.Tick();MelonCoroutines.Jobs.Single().MoveNext();SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);MelonCoroutines.Drain();
 Check(a.Validations==0,"scope change invalidates in-flight request generation");
 Clear();a=Inventory(true);(wa,na)=Window(a);Aim(Hit(a,na));SettingsRuntime.SetScope(ArrangeShortcutScope.UnderMouse);OpenInventoryBatch.Start();OpenInventoryBatch.Tick();
-Check(!SmartArrangeMod.Busy&&ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Empty,"empty hovered container completes with correct scope");
+MelonCoroutines.Drain();Check(!SmartArrangeMod.Busy&&ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Empty,"empty hovered container completes with correct scope");
 
 // Use the actual settings input dispatch, not just direct queue calls.
 Clear();a=Inventory();b=Inventory();(wa,na)=Window(a);Window(b);Aim(Hit(a,na));gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.R,true),out _);gui.Close();

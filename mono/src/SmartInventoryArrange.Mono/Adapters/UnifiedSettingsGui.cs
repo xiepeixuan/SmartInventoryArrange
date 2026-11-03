@@ -4,22 +4,24 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear }
 
 internal sealed class UnifiedSettingsGui
 {
     internal readonly SettingsHotkeys Model=new();
     private readonly ModConfig _config;
-    private readonly ConfigEntry<string> _open,_arrange;
-    private GUIStyle? _label,_button,_box,_toggle;
+    private readonly ConfigEntry<string> _open,_arrange,_undo;
+    private GUIStyle? _label,_button,_heading,_title;
+    private Texture2D? _circle;
     private SettingsAction _pressed;
     private bool _waitRelease;
     private int _pressWidth,_pressHeight,_blockedPointerFrame=-1,_blockedCancelFrame=-1;
     private string _status="";
     private string _arrangeStatus="";
     private bool _lastChinese=Chinese;
+    private bool _lastRussian=GameLanguage.Russian;
     private static bool Chinese=>GameLanguage.Chinese;
-    private static string T(string cn,string en)=>Chinese?cn:en;
+    private static string T(string cn,string en)=>GameLanguage.Text(cn,en);
     private static readonly KeyCode[] Keys=((KeyCode[])Enum.GetValues(typeof(KeyCode))).Distinct().Where(k=>SettingsHotkey.Valid(k)||k==KeyCode.Escape).OrderBy(k=>(int)k).ToArray();
     internal UnifiedSettingsGui(ModConfig config)
     {
@@ -28,13 +30,15 @@ internal sealed class UnifiedSettingsGui
         _arrange=config.Define("ArrangeOpenContainersHotkey","None","Shortcuts",()=>GameLanguage.Text("智能整理快捷键","Arrangement shortcut"),null,null,false);
         if(!SettingsHotkey.TryParse(_open.Value,out var open)||!Model.TrySet(SettingsBinding.Open,open,out _))MonoLog.Warning("Invalid settings shortcut; using F6.");
         if(!SettingsHotkey.TryParse(_arrange.Value,out var arrange)||!Model.TrySet(SettingsBinding.Arrange,arrange,out _))MonoLog.Warning("Invalid/conflicting batch shortcut; leaving unbound.");
-        _status=T("修改后自动保存；快捷键只影响当前打开的容器。","Changes save automatically. Batch targets currently open containers only.");
+        _undo=config.Define("UndoArrangeHotkey","None","Shortcuts",()=>T("撤销整理快捷键","Undo arrange hotkey"),null,null,false);
+        if(!SettingsHotkey.TryParse(_undo.Value,out var undo)||!Model.TrySet(SettingsBinding.Undo,undo,out _))MonoLog.Warning("Invalid/conflicting undo shortcut; leaving unbound.");
+        _status=T("修改后自动保存","Changes are saved automatically");
     }
     internal void SetStatus(string text)=>_arrangeStatus=SettingsRuntime.ShowArrangeNotifications?text:"";
     internal void ClearArrangeStatus()=>_arrangeStatus="";
     private bool Save()
     {
-        try {_open.Set(Model.Open.ToString());_arrange.Set(Model.Arrange.ToString());_config.Save();return true;}
+        try {_open.Set(Model.Open.ToString());_arrange.Set(Model.Arrange.ToString());_undo.Set(Model.Undo.ToString());_config.Save();return true;}
         catch(Exception ex){_status=T("保存失败；本次会话仍生效。","Save failed; session settings remain active.");MonoLog.Warning("Settings save: "+ex.Message);return false;}
     }
     private static bool Ctrl=>Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl);
@@ -50,31 +54,34 @@ internal sealed class UnifiedSettingsGui
     }
     internal static Rect Panel()
     {
-        float w=Math.Max(1,Math.Min(570,Screen.width-20)),h=Math.Max(1,Math.Min(420,Screen.height-20));
+        float w=Math.Max(1,Math.Min(570,Screen.width-20)),h=Math.Max(1,Math.Min(449,Screen.height-20));
         return new((Screen.width-w)/2f,(Screen.height-h)/2f,w,h);
     }
     private static Rect Local(float x,float y,float w,float h)
-    {var p=Panel();return new(p.x+x*p.width/570,p.y+y*p.height/420,w*p.width/570,h*p.height/420);}
+    {var p=Panel();return new(p.x+x*p.width/570,p.y+y*p.height/449,w*p.width/570,h*p.height/449);}
     internal static Rect Bounds(SettingsAction action)=>action switch
     {
-        SettingsAction.BatchEnabled=>Local(20,42,530,26),SettingsAction.PreserveEnabled=>Local(20,122,530,26),
-        SettingsAction.ScopeMouse=>Local(20,90,255,26),SettingsAction.ScopeAll=>Local(295,90,255,26),
-        SettingsAction.MenuTop=>Local(20,152,530,26),
-        SettingsAction.Notifications=>Local(20,286,530,26),
-        SettingsAction.DefaultOrientation=>Local(20,314,530,26),
-        SettingsAction.OpenModify=>Local(400,186,68,30),SettingsAction.OpenDefault=>Local(478,186,68,30),
-        SettingsAction.ArrangeModify=>Local(400,222,68,30),SettingsAction.ArrangeClear=>Local(478,222,68,30),
-        SettingsAction.Defaults=>Local(20,366,124,32),SettingsAction.Close=>Local(454,366,96,32),_=>default
+        SettingsAction.UndoModify=>Local(400,111,68,25),SettingsAction.UndoClear=>Local(478,111,68,25),
+        SettingsAction.BatchEnabled=>Local(20,55,530,24),
+        SettingsAction.ArrangeModify=>Local(400,82,68,25),SettingsAction.ArrangeClear=>Local(478,82,68,25),
+        SettingsAction.ModeSmart=>Local(112,140,234,24),SettingsAction.ModePreserve=>Local(346,140,204,24),
+        SettingsAction.ScopeMouse=>Local(112,168,234,24),SettingsAction.ScopeAll=>Local(346,168,204,24),
+        SettingsAction.PreserveEnabled=>Local(20,226,530,24),SettingsAction.MenuTop=>Local(20,254,530,24),
+        SettingsAction.OpenModify=>Local(400,311,68,25),SettingsAction.OpenDefault=>Local(478,311,68,25),
+        SettingsAction.Notifications=>Local(20,340,530,24),SettingsAction.DefaultOrientation=>Local(20,368,530,24),
+        SettingsAction.Defaults=>Local(20,399,124,28),SettingsAction.Close=>Local(454,399,96,28),_=>default
     };
+    internal static bool ActionEnabled(SettingsAction action)=>SettingsRuntime.ArrangeHotkeyEnabled||
+        action is not (SettingsAction.ArrangeModify or SettingsAction.ArrangeClear or SettingsAction.ModeSmart or SettingsAction.ModePreserve or SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.UndoModify or SettingsAction.UndoClear);
     internal bool BlocksPointer=>SmartArrangeMod.Lifecycle.Enabled&&(_blockedPointerFrame==Time.frameCount||(Model.IsOpen&&(Panel().Contains(Mouse())||_pressed!=SettingsAction.None)));
     internal bool BlocksCancel=>SmartArrangeMod.Lifecycle.Enabled&&(Model.IsOpen||_blockedCancelFrame==Time.frameCount);
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen)return SettingsAction.None;
-        for(int n=(int)SettingsAction.DefaultOrientation;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.UndoClear;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
-            if(Bounds(action).Contains(point))return action;
+            if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
         }
         return SettingsAction.None;
     }
@@ -103,6 +110,7 @@ internal sealed class UnifiedSettingsGui
             if(Model.IsOpen)Close();else {Model.IsOpen=true;_pressed=SettingsAction.None;}
             MonoLog.Msg("Settings window "+(Model.IsOpen?"opened":"closed")+".");return;
         }
+        if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled&&Down(Model.Undo)){ArrangeUndo.StartLatest();return;}
         if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled&&Down(Model.Arrange))OpenInventoryBatch.Start();
     }
     private void CaptureKey()
@@ -110,90 +118,157 @@ internal sealed class UnifiedSettingsGui
         foreach(var key in Keys)
         {
             if(!Input.GetKeyDown(key))continue;
-            if(key==KeyCode.Escape){Model.Capture=SettingsBinding.None;_waitRelease=true;_blockedCancelFrame=Time.frameCount;_status=T("已取消修改。","Binding cancelled.");return;}
+            if(key==KeyCode.Escape){Model.Capture=SettingsBinding.None;_waitRelease=true;_blockedCancelFrame=Time.frameCount;_status="";return;}
             Bind(Model.Capture,new(key,Ctrl,Alt,Shift));return;
         }
     }
     private void BeginCapture(SettingsBinding target){Model.Capture=target;_waitRelease=true;_status="";}
     private void Bind(SettingsBinding target,SettingsHotkey key)
     {
-        if(!Model.TrySet(target,key,out var error)){_status=Chinese?error:"Invalid or duplicate shortcut. Choose another key combination.";return;}
+        if(!Model.TrySet(target,key,out var error)){_status=T(error,"Invalid or duplicate shortcut. Choose another key combination.");return;}
         _waitRelease=true;GUIUtility.keyboardControl=0;
-        if(Save())_status=T("快捷键已保存。","Shortcut saved.");
+        if(Save())_status="";
     }
     internal void Activate(SettingsAction action)
     {
+        if(!ActionEnabled(action))return;
         ClearArrangeStatus();
         try
         {
         switch(action)
         {
+            case SettingsAction.ModeSmart:SettingsRuntime.SetShortcutPreserve(false);Save();break;
+            case SettingsAction.ModePreserve:SettingsRuntime.SetShortcutPreserve(true);Save();break;
             case SettingsAction.ScopeMouse:SettingsRuntime.SetScope(ArrangeShortcutScope.UnderMouse);Save();break;
             case SettingsAction.ScopeAll:SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);Save();break;
             case SettingsAction.MenuTop:SettingsRuntime.SetMenuTop(!SettingsRuntime.MenuOnTop);Save();break;
             case SettingsAction.DefaultOrientation:SettingsRuntime.SetDefaultOrientation(!SettingsRuntime.DefaultOrientation);Save();break;
             case SettingsAction.Notifications:SettingsRuntime.SetNotifications(!SettingsRuntime.ShowArrangeNotifications);Save();break;
-            case SettingsAction.BatchEnabled:SettingsRuntime.SetBatch(!SettingsRuntime.ArrangeHotkeyEnabled);Save();break;
+            case SettingsAction.BatchEnabled:SettingsRuntime.SetBatch(!SettingsRuntime.ArrangeHotkeyEnabled);if(!SettingsRuntime.ArrangeHotkeyEnabled&&Model.Capture is SettingsBinding.Arrange or SettingsBinding.Undo){Model.Capture=SettingsBinding.None;_waitRelease=false;}Save();break;
             case SettingsAction.PreserveEnabled:SettingsRuntime.SetPreserve(!SettingsRuntime.PreserveMenuEnabled);Save();break;
             case SettingsAction.OpenModify:BeginCapture(SettingsBinding.Open);break;
             case SettingsAction.OpenDefault:Bind(SettingsBinding.Open,SettingsHotkey.DefaultOpen);break;
+            case SettingsAction.UndoModify:BeginCapture(SettingsBinding.Undo);break;
+            case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status=T("已恢复默认：F6；全部打开；热键关闭且未绑定。","Defaults: F6; all open; shortcut off/unbound.");break;
+            case SettingsAction.Defaults:SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }
         catch(Exception ex){_status=T("保存或菜单刷新失败，请查看模组日志。","Save or menu refresh failed; see mod log.");MonoLog.Warning("Settings action "+action+": "+ex.Message);}
     }
+    private static readonly Color TextColor=new(.92f,.94f,.96f,1),Muted=new(.66f,.70f,.74f,1),Disabled=new(.36f,.39f,.43f,1),Accent=new(.38f,.78f,.91f,1);
     private void Styles()
     {
         if(_label!=null)return;
-        _label=new(GUI.skin.label){fontSize=17,wordWrap=true};_button=new(GUI.skin.button){fontSize=16};
-        _box=new(GUI.skin.box){fontSize=19};_toggle=new(GUI.skin.toggle){fontSize=17};
+        _label=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft};
+        _button=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
+        _heading=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft};
+        _title=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
+        _circle=new Texture2D(32,32,TextureFormat.RGBA32,false){hideFlags=HideFlags.HideAndDontSave};
+        for(int y=0;y<32;y++)for(int x=0;x<32;x++)
+        {float dx=x-15.5f,dy=y-15.5f;_circle.SetPixel(x,y,new Color(1,1,1,Math.Max(0,Math.Min(1,16-(float)Math.Sqrt(dx*dx+dy*dy)))));}
+        _circle.Apply();
     }
-    private void Control(SettingsAction action,string text,GUIStyle style,bool value=false)
+    private static void Fill(Rect rect,Color color,Texture2D? texture=null)
+    {var old=GUI.color;try{GUI.color=color;GUI.DrawTexture(rect,texture??Texture2D.whiteTexture);}finally{GUI.color=old;}}
+    private void Label(Rect rect,string text,Color color,GUIStyle? style=null)
+    {style??=_label!;style.normal.textColor=color;GUI.Label(rect,text,style);}
+    private void Group(float y,string cn,string en)
+    {Label(Local(20,y,160,20),T(cn,en),Muted,_heading);Fill(Local(185,y+10,365,1),new Color(.26f,.29f,.33f,1));}
+    private void Control(SettingsAction action,string text,bool? value=null,bool radio=false)
     {
-        var rect=Bounds(action);bool hover=rect.Contains(Mouse());
-        style.Draw(rect,new GUIContent(text),hover,hover&&_pressed==action,value,false);
+        var r=Bounds(action);bool active=ActionEnabled(action),hover=active&&r.Contains(Mouse());
+        var color=active?TextColor:Disabled;float scale=Math.Min(Panel().width/570,Panel().height/449);
+        if(value.HasValue)
+        {
+            float size=16*scale,edge=Math.Max(1,scale);var mark=new Rect(r.x,r.y+(r.height-size)/2,size,size);
+            Fill(mark,active&&value.Value?Accent:active?Muted:Disabled,radio?_circle:null);
+            Fill(new Rect(mark.x+edge,mark.y+edge,size-2*edge,size-2*edge),new Color(.08f,.10f,.13f,1),radio?_circle:null);
+            if(value.Value)Fill(new Rect(mark.x+4*scale,mark.y+4*scale,size-8*scale,size-8*scale),active?Accent:Disabled,radio?_circle:null);
+            Label(new Rect(r.x+23*scale,r.y,r.width-23*scale,r.height),text,color);
+        }
+        else
+        {
+            Fill(r,active&&hover?Accent:new Color(.30f,.34f,.39f,1));
+            float edge=Math.Max(1,scale);
+            Fill(new Rect(r.x+edge,r.y+edge,r.width-2*edge,r.height-2*edge),hover&&_pressed==action?new Color(.15f,.30f,.36f,1):new Color(.13f,.16f,.20f,1));
+            Label(r,text,color,_button);
+        }
+    }
+    private void Keycap(float y,SettingsHotkey key,SettingsBinding binding,Color foreground)
+    {
+        var r=Local(215,y,180,24);float scale=Math.Min(Panel().width/570,Panel().height/449);
+        Fill(r,Model.Capture==binding?Accent:new Color(.34f,.39f,.45f,1));
+        Fill(Local(216,y+1,178,22),new Color(.12f,.15f,.19f,1));
+        var caption=Model.Capture==binding?T("请按键… Esc 取消","Press key… Esc cancels"):Display(key);
+        Label(Local(222,y,166,24),caption,Model.Capture==binding?Accent:foreground);
+    }
+    private void ExperimentBadge(float y)
+    {
+        bool cn=Chinese;float badgeWidth=cn?38:94;
+        var badge=Local(43,y+4,badgeWidth,16);Fill(badge,new Color(.27f,.20f,.13f,1));
+        int previousSize=_heading!.fontSize;
+        _heading.fontSize=Math.Max(8,(int)(12*Math.Min(Panel().width/570,Panel().height/449)));
+        Label(badge,T("实验","Experimental"),new Color(.95f,.70f,.38f,1),_heading);
+        _heading.fontSize=previousSize;
+        Label(Local(cn?86:142,y,cn?464:408,24),T("物品使用原版默认朝向","use vanilla default item orientation"),TextColor);
     }
     private static string Display(SettingsHotkey key)=>key.Bound?key.ToString():T("未绑定","Unbound");
     internal void Draw()
     {
         if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||!Model.IsOpen)return;
-        bool enabled=GUI.enabled;var matrix=GUI.matrix;int depth=GUI.depth;
+        bool enabled=GUI.enabled;var matrix=GUI.matrix;int depth=GUI.depth;var color=GUI.color;var content=GUI.contentColor;
         try
         {
-            GUI.enabled=true;GUI.matrix=Matrix4x4.identity;GUI.depth=-20000;
+            GUI.enabled=true;GUI.color=Color.white;GUI.contentColor=Color.white;GUI.matrix=Matrix4x4.identity;GUI.depth=-20000;
             if(Event.current==null||Event.current.type!=EventType.Repaint)return;
-            if(_lastChinese!=Chinese){_lastChinese=Chinese;_arrangeStatus="";_status=T("修改后自动保存；快捷键只影响当前打开的容器。","Changes save automatically. Batch targets currently open containers only.");}
-            Styles();var p=Panel();float scale=Math.Min(p.width/570,p.height/420);
-            _label!.fontSize=Math.Max(8,(int)(17*scale));_toggle!.fontSize=_label.fontSize;_button!.fontSize=Math.Max(8,(int)(16*scale));_box!.fontSize=Math.Max(9,(int)(19*scale));
-            GUI.Box(p,T("智能仓库排列设置","Smart Arrange Settings"),_box);
-            Control(SettingsAction.BatchEnabled,T("启用智能整理快捷键","Enable arrangement shortcut"),_toggle,SettingsRuntime.ArrangeHotkeyEnabled);
-            GUI.Label(Local(20,69,530,20),T("快捷键作用范围（仅影响快捷键）","Shortcut scope (does not affect the context menu)"),_label);
+            if(_lastChinese!=Chinese||_lastRussian!=GameLanguage.Russian){_lastChinese=Chinese;_lastRussian=GameLanguage.Russian;_arrangeStatus="";_status="";}
+            Styles();var p=Panel();float scale=Math.Min(p.width/570,p.height/449);
+            _label!.fontSize=Math.Max(8,(int)((Chinese?16:14)*scale));_button!.fontSize=Math.Max(8,(int)(14*scale));
+            _heading!.fontSize=Math.Max(8,(int)(13*scale));_title!.fontSize=Math.Max(9,(int)(19*scale));
+            Fill(p,new Color(.25f,.29f,.34f,1));Fill(new Rect(p.x+1,p.y+1,p.width-2,p.height-2),new Color(.075f,.09f,.115f,1));
+            Label(Local(20,6,530,28),T("智能仓库排列设置","Smart Inventory Arrange Settings"),TextColor,_title);
+            Group(33,"快捷键","Hotkey");
+            Control(SettingsAction.BatchEnabled,T("启用整理快捷键","Enable arrange hotkey"),SettingsRuntime.ArrangeHotkeyEnabled);
+            var child=SettingsRuntime.ArrangeHotkeyEnabled?TextColor:Disabled;
+            Label(Local(40,82,175,25),T("整理快捷键","Arrange hotkey"),child);
+            Keycap(83,Model.Arrange,SettingsBinding.Arrange,child);
+            Control(SettingsAction.ArrangeModify,Model.Capture==SettingsBinding.Arrange?T("按键中","Press key"):T("修改","Change"));
+            Control(SettingsAction.ArrangeClear,T("清除","Clear"));
+            Label(Local(40,111,175,25),T("撤销整理快捷键","Undo arrange hotkey"),child);
+            Keycap(112,Model.Undo,SettingsBinding.Undo,child);
+            Control(SettingsAction.UndoModify,Model.Capture==SettingsBinding.Undo?T("按键中","Press key"):T("修改","Change"));
+            Control(SettingsAction.UndoClear,T("清除","Clear"));
+            Label(Local(40,140,72,24),T("整理方式","Mode"),child);
+            Control(SettingsAction.ModeSmart,T("智能排列","Smart Arrange"),!SettingsRuntime.ShortcutPreserve,true);
+            Control(SettingsAction.ModePreserve,T("保留容器排列","Keep Container Layout"),SettingsRuntime.ShortcutPreserve,true);
+            Label(Local(40,168,72,24),T("整理范围","Scope"),child);
             bool mouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;
-            Control(SettingsAction.ScopeMouse,(mouse?"● ":"○ ")+T("鼠标所在容器","Container under mouse"),_button,mouse);
-            Control(SettingsAction.ScopeAll,(!mouse?"● ":"○ ")+T("所有打开的容器","All open containers"),_button,!mouse);
-            Control(SettingsAction.PreserveEnabled,T("启用“保留容器排列”右键菜单","Show Preserve Containers in the sort menu"),_toggle,SettingsRuntime.PreserveMenuEnabled);
-            Control(SettingsAction.MenuTop,T("将模组排列功能放在菜单顶部","Place mod arrangement actions at the top"),_toggle,SettingsRuntime.MenuOnTop);
-            GUI.Label(Local(20,186,145,32),T("打开设置","Settings shortcut"),_label);
-            GUI.Label(Local(165,186,230,34),Display(Model.Open),_label);
-            Control(SettingsAction.OpenModify,Model.Capture==SettingsBinding.Open?T("按键中","Press key"):T("修改","Change"),_button);
-            Control(SettingsAction.OpenDefault,T("默认","Default"),_button);
-            GUI.Label(Local(20,222,145,32),T("智能整理","Arrange shortcut"),_label);
-            GUI.Label(Local(165,222,230,34),Display(Model.Arrange),_label);
-            Control(SettingsAction.ArrangeModify,Model.Capture==SettingsBinding.Arrange?T("按键中","Press key"):T("修改","Change"),_button);
-            Control(SettingsAction.ArrangeClear,T("清除","Clear"),_button);
-            GUI.Label(Local(20,259,530,24),mouse?T("按键时锁定鼠标下目标；无目标不整理其他容器。","Locks hovered target on keypress; no fallback to all."):T("依次整理打开的容器；展示柜、关闭目标自动跳过。","Queues open grids; skips showcase and closed targets."),_label);
-            Control(SettingsAction.Notifications,T("显示整理通知（默认关闭，错误仍写入日志）","Show notifications (default off; errors stay logged)"),_toggle,SettingsRuntime.ShowArrangeNotifications);
-            Control(SettingsAction.DefaultOrientation,T("实验性：使用物品原版默认朝向","Experimental: native default orientation"),_toggle,SettingsRuntime.DefaultOrientation);
-            _label.fontSize=Math.Max(8,(int)(12*scale));
-            GUI.Label(Local(20,342,530,22),Model.Capture!=SettingsBinding.None?T("请按新按键（支持 Ctrl / Alt / Shift）；Esc 取消。","Press a key with optional Ctrl / Alt / Shift. Esc cancels."):SettingsRuntime.ShowArrangeNotifications&&_arrangeStatus.Length>0?_arrangeStatus:_status,_label);
-            Control(SettingsAction.Defaults,T("恢复默认","Reset defaults"),_button);Control(SettingsAction.Close,T("关闭","Close"),_button);
+            Control(SettingsAction.ScopeMouse,T("鼠标所在容器","Container under cursor"),mouse,true);
+            Control(SettingsAction.ScopeAll,T("所有打开的容器","All open containers"),!mouse,true);
+            Group(203,"右键菜单","Right-click Menu");
+            Control(SettingsAction.PreserveEnabled,T("显示“保留容器排列”","Show “Keep Container Layout”"),SettingsRuntime.PreserveMenuEnabled);
+            Control(SettingsAction.MenuTop,T("模组功能放在菜单顶部","Put mod options at top of menu"),SettingsRuntime.MenuOnTop);
+            Group(288,"其他","Other");
+            Label(Local(20,311,195,25),T("设置窗口快捷键","Settings window hotkey"),TextColor);
+            Keycap(311,Model.Open,SettingsBinding.Open,TextColor);
+            Control(SettingsAction.OpenModify,Model.Capture==SettingsBinding.Open?T("按键中","Press key"):T("修改","Change"));
+            Control(SettingsAction.OpenDefault,T("重置","Reset"));
+            Control(SettingsAction.Notifications,T("显示整理通知","Show arrange notifications"),SettingsRuntime.ShowArrangeNotifications);
+            Control(SettingsAction.DefaultOrientation,"",SettingsRuntime.DefaultOrientation);
+            ExperimentBadge(368);
+            Control(SettingsAction.Defaults,T("恢复默认","Reset All"));Control(SettingsAction.Close,T("关闭","Close"));
+            Label(Local(20,428,530,20),T("修改后自动保存","Changes are saved automatically"),Muted,_heading);
+            // Errors/capture feedback replace the footer temporarily, never permanent help text.
+            if(_status.Length>0&&_status!=T("修改后自动保存","Changes are saved automatically"))
+            {Fill(Local(20,428,530,20),new Color(.075f,.09f,.115f,1));Label(Local(20,428,530,20),_status,Muted,_heading);}
         }
         catch(Exception ex){MonoLog.Warning("Settings GUI: "+ex.Message);}
-        finally{GUI.enabled=enabled;GUI.matrix=matrix;GUI.depth=depth;}
+        finally{GUI.enabled=enabled;GUI.color=color;GUI.contentColor=content;GUI.matrix=matrix;GUI.depth=depth;}
     }
+    internal void Dispose(){Close();if(_circle!=null)UnityEngine.Object.Destroy(_circle);_circle=null;_label=_button=_heading=_title=null;}
     internal void Close(){Model.IsOpen=false;Model.Capture=SettingsBinding.None;_pressed=SettingsAction.None;_waitRelease=false;GUIUtility.keyboardControl=0;}
     internal void SceneChanged(){Close();_blockedPointerFrame=_blockedCancelFrame=-1;}
 }

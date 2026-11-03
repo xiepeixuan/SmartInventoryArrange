@@ -34,8 +34,6 @@ def run(label, args, timeout=600):
     return record
 
 def check():
-    if not (os.environ.get('PROBABLY_STOLEN_MONO_DIR') or CFG.get('gameDir')):
-        raise RuntimeError('Set PROBABLY_STOLEN_MONO_DIR to your installed Mono game directory; see docs/mono/BUILD_TEST.md')
     if not Path(DOTNET).is_file() and not shutil.which(DOTNET):
         raise RuntimeError('Set DOTNET_EXE to a .NET SDK 6.0.428 dotnet.exe')
     expected = json.loads((P / 'game-fingerprints.json').read_text('utf-8'))
@@ -45,7 +43,7 @@ def check():
     runtime = GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'
     if not runtime.is_file():
         raise RuntimeError('Game-provided Mono VM missing: ' + str(runtime))
-    print('ENVIRONMENT PASS gameAssemblies=4/4 nativeMonoPresent=True noInstall=True exit=0', flush=True)
+    print('ENVIRONMENT PASS gameAssemblies=6/6 nativeMonoPresent=True noInstall=True exit=0', flush=True)
 
 def build_project(project, label):
     return run(label, [DOTNET, 'build', str(project), '-c', 'Release', '--nologo', '-warnaserror',
@@ -68,14 +66,14 @@ def suites(group):
     for project in sorted((P / 'tests' / group).glob('*/*.csproj')):
         name = project.stem
         build_project(project, 'build-' + name)
-        if name == 'MonoContract.DisabledSortMenu':
+        if name in ('MonoContract.DisabledSortMenu','MonoContract.UndoSafety'):
             # Game-shipped Harmony targets Mono's emitter, not the .NET 6 VM.
             build_project(P / 'tools/MonoEmbedHost/MonoEmbedHost.csproj', 'build-embed-host')
             host = P / 'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'
             asm = P / 'artifacts' / name / 'bin/Release/netstandard2.1' / (name + '.dll')
             run('run-' + name, [DOTNET, str(host), str(GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'),
                 str(MANAGED), str(PACKAGE), str(asm), str(P / 'tests/Equivalence/public-inputs'),
-                str(E / 'disabled-sort-menu-actual.json'), 'DisabledSortMenuChecks'])
+                str(E / (name+'-actual.json')), 'UndoSafetyChecks' if name.endswith('UndoSafety') else 'DisabledSortMenuChecks'])
             continue
         exe = P / 'artifacts' / name / 'bin/Release/net6.0' / (name + '.dll')
         output = E / name
@@ -109,7 +107,7 @@ def vm_test(kind):
     else:
         assert len(actual) - 2 == 208
         scan = json.loads(output.with_suffix('.scanner.json').read_text('utf-8'))
-        assert not scan['refused'] and not scan['hardFlags'] and scan['capabilities'] == ['reflection-external']
+        assert not scan['refused'] and not scan['hardFlags'] and scan['capabilities'] == [] and scan['declaredCapabilities'] == [] and scan['findings'] == []
         print('REPLAY PASS layouts=208/208 nativeManifest=True nativeScanner=True UnityGameLaunched=False exit=0', flush=True)
 
 def main():

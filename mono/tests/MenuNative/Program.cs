@@ -11,11 +11,12 @@ public static class NativeMenuPatchChecks
     {
         var h=new Harmony("codex.sia.native-menu-offline-check");
         MethodBase? press=null,open=null;
+        var undoMethods=new List<MethodBase>();
         try
         {
             var assembly=typeof(SmartArrangeMonoMod).Assembly;
             string loaded=assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
-            if(!loaded.StartsWith("3.17.22-mono.1",StringComparison.Ordinal))throw new Exception("Loaded product version mismatch: "+loaded);
+            if(!loaded.StartsWith("3.17.33-mono.1",StringComparison.Ordinal))throw new Exception("Loaded product version mismatch: "+loaded);
             var feedback=assembly.GetType("SmartInventoryArrange.ArrangeFeedback",true)!;
             if(feedback.GetMethod("Summary",BindingFlags.Static|BindingFlags.NonPublic)!=null||feedback.GetMethod("CopySummary",BindingFlags.Static|BindingFlags.NonPublic)!=null)throw new Exception("Removed diagnostics remain in production DLL");
             var gate=assembly.GetType("SmartInventoryArrange.DisabledSortRightClickPatch",true)!;
@@ -46,6 +47,18 @@ public static class NativeMenuPatchChecks
             h.Unpatch(press,HarmonyPatchType.All,h.Id);h.Unpatch(open,HarmonyPatchType.All,h.Id);
             if((Harmony.GetPatchInfo(press)?.Owners.Contains(h.Id)??false)||(Harmony.GetPatchInfo(open)?.Owners.Contains(h.Id)??false))throw new Exception("Native patch not restored");
             if(!getterBefore.SequenceEqual(getter.GetMethodBody()!.GetILAsByteArray()!))throw new Exception("Global getter was changed");
+            foreach(var pair in new[]{("NativeArrangeUndoCapture","Sort"),("UnifiedMayUndoPatch","MayUndo"),("UnifiedCanUndoPatch","CanUndo"),("UnifiedUndoPatch","Undo")})
+            {
+                var target=AccessTools.Method(typeof(InventorySortHelper),pair.Item2);
+                var patch=assembly.GetType("SmartInventoryArrange."+pair.Item1,true)!;
+                h.CreateClassProcessor(patch).Patch();undoMethods.Add(target);
+                if(!Harmony.GetPatchInfo(target).Prefixes.Any(p=>p.owner==h.Id))throw new Exception("Undo patch target failed: "+pair.Item2);
+            }
+            foreach(var target in undoMethods)h.Unpatch(target,HarmonyPatchType.All,h.Id);
+            foreach(var target in undoMethods)if(Harmony.GetPatchInfo(target)?.Owners.Contains(h.Id)??false)throw new Exception("Undo patch not restored");
+            var store=AccessTools.Field(typeof(InventorySortHelper),"undoSnapshots");
+            if(store?.FieldType!=typeof(Dictionary<GameGridInventory,List<(GameItem,GridShape)>>))throw new Exception("Native undo snapshot store type changed");
+            Console.WriteLine("NATIVE_UNDO_PATCH PASS methods=4/4 actualGameHarmony=True nativeStoreTypeVerified=True patchedAndUnpatched=True UnityUiInvoked=False exit=0");
             var result=new{actualGameMethods=true,actualGameHarmony=true,actualMono=true,instructions=original.Count,changedOperands=1,branchLabelsPreserved=true,nativeGuardsPreserved=true,patchApplied=true,unpatched=true,globalGetterUnchanged=true,UnityGameLaunched=false,UnityUiInvoked=false};
             File.WriteAllText(Environment.GetEnvironmentVariable("SIA_MONO_TEST_OUTPUT")!,JsonConvert.SerializeObject(result));
             Console.WriteLine($"NATIVE_MENU_PATCH PASS instructions={original.Count} changedOperands=1 actualGameHarmony=True patchApplied=True unpatched=True UnityUiInvoked=False exit=0");
@@ -56,6 +69,7 @@ public static class NativeMenuPatchChecks
         {
             if(press!=null)h.Unpatch(press,HarmonyPatchType.All,h.Id);
             if(open!=null)h.Unpatch(open,HarmonyPatchType.All,h.Id);
+            foreach(var target in undoMethods)h.Unpatch(target,HarmonyPatchType.All,h.Id);
         }
     }
 }

@@ -23,16 +23,16 @@ foreach(bool disabled in new[]{false,true})foreach(bool preserve in new[]{false,
     var owner=new ItemContextHandler();var original=owner.sortWindow.childElement;int oldWidth=owner.sortWindow.widthPixels,oldHeight=owner.sortWindow.heightPixels;
     var native=new[]{owner.buttonSortBigStart,owner.buttonSortSmallStart,owner.buttonSortBigEnd,owner.buttonSortSmallEnd,owner.buttonSortUndo};
     Check(NativeSmartMenu.TryOpen(owner),"menu injected "+language+disabled+preserve);
-    var grid=(GridPixelElement)owner.sortWindow.childElement!;int offset=disabled?0:5,added=preserve?2:1;
+    var grid=(GridPixelElement)owner.sortWindow.childElement!;int offset=disabled?1:5,added=preserve?2:1;
     Check(grid.gridHeight==offset+added&&grid.Children.Count==offset+added,"exact visible row count");
     Check(ReferenceEquals(grid.GetElement(0,offset),NativeSmartMenu.Button),"smart row positioned without gaps");
     Check(preserve?ReferenceEquals(grid.GetElement(0,offset+1),NativeSmartMenu.PreserveButton):NativeSmartMenu.PreserveButton==null,"optional preserve row");
-    foreach(var button in native)Check(grid.Children.Values.Contains(button)==!disabled,"native buttons visible iff option permits");
+    foreach(var button in native)Check(grid.Children.Values.Contains(button)==(!disabled||ReferenceEquals(button,owner.buttonSortUndo)),"native buttons visible iff option permits");
     Check(NativeSmartMenu.Button!.Text==(language==SystemLanguage.English?"Smart Arrange":"智能排列"),"same native styled localized smart row");
     if(disabled)Check(owner.sortWindow.heightPixels<oldHeight,"mods-only window shrinks; no five-row blank space");
     NativeSmartMenu.Open(owner);Check(ReferenceEquals(grid,owner.sortWindow.childElement),"same-mode injection idempotent");
     EmporiumOption.Disabled=!disabled;NativeSmartMenu.Open(owner);var changed=(GridPixelElement)owner.sortWindow.childElement!;
-    Check(changed.gridHeight==(!disabled?0:5)+added,"option toggle rebuilds without duplicates");
+    Check(changed.gridHeight==(!disabled?1:5)+added,"option toggle rebuilds without duplicates");
     Check(EmporiumOption.SortMenuDisabled==!disabled,"mod never changes global option");
     NativeSmartMenu.Restore();Check(ReferenceEquals(owner.sortWindow.childElement,original)&&((GridPixelElement)original!).Children.Count==5,"all native references restored");
     Check(owner.sortWindow.widthPixels==oldWidth&&owner.sortWindow.heightPixels==oldHeight,"captured native size restored");
@@ -68,7 +68,7 @@ try
         EmporiumOption.Disabled=disabled;SettingsRuntime.SetPreserve(preserve);owner.sortWindow.Visible=false;
         int before=owner.SortMenuOpens;owner.OnEventPress(new HashSet<KeyCode>{KeyCode.Mouse1});
         Check(owner.SortMenuOpens==before+1&&owner.sortWindow.Visible,"right-click opens in both native option modes");
-        Check(((GridPixelElement)owner.sortWindow.childElement!).gridHeight==(disabled?0:5)+(preserve?2:1),"detoured open uses correct combination");
+        Check(((GridPixelElement)owner.sortWindow.childElement!).gridHeight==(disabled?1:5)+(preserve?2:1),"detoured open uses correct combination");
         Check(EmporiumOption.SortMenuDisabled==disabled,"native setting unchanged after real detour");
     }
     EmporiumOption.Disabled=true;SettingsRuntime.SetPreserve(true);
@@ -91,7 +91,7 @@ try
     owner.HoveredInventory=null;owner.OnEventPress(new HashSet<KeyCode>{KeyCode.Mouse1});Check(owner.SortMenuOpens==opens,"noninventory background does not open");
     owner.HoveredInventory=new GameGridInventory{CanSort=false};owner.OnEventPress(new HashSet<KeyCode>{KeyCode.Mouse1});Check(owner.SortMenuOpens==opens,"native inventory eligibility remains enforced");
     owner.HoveredInventory=new GameGridInventory();owner.OnEventPress(new HashSet<KeyCode>{KeyCode.F1});
-    Check(owner.SortMenuOpens==opens+1&&((GridPixelElement)owner.sortWindow.childElement!).gridHeight==2,"native sort-menu shortcut also gets filtered rows");
+    Check(owner.SortMenuOpens==opens+1&&((GridPixelElement)owner.sortWindow.childElement!).gridHeight==3,"native sort-menu shortcut also gets filtered rows");
     NativeSmartMenu.Restore();owner.sortWindow.Visible=false;GridPixelElement.FailRow=0;
     int attempts=owner.SortMenuOpens;owner.OnEventPress(new HashSet<KeyCode>{KeyCode.Mouse1});
     Check(owner.SortMenuOpens==attempts&&!owner.sortWindow.Visible,"failed disabled-mode injection never leaks native menu");

@@ -15,6 +15,42 @@ namespace SmartInventoryArrange.Serialization;
 public static class GameJson
 {
     private static readonly DefaultContractResolver Contracts = new ReadablePropertiesOnly();
+    // The state-tag schema is fixed. Bypass reflection/anonymous DTOs, not the
+    // canonical format. Other DTOs continue to use the unchanged serializer.
+    // A rented buffer is private to this thread AND call; large strings are not retained.
+    private const int StateTagBufferLimit=16*1024;
+    [ThreadStatic] private static StringBuilder? _stateTagBuffer;
+    internal static string StateTagRow(SmartInventoryArrange.Core.StateTag tag)
+    {
+        var output=_stateTagBuffer??new StringBuilder(256);_stateTagBuffer=null;
+        try
+        {
+            output.Append("{\"key\":");AppendJsonString(output,tag.Key);
+            if(tag.Missing)output.Append(",\"missing\":true}");
+            else
+            {
+                output.Append(",\"identifier\":");AppendJsonString(output,tag.Identifier);
+                output.Append(",\"valueEnabled\":").Append(tag.Enabled?"true":"false");
+                output.Append(",\"valueInt\":").Append(tag.Int.ToString(CultureInfo.InvariantCulture));
+                output.Append(",\"valueLong\":").Append(tag.Long.ToString(CultureInfo.InvariantCulture));
+                output.Append(",\"floatBits\":").Append(tag.FloatBits.ToString(CultureInfo.InvariantCulture));
+                output.Append(",\"doubleBits\":").Append(tag.DoubleBits.ToString(CultureInfo.InvariantCulture));
+                output.Append(",\"valueBool\":").Append(tag.Bool?"true":"false");
+                output.Append(",\"internalValueString\":");AppendJsonString(output,tag.Text);output.Append('}');
+            }
+            return output.ToString();
+        }
+        finally
+        {
+            if(output.Capacity<=StateTagBufferLimit&&_stateTagBuffer==null){output.Clear();_stateTagBuffer=output;}
+        }
+    }
+    private static void AppendJsonString(StringBuilder output,string? value)
+    {
+        if(value==null){output.Append("null");return;}
+        output.Append('"');AppendEscaped(output,value);output.Append('"');
+    }
+
     public static string Serialize<T>(T value)
     {
         var serializer = Newtonsoft.Json.JsonSerializer.Create(new JsonSerializerSettings {
@@ -32,13 +68,16 @@ public static class GameJson
 
     private sealed class ReadablePropertiesOnly : DefaultContractResolver
     {
-        protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
+        protected override JsonProperty CreateProperty(MemberInfo member, MemberSerialization memberSerialization)
         {
-            // The previous DTO serializer ignores fields, static members and indexers.
-            return base.CreateProperties(type, memberSerialization).Where(p => {
-                var member = p.DeclaringType?.GetProperty(p.UnderlyingName!, BindingFlags.Instance | BindingFlags.Public);
-                return member != null && member.GetIndexParameters().Length == 0 && member.GetGetMethod(false) != null;
-            }).ToList();
+            // Newtonsoft supplies the member metadata for the DTO being handled.
+            // Do not dynamically look up a property on an arbitrary runtime type.
+            var property=base.CreateProperty(member,memberSerialization);
+            var info=member as PropertyInfo;
+            var getter=info?.GetGetMethod(false);
+            if(info==null||info.GetIndexParameters().Length!=0||getter==null||getter.IsStatic)
+                property.Ignored=true;
+            return property;
         }
     }
     private sealed class FingerprintWriter : JsonTextWriter
@@ -67,6 +106,11 @@ public static class GameJson
     private static string Escape(string value)
     {
         var result = new StringBuilder(value.Length);
+        AppendEscaped(result,value);
+        return result.ToString();
+    }
+    private static void AppendEscaped(StringBuilder result,string value)
+    {
         for (int i = 0; i < value.Length; i++)
         {
             char c = value[i];
@@ -90,7 +134,6 @@ public static class GameJson
             else if (char.IsLowSurrogate(c)) c = '\ufffd';
             Hex(result, c);
         }
-        return result.ToString();
     }
     private static void Hex(StringBuilder output, char c) => output.Append("\\u").Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
 }

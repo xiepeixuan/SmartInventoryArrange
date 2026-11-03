@@ -7,7 +7,8 @@ internal static class SettingsRuntime
     internal static UnifiedSettingsGui? Gui {get;private set;}
     internal static ModConfig? Config {get;private set;}
     private static ConfigEntry<bool>? _batch,_preserve,_menuTop,_notifications,_defaultOrientation;
-    private static ConfigEntry<string>? _scope;
+    private static ConfigEntry<string>? _scope,_mode;
+    internal static bool ShortcutPreserve=>_mode?.Value=="Preserve";
     internal static ArrangeShortcutScope ShortcutScope=>_scope?.Value=="UnderMouse"?ArrangeShortcutScope.UnderMouse:ArrangeShortcutScope.AllOpen;
     internal static bool DefaultOrientation=>_defaultOrientation?.Value??false;
     internal static bool MenuOnTop=>_menuTop?.Value??false;
@@ -17,6 +18,7 @@ internal static class SettingsRuntime
     internal static void Initialize(ModConfig config)
     {
         Config=config;
+        _mode=config.Define("ArrangeShortcutMode","Smart","Shortcuts",()=>GameLanguage.Text("整理方式","Arrange mode"),new[]{"Smart","Preserve"},null,false);
         _defaultOrientation=config.Define("ExperimentalDefaultOrientation",false,"Arrangement",()=>GameLanguage.Text("实验性：使用物品原版默认朝向","Experimental: native default orientation"),()=>GameLanguage.Text("仅影响可移动物品；未找到符合朝向的新布局时保持原样。","Movable items only; preserves layout if no matching candidate is found."),false);
         _notifications=config.Define("ShowArrangeNotifications",false,"Arrangement",()=>GameLanguage.Text("显示整理通知","Show arrangement notifications"),()=>GameLanguage.Text("默认关闭。控制进行中、忙碌、队列和全部结果通知；错误日志不受影响。","Default off. Controls all arrangement notifications; errors remain logged."),false);
         ArrangeFeedback.ClearOverlay();
@@ -27,8 +29,8 @@ internal static class SettingsRuntime
         _preserve=config.Define("PreserveContainersMenuEnabled",true,"Arrangement",()=>GameLanguage.Text("启用保留容器排列菜单","Show Preserve Containers action"),()=>GameLanguage.Text("关闭后右键只增加智能排列。","Off adds only Smart Arrange to the context menu."),false);
     }
     internal static void Enable(){if(Config==null)throw new InvalidOperationException("Settings config missing.");GameLanguage.Reset();Gui=new UnifiedSettingsGui(Config);}
-    internal static void Disable(){Gui?.Close();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeFeedback.ResetTransient();}
-    internal static void SceneChanged(){Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeFeedback.ResetTransient();}
+    internal static void Disable(){Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();}
+    internal static void SceneChanged(){Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();}
     internal static void SetDefaultOrientation(bool value)
     {
         bool changed=DefaultOrientation!=value;
@@ -38,6 +40,8 @@ internal static class SettingsRuntime
     internal static void SetMenuTop(bool value){try{_menuTop!.Set(value);}finally{RefreshMenu();}}
     internal static void SetNotifications(bool value)
     {try{_notifications!.Set(value);}finally{if(!value){ArrangeFeedback.ClearOverlay();Gui?.ClearArrangeStatus();}}}
+    internal static void SetShortcutPreserve(bool value)
+    {bool changed=ShortcutPreserve!=value;try{_mode!.Set(value?"Preserve":"Smart");}finally{if(changed)OpenInventoryBatch.Clear();}}
     internal static void SetScope(ArrangeShortcutScope value)
     {
         if(value is not (ArrangeShortcutScope.AllOpen or ArrangeShortcutScope.UnderMouse))throw new ArgumentOutOfRangeException(nameof(value));

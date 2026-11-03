@@ -23,9 +23,9 @@ internal static class InstanceOrderNative
         return InstanceOrder.SumVolume(parts);
     }
     private sealed record Condition(string Category,string Id,int Custom);
-    private static (Condition[] Conditions,string Integrity) Features(GameItem item)
+    private static (Condition[] Conditions,CapturedFeature[] Guards) Features(GameItem item)
     {
-        var observed=new List<Condition>();var guard=new List<string>();var features=item.itemFeatures;
+        var observed=new List<Condition>();var guard=new List<CapturedFeature>();var features=item.itemFeatures;
         if(features!=null)for(int k=0;k<features.Count;k++)
         {
             var f=features[k];if(f==null)continue;
@@ -38,18 +38,18 @@ internal static class InstanceOrderNative
             // Appraisal flags and real/fake state remain read-only integrity inputs.
             // Ranking uses real state regardless of discovery/exposure, per user policy.
             var real=f.realCondition;var fake=f.fakeCondition;
-            guard.Add(JsonSerializer.Serialize(new{category,id=f.identifier,disabled=f.isDisabled,kind=(int)f.featureType,f.useCondition,f.isExposable,discovered,exposed,
-                real=real==null?null:new{real.identifier,real.category,real.customValue,real.compareValue,real.display},
-                fake=fake==null?null:new{fake.identifier,fake.category,fake.customValue,fake.compareValue,fake.display}}));
+            guard.Add(new(category,f.identifier,f.isDisabled,(int)f.featureType,f.useCondition,f.isExposable,discovered,exposed,
+                real==null?null:new(real.identifier,real.category,real.customValue,real.compareValue,real.display),
+                fake==null?null:new(fake.identifier,fake.category,fake.customValue,fake.compareValue,fake.display)));
             if(f.isDisabled)continue;
             if(semantic&&f.useCondition&&real!=null)
                 observed.Add(new(category,real.identifier??"",real.customValue));
             else if(appraisable)observed.Add(new(category,"",0));
         }
-        string integrity=SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.Sha256(JsonSerializer.SerializeToUtf8Bytes(guard.OrderBy(x=>x,StringComparer.Ordinal))));
-        return (observed.OrderBy(x=>x.Category,StringComparer.Ordinal).ThenBy(x=>x.Id,StringComparer.Ordinal).ThenBy(x=>x.Custom).ToArray(),integrity);
+        return (observed.OrderBy(x=>x.Category,StringComparer.Ordinal).ThenBy(x=>x.Id,StringComparer.Ordinal).ThenBy(x=>x.Custom).ToArray(),guard.ToArray());
     }
-    internal static InstanceOrderInfo Read(GameItem item,string stableId)
+    internal static InstanceOrderInfo Read(GameItem item,string stableId)=>ReadRaw(item,stableId).Materialize();
+    internal static CapturedOrder ReadRaw(GameItem item,string stableId)
     {
         var captured=Features(item);var conditions=captured.Conditions;
         long? volume=Volume(item);bool liquid=Has(item,"LIQUID_CONTAINER_TAG");
@@ -63,7 +63,7 @@ internal static class InstanceOrderNative
         string profile=wine?"wine":conditionOnly?"condition":chem?"chemical":liquid&&(waterFeature||Int(item,"CHEMICAL_INTENT_TAG")==1)?"water":liquid?"chemical":
             (Has(item,"power_source_item")||types.Contains("ENERGY_CELL")||Int(item,"power_source_item_energy").HasValue)?"energy":(Has(item,"USE_COUNT_ITEM_TAG")||Int(item,"CURRENT_USE_COUNT_INT").HasValue)?"uses":(Tag(item,"MAX_DURABILITY_TAG")!=null||Int(item,"DURABILITY_TAG").HasValue)?"durability":
             (conditions.Any(c=>c.Category=="CATEGORY_FRESHNESS"&&c.Id is not "module_normale" and not "module_stuck")||types.Contains("FOOD"))?"food":(item.identifier=="metal_ingot"||Tag(item,"INGOT_PURITY_TAG")!=null)?"ingot":"name";
-        var value=new InstanceOrderInfo(stableId,item.identifier,item.GetDisplayName(true)??"") {Profile=profile,IsUnidentified=false,IsEmpty=empty,FeatureIntegrity=captured.Integrity};
+        var value=new InstanceOrderInfo(stableId,item.identifier,item.GetDisplayName(true)??"") {Profile=profile,IsUnidentified=false,IsEmpty=empty};
         // Sorting ignores appraisal; no game discovery/exposure state is written.
         int? Rank(string category)
         {
@@ -93,16 +93,17 @@ internal static class InstanceOrderNative
         string ingredient=Text(item,"ACTIVATE_INGREDIENT_TAG");int? intent=Int(item,"CHEMICAL_INTENT_TAG");
         if(profile=="food"&&Rank("CATEGORY_FRESHNESS")==null)diagnostics+=";unmapped-freshness: native condition absent; no tag direction guessed";
         string purpose=profile is "chemical" or "water"?(ingredient.Length>0?ingredient:intent.HasValue?intent.Value.ToString("D10",System.Globalization.CultureInfo.InvariantCulture):""):"";
-        return value with{Purpose=purpose,WineState=wineState,AgeDays=wine?Int(item,"AGE_INT"):null,
+        return new CapturedOrder(value with{Purpose=purpose,WineState=wineState,AgeDays=wine?Int(item,"AGE_INT"):null,
             FermentationRemaining=wine?Int(item,"FERMENTATION_TIME_REMAINING_INT"):null,VolumeUl=volume,
             RemainingUses=profile=="uses"?Int(item,"CURRENT_USE_COUNT_INT"):null,
             RemainingEnergy=profile=="energy"?Int(item,"power_source_item_energy"):null,
             Durability=profile=="durability"?Int(item,"DURABILITY_TAG"):null,
             Purity=profile=="chemical"?Double(item,"CHEMICAL_PRODUCT_PURITY_TAG"):null,
             QualityRank=quality,FreshnessRank=Rank("CATEGORY_FRESHNESS"),EquipmentRank=Rank("CATEGORY_EQUIPMENT_CONDITION"),
-            Expired=expired,Unavailable=unavailable,Opened=Rank("CATEGORY_OPEN_BOX"),Rusted=Rank("CATEGORY_RUSTED"),Dented=Rank("CATEGORY_DENTED"),Counterfeit=counterfeit,Diagnostics=diagnostics};
+            Expired=expired,Unavailable=unavailable,Opened=Rank("CATEGORY_OPEN_BOX"),Rusted=Rank("CATEGORY_RUSTED"),Dented=Rank("CATEGORY_DENTED"),Counterfeit=counterfeit,Diagnostics=diagnostics},captured.Guards);
     }
-    internal static SmartInventoryArrange.Core.ItemStateSnapshot CaptureState(GameItem item)
+    internal static SmartInventoryArrange.Core.ItemStateSnapshot CaptureState(GameItem item)=>CaptureRaw(item).Snapshot;
+    internal static CapturedNativeState CaptureRaw(GameItem item)
     {
         var tags=new List<SmartInventoryArrange.Core.StateTag>();var dict=item.state?.dict;
         if(dict!=null)foreach(var key in dict.Keys)
@@ -111,11 +112,17 @@ internal static class InstanceOrderNative
             tags.Add(t==null?new(key,true,null,false,0,0,0,0,false,null):new(key,false,t.identifier,t.valueEnabled,t.valueInt,t.valueLong,
                 BitConverter.SingleToInt32Bits(t.valueFloat),BitConverter.DoubleToInt64Bits(t.valueDouble),t.valueBool,t.valueString));
         }
-        return new($"{item.identifier}|{item.uniqueId}|{item.unitCount}|{item.state}",JsonSerializer.Serialize(Read(item,"")),Array.AsReadOnly(tags.OrderBy(t=>t.Key,StringComparer.Ordinal).ToArray()));
+        return new($"{item.identifier}|{item.uniqueId}|{item.unitCount}|{item.state}",ReadRaw(item,""),tags.OrderBy(t=>t.Key,StringComparer.Ordinal));
     }
-    internal static string FingerprintSuffix(GameItem item)
+    internal static string FingerprintSuffixFromRaw(GameItem item,NativeStateReuse reuse)
     {
-        var state=CaptureState(item);
+        var state=reuse.Reuse(NativeIdentity.Of(item),CaptureRaw(item)).Snapshot;
+        return "{\"order\":"+state.OrderJson+",\"stateIntegrity\":\""+state.Integrity+"\"}";
+    }
+    internal static string FingerprintSuffix(GameItem item,SmartInventoryArrange.Core.SnapshotStateReuse? reuse=null)
+    {
+        var fresh=CaptureState(item);
+        var state=reuse==null?fresh:reuse.Reuse(NativeIdentity.Of(item),fresh);
         return "{\"order\":"+state.OrderJson+",\"stateIntegrity\":\""+state.Integrity+"\"}";
     }
 }

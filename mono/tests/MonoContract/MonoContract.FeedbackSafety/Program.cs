@@ -18,11 +18,11 @@ foreach(bool disabled in new[]{false,true})foreach(bool preserve in new[]{false,
     Application.systemLanguage=lang;EmporiumOption.Disabled=disabled;SettingsRuntime.SetPreserve(preserve);SettingsRuntime.SetMenuTop(top);
     var owner=new ItemContextHandler();var old=owner.sortWindow.childElement;var height=owner.sortWindow.heightPixels;
     var native=new[]{owner.buttonSortBigStart,owner.buttonSortSmallStart,owner.buttonSortBigEnd,owner.buttonSortSmallEnd,owner.buttonSortUndo};
-    NativeSmartMenu.Open(owner);var grid=(GridPixelElement)owner.sortWindow.childElement!;int add=preserve?2:1,offset=top||disabled?0:5;
-    Check(grid.gridHeight==(disabled?0:5)+add&&grid.Children.Count==grid.gridHeight,"menu all 8 combinations exact rows");
+    NativeSmartMenu.Open(owner);var grid=(GridPixelElement)owner.sortWindow.childElement!;int add=preserve?2:1,offset=top?0:disabled?1:5;
+    Check(grid.gridHeight==(disabled?1:5)+add&&grid.Children.Count==grid.gridHeight,"menu all 8 combinations exact rows");
     Check(ReferenceEquals(grid.GetElement(0,offset),NativeSmartMenu.Button),"smart at requested top/bottom");
     Check(preserve?ReferenceEquals(grid.GetElement(0,offset+1),NativeSmartMenu.PreserveButton):NativeSmartMenu.PreserveButton==null,"preserve adjacent after smart");
-    for(int n=0;n<5;n++)Check(disabled?!grid.Children.Values.Contains(native[n]):ReferenceEquals(grid.GetElement(0,n+(top?add:0)),native[n]),"native references and internal order retained");
+    for(int n=0;n<5;n++)Check(disabled?grid.Children.Values.Contains(native[n])==(n==4):ReferenceEquals(grid.GetElement(0,n+(top?add:0)),native[n]),"native sort references hidden but undo retained; normal order retained");
     NativeSmartMenu.Restore();Check(ReferenceEquals(owner.sortWindow.childElement,old)&&((GridPixelElement)old!).Children.Count==5&&owner.sortWindow.heightPixels==height,"restore original five native rows and size");
 }
 EmporiumOption.Disabled=false;SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);
@@ -49,8 +49,8 @@ Check(ArrangeFeedback.ToastText(false)=="Arrangement applied","completion replac
 SmartArrangeMod.Run(inventory);MelonCoroutines.Drain();Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Unchanged&&inventory.Validations==1,"same-layout controller result correctly reported without extra commit");
 typeof(ArrangeFeedback).GetField("_until",BindingFlags.Static|BindingFlags.NonPublic)!.SetValue(null,0L);
 Check(ArrangeFeedback.ToastText(false)=="","toast expires without diagnostic history");
-var empty=new GameGridInventory();SmartArrangeMod.Run(empty);Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Empty&&!SmartArrangeMod.Busy,"empty is not reported as failure");
-var blocked=Inventory();blocked.CanSort=false;SmartArrangeMod.Run(blocked);Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.NotSortable,"native not-sortable rejection distinguished");
+var empty=new GameGridInventory();SmartArrangeMod.Run(empty);MelonCoroutines.Drain();Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Empty&&!SmartArrangeMod.Busy,"empty is not reported as failure");
+var blocked=Inventory();blocked.CanSort=false;SmartArrangeMod.Run(blocked);MelonCoroutines.Drain();Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.NotSortable,"native not-sortable rejection distinguished");
 inventory=Inventory();SmartArrangeMod.Run(inventory);MelonCoroutines.Jobs.Single().MoveNext();inventory.childItems[0].modifiedShape.minX=7;MelonCoroutines.Drain();
 Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.InventoryChanged&&inventory.Validations==0,"state/geometry change cancels with explicit stage");
 inventory=Inventory();SmartArrangeMod.Run(inventory,false,()=>true,2,5);MelonCoroutines.Jobs.Single().MoveNext();

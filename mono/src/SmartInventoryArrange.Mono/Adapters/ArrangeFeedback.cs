@@ -69,7 +69,7 @@ internal static class ArrangeFeedback
     internal static void Draw()
     {
         if(!SettingsRuntime.ShowArrangeNotifications||!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||SettingsRuntime.Gui?.Model.IsOpen==true)return;
-        var text=ToastText(Chinese);if(text.Length==0)return;
+        var text=GameLanguage.Russian?RussianText.Translate(ToastText(false)):ToastText(Chinese);if(text.Length==0)return;
         bool enabled=GUI.enabled;var matrix=GUI.matrix;int depth=GUI.depth;
         try
         {
