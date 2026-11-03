@@ -11,3 +11,5 @@
 尚未记录33版Unity游戏内验收或实际FPS测量。22版历史用户“正常”反馈不是33版实机证明。headless原生菜单检查出现原有InputLegacyModule提示，但patch/unpatch和exit0均通过，未调用Unity UI。
 
 本次仅同步GitHub，不改本地安装、不重发Steam、不修改玩家配置或存档。历史IL2CPP项目、标签和发布保留。回滚在隔离归档副本验证旧22源码/交接文件精确恢复，当前33工作副本保持修改。
+
+全新克隆验收：仅使用Git已提交文件、环境变量和本机游戏运行库，无local.settings.json，check_handoff与完整all均exit0；50项生产Git blob与发布源码hash一致。源码commit111c56a，之后只补充本文验收记录。
