@@ -45,6 +45,10 @@ public sealed partial class Native34Solver
     }
     public SearchSession CreateSession(LayoutProblem p, IReadOnlyList<Placement>? original = null)
     {
+        return CreateSessionCore(p, original, false);
+    }
+    private SearchSession CreateSessionCore(LayoutProblem p, IReadOnlyList<Placement>? original, bool insertion)
+    {
         DeterministicSolver.ValidateProblem(p);
         if (NodeLimit < 1 || MaxPasses < 1) throw new ArgumentException("Positive deterministic budgets required.");
         _activeSession?.Dispose();
@@ -69,8 +73,8 @@ public sealed partial class Native34Solver
         _interlockAnchors.Clear();foreach(var family in _families)if(family.Items.Length>1&&family.Items.Any(Anchor)&&Interlocking(family.Items[0]))foreach(var i in family.Items)_interlockAnchors.Add(i.StableId);
         var incoming=(original ?? items.Select(i=>At(i,i.OriginalX,i.OriginalY,i.OriginalMask!=null?new(i.OriginalOrientation,i.OriginalMask,false):i.Orientations.First(o=>o.GameOrientation==i.OriginalOrientation))).ToArray())
             .Select(q=>q with { Mask=Mask(q.Mask) }).OrderBy(q=>q.StableId,StringComparer.Ordinal).ToArray();
-        if(!ValidateLayout(_p,incoming))throw new ArgumentException("Complete valid original snapshot required for rollback only.");
-        _activeSession=new(this,incoming);return _activeSession;
+        if(!insertion&&!ValidateLayout(_p,incoming))throw new ArgumentException("Complete valid original snapshot required for rollback only.");
+        _activeSession=new(this,incoming,insertion);return _activeSession;
     }
     public sealed record SearchProgress(LayoutResult Result,int Batch,long NewNodes,long TotalNodes,int NewCandidates,int TotalCandidates,
         int RawSolutions,bool Improved,bool Exhausted,bool CanContinue,string Reason);
@@ -84,6 +88,7 @@ public sealed partial class Native34Solver
         private readonly object _gate=new();
         private readonly Native34Solver _owner;
         private readonly Placement[] _rollback;
+        private readonly bool _insertion;
         private readonly HashSet<string> _seen=new(StringComparer.Ordinal);
         private readonly List<Route> _routes=new();
         private bool _seeded,_disposed,_candidateCap;private int _route,_batch,_raw,_quantumUsed;
@@ -93,7 +98,7 @@ public sealed partial class Native34Solver
         public string Diagnostic => _owner.Diagnostic;
         public bool Exhausted => _seeded && _routes.All(r=>r.Done);
         public bool CanContinue => !_disposed && !_candidateCap && !Exhausted;
-        internal SearchSession(Native34Solver owner,Placement[] rollback){_owner=owner;_rollback=rollback;}
+        internal SearchSession(Native34Solver owner,Placement[] rollback,bool insertion){_owner=owner;_rollback=rollback;_insertion=insertion;}
         private void Seeds()
         {
             if(_seeded)return;
@@ -139,6 +144,14 @@ public sealed partial class Native34Solver
             var ranks=_owner._pool.Keys.Select(_owner.Rank).ToList();ranks.Sort(_owner.CompareRank);
             foreach(var excess in ranks.Skip(256))_owner._pool.Remove(excess.Key);
             Ranked? best=ranks.FirstOrDefault();bool improved=best!=null&&best.Key!=_bestKey;_bestKey=best?.Key;
+            // Insertion has no complete original union: never manufacture a
+            // rollback layout containing items still in another inventory.
+            if(best==null&&_insertion)
+            {
+                watch.Stop();
+                var missing=new LayoutResult(false,Array.Empty<Placement>(),default,false,false,watch.Elapsed,0,0);
+                return new(missing,_batch++,TotalNodes-nodesBefore,TotalNodes,_seen.Count-uniqueBefore,_seen.Count,_raw-rawBefore,false,Exhausted,CanContinue,"no-complete-insertion-layout");
+            }
             var output=(best?.Q??_rollback).ToArray();
             if(!ValidateLayout(_owner._p,output))throw new InvalidOperationException("Final immutable geometry validation failed.");
             _owner.CandidateRecords=ranks.Take(256).Select(r=>new CandidateTrace(Hash(r.Key),_owner._pool[r.Key].Generators.ToArray(),true,r==best?"":"ranked-lower",Summary(r.M),r==best)).ToArray();

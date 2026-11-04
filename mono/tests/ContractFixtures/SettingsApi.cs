@@ -19,8 +19,8 @@ public sealed class ModConfig
 public static class ModHook {public static event Action? OnGameLoadedInit;public static void Load()=>OnGameLoadedInit?.Invoke();}
 namespace Il2Cpp
 {
-    public sealed class ItemMouseDragHandler {public static ItemMouseDragHandler? current;public bool IsDraggingItem;}
-    public class TreeNodeRender {public UnityEngine.GameObject gameObject=new();public TreeNodeRender(){gameObject.Register(this);}public PixelWindow? window;public object? element;public TreeNodeRender? parent;public void OnPointerDown(){}public void OnPointerUp(){}public void OnPointerClick(){}public void OnBeginDrag(){}public void OnDrag(){}public void OnEndDrag(){}public void OnDrop(){}public void OnScroll(){}public void OnPointerDoubleClick(){}public void OnInitializePotentialDrag(){}}
+    public sealed partial class ItemMouseDragHandler {public static ItemMouseDragHandler? current;public bool IsDraggingItem;}
+    public partial class TreeNodeRender {public UnityEngine.GameObject gameObject=new();public TreeNodeRender(){gameObject.Register(this);}public PixelWindow? window;public object? element;public TreeNodeRender? parent;public void OnPointerDown(){}public void OnPointerUp(){}public void OnPointerClick(){}public void OnBeginDrag(){}public void OnDrag(){}public void OnEndDrag(){}public void OnDrop(){}public void OnScroll(){}public void OnPointerDoubleClick(){}public void OnInitializePotentialDrag(){}}
     public sealed class WindowsHandler
     {public static WindowsHandler? current=new();public List<PixelWindow> visibleWindows=new();public bool Cancel()=>true;}
     public sealed class GameSlotInventory:GameInventory { }
@@ -69,7 +69,7 @@ namespace UnityEngine
         public static void Frame(params KeyCode[] keys){Time.frameCount++;Down=new(keys);Held=new(keys);MouseDown=MouseUp=false;}
     }
     public struct Matrix4x4 {public static Matrix4x4 identity=>new();}
-    public static class GUIUtility {public static int keyboardControl;}
+    public static partial class GUIUtility {public static int keyboardControl;}
     public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
     public enum TextAnchor {MiddleLeft,MiddleCenter}
     public enum TextureFormat {RGBA32}
@@ -77,11 +77,11 @@ namespace UnityEngine
     public readonly record struct Color(float r,float g,float b,float a) {public static Color white=>new(1,1,1,1);}
     public sealed class Texture2D:Object {public static Texture2D whiteTexture=new(1,1,TextureFormat.RGBA32,false);public HideFlags hideFlags;public Texture2D(int w,int h,TextureFormat f,bool mip){}public void SetPixel(int x,int y,Color c){}public void Apply(){}}
     public sealed class GUIStyleState {public Color textColor=Color.white;}
-    public sealed class GUIStyle
+    public sealed partial class GUIStyle
     {public TextAnchor alignment;public GUIStyleState normal=new();public int fontSize;public bool wordWrap;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
     public sealed class GUISkin {public GUIStyle label=new(),button=new(),box=new(),toggle=new();}
     public static class GUI
-    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r,color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r,text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter});}}
+    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r,color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r,text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter,wrap=style?.wordWrap??false});}}
     public enum EventType {Repaint,Layout,MouseDown}
     public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;}
 }

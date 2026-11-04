@@ -1,15 +1,11 @@
-# 3.17.33-mono.1 验证与边界
+# 3.17.41-mono.1 验证与边界
 
-2026-11-03，从仓库 mono/ 入口运行 `python -X utf8 mono/tools/dev.py all`，exit0；36次构建、30次测试运行，零错误/零警告。7个Core、20个Contract；撤销197/197、设置262/262、透明边缘295/295；JSON8205/8205与公开合成布局208/208。结构化摘要见 [test-results.json](test-results.json)。
+2026-11-03，使用仓库 mono/ 的可移植入口与本机游戏运行库完成 python -X utf8 mono/tools/dev.py all：46次构建、36次测试运行全部exit0。提示337/337、设置文字203/203、设置交互297/297、自动腾位130/130、取消67/67、真实GridShape枪械1440/1440；JSON金标8205/8205与公开208合成布局通过。结构化摘要见 [test-results.json](test-results.json)。
 
-实际游戏Mono VM与Harmony对真实四个排序/撤销方法打补丁并卸载，类型检查通过；头部菜单门控原有99条指令仅替换1个操作数。原生manifest扫描的declared/capabilities/findings/hardFlags均空。UI操作、完整槽位行为契约主要运行窄API替身，不冒称Unity实机测试。
+57项生产源码/模型/项目文件与已发布工坊41版源码逐字节相同，见 mono/published-source-sha256.json。测试工程移除作者硬编码路径，dev.py允许只设置环境变量，无需local.settings.json。
 
-生产源码/模型50项与工坊已发布33版逐字节相同，见 mono/published-source-sha256.json。工程和测试路径移除作者依赖。原始发布ZIP/DLL保留精确hash；另一checkout构建因编译路径可能hash不同，不能将重建hash替代原始发布包。
+公开208仍为GeneratedInputs201..408的合成语料，保留原仓库金标字节，不包含私有8份库存；没有用新求解结果重写oracle。私有原始日志/配置/库存及游戏DLL未纳入本次更新。源码包重新编译可能因checkout路径不同产生不同DLL哈希，不冒称跨路径二进制可复现。原始发布ZIP/DLL精确哈希见VERSION.json和release-assets/3.17.41-mono.1/SHA256SUMS.txt。
 
-公开JSON与208布局金标仍是22版建立的原仓库oracle，本次未覆盖。公开208均为确定性合成，不包含私有8份库存；本地历史“200+8”通过声明与公开208不能混用。
+原生Mono VM、Harmony和实际GridShape可在离线宿主运行；Unity绘制、拖动操作及物品接收大部分依赖窄API替身。未声称本次公开测试等于Unity游戏内验收或FPS测量。headless原生菜单检查可能打印已观察的Unity internal-call/library提示，应以对应检查exit0和patch/unpatch结果判断。
 
-尚未记录33版Unity游戏内验收或实际FPS测量。22版历史用户“正常”反馈不是33版实机证明。headless原生菜单检查出现原有InputLegacyModule提示，但patch/unpatch和exit0均通过，未调用Unity UI。
-
-本次仅同步GitHub，不改本地安装、不重发Steam、不修改玩家配置或存档。历史IL2CPP项目、标签和发布保留。回滚在隔离归档副本验证旧22源码/交接文件精确恢复，当前33工作副本保持修改。
-
-全新克隆验收：仅使用Git已提交文件、环境变量和本机游戏运行库，无local.settings.json，check_handoff与完整all均exit0；50项生产Git blob与发布源码hash一致。源码commit111c56a，之后只补充本文验收记录。
+本次仅同步GitHub，不改本机已安装模组、不再次发布工坊。仓库旧33归档已在隔离副本恢复，check_handoff通过且全部原文件哈希一致；当前41副本保留。Steam已发布41。实际部署仍需独立指令。

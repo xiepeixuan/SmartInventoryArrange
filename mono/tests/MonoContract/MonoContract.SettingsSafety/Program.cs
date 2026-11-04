@@ -35,7 +35,7 @@ Frame(gui,KeyCode.LeftControl,KeyCode.F6);Check(gui.Model.IsOpen,"exact modifier
 Frame(gui);GUI.Draws=0;gui.Draw();gui.Draw();Check(GUI.Draws>0&&!SettingsRuntime.ArrangeHotkeyEnabled,"draw never activates controls");
 Check(GUI.depth==0&&GUI.enabled,"GUI state restored");
 foreach(var lang in new[]{SystemLanguage.English,SystemLanguage.Chinese}){Application.systemLanguage=lang;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains(lang==SystemLanguage.English?"Smart Inventory Arrange Settings":"智能仓库排列设置")),"localized title "+lang);}
-var box=UnifiedSettingsGui.Panel();Check(box.width==570&&box.height==449,"panel maximum");
+var box=UnifiedSettingsGui.Panel();Check(box.width==570&&box.height==Math.Min(UnifiedSettingsGui.LayoutHeight,Screen.height-20),"panel maximum");
 Screen.width=480;Screen.height=360;box=UnifiedSettingsGui.Panel();Check(box.width==460&&box.height==340&&box.x==10&&box.y==10,"small screen scaled panel");Screen.width=1280;Screen.height=720;
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Mouse(gui,SettingsAction.BatchEnabled,false,true,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"drag outside cancels click");
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Screen.width=1281;Mouse(gui,SettingsAction.BatchEnabled,false,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"resize cancels click");Screen.width=1280;

@@ -34,6 +34,8 @@ def run(label, args, timeout=600):
     return record
 
 def check():
+    if not (os.environ.get('PROBABLY_STOLEN_MONO_DIR') or CFG.get('gameDir')):
+        raise RuntimeError('Set PROBABLY_STOLEN_MONO_DIR; see docs/mono/BUILD_TEST.md')
     if not Path(DOTNET).is_file() and not shutil.which(DOTNET):
         raise RuntimeError('Set DOTNET_EXE to a .NET SDK 6.0.428 dotnet.exe')
     expected = json.loads((P / 'game-fingerprints.json').read_text('utf-8'))
@@ -43,7 +45,7 @@ def check():
     runtime = GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'
     if not runtime.is_file():
         raise RuntimeError('Game-provided Mono VM missing: ' + str(runtime))
-    print('ENVIRONMENT PASS gameAssemblies=6/6 nativeMonoPresent=True noInstall=True exit=0', flush=True)
+    print(f'ENVIRONMENT PASS gameAssemblies={len(expected)}/{len(expected)} nativeMonoPresent=True noInstall=True exit=0', flush=True)
 
 def build_project(project, label):
     return run(label, [DOTNET, 'build', str(project), '-c', 'Release', '--nologo', '-warnaserror',
@@ -66,14 +68,14 @@ def suites(group):
     for project in sorted((P / 'tests' / group).glob('*/*.csproj')):
         name = project.stem
         build_project(project, 'build-' + name)
-        if name in ('MonoContract.DisabledSortMenu','MonoContract.UndoSafety'):
+        if name in ('MonoContract.DisabledSortMenu','MonoContract.UndoSafety','MonoContract.FirearmOrientationSafety','MonoContract.SmartInsertSafety','MonoContract.SmartInsertCancellation','MonoContract.SmartInsertFeedback'):
             # Game-shipped Harmony targets Mono's emitter, not the .NET 6 VM.
             build_project(P / 'tools/MonoEmbedHost/MonoEmbedHost.csproj', 'build-embed-host')
             host = P / 'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'
             asm = P / 'artifacts' / name / 'bin/Release/netstandard2.1' / (name + '.dll')
             run('run-' + name, [DOTNET, str(host), str(GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'),
                 str(MANAGED), str(PACKAGE), str(asm), str(P / 'tests/Equivalence/public-inputs'),
-                str(E / (name+'-actual.json')), 'UndoSafetyChecks' if name.endswith('UndoSafety') else 'DisabledSortMenuChecks'])
+                str(E / (name+'-actual.json')), 'InsertFeedbackChecks' if name.endswith('SmartInsertFeedback') else 'InsertCancellationProbe' if name.endswith('SmartInsertCancellation') else 'SmartInsertChecks' if name.endswith('SmartInsertSafety') else 'FirearmOrientationChecks' if name.endswith('FirearmOrientationSafety') else 'UndoSafetyChecks' if name.endswith('UndoSafety') else 'DisabledSortMenuChecks'])
             continue
         exe = P / 'artifacts' / name / 'bin/Release/net6.0' / (name + '.dll')
         output = E / name
@@ -133,6 +135,12 @@ def main():
             str(GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'), str(MANAGED), str(PACKAGE),
             str(P / 'artifacts/MenuNative/bin/Release/netstandard2.1/MenuNative.dll'),
             str(P / 'tests/Equivalence/public-inputs'), str(E / 'menu-native-actual.json'), 'NativeMenuPatchChecks'])
+    if action == 'all':
+        build_project(P / 'tests/FirearmNative/FirearmNative.csproj', 'build-firearm-native')
+        run('run-firearm-native', [DOTNET, str(P / 'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'),
+            str(GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'), str(MANAGED), str(PACKAGE),
+            str(P / 'artifacts/FirearmNative/bin/Release/netstandard2.1/FirearmNative.dll'),
+            str(P / 'tests/Equivalence/public-inputs'), str(E / 'firearm-native-actual.json'), 'NativeFirearmChecks'])
     (E / ('summary-' + action + '.json')).write_text(json.dumps(RECORDS, ensure_ascii=False, indent=2), 'utf-8')
     print('HANDOFF_DEV PASS action=' + action + ' gameInstalled=False workshopPublished=False exit=0', flush=True)
 

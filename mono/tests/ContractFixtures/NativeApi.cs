@@ -41,7 +41,7 @@ namespace Il2Cpp {
   public bool AttachPos(PixelElement child,int x,int y){if(FailRow==y){FailRow=-1;return false;}return Children.TryAdd((x,y),child);}
   public override List<GraphNodeStorage> children=>Children.OrderBy(k=>k.Key.Item2).ThenBy(k=>k.Key.Item1).Select(k=>(GraphNodeStorage)k.Value).ToList();public void DetachAll()=>Children.Clear(); public PixelElement? GetElement(int x,int y)=>Children.GetValueOrDefault((x,y));
  }
- public sealed class PixelWindow:PixelElement {
+ public sealed partial class PixelWindow:PixelElement {
   public PixelElement? childElement;public List<GraphNodeStorage>? CollectedRoots;public override List<GraphNodeStorage> children=>CollectedRoots??(childElement==null?new():new(){childElement});public GraphNodeStorage? child=>children.FirstOrDefault();public string titleString="Test container";public bool IsVisible()=>Visible;public bool Visible;public int ContentCount;
   public bool Detach(PixelElement p){if(childElement?.Pointer!=p.Pointer)return false;childElement=null;return true;}
   public bool Attach(PixelElement p){if(childElement!=null)return false;childElement=p;return true;}
@@ -98,7 +98,7 @@ namespace Il2Cpp {
   public bool MayRemove(){if(Environment.CurrentManagedThreadId!=NativeThread)throw new Exception("Native MayRemove read from worker");MayRemoveCallback?.Invoke();return Removable;}
   public int MaxRemovable=int.MaxValue;public int MaxNumRemove()=>MaxRemovable;
  }
- public sealed class GameGridInventory:GameInventory {
+ public sealed partial class GameGridInventory:GameInventory {
  public new Handler handler=new();public override List<GraphNodeStorage> children=>childItems.Cast<GraphNodeStorage>().ToList();
   static long next=20000;public new IntPtr Pointer=new(Interlocked.Increment(ref next));public GridShape inventoryShape;public List<GameItem> childItems=new();public bool CanSort=true,RejectSlot;public int Validations;public Action? OnValidate,OnShapeCheck,OnSlotCheck;public int SlotChecks,ShapeChecks;public List<GameItem> LastIgnored=new();
   public GameGridInventory(int w=12,int h=8){inventoryShape=GridShape.Rect(w,h,container:true);handler.element=this;}

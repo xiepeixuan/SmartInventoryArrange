@@ -36,7 +36,7 @@ Check(!Enum.GetNames<SettingsAction>().Any(n=>n.Contains("Diagnostic")||n=="Sett
 Check(!GUI.Texts.Any(t=>t.Contains("诊断")||t.Contains("Diagnostics")||t.Contains("Copy diagnostics")),"window only draws settings without diagnostic entry");
 var removed=new[]{"Summary","CopySummary","get_LoadedVersion","Stage"};
 Check(!typeof(ArrangeFeedback).GetMethods(BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic).Any(m=>removed.Contains(m.Name)),"diagnostic methods actually removed");
-Check(typeof(ArrangeNotice).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Select(f=>f.Name).OrderBy(n=>n).SequenceEqual(new[]{"Id","BatchIndex","BatchTotal","CanContinue","Outcome"}.OrderBy(n=>n)),"toast state retains only five minimal fields");
+Check(typeof(ArrangeNotice).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Select(f=>f.Name).OrderBy(n=>n).SequenceEqual(new[]{"Id","DisplayOrder","Started","BatchIndex","BatchTotal","CanContinue","Outcome"}.OrderBy(n=>n)),"toast state keeps only outcome, ordering and delay metadata");
 gui.Close();
 NativeSmartMenu.Restore();ItemContextHandler.current=null;
 
@@ -70,7 +70,7 @@ Check(ArrangeFeedback.ToastText(true).Contains("可继续搜索")&&!ArrangeFeedb
 var stale=ArrangeFeedback.Begin();ArrangeFeedback.ResetTransient();var fresh=ArrangeFeedback.Begin();ArrangeFeedback.Finish(stale,ArrangeOutcome.Applied);
 Check(ArrangeFeedback.CurrentNotice==fresh&&fresh.Outcome==ArrangeOutcome.Running,"old completion cannot overwrite newer report");
 ArrangeFeedback.ResetTransient();GUI.Draws=0;ArrangeFeedback.Draw();Check(GUI.Draws==0,"scene reset removes active overlay");
-var current=ArrangeFeedback.Begin();ArrangeFeedback.Finish(current,ArrangeOutcome.Applied);gui.Close();GUI.Draws=0;ArrangeFeedback.Draw();Check(GUI.Draws==1,"toast is draw-only box");
+var current=ArrangeFeedback.Begin();ArrangeFeedback.Finish(current,ArrangeOutcome.Applied);gui.Close();GUI.Draws=0;ArrangeFeedback.Draw();Check(GUI.Draws==3,"unified toast draws border, background and label only");
 Check(GUI.depth==0&&GUI.enabled,"toast restores GUI state");gui.Model.IsOpen=true;GUI.Draws=0;ArrangeFeedback.Draw();Check(GUI.Draws==0,"settings suppresses overlay overlap");gui.Close();
 
 SettingsRuntime.SetBatch(true);WindowsHandler.current=new();

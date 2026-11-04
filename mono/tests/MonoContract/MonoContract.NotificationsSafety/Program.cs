@@ -39,7 +39,7 @@ foreach(var outcome in Enum.GetValues<ArrangeOutcome>())
 {
     var n=ArrangeFeedback.Begin(2,5);if(outcome!=ArrangeOutcome.Running)ArrangeFeedback.Finish(n,outcome);
     Check(ArrangeFeedback.ToastText(false).StartsWith("Container 2/5")&&ArrangeFeedback.ToastText(true).StartsWith("容器 2/5"),"enabled outcome visible "+outcome);
-    GUI.Draws=0;ArrangeFeedback.Draw();Check(GUI.Draws==1,"enabled outcome draw-only "+outcome);
+    System.Threading.Thread.Sleep(160);GUI.Draws=0;ArrangeFeedback.Draw();Check(GUI.Draws==3,"enabled outcome draw-only "+outcome);
 }
 ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running.");Check(ArrangeFeedback.ToastText(false).Contains("already running"),"enabled busy notice visible");
 SettingsRuntime.SetNotifications(false);NoVisual("turning off hides already-visible message immediately");SettingsRuntime.SetNotifications(true);NoVisual("no stale busy replay after reenable");

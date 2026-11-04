@@ -25,7 +25,7 @@ internal static class SmartArrangeMod
                 if(_worker?.IsFaulted==true)_ = _worker.Exception;
                 Search.Reset();_worker=null;_orphanedWorker=false;_busy=false;
             }
-            return _busy;
+            return _busy||SmartInsertController.Busy;
         }
         set=>_busy=value;
     }
@@ -180,7 +180,7 @@ internal static class SmartArrangeMod
             using(timing?.Measure(ArrangePhase.Commit))tx.AssertSnapshotCurrent();
             validatingSnapshot=false;
             MonoLog.Msg($"Smart arrange search complete: batch={solved.progress.Batch}, newNodes={solved.progress.NewNodes}, totalNodes={solved.progress.TotalNodes}, newCandidates={solved.progress.NewCandidates}, uniqueCandidates={solved.progress.TotalCandidates}, canContinue={solved.progress.CanContinue}, reason={solved.progress.Reason}");
-            if(!result.UsedFallback)DefaultOrientationPolicy.Validate(SettingsRuntime.DefaultOrientation,result.Placements);
+            if(!result.UsedFallback)tx.ValidateOrientationPolicy(result.Placements);
             int comparison = Native34Solver.SameLayout(result.Placements, tx.OriginalPlacements) ? 0 : 1;
             if (!Native34Solver.ValidateLayout(tx.Problem, result.Placements))
                 throw new InvalidOperationException("Native34 final immutable geometry validation failed.");

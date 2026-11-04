@@ -10,7 +10,7 @@
 - InventoryTransaction.Mono.cs：真实原生占格/合法方向、资格/身份/状态快照、每阶段复核、目标碰撞和槽位检查、提交后核对与回滚。不能在后台访问原生对象。
 - InstanceOrderNative.Mono.cs：主线程读取真实实例状态。src/PortedShared/InstanceOrder.cs仅在同类型且合法占格兼容的槽位间分配实例，不改几何、不写鉴定状态。
 - src/PortedShared/Core/Native34Solver.cs / GlobalSearchSession.cs / MetricWorkspace.cs：模板、种子、DFS前沿、指标与排名；GlobalArrangeController.cs负责会话签名/续搜重启。
-- src/PortedShared/DefaultOrientationPolicy.cs：实验输入约束和独立策略验证。原生0朝向；OriginalOrientation例外保留给原快照/回滚，不能删。
+- src/PortedShared/DefaultOrientationPolicy.cs：实验输入约束和独立策略验证。普通物品原生0朝向，FIREARM保留完整原生姿态供竖向互锁；OriginalOrientation例外保留给原快照/回滚，不能删。
 - SupplyCrateOrientationPolicy.cs：供应箱默认横向原生0规则；实验关闭仍保留这个历史特例。
 - TemperatureDriftGuard.cs / SnapshotConsistency.cs：只对温度变化严格复核后重建状态基线，真实成员/姿态/语义变化取消。
 - ArrangeFeedback.cs / SortErrorRecord.Mono.cs / DiagnosticExport.Mono.cs：瞬时通知门控、统一错误块、默认关闭的有界按需导出/计时。
@@ -27,3 +27,7 @@
 - InventoryTransaction.ReadNativeMask：首个占格与原生透明外框偏移；捕获加offset，提交减目标朝向offset，固定物品/原快照/提交后检查一致。不可按归一化签名共用不同物品的offset。
 - CapturedNativeState、NativeValidationEvidence：保留全字段校验，减少重复序列化；不能为提速绕过原生校验。
 - UI重排、俄罗斯文本、新撤销键只在Adapters；完整算法仍在PortedShared。
+
+## 3.17.41 新维护入口
+
+见 [SMART_INSERT](SMART_INSERT.md)（拖放续处理、联合布局、跨库存事务、取消）及 [NOTIFICATIONS](NOTIFICATIONS.md)（共享通知与自适应说明）。默认朝向的FIREARM例外必须保留；其余物品仍严格默认朝向。不包含未发布的3.17.28预计算。

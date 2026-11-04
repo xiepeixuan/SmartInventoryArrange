@@ -7,6 +7,8 @@ internal enum ArrangeOutcome { Running, Applied, Unchanged, NoCandidate, Empty, 
 internal sealed class ArrangeNotice
 {
     internal long Id;
+    internal long DisplayOrder;
+    internal double Started;
     internal int BatchIndex,BatchTotal;
     internal bool CanContinue;
     internal ArrangeOutcome Outcome=ArrangeOutcome.Running;
@@ -17,13 +19,16 @@ internal static class ArrangeFeedback
     internal static ArrangeNotice? CurrentNotice {get;private set;}
     private static string _noticeCn="",_noticeEn="";
     private static long _until;
-    private static GUIStyle? _box;
-    private static bool _drawErrorLogged;
+    private static long _noticeOrder;
+    private static bool HasNotice=>_noticeCn.Length>0&&Stopwatch.GetTimestamp()<_until;
+    internal static long DisplayOrder=>HasNotice?_noticeOrder:CurrentNotice?.DisplayOrder??0;
+    internal static bool Running=>!HasNotice&&CurrentNotice?.Outcome==ArrangeOutcome.Running;
+    internal static double Started=>CurrentNotice?.Started??0;
     private static bool Chinese=>GameLanguage.Chinese;
     internal static ArrangeNotice Begin(int index=0,int total=0)
     {
         NativeIdentity.AssertMainThread();
-        var r=new ArrangeNotice{Id=++_serial,BatchIndex=index,BatchTotal=total};
+        var r=new ArrangeNotice{Id=++_serial,DisplayOrder=SmartInsertStatusGui.NewOrder(),Started=SmartInsertFeedback.Now,BatchIndex=index,BatchTotal=total};
         CurrentNotice=r;_noticeCn=_noticeEn="";return r;
     }
     internal static bool Current(ArrangeNotice r)=>ReferenceEquals(CurrentNotice,r)&&r.Id==_serial;
@@ -31,19 +36,19 @@ internal static class ArrangeFeedback
     {
         NativeIdentity.AssertMainThread();
         if(!Current(r)||r.Outcome!=ArrangeOutcome.Running)return;
-        r.Outcome=outcome;_noticeCn=_noticeEn="";_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+6*Stopwatch.Frequency:0;
+        r.Outcome=outcome;_noticeCn=_noticeEn="";_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+(long)((outcome==ArrangeOutcome.Applied?1.5:outcome==ArrangeOutcome.Failed?5:3)*Stopwatch.Frequency):0;
     }
     internal static void Notice(string cn,string en)
     {
         if(!SettingsRuntime.ShowArrangeNotifications){ClearOverlay();return;}
-        _noticeCn=cn;_noticeEn=en;_until=Stopwatch.GetTimestamp()+4*Stopwatch.Frequency;
+        _noticeOrder=CurrentNotice?.Outcome==ArrangeOutcome.Running?CurrentNotice.DisplayOrder:SmartInsertStatusGui.NewOrder();_noticeCn=cn;_noticeEn=en;_until=Stopwatch.GetTimestamp()+3*Stopwatch.Frequency;
     }
     // Clear visual text only, not the active transaction's identity/outcome.
     internal static void ClearOverlay(){_noticeCn=_noticeEn="";_until=0;}
     internal static void ResetTransient()
     {
         if(CurrentNotice is {Outcome:ArrangeOutcome.Running} r)r.Outcome=ArrangeOutcome.Cancelled;
-        _serial++;CurrentNotice=null;_noticeCn=_noticeEn="";_until=0;
+        SmartInsertStatusGui.Reset();_serial++;CurrentNotice=null;_noticeCn=_noticeEn="";_until=0;
     }
     internal static string OutcomeText(ArrangeNotice r,bool cn)=>r.Outcome switch
     {
@@ -66,20 +71,16 @@ internal static class ArrangeFeedback
         string prefix=r.BatchTotal>0?(cn?$"容器 {r.BatchIndex}/{r.BatchTotal}：":$"Container {r.BatchIndex}/{r.BatchTotal}: "):"";
         return prefix+OutcomeText(r,cn);
     }
-    internal static void Draw()
+    internal static string OverlayText(double now)
     {
-        if(!SettingsRuntime.ShowArrangeNotifications||!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||SettingsRuntime.Gui?.Model.IsOpen==true)return;
-        var text=GameLanguage.Russian?RussianText.Translate(ToastText(false)):ToastText(Chinese);if(text.Length==0)return;
-        bool enabled=GUI.enabled;var matrix=GUI.matrix;int depth=GUI.depth;
-        try
+        if(Running&&now-Started<.15)return "";
+        if(SettingsRuntime.ShowArrangeNotifications&&!HasNotice&&CurrentNotice is {} r)
         {
-            if(Event.current?.type!=EventType.Repaint)return;
-            GUI.enabled=true;GUI.matrix=Matrix4x4.identity;GUI.depth=-19999;
-            _box??=new GUIStyle(GUI.skin.box){fontSize=16,wordWrap=true};
-            float w=Math.Max(1,Math.Min(570,Screen.width-20)),h=Math.Max(1,Math.Min(64,Screen.height-20));
-            GUI.Box(new Rect((Screen.width-w)/2f,Math.Max(0,Screen.height-h-20),w,h),text,_box);
+            if(r.Outcome==ArrangeOutcome.Running&&r.BatchTotal>0)
+                return string.Format(GameLanguage.Text("正在整理容器 {0}/{1}…","Arranging container {0}/{1}…"),r.BatchIndex,r.BatchTotal);
+            if(r.Outcome==ArrangeOutcome.Applied&&Stopwatch.GetTimestamp()<_until)return GameLanguage.Text("已完成","Completed");
         }
-        catch(Exception ex){if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Result overlay: "+ex.GetType().Name);}}
-        finally{GUI.enabled=enabled;GUI.matrix=matrix;GUI.depth=depth;}
+        return GameLanguage.Russian?RussianText.Translate(ToastText(false)):ToastText(Chinese);
     }
+    internal static void Draw()=>SmartInsertStatusGui.Draw();
 }

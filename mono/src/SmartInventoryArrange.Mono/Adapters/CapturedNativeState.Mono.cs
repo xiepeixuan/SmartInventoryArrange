@@ -44,6 +44,7 @@ internal sealed class CapturedNativeState
     }
     internal ItemStateSnapshot Snapshot=>_snapshot.Value;
     internal bool IsMaterialized=>_snapshot.IsValueCreated||_order.IsMaterialized;
+    internal bool SameContent(CapturedNativeState other)=>_order.SameValues(other._order)&&_tags.SequenceEqual(other._tags);
     internal bool SameValues(CapturedNativeState other)
     {
         if(ReferenceEquals(this,other))return true;

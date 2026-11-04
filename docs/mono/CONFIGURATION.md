@@ -13,10 +13,12 @@
 |KeepContainers|true|仅保留模式固定contentWindow容器、精确powerblock及原生ENERGY_CELL类型电池|
 |ArrangeMenuOnTop|false|模组菜单项置顶|
 |ShowArrangeNotifications|false|包括忙碌/队列/进度/终态的全部整理通知门控|
-|ExperimentalDefaultOrientation|false|仅可移动物品严格0朝向；找不到保留原样|
+|ExperimentalDefaultOrientation|false|普通可移动物品严格0朝向；FIREARM枪械允许原竖向互锁候选；无解保留原样|
+|ExperimentalSmartInsert|true|原生放入失败后为已打开容器自动腾位，已有明确关闭值保留|
+|ShowSmartInsertStatus|true|仅控制腾位通知；与整理通知独立|
 |DetailedDiagnostics|false|按需有界输入/摘要导出，最多8对|
 |MeasureArrangeTimings|false|每次简短阶段耗时日志|
 
-窗口570×449上限居中并缩放，关闭不绘制。绘制只画状态；Update检测矩形。捕获支持Esc取消。切场景/存档加载/禁用清理打开、捕获、队列和旧任务。语言跟随游戏，中文/英文/俄语，错误日志不被通知开关屏蔽。没有诊断页面或复制诊断按钮。
+窗口宽度上限570，高度根据两段灰字的实际字体换行高度自动计算；下方控件和点击区域使用同一布局，并受屏幕可用高度限制居中缩放，关闭不绘制。绘制只画状态；Update检测矩形。捕获支持Esc取消。切场景/存档加载/禁用清理打开、捕获、队列和旧任务。语言跟随游戏，中文/英文/俄语，错误日志不被通知开关屏蔽。没有诊断页面或复制诊断按钮。
 
 ArrangeShortcutMode 默认 Smart，可选 Preserve；只影响整理快捷键，不依赖右键保留菜单是否显示。撤销键只使用已记录操作组，不根据当前范围或鼠标重新选容器。记录生命周期、单级语义与上限见 [UNDO](UNDO.md)。

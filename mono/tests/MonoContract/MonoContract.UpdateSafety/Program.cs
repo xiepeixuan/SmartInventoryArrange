@@ -59,7 +59,7 @@ string ErrorSince(int start,string phase)
     var found=MelonLogger.Lines.Skip(start).Where(s=>s.Contains("SIA_SORT_ERROR BEGIN")).ToArray();Check(found.Length==1,"one atomic error block for "+phase);
     string block=found[0];var begin=Regex.Match(block,@"SIA_SORT_ERROR BEGIN id=([^\r\n]+)").Groups[1].Value;
     Check(block.EndsWith("SIA_SORT_ERROR END id="+begin),"matching BEGIN/END id "+phase);
-    Check(block.Contains("version=3.17.33-mono.1")&&block.Contains("PRIMARY EXCEPTION (complete):")&&block.Contains("stage="+phase),"version/phase/primary present "+phase);
+    Check(block.Contains("version=3.17.41-mono.1")&&block.Contains("PRIMARY EXCEPTION (complete):")&&block.Contains("stage="+phase),"version/phase/primary present "+phase);
     blocks.Add(block);return block;
 }
 int start=MelonLogger.Lines.Count;var inv=Inventory();inv.inventoryShape=null!;Run(inv);var block=ErrorSince(start,"capture");Check(block.Contains("Inventory has no grid shape")&&ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Failed&&!SmartArrangeMod.Busy,"capture failure searchable and busy released");

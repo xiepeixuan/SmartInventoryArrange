@@ -1,48 +1,29 @@
-智能仓库排列 3.17.33-mono.1 统一撤销更新
+智能仓库排列 3.17.41-mono.1 统一通知与完整说明候选
 
-基于已发布的3.17.32。本版本已发布创意工坊并同步GitHub；本地游戏安装不随源码更新。
+基于3.17.40，游戏原生Mono IMod，不需要MelonLoader。未安装、未发布工坊或GitHub。
 
-新增：统一撤销整理
-原生排列、智能排列、保留容器排列共用有效撤销记录，撤销最近一次改变布局的操作，不互相误用旧记录。
-右键撤销当前容器所属的最近操作；属于批量整理时恢复整批实际被改变的容器。快捷键撤销全局最近操作，不根据当前鼠标或重新设置的范围选目标。
-游戏禁用右键整理菜单时，Mod菜单仍显示撤销整理；没有记录时禁用。
-F6中整理快捷键下新增撤销整理快捷键，默认未绑定。修改、清除、组合键、Esc取消、冲突检查和自动保存沿用原设置方式，支持中英俄。两个整理/撤销键共用“启用整理快捷键”，不影响右键。
-窗口沿用原深色风格，增加一行后上限570x449，小屏继续缩放。
+本次修改
+排列和腾位统一使用顶部深色紧凑通知条，开关独立；成功显示1.5秒，部分完成/未变化/取消3秒，失败5秒，旧任务结果不会盖住新任务。设置说明按实际字体换行高度排版，后续选项和按钮同步下移。
+腾位提示改为屏幕顶部固定的深色文字条，不再定位标题或绘制动画。150毫秒后显示处理阶段，快速成功不闪烁；结果按类型保留1.5、3或5秒。成功/部分成功按数量单位统计自动腾位处理的物品（不包含原生直接放入部分）。未找到布局、取消、失败分别显示；由ShowSmartInsertStatus独立控制，不受整理通知开关影响。
+F6设置采用更明确的文字：打开本窗口的按键（默认F6）；整理时物品不旋转（保持原版摆放方向）；拖入放不下时自动腾位；腾位时显示提示。
+保留两个橙色“实验”标签，朝向和腾位下各增加一段灰色说明，中英俄同步。
+自动腾位ExperimentalSmartInsert默认开启。玩家已有明确保存的关闭选择继续保留，不强制覆盖；点击恢复默认则开启。
+其余默认值与绑定不变：ExperimentalDefaultOrientation=false，ShowArrangeNotifications=false，ShowSmartInsertStatus=true。
+为说明换行适当增加行距，最大宽度570，高度按说明文字自适应，并受屏幕可用高度限制，保持深色样式、按键值和修改/重置按钮对齐、小屏居中缩放。
 
-撤销边界
-不支持重做或连续多级撤销；各容器保留最近一组，最多16组/8192件物品，超限淘汰最老整组。失败或未改变布局的尝试不覆盖有效记录。
-整理后物品增减、手动移动、堆叠数量变化、固定状态或容器形状变化时整组拒绝，不只撤销一部分。切场景、读档或禁用Mod清空记录。
-只恢复位置和朝向/翻转，不恢复数量、电量、温度或其他游戏状态。普通状态变化按当前原生规则重新验证；撤销失败尝试恢复整组撤销前布局，详细结果写入SIA_SORT_ERROR同编号BEGIN至END。
-Mod运行时，已跟踪的原生整理撤销也由统一事务执行，保留原生槽位/碰撞校验；原生整理算法不变，旧原生快照会被移除防止误回退。
+保留原有功能
+手动智能/保留排列完整算法、预算、评分、物品实例排序、枪械竖向互锁与默认方向规则保持。
+自动腾位：能直接放入时不重排，必要时规划后装入；未装入项留在来源。仅明确拖入可见可接收网格；不接管同容器精确拖动、使用/装配、特殊槽位、展示柜、机器模块，不增加标题/图标入口。有限搜索不代表数学上绝对放不下。
+自动转移暂不提供整次撤销。原生/智能/保留排列的统一撤销不变；全部快照、数量、温度、归属、原生槽位/碰撞、提交后检查及内部失败回滚不变。
+状态标记与整理通知继续独立；没有新增库存扫描或预计算。
 
-原有功能保持
-完整搜索、评分、实例排序、默认朝向策略及3.17.32透明边缘坐标修复不变。
-保留模式仍固定容器、能量阵列及ENERGY_CELL电池；普通智能排列不受该固定规则影响。
-热键范围默认所有打开的容器，可选鼠标所在容器；所有打开范围跳过展示柜和机器模块。显示整理通知默认关闭，包括撤销的普通通知；错误仍写日志。
-保留菜单默认显示、菜单置顶默认关闭、实验性原版默认朝向默认关闭。未加入3.17.28预计算。
+安装与回退
+本包仅含SmartInventoryArrange.Mono.dll、manifest.xml、README.txt、LICENSE，不含游戏/框架程序集。
+退出游戏后备份完整旧模组目录，再复制四文件至游戏Mods/SmartInventoryArrange.Mono，避免与工坊版重复加载。不覆盖配置/存档。
+回退恢复原四文件备份；卸载移除模组目录。
 
-安装、依赖与卸载
-游戏原生Mono IMod，不需要MelonLoader。仅含SmartInventoryArrange.Mono.dll、manifest.xml、README.txt、LICENSE，不分发游戏或框架DLL。
-退出游戏后备份Mods/SmartInventoryArrange.Mono完整目录，再复制候选文件。避免工坊版和手动版重复加载。不删除配置或存档。
-卸载模组目录即可；回退恢复此前四文件完整备份，不覆盖配置/存档。
-
-配置
-OpenSettingsHotkey=F6
-ArrangeHotkeyEnabled=false
-ArrangeOpenContainersHotkey=None
-UndoArrangeHotkey=None
-ArrangeShortcutMode=Smart
-ArrangeShortcutScope=AllOpen
-PreserveContainersMenuEnabled=true
-KeepContainers=true
-ArrangeMenuOnTop=false
-ShowArrangeNotifications=false
-ExperimentalDefaultOrientation=false
-DetailedDiagnostics=false
-MeasureArrangeTimings=false
-
-测试与排障
-构建及回归通过与否以仓库docs/mono/VALIDATION.md为准。离线Mono契约/实际游戏补丁加载不等于Unity游戏内验收，尚待玩家实测。
-游戏日志位于用户AppData/LocalLow/Questing Goose Studio/Probably Stolen，常见GameLog_*.txt或Player.log。搜索SIA_SORT_ERROR复制同编号BEGIN到END。
-详细导出与阶段计时沿用原可选排障配置，默认关闭。没有诊断页。
-完整维护设计见仓库docs/mono/UNDO.md；运行python -X utf8 tools/dev.py all验证，脚本不安装、不发布、不写存档。
+排障与验证
+游戏日志位于AppData/LocalLow/Questing Goose Studio/Probably Stolen；搜索SIA_SORT_ERROR，复制同编号BEGIN至END整段。
+源码维护文档：README.md、SETTINGS_TEXT.md、SMART_INSERT.md、FIREARM_ORIENTATION.md、UNDO_DESIGN.md。
+从模组源码目录运行python -X utf8 tools/dev.py all。离线测试、实际程序集探针及绘制指令预览不等于Unity游戏内或FPS验收。
+证据：D:/smart arrange/evidence/settings-copy-v3.17.41/VERIFICATION.txt。

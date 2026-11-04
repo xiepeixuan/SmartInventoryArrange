@@ -3,7 +3,7 @@ using System.Collections;
 using MelonLoader;
 public sealed class Handler:Il2Cpp.TreeNodeRender { }
 public sealed class FakeGameObject:UnityEngine.GameObject { }
-public static class RenderHandler { public enum ColorPalette { White } }
+public static partial class RenderHandler { public enum ColorPalette { White } }
 public sealed class ModLog { public ModLog(){}public ModLog(ModManifest m){} public void Log(object o)=>MelonLogger.Msg(o.ToString()!); public void Warning(object o)=>MelonLogger.Warning(o.ToString()!);public void Error(object o)=>MelonLogger.Error(o.ToString()!); }
 public sealed class ConfigEntry<T> { public T Value;private readonly ModConfig? c;public ConfigEntry(T v,ModConfig? config=null){Value=v;c=config;}public void Set(T v){Value=v;c?.Save();} }
 public sealed class ModLoader { public static ModLoader Instance=new();public object StartCoroutine(IEnumerator job)=>MelonCoroutines.Start(job); }

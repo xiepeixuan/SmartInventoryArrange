@@ -16,7 +16,17 @@ public static class NativeMenuPatchChecks
         {
             var assembly=typeof(SmartArrangeMonoMod).Assembly;
             string loaded=assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
-            if(!loaded.StartsWith("3.17.33-mono.1",StringComparison.Ordinal))throw new Exception("Loaded product version mismatch: "+loaded);
+            if(!loaded.StartsWith("3.17.41-mono.1",StringComparison.Ordinal))throw new Exception("Loaded product version mismatch: "+loaded);
+            var uiFlags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+            foreach(string field in new[]{"titleText","topCloseButton","headerButtons"})if(typeof(PixelWindow).GetField(field,uiFlags)==null)throw new Exception("Native title anchor field missing: "+field);
+            var rt=typeof(PixelWindow).GetProperty("rectTransform")!.PropertyType;
+            if(!rt.GetMethods().Any(m=>m.Name=="GetWorldCorners"&&m.GetParameters().Length==1)||!rt.GetMethods().Any(m=>m.Name=="TransformPoint"))throw new Exception("Native UI transform API missing");
+            var titleType=typeof(TreeNodeRender).GetProperty("text")!.PropertyType;
+            if(titleType.GetProperty("textBounds")==null)throw new Exception("Native TMP glyph bounds API missing");
+            var ui=Assembly.Load("UnityEngine.UIModule");
+            if(ui.GetType("UnityEngine.Canvas")!.GetProperty("rootCanvas")==null||!ui.GetType("UnityEngine.RectTransformUtility")!.GetMethods().Any(m=>m.Name=="WorldToScreenPoint"&&m.GetParameters().Length==2))throw new Exception("Native Canvas projection API missing");
+            Console.WriteLine("NATIVE_INSERT_STATUS_ANCHOR PASS fields=3/3 titleGlyphBounds=True rectCorners=True canvasProjection=True actualGameMetadata=True UnityUiInvoked=False exit=0");
+
             var feedback=assembly.GetType("SmartInventoryArrange.ArrangeFeedback",true)!;
             if(feedback.GetMethod("Summary",BindingFlags.Static|BindingFlags.NonPublic)!=null||feedback.GetMethod("CopySummary",BindingFlags.Static|BindingFlags.NonPublic)!=null)throw new Exception("Removed diagnostics remain in production DLL");
             var gate=assembly.GetType("SmartInventoryArrange.DisabledSortRightClickPatch",true)!;
@@ -59,6 +69,30 @@ public static class NativeMenuPatchChecks
             var store=AccessTools.Field(typeof(InventorySortHelper),"undoSnapshots");
             if(store?.FieldType!=typeof(Dictionary<GameGridInventory,List<(GameItem,GridShape)>>))throw new Exception("Native undo snapshot store type changed");
             Console.WriteLine("NATIVE_UNDO_PATCH PASS methods=4/4 actualGameHarmony=True nativeStoreTypeVerified=True patchedAndUnpatched=True UnityUiInvoked=False exit=0");
+            var insertMethods=new List<MethodBase>();
+            foreach(var name in new[]{"SmartInsertSingleDrop","SmartInsertGroupDrop","SmartInsertDragStart","SmartInsertSplitBegin","SmartInsertSplitCreated"})
+            {
+                var patch=assembly.GetType("SmartInventoryArrange."+name,true)!;
+                h.CreateClassProcessor(patch).Patch();
+            }
+            insertMethods.Add(AccessTools.Method(typeof(ItemMouseDragHandler),"EndDrag"));
+            insertMethods.Add(AccessTools.Method(typeof(ItemMouseDragHandler),"StartDrag"));
+            insertMethods.Add(AccessTools.Method(typeof(ItemMultiSelectHandler),"EndGroupDrag"));
+            insertMethods.Add(AccessTools.Method(typeof(ItemMultiSelectHandler),"StartGroupDrag"));
+            insertMethods.Add(AccessTools.Method(typeof(GameItem),"GetSplitItem"));
+            var splitMethod=AccessTools.Method(typeof(GameItem),"GetSplitItem");
+            var splitOriginal=((IEnumerable<CodeInstruction>)read.Invoke(null,new object?[]{splitMethod,null})!).ToList();
+            var splitPatch=assembly.GetType("SmartInventoryArrange.SmartInsertSplitCreated",true)!;
+            var splitChanged=((IEnumerable<CodeInstruction>)splitPatch.GetMethod("Transpiler",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{splitOriginal})!).ToList();
+            if(splitOriginal.Count!=splitChanged.Count||splitOriginal.Zip(splitChanged,(a,b)=>a.opcode!=b.opcode).Any(x=>x)||
+                splitOriginal.Zip(splitChanged,(a,b)=>!Equals(a.operand,b.operand)).Count(x=>x)!=1)
+                throw new Exception("Native split factory observer changed more than one exact operand.");
+            foreach(var method in insertMethods)
+                if(!(Harmony.GetPatchInfo(method)?.Owners.Contains(h.Id)??false))throw new Exception("Native smart-insert observer not patched: "+method);
+            foreach(var method in insertMethods)h.Unpatch(method,HarmonyPatchType.All,h.Id);
+            foreach(var method in insertMethods)
+                if(Harmony.GetPatchInfo(method)?.Owners.Contains(h.Id)??false)throw new Exception("Native smart-insert observer not unpatched.");
+            Console.WriteLine("NATIVE_SMART_INSERT_PATCH PASS methods=5/5 singleAndGroupDrag=True nativeSplitAndFactory=True originalBodiesRetained=True patchedAndUnpatched=True UnityUiInvoked=False exit=0");
             var result=new{actualGameMethods=true,actualGameHarmony=true,actualMono=true,instructions=original.Count,changedOperands=1,branchLabelsPreserved=true,nativeGuardsPreserved=true,patchApplied=true,unpatched=true,globalGetterUnchanged=true,UnityGameLaunched=false,UnityUiInvoked=false};
             File.WriteAllText(Environment.GetEnvironmentVariable("SIA_MONO_TEST_OUTPUT")!,JsonConvert.SerializeObject(result));
             Console.WriteLine($"NATIVE_MENU_PATCH PASS instructions={original.Count} changedOperands=1 actualGameHarmony=True patchApplied=True unpatched=True UnityUiInvoked=False exit=0");

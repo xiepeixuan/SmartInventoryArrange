@@ -1,0 +1,123 @@
+using System.Runtime.CompilerServices;
+// Narrow API doubles for linked production transfer code. Game data, Unity
+// rendering and actual native callbacks are not emulated as a game acceptance.
+public static partial class RenderHandler
+{
+    public static Il2Cpp.GameItem? RaycastItem;
+    public static Il2Cpp.GameInventory? RaycastInventory;
+    public static T? RaycastElement<T>(UnityEngine.Vector3 position) where T:class=>RaycastItem as T;
+    public static T? RaycastFindParentElement<T>(UnityEngine.Vector3 position) where T:class=>RaycastInventory as T;
+}
+public static class GeneralHelper
+{
+    public static bool MayPlayerInsertInto(Il2Cpp.GameInventory inventory)=>inventory is Il2Cpp.GameGridInventory grid&&grid.InsertAllowed;
+}
+public static class DirectoryMaster
+{
+    public static Func<string,Il2Cpp.GameItem>? Factory;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static Il2Cpp.GameItem Item(string identifier,bool isOwned=true)=>Factory?.Invoke(identifier)??new(){identifier=identifier,Name=identifier};
+}
+namespace Il2Cpp
+{
+    public sealed partial class GameItem
+    {
+        public TagSystem modifiedState=>state;
+        public int StackLimit;
+        public bool MayStack(GameItem other)=>!ReferenceEquals(this,other)&&identifier==other.identifier&&StackLimit>unitCount;
+        public SlotMarker GetStackSlot(GameItem other)=>new(){item=other,targetItem=this,numTransfer=Math.Max(0,StackLimit-unitCount)};
+        public Action<GameItem>? onChangeAmountItemFunc;
+        public Action<GameItem,GameInventory,SlotMarker>? onSlotChangeAmountItemFunc;
+        public Action? ValidateCallback;
+        public void Validate()=>ValidateCallback?.Invoke();
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public GameItem GetSplitItem(int requestedAmount)
+        {
+            unitCount-=requestedAmount;Validate();onChangeAmountItemFunc?.Invoke(this);
+            if(parentInventory!=null)
+            {
+                var s=parentInventory.GetIncompleteItemInventorySlot(this);onSlotChangeAmountItemFunc?.Invoke(this,parentInventory,s);
+                parentInventory.onSlotChangeAmountItemFunc?.Invoke(this,parentInventory,s);
+            }
+            var part=DirectoryMaster.Item(identifier);part.unitCount=requestedAmount;part.onChangeAmountItemFunc?.Invoke(part);return part;
+        }
+    }
+    public sealed partial class GameGridInventory
+    {
+        public bool InsertAllowed=true,RejectAccept,RejectAcceptAfterAttach;
+        public int InsertLimit=int.MaxValue;
+        public Action<GameItem>? BeforeAccept,AfterAccept,BeforeExpel,AfterExpel;
+        public Action<GameItem,GameInventory,SlotMarker>? onSlotChangeAmountItemFunc;
+        public bool MayHaveValidInventorySlot(GameItem item)=>InsertAllowed&&item!=Owner;
+        public SlotMarker TryInventorySlot(GameItem item,int requested,GridShape shape,TagSystem? state=null)
+        {
+            var slot=new SlotMarker{item=item,inventory=this,itemGridShape=shape};
+            if(MayHaveValidInventorySlot(item)&&item.MayRemove()&&CheckShapePlacement(item,shape,new())&&!RejectSlot)
+                slot.numTransfer=Math.Min(requested,Math.Min(item.MaxNumRemove(),InsertLimit));
+            return slot;
+        }
+        public SlotMarker GetIncompleteItemInventorySlot(GameItem item)=>new(){item=item,inventory=this,itemGridShape=item.modifiedShape};
+        public bool Expel(GameItem item)
+        {
+            if(item.parentInventory!=this||!childItems.Contains(item))return false;
+            BeforeExpel?.Invoke(item);childItems.Remove(item);item.parentInventory=null;AfterExpel?.Invoke(item);return true;
+        }
+        public bool UncheckedAccept(GameItem item)
+        {
+            if(item.parentInventory!=null||childItems.Contains(item))return false;
+            BeforeAccept?.Invoke(item);if(RejectAccept)return false;
+            childItems.Add(item);item.parentInventory=this;AfterAccept?.Invoke(item);
+            if(RejectAcceptAfterAttach)return false;return true;
+        }
+    }
+    public sealed class SlotMarker
+    {
+        public GameItem? item,targetItem;
+        public GameInventory? inventory;
+        public GridShape? itemGridShape;
+        public int numTransfer;
+        public static void StackItemUnchecked(GameItem item,GameItem targetItem,int amount=-1)
+        {
+            if(amount==-1)amount=item.unitCount;
+            targetItem.unitCount+=amount;item.unitCount-=amount;targetItem.Validate();item.Validate();
+            item.onChangeAmountItemFunc?.Invoke(item);targetItem.onChangeAmountItemFunc?.Invoke(targetItem);
+            if(item.unitCount<1)item.parentInventory?.Expel(item);
+        }
+        public int TryAcceptOnce(int amount=-1)
+        {
+            if(item==null)return 0;if(amount<0)amount=numTransfer;
+            amount=Math.Min(amount,Math.Min(numTransfer,item.MaxNumRemove()));if(amount<=0)return 0;
+            if(targetItem!=null){StackItemUnchecked(item,targetItem,amount);return amount;}
+            if(inventory is GameGridInventory grid&&itemGridShape!=null)
+            {
+                if(amount<item.unitCount)item=item.GetSplitItem(amount);
+                else item.parentInventory?.Expel(item);
+                item.modifiedShape=itemGridShape.Clone();return grid.UncheckedAccept(item)?amount:0;
+            }
+            return 0;
+        }
+    }
+    public sealed partial class ItemMouseDragHandler
+    {
+        public GameItem? currentItem,lastItem;
+        public GameInventory? lastInventory;
+        public int currentRemove;
+        public Action? NativeDropAction;
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void StartDrag(){IsDraggingItem=true;}
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void EndDrag(){NativeDropAction?.Invoke();IsDraggingItem=false;}
+    }
+    public sealed class ItemMultiSelectHandler
+    {
+        public static ItemMultiSelectHandler? current;
+        public bool IsGroupDragging,Precise;
+        public readonly List<GameItem> selectedItems=new();
+        public Action? NativeDropAction;
+        public static bool IsPreciseModifierHeld()=>current?.Precise??false;
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void StartGroupDrag(){IsGroupDragging=true;}
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void EndGroupDrag(){NativeDropAction?.Invoke();IsGroupDragging=false;selectedItems.Clear();}
+    }
+}

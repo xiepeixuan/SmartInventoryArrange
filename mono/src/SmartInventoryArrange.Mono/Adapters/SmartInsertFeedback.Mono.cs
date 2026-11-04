@@ -1,0 +1,111 @@
+using System.Diagnostics;
+using UnityEngine;
+namespace SmartInventoryArrange;
+
+internal enum InsertPhase { Queued, Capture, Solve, Commit }
+
+// One UI token follows a native-stack continuation. Older workers may finish,
+// but can never clear a newer target's marker or publish its result notification.
+internal static class SmartInsertFeedback
+{
+    internal sealed class Attempt
+    {
+        internal readonly OpenInventories.Target Target;
+        internal readonly long Lifecycle;
+        internal InsertPhase Phase;
+        internal long AcceptedUnits;
+        internal long RequestedUnits;
+        internal readonly long DisplayOrder=SmartInsertStatusGui.NewOrder();
+        internal double Duration=1.5;
+        internal readonly double Started=Now;
+        internal double FirstPaint=-1;
+        internal double Finished=-1;
+        internal string Result="";
+        internal Attempt(OpenInventories.Target target,long lifecycle){Target=target;Lifecycle=lifecycle;}
+    }
+    internal static double Now=>Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
+    internal static Attempt? Completed {get;private set;}
+    internal static string StatusText(double now)
+    {
+        if(!SettingsRuntime.ShowSmartInsertStatus){Completed=null;return "";}
+        var a=Current??Completed;
+        if(a==null)return "";
+        if(a.Finished>=0&&now>=Math.Max(a.Finished+a.Duration,a.FirstPaint+.6)){Completed=null;return "";}
+        if(!Visible(a))return "";
+        if(a.Finished>=0)
+        {
+            return a.Result;
+        }
+        if(now-a.Started<.15)return "";
+        return StageText(a.Phase);
+    }
+    internal static void Painted(double now)
+    {var a=Current??Completed;if(a!=null&&a.FirstPaint<0)a.FirstPaint=now;}
+    internal static Attempt? Current {get;private set;}
+    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0)
+    {
+        Completed=null;
+        return Current=new(target,lifecycle){RequestedUnits=requestedUnits};
+    }
+    internal static void Advance(Attempt? attempt,InsertPhase phase)
+    {if(attempt!=null&&ReferenceEquals(Current,attempt))attempt.Phase=phase;}
+    internal static void Cancel(Attempt? attempt=null)
+    {if(attempt==null){Current=null;Completed=null;return;}if(ReferenceEquals(Current,attempt))Current=null;if(ReferenceEquals(Completed,attempt))Completed=null;}
+    internal static bool Visible(Attempt attempt)
+    {
+        var window=attempt.Target.Window;
+        return SmartArrangeMod.Lifecycle.IsCurrent(attempt.Lifecycle)&&Application.isFocused&&SettingsRuntime.Gui?.Model.IsOpen!=true&&
+            window!=null&&window.IsVisible()&&window.handler!=null&&window.handler.gameObject.activeInHierarchy&&
+            ReferenceEquals(window.childElement,attempt.Target.Root)&&attempt.Target.Inventory.handler!=null&&attempt.Target.Inventory.handler.gameObject.activeInHierarchy;
+    }
+    internal static string? RunningText(bool chinese)
+    {
+        var attempt=Current;if(attempt==null||!Visible(attempt))return null;
+        return attempt.Phase switch
+        {
+            InsertPhase.Queued=>chinese?"等待腾位…":"Waiting to make room…",
+            InsertPhase.Commit=>chinese?"正在腾位并放入物品…":"Making room and inserting items…",
+            _=>chinese?"正在尝试腾位…":"Trying to make room…"
+        };
+    }
+    internal static string StageText(InsertPhase phase)=>phase switch
+    {
+        InsertPhase.Queued=>GameLanguage.Text("等待腾位…","Waiting…"),
+        InsertPhase.Capture=>GameLanguage.Text("读取物品…","Reading items…"),
+        InsertPhase.Solve=>GameLanguage.Text("寻找布局…","Finding layout…"),
+        _=>GameLanguage.Text("放入物品…","Inserting items…")
+    };
+    internal static void Stacked(Attempt? attempt,long accepted)
+    {if(attempt!=null&&ReferenceEquals(Current,attempt))attempt.AcceptedUnits+=accepted;}
+    internal static void Success(Attempt? attempt,bool partial)
+        {
+        if(attempt!=null&&attempt.RequestedUnits>0)
+        {
+            long left=Math.Max(0,attempt.RequestedUnits-attempt.AcceptedUnits);
+            Finish(attempt,string.Format(left>0?"已放入 {0} 个单位，剩余 {1} 个留在原处。":"已放入 {0} 个单位。",attempt.AcceptedUnits,left),
+                string.Format((GameLanguage.Russian?RussianText.Translate(left>0?"Inserted {0} units; {1} remain at the source.":"Inserted {0} units."):(left>0?"Inserted {0} units; {1} remain at the source.":"Inserted {0} units.")),attempt.AcceptedUnits,left),left>0?3:1.5);return;
+        }
+        Finish(attempt,partial?"已放入部分物品，其余留在原处。":"已自动腾位放入物品。",partial?"Some items were inserted; the rest remain at the source.":"Items inserted with automatic room-making.",partial?3:1.5);
+    }
+    internal static void NoLayout(Attempt? attempt)
+    {
+        if(attempt?.AcceptedUnits>0){Success(attempt,true);return;}
+        Finish(attempt,"本次未找到可用布局，物品留在原处。","No layout found in this attempt; items remain at the source.",3);
+    }
+    internal static void Failed(Attempt? attempt,bool restored)
+        =>Finish(attempt,restored?"腾位失败，已恢复该步骤操作前状态；请在日志搜索 SIA_SORT_ERROR。":"腾位失败，请在日志搜索 SIA_SORT_ERROR。",
+            restored?"Insertion failed; this step was rolled back. Search the log for SIA_SORT_ERROR.":"Insertion failed; search the log for SIA_SORT_ERROR.",5);
+    internal static void Cancelled(Attempt? attempt)
+        =>Finish(attempt,"库存或状态发生变化，本次腾位已取消。","Inventory or state changed; automatic insertion cancelled.",3);
+    private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5)
+    {
+        if(attempt==null||!ReferenceEquals(Current,attempt))return;
+        bool visible=Visible(attempt);Current=null;
+        if(!visible||!SettingsRuntime.ShowSmartInsertStatus)return;
+        attempt.Finished=Now;attempt.Duration=duration;
+        // A quick successful operation stays silent; failures/partial results remain useful.
+        if(attempt.Finished-attempt.Started<.15&&attempt.FirstPaint<0&&attempt.RequestedUnits>0&&attempt.AcceptedUnits>=attempt.RequestedUnits)return;
+        attempt.Result=GameLanguage.Chinese?chinese:GameLanguage.Russian?RussianText.Translate(english):english;
+        Completed=attempt;
+    }
+}

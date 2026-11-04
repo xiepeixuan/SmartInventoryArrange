@@ -1,0 +1,250 @@
+using System.Collections;
+using System.Diagnostics;
+using SmartInventoryArrange.Core;
+
+namespace SmartInventoryArrange;
+
+internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,int Amount,int ObservedCount,string QueuedGeometry,string Id);
+internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartInsertItem[] Items,long Epoch,long Lifecycle,bool DefaultOrientation,SmartInsertFeedback.Attempt? Feedback=null);
+
+internal sealed class InsertInventorySnapshot
+{
+    internal readonly GameGridInventory Inventory;
+    internal readonly List<UndoInventory.Entry> Entries=new();
+    private Dictionary<GameItem,CapturedNativeState> _states=new();
+    private readonly string _geometry;
+    private readonly GameItem[] _members;
+    internal InsertInventorySnapshot(GameGridInventory inventory)
+    {Inventory=inventory;_geometry=UndoInventory.Geometry(inventory.inventoryShape);_members=inventory.childItems.ToArray();}
+    internal IEnumerable<int> Capture()
+    {
+        foreach(var item in _members)
+        {
+            Entries.Add(new(item,item.identifier,item.uniqueId,item.unitCount,NativeRules.IsAnchored(item),
+                string.Join("\u001f",(item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal)),item.modifiedShape.Clone(),UndoInventory.Geometry(item.modifiedShape)));
+            _states.Add(item,InstanceOrderNative.CaptureRaw(item));
+            yield return 0;
+        }
+        AssertOriginal("capture-inventory",true);
+    }
+    internal void AssertOriginal(string stage="original",bool allowTemperatureRebase=false)
+    {
+        var current=ReadCurrent(stage);
+        var changed=current.Where(p=>!_states[p.Key].SameValues(p.Value)).ToArray();
+        if(changed.Length==0)return;
+        if(!allowTemperatureRebase||changed.Any(p=>!TemperatureDriftGuard.IsTemperatureOnly(_states[p.Key].Snapshot,p.Value.Snapshot)))
+            throw StateChanged(stage,_states,current);
+        // The SAME exact thermal whitelist as manual sorting: no other tag,
+        // identity, count, order/feature or pose may change. Native callbacks
+        // must agree with a second strict reading before publishing any rebase.
+        foreach(var entry in Entries)
+            if(!Inventory.CheckInventorySlotStillValid(entry.Item,entry.Item.modifiedShape,entry.Item.modifiedState))
+                throw Changed(stage,entry,"native-slot","valid","rejected");
+        var confirmed=ReadCurrent(stage+"-confirm");
+        if(current.Any(p=>!p.Value.SameValues(confirmed[p.Key])))throw StateChanged(stage+"-confirm",current,confirmed);
+        var details=string.Join(" || ",changed.Select(p=>"item="+p.Key.identifier+":"+p.Key.uniqueId+" "+string.Join(" | ",TemperatureDriftGuard.Differences(_states[p.Key].Snapshot,p.Value.Snapshot))));
+        _states=confirmed;
+        MonoLog.Msg($"Smart insert state delta: stage={stage}, inventory={NativeIdentity.Of(Inventory)}, decision=temperature-only-rebase, changedItems={changed.Length}, {details}");
+    }
+    private Dictionary<GameItem,CapturedNativeState> ReadCurrent(string stage)
+    {
+        if(UndoInventory.Geometry(Inventory.inventoryShape)!=_geometry)throw Changed(stage,null,"container-geometry",_geometry,UndoInventory.Geometry(Inventory.inventoryShape));
+        if(Inventory.childItems.Count!=Entries.Count)throw Changed(stage,null,"membership-count",Entries.Count,Inventory.childItems.Count);
+        var members=new HashSet<GameItem>(Inventory.childItems);
+        var current=new Dictionary<GameItem,CapturedNativeState>();
+        foreach(var entry in Entries)
+        {
+            if(!members.Remove(entry.Item))throw Changed(stage,entry,"membership","present once","missing or duplicated");
+            if(!ReferenceEquals(entry.Item.parentInventory,Inventory))throw Changed(stage,entry,"parent",NativeIdentity.Of(Inventory),NativeIdentity.Of(entry.Item.parentInventory));
+            if(entry.Item.identifier!=entry.Identifier)throw Changed(stage,entry,"identifier",entry.Identifier,entry.Item.identifier);
+            if(entry.Item.uniqueId!=entry.UniqueId)throw Changed(stage,entry,"uniqueId",entry.UniqueId,entry.Item.uniqueId);
+            if(entry.Item.unitCount!=entry.Count)throw Changed(stage,entry,"count",entry.Count,entry.Item.unitCount);
+            if(NativeRules.IsAnchored(entry.Item)!=entry.Anchored)throw Changed(stage,entry,"anchored",entry.Anchored,NativeRules.IsAnchored(entry.Item));
+            string types=string.Join("\u001f",(entry.Item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal));
+            if(types!=entry.Types)throw Changed(stage,entry,"categories",entry.Types,types);
+            string pose=UndoInventory.Geometry(entry.Item.modifiedShape);
+            if(pose!=entry.Geometry)throw Changed(stage,entry,"pose",entry.Geometry,pose);
+            current.Add(entry.Item,InstanceOrderNative.CaptureRaw(entry.Item));
+        }
+        return current;
+    }
+    private OperationCanceledException Changed(string stage,UndoInventory.Entry? entry,string field,object expected,object actual)
+        =>new($"Insert snapshot rejected: stage={stage}, inventory={NativeIdentity.Of(Inventory)}, item={entry?.Identifier??"<container>"}:{entry?.UniqueId}, field={field}, expected={expected}, actual={actual}.");
+    private OperationCanceledException StateChanged(string stage,IReadOnlyDictionary<GameItem,CapturedNativeState> before,IReadOnlyDictionary<GameItem,CapturedNativeState> after)
+        =>new($"Insert snapshot rejected: stage={stage}, inventory={NativeIdentity.Of(Inventory)}, field=state; "+string.Join(" || ",after.Where(p=>!before[p.Key].SameValues(p.Value)).Select(p=>"item="+p.Key.identifier+":"+p.Key.uniqueId+" "+string.Join(" | ",TemperatureDriftGuard.Differences(before[p.Key].Snapshot,p.Value.Snapshot)))));
+    internal void AssertContent(UndoInventory.Entry entry,int count)
+    {
+        if(entry.Item.identifier!=entry.Identifier||entry.Item.uniqueId!=entry.UniqueId||entry.Item.unitCount!=count||
+            NativeRules.IsAnchored(entry.Item)!=entry.Anchored||string.Join("\u001f",(entry.Item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal))!=entry.Types||
+            !_states[entry.Item].SameContent(InstanceOrderNative.CaptureRaw(entry.Item)))
+            throw new InvalidOperationException("Insertion changed native identity/count/content: "+entry.Identifier);
+    }
+    internal void AssertGeometry()
+    {if(UndoInventory.Geometry(Inventory.inventoryShape)!=_geometry)throw new InvalidOperationException("Insertion changed container shape.");}
+}
+
+internal sealed class SmartInsertTransaction
+{
+    internal sealed class Move
+    {
+        internal readonly SmartInsertItem Request;
+        internal readonly GridShape OriginalShape;
+        internal readonly int OriginalCount;
+        internal SlotMarker? Slot;
+        internal int Accepted;
+        internal GameItem? SplitInstance;
+        internal int SplitAmount;
+        internal Move(SmartInsertItem request)
+        {Request=request;OriginalShape=request.Item.modifiedShape.Clone();OriginalCount=request.Item.unitCount;}
+        internal GameItem Actual=>Slot?.item!=null&&!ReferenceEquals(Slot.item,Request.Item)?Slot.item:SplitInstance??Request.Item;
+    }
+    private readonly InventoryTransaction _target;
+    private readonly SmartInsertRequest _request;
+    private readonly InsertInventorySnapshot[] _snapshots;
+    internal string RollbackStatus {get;private set;}="not-started";
+    internal int AcceptedItems {get;private set;}
+    internal int AcceptedUnits {get;private set;}
+    internal SmartInsertTransaction(InventoryTransaction target,SmartInsertRequest request,InsertInventorySnapshot[] snapshots)
+    {_target=target;_request=request;_snapshots=snapshots;}
+    internal void AssertOriginal(){foreach(var snapshot in _snapshots)snapshot.AssertOriginal("insert-before-plan",true);_target.AssertSnapshotCurrent("insert-before-plan");}
+    internal void Commit(InsertPlan plan,Func<bool> eligible)
+    {
+        if(!plan.Complete||!Native34Solver.ValidateLayout(plan.Problem,plan.Placements))throw new InvalidOperationException("Insertion requires a complete legal union.");
+        if(!eligible())throw new OperationCanceledException("Insertion target no longer eligible.");
+        AssertOriginal();
+        var selected=new HashSet<string>(plan.IncomingIds,StringComparer.Ordinal);
+        var incoming=_request.Items.Where(i=>selected.Contains(i.Id)).ToArray();
+        if(incoming.Length!=selected.Count)throw new InvalidOperationException("Insertion plan selected unknown identities.");
+        var byId=plan.Placements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
+        var insertedModels=plan.Problem.Items.Where(i=>selected.Contains(i.StableId)).ToArray();
+        DefaultOrientationPolicy.Validate(_request.DefaultOrientation,plan.Placements.Where(p=>selected.Contains(p.StableId)).ToArray(),insertedModels);
+        if(!plan.Direct)_target.ValidateOrientationPolicy(plan.Placements.Where(p=>!selected.Contains(p.StableId)).ToArray());
+        var moves=new List<Move>();
+        bool staged=false;
+        try
+        {
+            // Precheck ALL sources before moving any resident. Actual destination
+            // slots are freshly queried after resident staging, never fabricated.
+            foreach(var i in incoming)
+                if(!ReferenceEquals(i.Item.parentInventory,i.Source)||!i.Item.MayRemove()||i.Item.MaxNumRemove()<i.Amount||
+                    !GeneralHelper.MayPlayerInsertInto(_request.Target.Inventory)||!_request.Target.Inventory.MayHaveValidInventorySlot(i.Item))
+                    throw new OperationCanceledException("Insertion native transfer rules changed.");
+            if(!eligible())throw new OperationCanceledException("Insertion cancelled at commit.");
+            AssertOriginal();
+            if(!plan.Direct)
+            {
+                staged=true;
+                _target.Apply(plan.Placements.Where(p=>!selected.Contains(p.StableId)).ToArray());
+            }
+            // Native callbacks during resident staging must not invalidate sources.
+            foreach(var snapshot in _snapshots.Where(s=>!ReferenceEquals(s.Inventory,_request.Target.Inventory)))snapshot.AssertOriginal();
+            foreach(var i in incoming)
+            {
+                if(!eligible())throw new OperationCanceledException("Insertion cancelled during commit.");
+                var native=InventoryTransaction.InsertTarget(i.Item,byId[i.Id],_request.Target.Inventory);
+                var slot=_request.Target.Inventory.TryInventorySlot(i.Item,i.Amount,native,i.Item.modifiedState);
+                if(slot==null||slot.numTransfer<1||slot.targetItem!=null)throw new InvalidOperationException("Native insertion slot rejected reserved destination.");
+                var move=new Move(i){Slot=slot};moves.Add(move);
+                // TryAcceptOnce may split/expel before UncheckedAccept returns.
+                // Keep the actual SlotMarker: its item changes to the split instance.
+                int accepted;
+                try{SmartInsertSplitJournal.Active=move;accepted=slot.TryAcceptOnce(i.Amount);}
+                finally{SmartInsertSplitJournal.Active=null;}
+                move.Accepted=accepted;
+                if(accepted<1||!ReferenceEquals(move.Actual.parentInventory,_request.Target.Inventory)||
+                    !InventoryTransaction.MatchesInsertTarget(move.Actual,byId[i.Id],_request.Target.Inventory))
+                    throw new InvalidOperationException("Native insertion did not produce the verified destination.");
+            }
+            VerifyFinal(plan,moves);
+            AcceptedItems=moves.Count;AcceptedUnits=moves.Sum(m=>m.Accepted);
+            RollbackStatus="not-needed";
+        }
+        catch(Exception primary)
+        {
+            Exception? recovery=null;
+            try{Recover(moves,staged);RollbackStatus="restored-verified";}
+            catch(Exception error){RollbackStatus="failed";recovery=error;}
+            // Exact verified recovery leaves old undo records valid. Only an
+            // unverified recovery must retire histories for possibly changed data.
+            if(recovery!=null)foreach(var s in _snapshots)ArrangeUndo.Discard(s.Inventory);
+            if(recovery!=null)throw new AggregateException("Insertion failed; rollback="+RollbackStatus,primary,recovery);
+            throw new InvalidOperationException("Insertion failed; rollback="+RollbackStatus,primary);
+        }
+        foreach(var s in _snapshots)ArrangeUndo.Discard(s.Inventory);
+    }
+    private void VerifyFinal(InsertPlan plan,List<Move> moves)
+    {
+        var target=_request.Target.Inventory;var selected=new HashSet<string>(plan.IncomingIds,StringComparer.Ordinal);
+        // Validate the final refreshed state once, not a pre-refresh state that
+        // callbacks may immediately invalidate. All native slot checks remain.
+        target.Validate();target.ForceRecomputeDynamicBackground();
+        foreach(var snapshot in _snapshots)
+        {
+            snapshot.AssertGeometry();
+            var expected=new HashSet<GameItem>(snapshot.Entries.Select(e=>e.Item));
+            foreach(var move in moves.Where(m=>ReferenceEquals(m.Request.Source,snapshot.Inventory)&&ReferenceEquals(m.Actual,m.Request.Item)))expected.Remove(move.Request.Item);
+            if(ReferenceEquals(snapshot.Inventory,target))foreach(var move in moves)expected.Add(move.Actual);
+            if(!expected.SetEquals(snapshot.Inventory.childItems)||snapshot.Inventory.childItems.Count!=expected.Count)throw new InvalidOperationException("Insertion final native membership mismatch.");
+            foreach(var e in snapshot.Entries)
+            {
+                var move=moves.SingleOrDefault(m=>ReferenceEquals(m.Request.Item,e.Item));
+                snapshot.AssertContent(e,move!=null&&!ReferenceEquals(move.Actual,e.Item)?e.Count-move.Accepted:e.Count);
+                if(move==null&&!ReferenceEquals(snapshot.Inventory,target)&&UndoInventory.Geometry(e.Item.modifiedShape)!=e.Geometry)
+                    throw new InvalidOperationException("Insertion moved an unrelated source item.");
+            }
+            foreach(var item in snapshot.Inventory.childItems)
+                if(!ReferenceEquals(item.parentInventory,snapshot.Inventory)||!snapshot.Inventory.CheckInventorySlotStillValid(item,item.modifiedShape,item.modifiedState))
+                    throw new InvalidOperationException("Insertion final native slot/state rejected.");
+        }
+        // Verify resident geometry AND fixed items against the immutable plan.
+        var residents=_target.OriginalPlacements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
+        _target.AssertInsertResidents(plan.Placements.Where(p=>residents.ContainsKey(p.StableId)).ToArray());
+        foreach(var m in moves)
+            if(m.Actual.unitCount!=(ReferenceEquals(m.Actual,m.Request.Item)?m.OriginalCount:m.Accepted)||
+                m.Request.Item.unitCount+(ReferenceEquals(m.Actual,m.Request.Item)?0:m.Actual.unitCount)!=m.OriginalCount)
+                throw new InvalidOperationException("Insertion source/destination quantity conservation failed.");
+        foreach(var m in moves)if(!InventoryTransaction.MatchesInsertTarget(m.Actual,plan.Placements.Single(p=>p.StableId==m.Request.Id),target))
+            throw new InvalidOperationException("Insertion post-refresh target changed.");
+    }
+    private void Recover(List<Move> moves,bool staged)
+    {
+        foreach(var move in moves.AsEnumerable().Reverse())
+        {
+            var original=move.Request.Item;var actual=move.Actual;
+            if(!ReferenceEquals(actual,original))
+            {
+                if(actual.parentInventory!=null&&!ReferenceEquals(actual.parentInventory,_request.Target.Inventory))throw new InvalidOperationException("Split item moved to an unrelated inventory.");
+                if(actual.parentInventory!=null&&!_request.Target.Inventory.Expel(actual))throw new InvalidOperationException("Could not detach inserted split.");
+                if(!ReferenceEquals(original.parentInventory,move.Request.Source)||original.unitCount+actual.unitCount!=move.OriginalCount)
+                    throw new InvalidOperationException("Split recovery quantity/identity changed.");
+                SlotMarker.StackItemUnchecked(actual,original,actual.unitCount);
+            }
+            else
+            {
+                if(original.parentInventory!=null&&!ReferenceEquals(original.parentInventory,move.Request.Source))
+                {
+                    if(!ReferenceEquals(original.parentInventory,_request.Target.Inventory)||!_request.Target.Inventory.Expel(original))throw new InvalidOperationException("Could not restore inserted item.");
+                }
+                original.modifiedShape=move.OriginalShape.Clone();
+                if(original.parentInventory==null&&!move.Request.Source.UncheckedAccept(original))throw new InvalidOperationException("Original source rejected recovery.");
+                // If GetSplitItem threw BEFORE returning, SlotMarker still owns the
+                // original. Never invent/overwrite a missing amount or hide it.
+                if(original.unitCount!=move.OriginalCount)
+                {
+                    // Exact journaled decrement only, never a stale whole-state
+                    // overwrite. A factory failure can precede the clone result.
+                    if(move.SplitAmount<1||original.unitCount!=move.OriginalCount-move.SplitAmount||!ReferenceEquals(original.parentInventory,move.Request.Source))
+                        throw new InvalidOperationException("Native split quantity delta cannot be verified.");
+                    original.unitCount+=move.SplitAmount;
+                    original.Validate();
+                    original.onChangeAmountItemFunc?.Invoke(original);
+                    var sourceSlot=move.Request.Source.GetIncompleteItemInventorySlot(original);
+                    original.onSlotChangeAmountItemFunc?.Invoke(original,move.Request.Source,sourceSlot);
+                    move.Request.Source.onSlotChangeAmountItemFunc?.Invoke(original,move.Request.Source,sourceSlot);
+                }
+            }
+        }
+        if(staged)_target.RestoreCapturedSnapshot();
+        foreach(var snapshot in _snapshots){snapshot.Inventory.Validate();snapshot.Inventory.ForceRecomputeDynamicBackground();snapshot.AssertOriginal();}
+    }
+}
