@@ -13,6 +13,7 @@ internal sealed class InventoryTransaction
     private readonly GameGridInventory _inventory;
     private readonly bool _keepContainers;
     private readonly bool _defaultOrientation;
+    internal bool DefaultOrientation=>_defaultOrientation;
     private readonly IReadOnlyDictionary<IntPtr,bool> _capturedWindowPresence;
     public int PreservedContainerCount { get; }
     private InventoryObservation _capturedObservation;
@@ -242,7 +243,7 @@ internal sealed class InventoryTransaction
     {
         var state=_movable.ToDictionary(s=>s.StableId,s=>SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.Sha256(System.Text.Encoding.UTF8.GetBytes(_stateBaseline[NativeIdentity.Of(s.Item)].Snapshot.Fingerprint))),StringComparer.Ordinal);
         var disabled=new List<int[]>();for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)if(!Problem.Usable[x,y])disabled.Add(new[]{x,y});
-        var data=new{schemaVersion=2,version="3.17.41-mono.1",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
+        var data=new{schemaVersion=2,version="3.17.47-mono.1",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
             wineOrder=_instanceOrder.Where(i=>i.ItemId==WineBottleOrder.TargetItemId).Select(i=>new WineBottleInfo(i.StableId,i.CurrentName,i.WineState,i.AgeDays)),
             provenance=new{nativeMasks=true,nativeStableIds=true,nativeStateVerified=false},
             @case=new{input=new{width=Width,height=Height,disabled,items=_capturedModels.Select(s=>new{

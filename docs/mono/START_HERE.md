@@ -1,6 +1,6 @@
 # 十分钟接手
 
-1. 确认当前产品：3.17.41-mono.1，原生IMod、netstandard2.1、单主DLL。MelonLoader命名空间仅可能出现在测试替身/历史代码；当前生产工程没有MelonLoader引用。
+1. 确认当前产品：3.17.47-mono.1，原生IMod、netstandard2.1、单主DLL。MelonLoader命名空间仅可能出现在测试替身/历史代码；当前生产工程没有MelonLoader引用。
 2. 在 mono/src/SmartInventoryArrange.Mono/Adapters/SmartArrangeMonoMod.cs 看 Init/Enable/Disable；在 SmartArrangeController.Mono.cs 看捕获→后台求解→主线程提交。
 3. 按 BUILD_TEST.md 设置本机游戏位置并跑 check/all。指纹不符先查游戏版本，不删检查。
 4. 阅读 ARCHITECTURE.md 和 CONFIGURATION.md，定位需求属于UI、输入资格、算法、实例排序还是事务。

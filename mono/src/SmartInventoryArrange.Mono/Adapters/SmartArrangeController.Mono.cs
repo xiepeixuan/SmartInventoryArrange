@@ -41,6 +41,7 @@ internal static class SmartArrangeMod
         catch(Exception ex){SortErrorRecord.External("target-eligibility",ex);var rejected=ArrangeFeedback.Begin(batchIndex,batchTotal);ArrangeFeedback.Finish(rejected,ArrangeOutcome.Failed);return;}
         if (Busy || ArrangeUndo.Running || ArrangeUndo.NativeSorting || (batchTotal==0&&OpenInventoryBatch.PendingCount>0)) { ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running."); MonoLog.Warning("Smart arrange ignored: an arrangement is already running."); return; }
         Busy = true;
+        OrientationIntro.Preempt();
         var notice=ArrangeFeedback.Begin(batchIndex,batchTotal);
         var timing=ArrangeTiming.Begin();
         var error=new SortErrorRecord(preserveContainers,batchIndex,batchTotal,batchTotal>0?"shortcut":"context-menu");
@@ -122,6 +123,7 @@ internal static class SmartArrangeMod
             if(_worker!=null&&!_worker.IsCompleted){_orphanedWorker=true;Busy=true;}
             else{_worker=null;Busy=false;if(!Lifecycle.IsCurrent(generation))Search.Reset();}
             timing?.Finish(notice.Outcome);
+            OrientationIntro.ArrangementFinished(defaultOrientation,notice.Outcome);
         }
     }
 
@@ -135,7 +137,7 @@ internal static class SmartArrangeMod
         // Begin uses only detached immutable data. Await completion before Reset,
         // cancellation or the main-thread request log can touch this controller.
         Task<GlobalArrangeController.Request> preparation;
-        try{preparation=Task.Run(()=>{using var measure=timing?.Measure(ArrangePhase.Solve);tx.PrepareManaged();return Search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request>(ex);}
+        try{preparation=Task.Run(()=>{using var measure=timing?.Measure(ArrangePhase.Solve);tx.PrepareManaged();return Search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request>(ex);}
         _worker=preparation;
         while(!preparation.IsCompleted)yield return null;
         _worker=null;

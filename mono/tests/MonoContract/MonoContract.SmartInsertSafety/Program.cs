@@ -42,19 +42,20 @@ public static class SmartInsertChecks
                 target.Add(Item("bar",2,1,1,0));target.Add(Item("bar",2,1,1,1));var incoming=Item("box",2,2);source.Add(incoming);
                 Windows(source,target);return(source,target,incoming);
             }
-            var gui=SettingsRuntime.Gui!;Check(SettingsRuntime.AutoInsert,"experimental smart insert defaults ON");SettingsRuntime.SetAutoInsert(false);
+            var gui=SettingsRuntime.Gui!;Check(!SettingsRuntime.AutoInsert,"experimental smart insert defaults OFF");SettingsRuntime.SetAutoInsert(false);
             var off=Fragmented();string offSource=Pose(off.Source),offTarget=Pose(off.Target);
             int reads=GameItem.DisplayNameReads;Drop(off.Source,off.Target,off.Incoming);
             Check(Pose(off.Source)==offSource&&Pose(off.Target)==offTarget&&SmartInsertController.PendingCount==0,"OFF native-only drag no reflow/transfer");
             Check(GameItem.DisplayNameReads==reads,"OFF no new capture/name reads");
             gui.Activate(SettingsAction.AutoInsert);Check(SettingsRuntime.AutoInsert&&ModHelper.GetConfig(MonoDiagnostics.ModId).Saved["ExperimentalSmartInsert"]=="True","F6 checkbox saves independent option");
-            Check(UnifiedSettingsGui.Panel().height==585,"new row keeps responsive centered panel");
+            var settingsPanel=UnifiedSettingsGui.Panel();
+            Check(settingsPanel.width<=570&&settingsPanel.height<=Math.Min(UnifiedSettingsGui.LayoutHeight,Screen.height-20)&&settingsPanel.y>=10&&settingsPanel.y+settingsPanel.height<=Screen.height-10,"settings panel remains responsive with contextual help");
             foreach(var code in new[]{"zh-Hans","en","ru"})
             {
                 LocHelper.Code=code;GameLanguage.Refresh();gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();
                 Check(GUI.Texts.Contains(code=="zh-Hans"?"拖入放不下时自动腾位":code=="ru"?"Освобождать место, если предметы не помещаются":"Make room if dropped items don't fit"),"three-language new setting "+code);gui.Close();
             }
-            gui.Activate(SettingsAction.Defaults);Check(SettingsRuntime.AutoInsert,"reset defaults enables experimental insert");
+            gui.Activate(SettingsAction.Defaults);Check(!SettingsRuntime.AutoInsert,"reset defaults disables experimental insert");
             SettingsRuntime.SetAutoInsert(true);
             // Background planning actually makes space for an item rejected by
             // existing occupancy, without an artificial original union.

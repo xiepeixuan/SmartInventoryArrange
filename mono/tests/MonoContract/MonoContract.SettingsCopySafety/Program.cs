@@ -3,7 +3,7 @@ using UnityEngine;
 
 int checks=0;void Check(bool yes,string label){checks++;if(!yes)throw new Exception(label);}
 var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var config=ModHelper.GetConfig(MonoDiagnostics.ModId);var gui=SettingsRuntime.Gui!;
-Check(SettingsRuntime.AutoInsert,"fresh config auto insert ON");
+Check(!SettingsRuntime.AutoInsert,"fresh config auto insert OFF");
 Check(!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications&&SettingsRuntime.ShowSmartInsertStatus,"all unrelated defaults retained");
 foreach(bool saved in new[]{false,true})
 {
@@ -14,12 +14,12 @@ foreach(bool saved in new[]{false,true})
     gui.Activate(SettingsAction.AutoInsert);Check(SettingsRuntime.AutoInsert!=saved&&config.Saved["ExperimentalSmartInsert"]==(!saved).ToString(),"checkbox toggles and auto-saves");
 }
 gui.Activate(SettingsAction.Defaults);
-Check(SettingsRuntime.AutoInsert&&config.Saved["ExperimentalSmartInsert"]=="True","Reset All restores new auto insert ON default");
+Check(!SettingsRuntime.AutoInsert&&config.Saved["ExperimentalSmartInsert"]=="False","Reset All restores auto insert OFF default");
 Check(!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications&&!SettingsRuntime.ArrangeHotkeyEnabled&&SettingsRuntime.ShowSmartInsertStatus,"Reset All unrelated defaults unchanged");
 var expected=new[]{
-    new[]{"打开本窗口的按键（默认 F6）","整理时物品不旋转（保持原版摆放方向）","默认会把物品转成竖放来省空间。开启后不转。枪械除外。","拖入放不下时自动腾位","能直接放进去就不动任何东西。放不下也没关系，不用先腾出整块空位：把东西拖到容器内任意位置，就会自动整理并塞进去。仅对已打开的容器有效。一次拖入多件会尽量全部塞入，塞不下的留在外面。","腾位时显示提示"},
-    new[]{"Open this window (default F6)","Do not rotate items when arranging (vanilla orientation)","Items are normally rotated upright to save space. When enabled, they stay in their vanilla orientation. Firearms are excluded.","Make room if dropped items don't fit","If items fit directly, nothing moves. If they don't, there is no need to clear a large space first: drop them anywhere inside the container and the mod will rearrange things to fit them in. Only works with open containers. When dropping multiple items, it tries to fit them all; any that don't fit remain in their original location.","Show prompts when making room"},
-    new[]{"Открыть окно (стандарт: F6)","Не вращать при сортировке (исходная ориентация)","Обычно предметы ставятся вертикально для экономии места. При включении сохраняется исходная ориентация. Огнестрельное оружие — исключение.","Освобождать место, если предметы не помещаются","Если предметы помещаются сразу, ничего не перемещается. Если места не хватает, заранее освобождать большой участок не нужно: перетащите предметы в любое место внутри контейнера — мод сам упорядочит содержимое и поместит их внутрь. Работает только с открытыми контейнерами. При переносе нескольких предметов мод постарается вместить все; то, что не поместится, останется на прежнем месте.","Показывать подсказки при освобождении места"},
+    new[]{"打开本窗口的按键","整理时物品不旋转（保持原版摆放方向）","关闭时优先竖向排列；开启后保持原版默认摆放方向。枪械除外。","拖入放不下时自动腾位","放得下就直接放，原有物品不动；放不下时，拖到已打开容器的任意位置，\n会自动重排腾位，实在放不下的留在原处。","腾位时显示提示"},
+    new[]{"Open this window","Do not rotate items when arranging (vanilla orientation)","Off: items are preferably arranged upright. On: items keep their vanilla default orientation. Firearms are excluded.","Make room if dropped items don't fit","If items fit, they are placed without moving existing items. Otherwise, drop them anywhere in an open container to rearrange and make room; anything that still does not fit stays at the source.","Show prompts when making room"},
+    new[]{"Клавиша открытия окна","Не вращать при сортировке (исходная ориентация)","Если выключено, предпочтительна вертикальная укладка. Если включено, сохраняется исходная ориентация из игры. Огнестрельное оружие — исключение.","Освобождать место, если предметы не помещаются","Если места хватает, предметы помещаются без перемещения остальных. Иначе перетащите их в любое место открытого контейнера — мод пересортирует содержимое и освободит место. То, что не поместится, останется на прежнем месте.","Показывать подсказки при освобождении места"},
 };
 var locales=new[]{"zh-Hans","en","ru"};string dir=args.Length>0?args[0]:".";Directory.CreateDirectory(dir);
 for(int n=0;n<locales.Length;n++)foreach(var screen in new[]{(1280,720),(1920,1080),(800,600),(480,360)})
@@ -48,5 +48,5 @@ for(int n=0;n<locales.Length;n++)foreach(var screen in new[]{(1280,720),(1920,10
     File.WriteAllText(Path.Combine(dir,$"draw-{locales[n]}-{screen.Item1}x{screen.Item2}.json"),System.Text.Json.JsonSerializer.Serialize(GUI.Operations));
 }
 Screen.width=1280;Screen.height=720;gui.Close();mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();
-Check(SettingsRuntime.AutoInsert,"saved new default survives reload");mod.OnDisable();
-Console.WriteLine($"SETTINGS_COPY_SAFETY checks={checks}/{checks} exactChinese=True EnglishRussian=True grayHints=2 badges=2 autoInsertDefault=True explicitChoicesPreserved=True saveResetReload=True layouts=12 inputBounds=True linkedProduction=True UnityGameLaunched=False exit=0");
+Check(!SettingsRuntime.AutoInsert,"saved new default survives reload");mod.OnDisable();
+Console.WriteLine($"SETTINGS_COPY_SAFETY checks={checks}/{checks} exactChinese=True EnglishRussian=True grayHints=3 badges=2 autoInsertDefault=False explicitChoicesPreserved=True saveResetReload=True layouts=12 inputBounds=True linkedProduction=True UnityGameLaunched=False exit=0");

@@ -13,7 +13,8 @@ var config=ModHelper.GetConfig(MonoDiagnostics.ModId);
 void Set(string key,bool v)=>((ConfigEntry<bool>)config.Entries[key]).Set(v);
 GameGridInventory Inventory(){var i=new GameGridInventory();i.Add(new GameItem{identifier="probe",Name="测试 item",modifiedShape=GridShape.Rect(1,2,8,5)});return i;}
 void Run(GameGridInventory i,bool preserve=false){SmartArrangeMod.Run(i,preserve);MelonCoroutines.Drain();}
-void NoReads(){Check(ModHelper.DataReads==0&&ModHelper.DataExistsChecks==0,"no reads/existence checks of legacy or current files");}
+int initialReads=ModHelper.DataReads,initialExists=ModHelper.DataExistsChecks;
+void NoReads(){Check(ModHelper.DataReads==initialReads&&ModHelper.DataExistsChecks==initialExists,"arrangement performs no reads/existence checks after settings initialization");}
 Check(!MonoDiagnostics.DetailedEnabled&&!MonoDiagnostics.TimingsEnabled,"both troubleshooting options default false");
 Check(ArrangeTiming.Begin()==null,"disabled profiling allocates no measurement object");
 const string legacy="smart_inventory_arrange/SmartInventoryArrange-Snapshot.log";
@@ -37,7 +38,7 @@ Check(tx.DetailedEnabled&&typeof(InventoryTransaction).GetField("_diagnostics",B
 string snapshot=tx.WriteDiagnosticSnapshot(),input=tx.WriteExactInput();tx.WriteResultSnapshot(tx.OriginalPlacements,"probe");
 Check(GameItem.DisplayNameReads==names+1,"diagnostic names read once and cached across result export");
 var exact=JObject.Parse(ModHelper.Data[MonoDiagnostics.ModId+"/"+input]);
-Check((int)exact["schemaVersion"]! ==2&&(string)exact["version"]! =="3.17.41-mono.1","full exact input schema preserved");
+Check((int)exact["schemaVersion"]! ==2&&(string)exact["version"]! =="3.17.47-mono.1","full exact input schema preserved");
 Check(ModHelper.Data[MonoDiagnostics.ModId+"/"+snapshot].Contains((string)exact["diagnosticSessionId"]!),"input and log correlated by per-request session id");
 Check(snapshot.StartsWith("Diagnostics/session-")&&input.StartsWith("Diagnostics/session-"),"only bounded diagnostic namespace written");NoReads();
 
@@ -63,7 +64,7 @@ var omitted=JObject.Parse(ModHelper.Data[MonoDiagnostics.ModId+"/"+export.InputP
 Check((bool)omitted["diagnosticInputOmitted"]!&&omitted["old"]==null&&(string)omitted["sessionId"]! ==export.SessionId,"oversized input replaces stale JSON with valid explicit marker");
 
 // Actual controller: disk errors before/after solving never turn success into rollback.
-mod.Init(new());
+NoReads();mod.Init(new());initialReads=ModHelper.DataReads;initialExists=ModHelper.DataExistsChecks;
 int warnings=MelonLogger.Lines.Count(x=>x.Contains("Detailed export skipped"));
 ModHelper.BeforeWrite=(_,_)=>throw new IOException("simulated full disk");
 inv=Inventory();Run(inv);
@@ -104,7 +105,7 @@ foreach(bool detailed in new[]{false,true})foreach(bool preserve in new[]{false,
     Check(ArrangeFeedback.CurrentNotice!.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged,"normal/preserve still completes with either diagnostic mode");
     Check(inv.childItems.Count==2&&(!preserve||(fixedContainer.modifiedShape.minX==5&&fixedContainer.modifiedShape.minY==3)),"preserve mode retains energy-array original slot, diagnostics independent");
 }
-Set("DetailedDiagnostics",true);config.Entries.Clear();mod.Init(new());
+NoReads();Set("DetailedDiagnostics",true);config.Entries.Clear();mod.Init(new());initialReads=ModHelper.DataReads;initialExists=ModHelper.DataExistsChecks;
 Check(MonoDiagnostics.DetailedEnabled&&!MonoDiagnostics.TimingsEnabled,"native config values persist without F6 diagnostic page");
 NoReads();mod.OnDisable();
 var dir=args.Length>0?args[0]:".";Directory.CreateDirectory(dir);File.WriteAllLines(Path.Combine(dir,"diagnostic-checks.txt"),labels);

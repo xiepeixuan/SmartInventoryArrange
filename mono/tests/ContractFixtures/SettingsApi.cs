@@ -9,12 +9,38 @@ public sealed class ModConfig
     public readonly string ModId; public int Saves;public bool FailSave;
     public readonly Dictionary<string,Func<string>> Labels=new(),Tips=new();
     public readonly Dictionary<string,object> Entries=new();public Dictionary<string,string> Saved=new();
-    public ModConfig(string id){ModId=id;}
+    public ModConfig(string id)
+    {
+        ModId=id;
+        if(ModHelper.ConfigRoot==null)return;
+        string file=Path.Combine(ModHelper.ConfigRoot,id+".json");if(!File.Exists(file))return;
+        var rows=Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file))["entries"]!;
+        foreach(var row in rows)Saved[(string)row["key"]!]=(string)row["value"]!;
+    }
     private ConfigEntry<T> Entry<T>(string key,T fallback)
-    {if(Entries.TryGetValue(key,out var found))return (ConfigEntry<T>)found;if(Saved.TryGetValue(key,out var saved))fallback=(T)Convert.ChangeType(saved,typeof(T));var e=new ConfigEntry<T>(fallback,this);Entries.Add(key,e);return e;}
+    {
+        // Native Register always replaces a duplicate definition, loads saved
+        // raw values, and never saves. The default stays separate from Value.
+        var e=new ConfigEntry<T>(fallback,this);
+        if(Saved.TryGetValue(key,out var saved))
+        {
+            if(typeof(T)==typeof(bool)){if(bool.TryParse(saved,out var value))e.Value=(T)(object)value;}
+            else e.Value=(T)Convert.ChangeType(saved,typeof(T));
+        }
+        Entries[key]=e;return e;
+    }
     public ConfigEntry<bool> Define(string key,bool fallback,string section,Func<string> label,Func<string>? tip,bool restart){Labels[key]=label;if(tip!=null)Tips[key]=tip;return Entry(key,fallback);}
     public ConfigEntry<string> Define(string key,string fallback,string section,Func<string> label,string[]? options,Func<string>? tip,bool restart){Labels[key]=label;if(tip!=null)Tips[key]=tip;return Entry(key,fallback);}
-    public void Save(){if(FailSave)throw new IOException("simulated disk failure");Saves++;foreach(var row in Entries){var f=row.Value.GetType().GetField("Value")!;Saved[row.Key]=f.GetValue(row.Value)?.ToString()??"";}}
+    public void Save()
+    {
+        if(FailSave)throw new IOException("simulated disk failure");Saves++;
+        foreach(var row in Entries){var f=row.Value.GetType().GetField("Value")!;Saved[row.Key]=f.GetValue(row.Value)?.ToString()??"";}
+        if(ModHelper.ConfigRoot!=null)
+        {
+            Directory.CreateDirectory(ModHelper.ConfigRoot);
+            File.WriteAllText(Path.Combine(ModHelper.ConfigRoot,ModId+".json"),Newtonsoft.Json.JsonConvert.SerializeObject(new{entries=Saved.Select(row=>new{key=row.Key,value=row.Value})}));
+        }
+    }
 }
 public static class ModHook {public static event Action? OnGameLoadedInit;public static void Load()=>OnGameLoadedInit?.Invoke();}
 namespace Il2Cpp
@@ -53,7 +79,7 @@ namespace UnityEngine
         {DiscoveryCalls++;var list=new List<T>();var seen=new HashSet<GameObject>();var stack=new Stack<GameObject>();stack.Push(this);while(stack.Count>0){var at=stack.Pop();if(!seen.Add(at)||(!includeInactive&&!at.activeInHierarchy))continue;list.AddRange(at.components.Values.OfType<T>());foreach(var child in at.Children)stack.Push(child);}return list.ToArray();}
     }
     public class MonoBehaviour:Object { }
-    public enum KeyCode {None=0,Backspace=8,Return=13,Escape=27,Space=32,A=97,B=98,C=99,R=114,F1=282,F6=287,F7=288,F8=289,RightShift=303,LeftShift=304,RightControl=305,LeftControl=306,RightAlt=307,LeftAlt=308,RightCommand=309,LeftCommand=310,AltGr=313,Mouse0=323,Mouse1=324,Mouse2=325,Mouse3=326,Mouse4=327,JoystickButton0=330}
+    public enum KeyCode {None=0,Backspace=8,Return=13,Escape=27,Space=32,A=97,B=98,C=99,R=114,Z=122,F1=282,F6=287,F7=288,F8=289,RightShift=303,LeftShift=304,RightControl=305,LeftControl=306,RightAlt=307,LeftAlt=308,RightCommand=309,LeftCommand=310,AltGr=313,Mouse0=323,Mouse1=324,Mouse2=325,Mouse3=326,Mouse4=327,JoystickButton0=330}
     public readonly record struct Vector2(float x,float y);
     public readonly record struct Vector3(float x,float y,float z=0){public static implicit operator Vector2(Vector3 v)=>new(v.x,v.y);}
     public readonly record struct Rect(float x,float y,float width,float height)
@@ -71,17 +97,18 @@ namespace UnityEngine
     public struct Matrix4x4 {public static Matrix4x4 identity=>new();}
     public static partial class GUIUtility {public static int keyboardControl;}
     public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
-    public enum TextAnchor {MiddleLeft,MiddleCenter}
+    public enum TextAnchor {MiddleLeft,MiddleCenter,UpperLeft}
     public enum TextureFormat {RGBA32}
     public enum HideFlags {HideAndDontSave}
     public readonly record struct Color(float r,float g,float b,float a) {public static Color white=>new(1,1,1,1);}
     public sealed class Texture2D:Object {public static Texture2D whiteTexture=new(1,1,TextureFormat.RGBA32,false);public HideFlags hideFlags;public Texture2D(int w,int h,TextureFormat f,bool mip){}public void SetPixel(int x,int y,Color c){}public void Apply(){}}
     public sealed class GUIStyleState {public Color textColor=Color.white;}
+    public sealed class RectOffset {public int left,right,top,bottom;public RectOffset(int left,int right,int top,int bottom){this.left=left;this.right=right;this.top=top;this.bottom=bottom;}}
     public sealed partial class GUIStyle
-    {public TextAnchor alignment;public GUIStyleState normal=new();public int fontSize;public bool wordWrap;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
+    {public TextAnchor alignment;public GUIStyleState normal=new();public int fontSize;public bool wordWrap,richText;public RectOffset? padding;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
     public sealed class GUISkin {public GUIStyle label=new(),button=new(),box=new(),toggle=new();}
     public static class GUI
-    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r,color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r,text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter,wrap=style?.wordWrap??false});}}
+    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r,color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r,text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter,top=style?.alignment==TextAnchor.UpperLeft,wrap=style?.wordWrap??false,rich=style?.richText??false});}}
     public enum EventType {Repaint,Layout,MouseDown}
     public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;}
 }

@@ -6,7 +6,7 @@ foreach(var os in new[]{SystemLanguage.English,SystemLanguage.ChineseSimplified}
 foreach(var code in new[]{"zh-Hans","zh-CN","zh-Hant","zh-TW","ZH_hans","en","en-US","ja"})
 {
  Application.systemLanguage=os;LocHelper.Code=code;GameLanguage.Refresh();bool cn=code.StartsWith("zh",StringComparison.OrdinalIgnoreCase);Check(GameLanguage.Chinese==cn,"game overrides OS "+os+code);
- gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(t=>t.Contains(cn?"显示整理通知":"Show arrange notifications")),"F6 uses live game locale");gui.Close();
+ gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(t=>t.Contains(cn?"整理时显示提示":"Show arrange prompts")),"F6 uses live game locale");gui.Close();
  Check(config.Labels["DetailedDiagnostics"]()==(cn?"详细整理诊断导出":"Detailed arrangement exports"),"export delegate live localized");
  Check(config.Labels["MeasureArrangeTimings"]()==(cn?"记录整理阶段耗时":"Measure arrangement phases"),"timing delegate live localized");
  Check(config.Tips["DetailedDiagnostics"]().Contains(cn?"不控制屏幕通知":"does not control screen notifications"),"tip explains independent scope");
@@ -16,8 +16,8 @@ foreach(var code in new[]{"zh-Hans","zh-CN","zh-Hant","zh-TW","ZH_hans","en","en
 }
 foreach(bool fail in new[]{false,true})foreach(var os in new[]{SystemLanguage.English,SystemLanguage.ChineseSimplified})
 {GameLanguage.Reset();LocHelper.Code="";GameLanguage.Refresh();LocHelper.Fail=fail;Application.systemLanguage=os;Check(GameLanguage.Chinese==(os==SystemLanguage.ChineseSimplified),"early-init fallback");}LocHelper.Fail=false;
-LocHelper.Code="zh-Hans";GameLanguage.Refresh();Check(config.Labels["ShowArrangeNotifications"]()=="显示整理通知","native show label localized");
-LocHelper.Code="en";GameLanguage.Refresh();Check(config.Labels["ShowArrangeNotifications"]()=="Show arrangement notifications","native label changes without re-register");
+LocHelper.Code="zh-Hans";GameLanguage.Refresh();Check(config.Labels["ShowArrangeNotifications"]()=="整理时显示提示","native show label localized");
+LocHelper.Code="en";GameLanguage.Refresh();Check(config.Labels["ShowArrangeNotifications"]()=="Show arrange prompts","native label changes without re-register");
 
 Check(LocHelper.Reads==0,"no synchronous locale API during Init/Enable/UI");
 Check(UnityEngine.Localization.Settings.LocalizationSettings.DangerousReads==0,"no initializing property");

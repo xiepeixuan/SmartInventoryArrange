@@ -6,6 +6,9 @@ using System.Reflection;
 
 int checks=0;var labels=new List<string>();
 void Check(bool v,string s){checks++;labels.Add(s);if(!v)throw new Exception(s);}
+// Ordinary-notification contracts model a user who already saw the separate
+// one-time introduction. First-run independence is covered by OrientationIntroSafety.
+ModHelper.Data[MonoDiagnostics.ModId+"/"+OrientationIntro.MarkerFile]="seen";
 var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var config=ModHelper.GetConfig("smart_inventory_arrange");var gui=SettingsRuntime.Gui!;
 void Click(SettingsAction a){var r=UnifiedSettingsGui.Bounds(a);Input.mousePosition=new(r.x+r.width/2,Screen.height-r.y-r.height/2);Input.Frame();Input.MouseDown=true;gui.Update();Input.Frame();Input.MouseUp=true;gui.Update();}
 void NoVisual(string label)

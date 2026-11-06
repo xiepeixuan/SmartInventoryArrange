@@ -12,4 +12,4 @@ Steam：现有AppID4348910、项目3829206666，只修改content/changenote；�
 
 回滚：先在单独copy装新包，再将备份四文件恢复，验证旧hash/版本及行为，新包仍保留；实际回滚也用同一逻辑。仓库代码回滚用git revert <本次commit>保留历史，不force push；二进制恢复与代码回滚是不同动作。不要重置配置来“修复”安装。
 
-当前41包SHA256清单见release-assets/3.17.41-mono.1/SHA256SUMS.txt；当前提交不会再次更新Steam。
+当前47包SHA256清单见release-assets/3.17.47-mono.1/SHA256SUMS.txt；当前提交不会再次更新Steam。

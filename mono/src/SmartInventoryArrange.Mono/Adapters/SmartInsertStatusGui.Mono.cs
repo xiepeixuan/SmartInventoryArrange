@@ -2,7 +2,8 @@ using UnityEngine;
 namespace SmartInventoryArrange;
 
 // Fixed, draw-only screen overlay. No native title reflection, geometry scans,
-// rotation, generated textures, input capture or solver work.
+// rotation, generated textures or solver work. Only the one-time introduction's
+// small close target receives input; its frame is shared with normal notices.
 internal static class SmartInsertStatusGui
 {
     private static long _serial,_watermark;
@@ -25,7 +26,7 @@ internal static class SmartInsertStatusGui
         if(text.Length==0)return "";
         return GameLanguage.Text(useInsert?"腾位 · ":"排列 · ",useInsert?"Make room · ":"Arrange · ")+text;
     }
-    private static GUIStyle? _label;
+    private static GUIStyle? _label,_closeLabel;
     private static bool _drawErrorLogged;
     internal static Rect LastBounds {get;private set;}
     internal static void Draw()
@@ -33,23 +34,40 @@ internal static class SmartInsertStatusGui
         LastBounds=default;
         if(Event.current?.type!=EventType.Repaint)return;
         double now=SmartInsertFeedback.Now;
-        string text=SelectText(now);if(text.Length==0)return;
+        string text=SelectText(now);bool introduction=false;
+        if(text.Length>0)OrientationIntro.Preempt();
+        else{text=OrientationIntro.TryGetText(now);introduction=text.Length>0;}
+        if(text.Length==0)return;
         bool enabled=GUI.enabled;var matrix=GUI.matrix;int depth=GUI.depth;var color=GUI.color;var content=GUI.contentColor;
         try
         {
             _label??=new GUIStyle(GUI.skin.label){wordWrap=true,fontSize=16,alignment=TextAnchor.MiddleLeft};
             float width=Math.Max(1,Math.Min(570,Screen.width-20));
-            float height=Math.Max(1,Math.Min(Math.Max(44,_label.CalcHeight(new GUIContent(text),Math.Max(1,width-24))+16),Screen.height-20));
+            float textWidth=Math.Max(1,width-24);
+            float height=introduction?IntroNoticeVisual.Measure(text,width,Screen.height-20)
+                :Math.Max(1,Math.Min(Math.Max(44,_label.CalcHeight(new GUIContent(text),textWidth)+16),Screen.height-20));
             var rect=new Rect((Screen.width-width)/2,Math.Min(24,Math.Max(0,Screen.height-height)),width,height);
             GUI.enabled=true;GUI.matrix=Matrix4x4.identity;GUI.depth=-20000;GUI.contentColor=Color.white;
             GUI.color=new(.30f,.40f,.45f,1);GUI.DrawTexture(rect,Texture2D.whiteTexture);
             GUI.color=new(.09f,.11f,.13f,1);GUI.DrawTexture(new(rect.x+1,rect.y+1,rect.width-2,rect.height-2),Texture2D.whiteTexture);
             GUI.color=Color.white;_label.normal.textColor=new(.9f,.94f,.96f,1);
-            GUI.Label(new(rect.x+12,rect.y+4,Math.Max(1,rect.width-24),rect.height-8),text,_label);
-            LastBounds=rect;if(_selectedInsert)SmartInsertFeedback.Painted(now);
+            LastBounds=rect;
+            if(introduction)
+            {
+                IntroNoticeVisual.Draw(rect,OrientationIntro.RemainingFraction);
+                _closeLabel??=new GUIStyle(GUI.skin.label){fontSize=16,alignment=TextAnchor.MiddleCenter};
+                _closeLabel.normal.textColor=new(.9f,.94f,.96f,1);
+                var close=new Rect(rect.x+rect.width-28,rect.y+4,22,22);
+                GUI.Label(close,"×",_closeLabel);OrientationIntro.Painted(close);
+            }
+            else
+            {
+                GUI.Label(new(rect.x+12,rect.y+4,textWidth,rect.height-8),text,_label);
+                if(_selectedInsert)SmartInsertFeedback.Painted(now);
+            }
         }
-        catch(Exception ex){if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Automatic insertion status: "+ex.GetType().Name);}}
+        catch(Exception ex){if(introduction)OrientationIntro.Preempt();if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Automatic insertion status: "+ex.GetType().Name);}}
         finally{GUI.enabled=enabled;GUI.matrix=matrix;GUI.depth=depth;GUI.color=color;GUI.contentColor=content;}
     }
-    internal static void Reset(){_label=null;LastBounds=default;_drawErrorLogged=false;_watermark=0;}
+    internal static void Reset(){_label=_closeLabel=null;IntroNoticeVisual.Reset();LastBounds=default;_drawErrorLogged=false;_watermark=0;}
 }

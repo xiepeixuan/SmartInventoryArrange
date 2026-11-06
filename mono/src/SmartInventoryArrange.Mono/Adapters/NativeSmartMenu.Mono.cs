@@ -75,7 +75,7 @@ internal static class NativeSmartMenu
             return b;
         }
         var smart=Make(GameLanguage.Text("\u667A\u80FD\u6392\u5217","Smart Arrange"));
-        var preserve=SettingsRuntime.PreserveMenuEnabled?Make(GameLanguage.Text("\u4FDD\u7559\u5BB9\u5668\u6392\u5217","Preserve Containers")):null;
+        var preserve=SettingsRuntime.PreserveMenuEnabled?Make(GameLanguage.Text("保留容器和机器排列","Keep Containers & Machines")):null;
         int addedRows=preserve!=null?2:1;
         int nativeRows=modsOnly?1:original.gridHeight;
         width=Math.Max(width,Math.Max(smart.widthPixels,preserve?.widthPixels??0));

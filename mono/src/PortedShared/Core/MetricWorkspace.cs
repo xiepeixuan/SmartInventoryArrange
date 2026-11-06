@@ -19,26 +19,33 @@ public sealed partial class Native34Solver
             _rowMin=new int[height];_rowMax=new int[height];_colMin=new int[width];_colMax=new int[width];
             _heights=new int[width];_histogram=new int[width+1];
         }
-        public (int Count,int MaxArea) Components(Placement[] items)
+        public (int Count,int MaxArea) Components(IReadOnlyList<Placement> items)
         {
             if(_stamp==int.MaxValue){Array.Clear(_member,0,_member.Length);Array.Clear(_visited,0,_visited.Length);_stamp=0;}
             int stamp=++_stamp;
-            foreach(var q in items)foreach(var cell in q.Mask.Cells)_member[(q.Y+cell.Y)*_width+q.X+cell.X]=stamp;
-            int count=0,maxArea=0;
-            foreach(var q in items)foreach(var cell in q.Mask.Cells)
+            for(int i=0;i<items.Count;i++)
             {
-                int seed=(q.Y+cell.Y)*_width+q.X+cell.X;
-                if(_visited[seed]==stamp)continue;
-                count++;int top=0,area=0;_stack[top++]=seed;_visited[seed]=stamp;
-                while(top>0)
+                var q=items[i];foreach(var cell in q.Mask.RawCells)_member[(q.Y+cell.Y)*_width+q.X+cell.X]=stamp;
+            }
+            int count=0,maxArea=0;
+            for(int i=0;i<items.Count;i++)
+            {
+                var q=items[i];
+                foreach(var cell in q.Mask.RawCells)
                 {
-                    int at=_stack[--top];area++;int x=at%_width,y=at/_width;
-                    if(x>0)Push(at-1,stamp,ref top);
-                    if(x+1<_width)Push(at+1,stamp,ref top);
-                    if(y>0)Push(at-_width,stamp,ref top);
-                    if(y+1<_height)Push(at+_width,stamp,ref top);
+                    int seed=(q.Y+cell.Y)*_width+q.X+cell.X;
+                    if(_visited[seed]==stamp)continue;
+                    count++;int top=0,area=0;_stack[top++]=seed;_visited[seed]=stamp;
+                    while(top>0)
+                    {
+                        int at=_stack[--top];area++;int x=at%_width,y=at/_width;
+                        if(x>0)Push(at-1,stamp,ref top);
+                        if(x+1<_width)Push(at+1,stamp,ref top);
+                        if(y>0)Push(at-_width,stamp,ref top);
+                        if(y+1<_height)Push(at+_width,stamp,ref top);
+                    }
+                    if(area>maxArea)maxArea=area;
                 }
-                if(area>maxArea)maxArea=area;
             }
             return(count,maxArea);
         }
@@ -52,7 +59,7 @@ public sealed partial class Native34Solver
             Array.Clear(_occupied,0,_occupied.Length);Array.Clear(_heights,0,_heights.Length);
             for(int y=0;y<_height;y++){_rowMin[y]=_width;_rowMax[y]=-1;}
             for(int x=0;x<_width;x++){_colMin[x]=_height;_colMax[x]=-1;}
-            foreach(var q in all)foreach(var cell in q.Mask.Cells)
+            foreach(var q in all)foreach(var cell in q.Mask.RawCells)
             {
                 int x=q.X+cell.X,y=q.Y+cell.Y;_occupied[y*_width+x]=true;
                 if(x<_rowMin[y])_rowMin[y]=x;if(x>_rowMax[y])_rowMax[y]=x;

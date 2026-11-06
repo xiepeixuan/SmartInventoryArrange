@@ -16,9 +16,10 @@ public static class InsertFeedbackChecks
             var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var gui=SettingsRuntime.Gui!;
             foreach(var patch in new[]{typeof(SmartInsertSingleDrop),typeof(SmartInsertGroupDrop),typeof(SmartInsertDragStart),typeof(SmartInsertSplitBegin),typeof(SmartInsertSplitCreated)})harmony.CreateClassProcessor(patch).Patch();
             var config=ModHelper.GetConfig(MonoDiagnostics.ModId);
-            Check(SettingsRuntime.ShowSmartInsertStatus&&!SettingsRuntime.ShowArrangeNotifications&&SettingsRuntime.AutoInsert,"status and auto insert default ON; notifications stay OFF");
+            Check(SettingsRuntime.ShowSmartInsertStatus&&!SettingsRuntime.ShowArrangeNotifications&&!SettingsRuntime.AutoInsert,"status defaults ON; auto insert and notifications default OFF");
             SettingsRuntime.SetAutoInsert(false);
-            gui.Activate(SettingsAction.AutoInsertStatus);Check(!SettingsRuntime.ShowSmartInsertStatus&&config.Saved["ShowSmartInsertStatus"]=="False","independent new setting saves while master hotkey and auto insert are off");
+            gui.Activate(SettingsAction.AutoInsertStatus);Check(SettingsRuntime.ShowSmartInsertStatus&&!UnifiedSettingsGui.ActionEnabled(SettingsAction.AutoInsertStatus),"r3 parent-off child remains checked and noninteractive");
+            SettingsRuntime.SetAutoInsert(true);gui.Activate(SettingsAction.AutoInsertStatus);Check(!SettingsRuntime.ShowSmartInsertStatus&&config.Saved["ShowSmartInsertStatus"]=="False","enabled parent allows independent saved status choice");
             gui.Activate(SettingsAction.Defaults);Check(SettingsRuntime.ShowSmartInsertStatus&&config.Saved["ShowSmartInsertStatus"]=="True","reset restores status ON");
             gui=new UnifiedSettingsGui(config);Check(SettingsRuntime.ShowSmartInsertStatus,"reopening preserves status setting");
             Check(UnifiedSettingsGui.Panel().height<=Screen.height-20,"585px height accommodates two explanatory text blocks");

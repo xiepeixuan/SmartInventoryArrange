@@ -18,7 +18,11 @@ namespace UnityEngine
     {public static Vector2 WorldToScreenPoint(Camera? camera,Vector3 p)=>camera==null?new(p.x,p.y):new(p.x*camera.Scale+camera.Offset.x,p.y*camera.Scale+camera.Offset.y);}
     public static partial class GUIUtility {public static int Rotations;public static void RotateAroundPivot(float angle,Vector2 pivot){Rotations++;}}
     public sealed partial class GUIStyle
-    {public float CalcHeight(GUIContent text,float width)=>Math.Max(1,(float)Math.Ceiling(CalcSize(text).x/Math.Max(1,width)))*(fontSize+4)+4;public Vector2 CalcSize(GUIContent text)=>new(text.Text.Sum(c=>c>127?fontSize:fontSize*.55f),fontSize+4);}
+    {
+        private string Plain(GUIContent text)=>richText?System.Text.RegularExpressions.Regex.Replace(text.Text,"<[^>]*>",""):text.Text;
+        public float CalcHeight(GUIContent text,float width)=>Plain(text).Split('\n').Sum(line=>Math.Max(1,(float)Math.Ceiling(CalcSize(new GUIContent(line)).x/Math.Max(1,width)))*(fontSize+4))+(padding==null?4:padding.top+padding.bottom);
+        public Vector2 CalcSize(GUIContent text)=>new(Plain(text).Sum(c=>c>='\u2E80'?fontSize:fontSize*.55f)+(padding==null?0:padding.left+padding.right),fontSize+4+(padding==null?0:padding.top+padding.bottom));
+    }
 }
 namespace UnityEngine.UI {public sealed class Image {public bool enabled=true;}}
 namespace TMPro {public sealed class TextMeshProUGUI {public bool enabled=true;public UnityEngine.Bounds textBounds;}}

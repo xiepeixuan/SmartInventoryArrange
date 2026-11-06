@@ -7,6 +7,7 @@ public sealed class ShapeMask
     public int Width { get; }
     public int Height { get; }
     public IReadOnlyList<Cell> Cells { get; }
+    internal Cell[] RawCells { get; }
     public int Area => Cells.Count;
     public string Signature { get; }
 
@@ -16,7 +17,7 @@ public sealed class ShapeMask
         if (normalized.Length == 0) throw new ArgumentException("Shape must contain at least one cell.");
         int minX = normalized.Min(c => c.X), minY = normalized.Min(c => c.Y);
         var shifted = normalized.Select(c => new Cell(c.X - minX, c.Y - minY)).OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();
-        Cells = shifted;
+        Cells = shifted;RawCells=shifted;
         Width = shifted.Max(c => c.X) + 1;
         Height = shifted.Max(c => c.Y) + 1;
         Signature = string.Join(";", shifted.Select(c => $"{c.X},{c.Y}"));

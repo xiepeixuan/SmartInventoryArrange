@@ -2,7 +2,7 @@ from pathlib import Path
 import json,hashlib,re,xml.etree.ElementTree as ET
 R=Path(__file__).resolve().parents[2];M=R/'mono'
 v=json.loads((R/'VERSION.json').read_text('utf-8'))
-assert v['version']=='3.17.41-mono.1' and v['activeRoot']=='mono'
+assert v['version']=='3.17.47-mono.1' and v['activeRoot']=='mono'
 source=json.loads((M/'published-source-sha256.json').read_text('utf-8'))
 for name,h in source.items():assert hashlib.sha256((M/name).read_bytes()).hexdigest()==h,name
 assert len(json.loads((M/'frozen/golden-json.json').read_text('utf-8')))==8205

@@ -52,39 +52,63 @@ internal sealed class UnifiedSettingsGui
         var field=selected.GetComponent<InputField>();if(field!=null&&field.isFocused)return true;
         var tmp=selected.GetComponent<TMP_InputField>();return tmp!=null&&tmp.isFocused;
     }
-    private static float _hintOne=40,_hintTwo=40;
-    internal static float LayoutHeight=>505+_hintOne+_hintTwo;
-    private static float InsertY=>396+_hintOne;
-    private static float StatusY=>InsertY+28+_hintTwo;
-    private static float ButtonsY=>StatusY+31;
+    private static float _hintPreserve=36,_hintOne=18,_hintTwo=36;
+    private static float? _panelTop;
+    private static int _panelWidth=-1,_panelHeight=-1;
+    private static float PreserveHintSpace=>_hintPreserve+12;
+    private static float ScopeY=>168+PreserveHintSpace;
+    private static float MenuY=>ScopeY+35;
+    private static float OtherY=>MenuY+85;
+    private static float OpenY=>OtherY+23;
+    private static float NotificationsY=>OtherY+52;
+    private static float OrientationY=>OtherY+80;
+    private static float OrientationHintY=>OrientationY+28;
+    private static float InsertY=>OrientationHintY+_hintOne+12;
+    private static float InsertHintY=>InsertY+28;
+    private static float StatusY=>InsertHintY+_hintTwo+12;
+    private static float ButtonsY=>StatusY+32;
+    internal static float LayoutHeight=>ButtonsY+66;
+    private static float ExpandedLayoutHeight=>LayoutHeight;
     private int _layoutWidth=-1,_layoutHeight=-1;
     private string _layoutText="";
-    private static string OrientationHint=>T("默认会把物品转成竖放来省空间。开启后不转。枪械除外。","Items are normally rotated upright to save space. When enabled, they stay in their vanilla orientation. Firearms are excluded.");
-    private static string InsertHint=>T("能直接放进去就不动任何东西。放不下也没关系，不用先腾出整块空位：把东西拖到容器内任意位置，就会自动整理并塞进去。仅对已打开的容器有效。一次拖入多件会尽量全部塞入，塞不下的留在外面。","If items fit directly, nothing moves. If they don't, there is no need to clear a large space first: drop them anywhere inside the container and the mod will rearrange things to fit them in. Only works with open containers. When dropping multiple items, it tries to fit them all; any that don't fit remain in their original location.");
+    private static string PreserveHint=>T("选\"保留容器和机器排列\"时，有储物窗口的容器、机器、充能器、电池和能量阵列保持原位，其他物品绕开它们整理。","With \"Keep Containers & Machines\" selected, containers with storage windows, machines, chargers, batteries and energy arrays stay in place; other items are arranged around them.");
+    private static string OrientationHint=>T("关闭时优先竖向排列；开启后保持原版默认摆放方向。枪械除外。","Off: items are preferably arranged upright. On: items keep their vanilla default orientation. Firearms are excluded.");
+    private static string InsertHint=>T("放得下就直接放，原有物品不动；放不下时，拖到已打开容器的任意位置，\n会自动重排腾位，实在放不下的留在原处。","If items fit, they are placed without moving existing items. Otherwise, drop them anywhere in an open container to rearrange and make room; anything that still does not fit stays at the source.");
     // Measure with Unity's actual font, wrapping and available pixel width.
     // Cache until viewport or localization changes; Update hit testing uses the
     // same measured coordinates as drawing, with no separate guessed rectangles.
     private void MeasureLayout()
     {
-        string text=OrientationHint+InsertHint;
-        if(_layoutWidth==Screen.width&&_layoutHeight==Screen.height&&_layoutText==text)return;
-        _layoutWidth=Screen.width;_layoutHeight=Screen.height;_layoutText=text;_pressed=SettingsAction.None;
-        _hintOne=_hintTwo=40;
-        for(int n=0;n<16;n++)
+        string text=PreserveHint+OrientationHint+InsertHint;
+        if(_layoutWidth!=Screen.width||_layoutHeight!=Screen.height||_layoutText!=text)
         {
-            var p=Panel();float sy=p.height/LayoutHeight,scale=Math.Min(p.width/570,sy);
-            _hint!.fontSize=Math.Max(8,(int)(13*scale));
-            float width=507*p.width/570;
-            float one=Math.Max(_hintOne,(_hint.CalcHeight(new GUIContent(OrientationHint),width)+6)/sy);
-            float two=Math.Max(_hintTwo,(_hint.CalcHeight(new GUIContent(InsertHint),width)+6)/sy);
-            if(one-_hintOne<.1f&&two-_hintTwo<.1f)break;
-            _hintOne=one;_hintTwo=two;
+            _layoutWidth=Screen.width;_layoutHeight=Screen.height;_layoutText=text;_pressed=SettingsAction.None;_panelTop=null;
+            _hintPreserve=36;_hintOne=18;_hintTwo=36;
+            for(int n=0;n<16;n++)
+            {
+                var p=Panel();float sy=p.height/LayoutHeight,scale=Math.Min(p.width/570,sy);
+                _hint!.fontSize=Math.Max(8,(int)(13*scale));
+                float width=507*p.width/570;
+                float preserve=Math.Max(_hintPreserve,(_hint.CalcHeight(new GUIContent(PreserveHint),width)+2)/sy);
+                float one=Math.Max(_hintOne,(_hint.CalcHeight(new GUIContent(OrientationHint),width)+2)/sy);
+                float two=Math.Max(_hintTwo,(_hint.CalcHeight(new GUIContent(InsertHint),width)+2)/sy);
+                bool done=preserve-_hintPreserve<.1f&&one-_hintOne<.1f&&two-_hintTwo<.1f;
+                _hintPreserve=preserve;_hintOne=one;_hintTwo=two;
+                if(done)break;
+            }
         }
+        if(_panelTop==null){_panelTop=Panel().y;_panelWidth=Screen.width;_panelHeight=Screen.height;}
     }
     internal static Rect Panel()
     {
-        float w=Math.Max(1,Math.Min(570,Screen.width-20)),h=Math.Max(1,Math.Min(LayoutHeight,Screen.height-20));
-        return new((Screen.width-w)/2f,(Screen.height-h)/2f,w,h);
+        // The description is always visible, so both modes share the same
+        // panel scale, height and input geometry.
+        float w=Math.Max(1,Math.Min(570,Screen.width-20));
+        float expanded=Math.Max(1,Math.Min(ExpandedLayoutHeight,Screen.height-20));
+        float h=expanded*LayoutHeight/ExpandedLayoutHeight;
+        float top=Math.Max(10,Math.Min((Screen.height-h)/2f,Screen.height-10-expanded));
+        if(_panelTop.HasValue&&_panelWidth==Screen.width&&_panelHeight==Screen.height)top=_panelTop.Value;
+        return new((Screen.width-w)/2f,top,w,h);
     }
     private static Rect Local(float x,float y,float w,float h)
     {var p=Panel();return new(p.x+x*p.width/570,p.y+y*p.height/LayoutHeight,w*p.width/570,h*p.height/LayoutHeight);}
@@ -94,15 +118,17 @@ internal sealed class UnifiedSettingsGui
         SettingsAction.BatchEnabled=>Local(20,55,530,24),
         SettingsAction.ArrangeModify=>Local(400,82,68,25),SettingsAction.ArrangeClear=>Local(478,82,68,25),
         SettingsAction.ModeSmart=>Local(112,140,234,24),SettingsAction.ModePreserve=>Local(346,140,204,24),
-        SettingsAction.ScopeMouse=>Local(112,168,234,24),SettingsAction.ScopeAll=>Local(346,168,204,24),
-        SettingsAction.PreserveEnabled=>Local(20,226,530,24),SettingsAction.MenuTop=>Local(20,254,530,24),
-        SettingsAction.OpenModify=>Local(400,311,68,25),SettingsAction.OpenDefault=>Local(478,311,68,25),
-        SettingsAction.Notifications=>Local(20,340,530,24),SettingsAction.DefaultOrientation=>Local(20,368,530,24),
+        SettingsAction.ScopeMouse=>Local(112,ScopeY,234,24),SettingsAction.ScopeAll=>Local(346,ScopeY,204,24),
+        SettingsAction.PreserveEnabled=>Local(20,MenuY+23,530,24),SettingsAction.MenuTop=>Local(20,MenuY+51,530,24),
+        SettingsAction.OpenModify=>Local(400,OpenY,68,25),SettingsAction.OpenDefault=>Local(478,OpenY,68,25),
+        SettingsAction.Notifications=>Local(20,NotificationsY,530,24),SettingsAction.DefaultOrientation=>Local(20,OrientationY,530,24),
         SettingsAction.AutoInsert=>Local(20,InsertY,530,24),
         SettingsAction.AutoInsertStatus=>Local(38,StatusY,512,24),
         SettingsAction.Defaults=>Local(20,ButtonsY,124,28),SettingsAction.Close=>Local(454,ButtonsY,96,28),_=>default
     };
-    internal static bool ActionEnabled(SettingsAction action)=>SettingsRuntime.ArrangeHotkeyEnabled||
+    internal static bool ActionEnabled(SettingsAction action)=>
+        action==SettingsAction.AutoInsertStatus?SettingsRuntime.AutoInsert:
+        SettingsRuntime.ArrangeHotkeyEnabled||
         action is not (SettingsAction.ArrangeModify or SettingsAction.ArrangeClear or SettingsAction.ModeSmart or SettingsAction.ModePreserve or SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.UndoModify or SettingsAction.UndoClear);
     internal bool BlocksPointer=>SmartArrangeMod.Lifecycle.Enabled&&(_blockedPointerFrame==Time.frameCount||(Model.IsOpen&&(Panel().Contains(Mouse())||_pressed!=SettingsAction.None)));
     internal bool BlocksCancel=>SmartArrangeMod.Lifecycle.Enabled&&(Model.IsOpen||_blockedCancelFrame==Time.frameCount);
@@ -185,7 +211,7 @@ internal sealed class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }
@@ -198,7 +224,7 @@ internal sealed class UnifiedSettingsGui
         _label=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft};
         _button=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
         _heading=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft};
-        _hint=new(GUI.skin.label){wordWrap=true,alignment=TextAnchor.MiddleLeft};
+        _hint=new(GUI.skin.label){wordWrap=true,alignment=TextAnchor.UpperLeft};
         _title=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
         _circle=new Texture2D(32,32,TextureFormat.RGBA32,false){hideFlags=HideFlags.HideAndDontSave};
         for(int y=0;y<32;y++)for(int x=0;x<32;x++)
@@ -221,7 +247,11 @@ internal sealed class UnifiedSettingsGui
             Fill(mark,active&&value.Value?Accent:active?Muted:Disabled,radio?_circle:null);
             Fill(new Rect(mark.x+edge,mark.y+edge,size-2*edge,size-2*edge),new Color(.08f,.10f,.13f,1),radio?_circle:null);
             if(value.Value)Fill(new Rect(mark.x+4*scale,mark.y+4*scale,size-8*scale,size-8*scale),active?Accent:Disabled,radio?_circle:null);
-            Label(new Rect(r.x+23*scale,r.y,r.width-23*scale,r.height),text,color);
+            var label=new Rect(r.x+23*scale,r.y,r.width-23*scale,r.height);
+            int previousSize=_label!.fontSize;
+            var caption=new GUIContent(text);
+            while(_label.fontSize>Math.Max(8,(int)(10*scale))&&_label.CalcSize(caption).x>label.width)_label.fontSize--;
+            Label(label,text,color);_label.fontSize=previousSize;
         }
         else
         {
@@ -277,37 +307,38 @@ internal sealed class UnifiedSettingsGui
             Control(SettingsAction.UndoClear,T("清除","Clear"));
             Label(Local(40,140,72,24),T("整理方式","Mode"),child);
             Control(SettingsAction.ModeSmart,T("智能排列","Smart Arrange"),!SettingsRuntime.ShortcutPreserve,true);
-            Control(SettingsAction.ModePreserve,T("保留容器排列","Keep Container Layout"),SettingsRuntime.ShortcutPreserve,true);
-            Label(Local(40,168,72,24),T("整理范围","Scope"),child);
+            Control(SettingsAction.ModePreserve,T("保留容器和机器排列","Keep Containers & Machines"),SettingsRuntime.ShortcutPreserve,true);
+            Label(Local(40,168,510,_hintPreserve),PreserveHint,Muted,_hint);
+            Label(Local(40,ScopeY,72,24),T("整理范围","Scope"),child);
             bool mouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;
             Control(SettingsAction.ScopeMouse,T("鼠标所在容器","Container under cursor"),mouse,true);
             Control(SettingsAction.ScopeAll,T("所有打开的容器","All open containers"),!mouse,true);
-            Group(203,"右键菜单","Right-click Menu");
-            Control(SettingsAction.PreserveEnabled,T("显示“保留容器排列”","Show “Keep Container Layout”"),SettingsRuntime.PreserveMenuEnabled);
+            Group(MenuY,"右键菜单","Right-click Menu");
+            Control(SettingsAction.PreserveEnabled,T("显示“保留容器和机器排列”","Show “Keep Containers & Machines”"),SettingsRuntime.PreserveMenuEnabled);
             Control(SettingsAction.MenuTop,T("模组功能放在菜单顶部","Put mod options at top of menu"),SettingsRuntime.MenuOnTop);
-            Group(288,"其他","Other");
-            Label(Local(20,309,195,30),T("打开本窗口的按键（默认 F6）","Open this window (default F6)"),TextColor,_hint);
-            Keycap(311,Model.Open,SettingsBinding.Open,TextColor);
+            Group(OtherY,"其他","Other");
+            Label(Local(20,OpenY,195,25),T("打开本窗口的按键","Open this window"),TextColor);
+            Keycap(OpenY,Model.Open,SettingsBinding.Open,TextColor);
             Control(SettingsAction.OpenModify,Model.Capture==SettingsBinding.Open?T("按键中","Press key"):T("修改","Change"));
             Control(SettingsAction.OpenDefault,T("重置","Reset"));
-            Control(SettingsAction.Notifications,T("显示整理通知","Show arrange notifications"),SettingsRuntime.ShowArrangeNotifications);
+            Control(SettingsAction.Notifications,T("整理时显示提示","Show arrange prompts"),SettingsRuntime.ShowArrangeNotifications);
             Control(SettingsAction.DefaultOrientation,"",SettingsRuntime.DefaultOrientation);
-            ExperimentBadge(368,"整理时物品不旋转（保持原版摆放方向）","Do not rotate items when arranging (vanilla orientation)");
-            Label(Local(43,392,507,_hintOne),OrientationHint,Muted,_hint);
+            ExperimentBadge(OrientationY,"整理时物品不旋转（保持原版摆放方向）","Do not rotate items when arranging (vanilla orientation)");
+            Label(Local(43,OrientationHintY,507,_hintOne),OrientationHint,Muted,_hint);
             Control(SettingsAction.AutoInsert,"",SettingsRuntime.AutoInsert);
             ExperimentBadge(InsertY,"拖入放不下时自动腾位","Make room if dropped items don't fit");
-            Label(Local(43,InsertY+24,507,_hintTwo),InsertHint,Muted,_hint);
+            Label(Local(43,InsertHintY,507,_hintTwo),InsertHint,Muted,_hint);
             Control(SettingsAction.AutoInsertStatus,T("腾位时显示提示","Show prompts when making room"),SettingsRuntime.ShowSmartInsertStatus);
             Control(SettingsAction.Defaults,T("恢复默认","Reset All"));Control(SettingsAction.Close,T("关闭","Close"));
-            Label(Local(20,ButtonsY+29,530,20),T("修改后自动保存","Changes are saved automatically"),Muted,_heading);
+            Label(Local(20,ButtonsY+34,530,20),T("修改后自动保存","Changes are saved automatically"),Muted,_heading);
             // Errors/capture feedback replace the footer temporarily, never permanent help text.
             if(_status.Length>0&&_status!=T("修改后自动保存","Changes are saved automatically"))
-            {Fill(Local(20,ButtonsY+29,530,20),new Color(.075f,.09f,.115f,1));Label(Local(20,ButtonsY+29,530,20),_status,Muted,_heading);}
+            {Fill(Local(20,ButtonsY+34,530,20),new Color(.075f,.09f,.115f,1));Label(Local(20,ButtonsY+34,530,20),_status,Muted,_heading);}
         }
         catch(Exception ex){MonoLog.Warning("Settings GUI: "+ex.Message);}
         finally{GUI.enabled=enabled;GUI.color=color;GUI.contentColor=content;GUI.matrix=matrix;GUI.depth=depth;}
     }
     internal void Dispose(){Close();if(_circle!=null)UnityEngine.Object.Destroy(_circle);_circle=null;_label=_button=_heading=_title=_hint=null;}
-    internal void Close(){Model.IsOpen=false;Model.Capture=SettingsBinding.None;_pressed=SettingsAction.None;_waitRelease=false;GUIUtility.keyboardControl=0;}
+    internal void Close(){Model.IsOpen=false;Model.Capture=SettingsBinding.None;_pressed=SettingsAction.None;_waitRelease=false;_panelTop=null;GUIUtility.keyboardControl=0;}
     internal void SceneChanged(){Close();_blockedPointerFrame=_blockedCancelFrame=-1;}
 }

@@ -12,6 +12,9 @@ namespace SmartInventoryArrange.Core;
 /// </summary>
 public sealed partial class Native34Solver
 {
+    public bool DefaultOrientationVisuals { get; init; }
+    private bool _defaultVisualActive;
+    private bool _wordRefill; // Only V7 detached gun-refill children enable this representation.
     public int NodeLimit { get; init; } = 250000;
     public int MaxPasses { get; init; } = 8;
     public string Diagnostic { get; private set; } = "";
@@ -193,12 +196,12 @@ public sealed partial class Native34Solver
                     next.Add(new(state.Items.Append(q).ToArray(), Math.Max(state.Width, x + o.Mask.Width), Math.Max(state.Height, o.Mask.Height), 1, state.Landscape + (o.Mask.Width > o.Mask.Height ? 1 : 0))); break;
                 }
             }
-            states = next.OrderBy(t => t.Width).ThenBy(t => t.Height).ThenBy(t => Key(t.Items), StringComparer.Ordinal).Take(beam).ToList();
+            states = _deferMaterializationEnabled&&(_wordRefill||_defaultVisualActive)?TakeInterlockRowsDeferred(next,beam):next.OrderBy(t => t.Width).ThenBy(t => t.Height).ThenBy(t => PoolKey(t.Items), StringComparer.Ordinal).Take(beam).ToList();
             if (states.Count == 0) break;
         }
         return states;
     }
-    private List<Template> Templates(LayoutItem[] members, string style)
+    private List<Template> TemplatesOriginal(LayoutItem[] members, string style)
     {
         string ck = string.Join("/", members.Select(i => i.StableId)) + ":" + style;
         if (_templates.TryGetValue(ck, out var cached)) return cached;
@@ -233,7 +236,7 @@ public sealed partial class Native34Solver
                 }
             }
         }
-        result = result.Select(t => (Template:t, Key:Key(t.Items)))
+        result = result.Select(t => (Template:t, Key:PoolKey(t.Items)))
             .GroupBy(t => t.Key, StringComparer.Ordinal).Select(g => g.First()).OrderBy(t => t.Template.Rows)
             .ThenBy(t => t.Template.Landscape)
             .ThenBy(t => t.Template.Height).ThenBy(t => -t.Template.Width).ThenBy(t => t.Key, StringComparer.Ordinal)
@@ -242,10 +245,26 @@ public sealed partial class Native34Solver
     }
     private void Add(IEnumerable<Placement> q, string generator, string? knownKey = null)
     {
-        var array = q.OrderBy(a => a.StableId, StringComparer.Ordinal).ToArray();
-        if (!ValidateLayout(_p, array)) throw new InvalidOperationException("Generated candidate violated immutable geometry: " + generator);
-        string key = knownKey ?? Key(array);
-        if (!_pool.TryGetValue(key, out var record)) record = (array, new SortedSet<string>(StringComparer.Ordinal));
+        Placement[]? array;
+        if(_wordRefill||_defaultVisualActive)
+        {
+            // Owned search arrays/lists can be read directly; deferred
+            // producers are still fully materialized before validation.
+            var source=q as IReadOnlyList<Placement>??q.ToArray();
+            array=(_candidateValidation??=new(_p)).OrderValidated(source);
+        }
+        else
+        {
+            array=q.OrderBy(a=>a.StableId,StringComparer.Ordinal).ToArray();
+            if(!ValidateLayout(_p,array))array=null;
+        }
+        if(array==null)throw new InvalidOperationException("Generated candidate violated immutable geometry: "+generator);
+        string key = knownKey ?? PoolKey(array);
+        if (!_pool.TryGetValue(key, out var record))
+        {
+            record = (array, new SortedSet<string>(StringComparer.Ordinal));
+            if(_defaultVisualActive&&_incrementalBestEnabled&&!_bestValuePruned&&_bestValuePending!=null)_bestValuePending.Add(key);
+        }
         record.Generators.Add(generator); _pool[key] = record;
     }
     private bool UnitTail(LayoutItem[] ms, List<Placement> placed)
@@ -263,30 +282,50 @@ public sealed partial class Native34Solver
         }
         return true;
     }
+    private sealed record ReusedShelf(Placement[] Q,int Placed,string? Failed);
+    private Dictionary<string,ReusedShelf>? _v7ShelfCache;
     private void Shelf(string order, string style, string layout)
     {
+        if(_deferMaterializationEnabled&&(_wordRefill||_defaultVisualActive)){ShelfDeferred(order,style,layout);return;}
         var groups = OrderedFamilies(order, layout == "unit-tail");
+        string? reuseKey=null;
+        if(_wordRefill||_defaultVisualActive)
+        {
+            // Internal numeric family indices are collision-free here; do not
+            // concatenate arbitrary item names/IDs into an ambiguous key.
+            reuseKey=_pass+":"+layout+":"+style+":"+string.Join(",",groups.Select(g=>_families.IndexOf(g)));
+            _v7ShelfCache??=new(StringComparer.Ordinal);
+            if(_v7ShelfCache.TryGetValue(reuseKey,out var saved))
+            {
+                string source=$"global:{layout}:{order}:{style}";
+                _runs.Add($"{source}:complete={saved.Failed==null}:placed={saved.Placed}:failed={saved.Failed??"none"}");
+                if(saved.Failed==null)Add(saved.Q,source);
+                return;
+            }
+        }
         var placed = _p.Fixed.ToList(); int floor = 0, bandTop = -1, bandHeight = 0; string? failed = null;
+        var probe=_wordRefill||_defaultVisualActive?PlacementProbeBoard(_p.Fixed):null;
         foreach (var group in groups)
         {
             var ms = group.Items; bool anchor = ms.Any(Anchor);
             if (layout == "unit-tail" && ms[0].Area == 1 && _families.Count(g => g.Items[0].Area == 1) == 1)
-            { if (!UnitTail(ms, placed)) { failed = group.Key; break; } else continue; }
-            var choices = new List<(int Rows, int Penalty, int Y, int X, int H, int W, Placement[] Q)>(); var occ = Cells(placed);
+            { if (!UnitTail(ms, placed)) { failed = group.Key; break; } if(probe!=null)MarkProbeItems(probe,placed);continue; }
+            var choices = new List<(int Rows, int Penalty, int Y, int X, int H, int W, Placement[] Q)>(); var occ = probe==null?Cells(placed):null;
             foreach (var t in Templates(ms, style))
             {
-                int penalty = t.Landscape;
+                int penalty = t.Landscape;var mask=probe==null?null:PlacementProbeMask(t);
                 int startY = anchor || layout != "shelf" ? 0 : bandTop >= 0 && t.Height == bandHeight && t.Rows == 1 ? bandTop : floor; bool found = false;
                 for (int y = startY; y + t.Height <= _p.Height && !found; y++) for (int x = 0; x + t.Width <= _p.Width; x++)
                 {
-                    if (!Fits(t.Items, x, y, occ)) continue;
+                    if (probe==null?!Fits(t.Items,x,y,occ!):!PlacementProbeFits(probe,mask!,x,y)) continue;
                     choices.Add((t.Rows, penalty, y, x, t.Height, t.Width, Move(t.Items, x, y))); found = true; break;
                 }
             }
             if (choices.Count == 0) { failed = group.Key; break; }
-            var best = choices.OrderBy(t => t.Rows).ThenBy(t => t.Penalty).ThenBy(t => t.Y).ThenBy(t => t.X).ThenBy(t => t.H).ThenBy(t => t.W).ThenBy(t => Key(t.Q), StringComparer.Ordinal).First();
-            placed.AddRange(best.Q); floor = Math.Max(floor, best.Y + best.H); if (!anchor) { bandTop = best.Y; bandHeight = best.H; }
+            var best = choices.OrderBy(t => t.Rows).ThenBy(t => t.Penalty).ThenBy(t => t.Y).ThenBy(t => t.X).ThenBy(t => t.H).ThenBy(t => t.W).ThenBy(t => PoolKey(t.Q), StringComparer.Ordinal).First();
+            placed.AddRange(best.Q);if(probe!=null)MarkProbeItems(probe,best.Q); floor = Math.Max(floor, best.Y + best.H); if (!anchor) { bandTop = best.Y; bandHeight = best.H; }
         }
+        if(reuseKey!=null)_v7ShelfCache![reuseKey]=new(placed.Where(q=>_docs.ContainsKey(q.StableId)).ToArray(),placed.Count-_p.Fixed.Count,failed);
         string gid = $"global:{layout}:{order}:{style}"; _runs.Add($"{gid}:complete={failed == null}:placed={placed.Count - _p.Fixed.Count}:failed={failed ?? "none"}");
         if (failed == null) Add(placed.Where(q => _docs.ContainsKey(q.StableId)), gid);
     }
@@ -304,12 +343,13 @@ public sealed partial class Native34Solver
     }
     private Metrics Measure(IReadOnlyList<Placement> movable, string? knownKey = null)
     {
-        string key = knownKey ?? Key(movable);
+        string key = knownKey ?? PoolKey(movable);
         if (_metricCache.TryGetValue(key, out var cached)) return cached;
         var result = MeasureCore(movable); _metricCache[key] = result; return result;
     }
     private Metrics MeasureCore(IReadOnlyList<Placement> movable)
     {
+        if((_wordRefill||_defaultVisualActive)&&movable.Count==_p.Items.Count)return (_fastMetricWorkspace??=new(this)).Measure(movable);
         var all = _p.Fixed.Concat(movable).ToArray(); var bands = new List<GroupMetric>();
         foreach (var g in movable.GroupBy(Type, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
         {

@@ -8,7 +8,10 @@ public sealed partial class Native34Solver
     public SearchSession CreateInsertionSession(LayoutProblem union,IReadOnlyList<Placement> residentOriginals,IReadOnlyCollection<string> incomingIds)
     {
         var ids=new HashSet<string>(incomingIds,StringComparer.Ordinal);
-        if(ids.Count==0||ids.Count!=incomingIds.Count||ids.Any(id=>!union.Items.Any(i=>i.StableId==id)))throw new ArgumentException("Insertion identities must be unique members of the union.");
+        // Only the private owned-child boundary uses the linear membership table.
+        // External insertion keeps its original validation/exception order.
+        var members=_borrowOwnedSnapshot?union.Items.Select(i=>i.StableId).ToHashSet(StringComparer.Ordinal):null;
+        if(ids.Count==0||ids.Count!=incomingIds.Count||ids.Any(id=>members!=null?!members.Contains(id):!union.Items.Any(i=>i.StableId==id)))throw new ArgumentException("Insertion identities must be unique members of the union.");
         var residents=new LayoutProblem{Width=union.Width,Height=union.Height,Usable=union.Usable,Fixed=union.Fixed,Items=union.Items.Where(i=>!ids.Contains(i.StableId)).ToArray(),CategoryOrder=union.CategoryOrder};
         if(!ValidateLayout(residents,residentOriginals))throw new ArgumentException("Valid complete resident snapshot required for insertion.");
         return CreateSessionCore(union,residentOriginals,true);

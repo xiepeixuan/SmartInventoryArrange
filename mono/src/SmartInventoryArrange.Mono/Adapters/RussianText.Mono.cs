@@ -5,6 +5,9 @@ internal static class RussianText
 {
     private static readonly Dictionary<string,string> Texts=new(StringComparer.Ordinal)
     {
+        ["Did you know?"]="Знаете ли вы?",
+        ["Do not rotate items when arranging"]="Не вращать при сортировке",
+        ["Did you know? Except for firearms, all items (such as meat and syringes) can keep their vanilla orientation instead of being turned upright. This update greatly improves the results of this arrangement mode.\nPress {0} to open settings and enable \"Do not rotate items when arranging\".\nThis tip appears only once. This feature is still being improved. Please try it and leave your feedback. Thank you!"]="Знаете ли вы? Все предметы, кроме огнестрельного оружия (например, мясо и шприцы), могут сохранять исходную ориентацию из игры, а не поворачиваться вертикально. Это обновление значительно улучшает результат такой сортировки.\nНажмите {0}, откройте настройки и включите «Не вращать при сортировке».\nЭта подсказка появляется только один раз. Функция ещё совершенствуется. Попробуйте её и оставьте отзыв. Спасибо!",
         ["Smart Inventory Arrange Settings"]="Настройки умной сортировки",
         ["Completed"]="Готово",
         ["Arranging container {0}/{1}…"]="Сортировка контейнера {0}/{1}…",
@@ -22,6 +25,16 @@ internal static class RussianText
         ["Scope"]="Область",
         ["Smart Arrange"]="Умная сортировка",
         ["Keep Container Layout"]="Сохранять контейнеры",
+        ["Keep Containers & Machines"]="Сохранять контейнеры и машины",
+        ["Show “Keep Containers & Machines”"]="Показывать «Сохранять контейнеры и машины»",
+        ["With \"Keep Containers & Machines\" selected, containers with storage windows, machines, chargers, batteries and energy arrays stay in place; other items are arranged around them."]="При выборе «Сохранять контейнеры и машины» контейнеры с окном хранения, машины, зарядные устройства, батареи и энергетические массивы остаются на месте; остальные предметы сортируются вокруг них.",
+        ["Open this window"]="Клавиша открытия окна",
+        ["Show arrange prompts"]="Показывать подсказки при сортировке",
+        ["Off: items are preferably arranged upright. On: items keep their vanilla default orientation. Firearms are excluded."]="Если выключено, предпочтительна вертикальная укладка. Если включено, сохраняется исходная ориентация из игры. Огнестрельное оружие — исключение.",
+        ["If items fit, they are placed without moving existing items. Otherwise, drop them anywhere in an open container to rearrange and make room; anything that still does not fit stays at the source."]="Если места хватает, предметы помещаются без перемещения остальных. Иначе перетащите их в любое место открытого контейнера — мод пересортирует содержимое и освободит место. То, что не поместится, останется на прежнем месте.",
+        ["Shows room-making progress and results, independently of arrange prompts."]="Показывает ход и результат освобождения места независимо от подсказок при сортировке.",
+        ["Keep containers and machines in place in preserve mode"]="Не перемещать контейнеры и машины в режиме сохранения",
+        ["Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."]="Контейнеры с окном хранения, машины, зарядные устройства, батареи и энергетические массивы остаются на месте.",
         ["Preserve Containers"]="Сохранять контейнеры",
         ["Container under cursor"]="Под курсором",
         ["All open containers"]="Все открытые контейнеры",

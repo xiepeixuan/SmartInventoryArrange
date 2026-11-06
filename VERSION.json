@@ -1,10 +1,10 @@
 {
-  "version": "3.17.41-mono.1",
-  "assemblyVersion": "3.17.41.0",
+  "version": "3.17.47-mono.1",
+  "assemblyVersion": "3.17.47.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "publishedDllSha256": "34F7ED23DC7A7BF931FD46440C786D0B34442D7835D8C379A7EBD441233F5C48",
+  "publishedDllSha256": "1E5809D8AB887527A715BC865238601DD29BA646C5036E1E0A31B9490699559B",
   "userRuntimeFeedback": "Offline validation passed; Unity in-game acceptance not recorded.",
   "publicReplayCorpus": "208 synthetic generated inputs; distinct from private historic 208"
 }

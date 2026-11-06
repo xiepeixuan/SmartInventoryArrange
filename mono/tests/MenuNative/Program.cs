@@ -16,7 +16,7 @@ public static class NativeMenuPatchChecks
         {
             var assembly=typeof(SmartArrangeMonoMod).Assembly;
             string loaded=assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
-            if(!loaded.StartsWith("3.17.41-mono.1",StringComparison.Ordinal))throw new Exception("Loaded product version mismatch: "+loaded);
+            if(!loaded.StartsWith("3.17.47-mono.1",StringComparison.Ordinal))throw new Exception("Loaded product version mismatch: "+loaded);
             var uiFlags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
             foreach(string field in new[]{"titleText","topCloseButton","headerButtons"})if(typeof(PixelWindow).GetField(field,uiFlags)==null)throw new Exception("Native title anchor field missing: "+field);
             var rt=typeof(PixelWindow).GetProperty("rectTransform")!.PropertyType;

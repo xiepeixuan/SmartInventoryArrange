@@ -9,7 +9,8 @@ using System.Text.RegularExpressions;
 
 int checks=0;var labels=new List<string>();var blocks=new List<string>();
 void Check(bool v,string s){checks++;labels.Add(s);if(!v)throw new Exception(s);}
-var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var config=ModHelper.GetConfig("smart_inventory_arrange");var gui=SettingsRuntime.Gui!;
+var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();
+int initialWrites=ModHelper.DataWrites,initialReads=ModHelper.DataReads;var config=ModHelper.GetConfig("smart_inventory_arrange");var gui=SettingsRuntime.Gui!;
 void Click(SettingsAction action){var r=UnifiedSettingsGui.Bounds(action);Input.mousePosition=new(r.x+r.width/2,Screen.height-r.y-r.height/2);Input.Frame();Input.MouseDown=true;gui.Update();Input.Frame();Input.MouseUp=true;gui.Update();}
 Check(!SettingsRuntime.ShowArrangeNotifications,"old/missing config defaults to all notifications off");
 gui.Model.IsOpen=true;
@@ -23,13 +24,14 @@ foreach(var size in new[]{(1280,720),(480,360)})
 }
 Screen.width=1280;Screen.height=720;
 foreach(var lang in new[]{SystemLanguage.English,SystemLanguage.Chinese})
-{Application.systemLanguage=lang;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains(lang==SystemLanguage.Chinese?"显示整理通知":"Show arrange notifications")),"localized notification control "+lang);}
+{Application.systemLanguage=lang;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains(lang==SystemLanguage.Chinese?"整理时显示提示":"Show arrange prompts")),"localized notification control "+lang);}
 foreach(var outcome in Enum.GetValues<ArrangeOutcome>().Where(x=>x!=ArrangeOutcome.Running))
 {var n=ArrangeFeedback.Begin();ArrangeFeedback.Finish(n,outcome);Check(ArrangeFeedback.ToastText(true)==""&&ArrangeFeedback.ToastText(false)=="","hidden terminal outcome "+outcome);}
 ArrangeFeedback.Begin();Check(ArrangeFeedback.ToastText(false)=="","running is also hidden when disabled");
 Click(SettingsAction.Notifications);var visible=ArrangeFeedback.Begin();ArrangeFeedback.Finish(visible,ArrangeOutcome.Failed);
 Check(ArrangeFeedback.ToastText(false).Contains("SIA_SORT_ERROR"),"visible failure points to unique search token");
 mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();gui=SettingsRuntime.Gui!;
+Check(ModHelper.DataWrites==initialWrites&&ModHelper.DataReads==initialReads+1,"reload only reads completed settings migration marker");initialReads=ModHelper.DataReads;
 Check(SettingsRuntime.ShowArrangeNotifications,"toggle persists across new native config entries");
 gui.Model.IsOpen=true;Click(SettingsAction.Defaults);Check(!SettingsRuntime.ShowArrangeNotifications&&config.Saved["ShowArrangeNotifications"]=="False","reset restores default-off notifications");gui.Close();
 
@@ -59,7 +61,7 @@ string ErrorSince(int start,string phase)
     var found=MelonLogger.Lines.Skip(start).Where(s=>s.Contains("SIA_SORT_ERROR BEGIN")).ToArray();Check(found.Length==1,"one atomic error block for "+phase);
     string block=found[0];var begin=Regex.Match(block,@"SIA_SORT_ERROR BEGIN id=([^\r\n]+)").Groups[1].Value;
     Check(block.EndsWith("SIA_SORT_ERROR END id="+begin),"matching BEGIN/END id "+phase);
-    Check(block.Contains("version=3.17.41-mono.1")&&block.Contains("PRIMARY EXCEPTION (complete):")&&block.Contains("stage="+phase),"version/phase/primary present "+phase);
+    Check(block.Contains("version=3.17.47-mono.1")&&block.Contains("PRIMARY EXCEPTION (complete):")&&block.Contains("stage="+phase),"version/phase/primary present "+phase);
     blocks.Add(block);return block;
 }
 int start=MelonLogger.Lines.Count;var inv=Inventory();inv.inventoryShape=null!;Run(inv);var block=ErrorSince(start,"capture");Check(block.Contains("Inventory has no grid shape")&&ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Failed&&!SmartArrangeMod.Busy,"capture failure searchable and busy released");
@@ -77,7 +79,7 @@ start=MelonLogger.Lines.Count;var full=new SortErrorRecord(){Stage="format-check
 start=MelonLogger.Lines.Count;inv=Inventory();inv.OnSlotCheck=()=>throw new IOException("APPLY_ROOT");inv.OnValidate=()=>{inv.childItems[0].modifiedShape.minX=9;};Run(inv);block=ErrorSince(start,"commit");Check(block.Contains("APPLY_ROOT")&&block.Contains("Rollback verification failed")&&block.Contains("rollback=failed"),"restoration pose mismatch is reported instead of claiming recovery succeeded");
 start=MelonLogger.Lines.Count;SortErrorRecord.External("enumeration-window-skipped",new InvalidOperationException("TARGET_DISCOVERY"),true);block=ErrorSince(start,"enumeration-window-skipped");Check(block.Contains("category=recoverable")&&block.Contains("TARGET_DISCOVERY"),"recoverable selection error uses same full search block");
 Check(blocks.Select(s=>Regex.Match(s,@"BEGIN id=([^\r\n]+)").Groups[1].Value).Distinct().Count()==blocks.Count,"request/block ids unique within run");
-Check(!MonoDiagnostics.DetailedEnabled&&ModHelper.DataWrites==0&&ModHelper.DataReads==0,"all failure reports use normal game logger without inventory file IO");
+Check(!MonoDiagnostics.DetailedEnabled&&ModHelper.DataWrites==initialWrites&&ModHelper.DataReads==initialReads,"all failure reports use normal game logger without inventory file IO");
 start=MelonLogger.Lines.Count;Run(Inventory());Check(!MelonLogger.Lines.Skip(start).Any(s=>s.Contains("SIA_SORT_ERROR")),"successful arrangement does not emit error block");
 EmporiumEntry.Instance=null;mod.OnDisable();var output=args.Length>0?args[0]:".";Directory.CreateDirectory(output);File.WriteAllLines(Path.Combine(output,"update-checks.txt"),labels);File.WriteAllText(Path.Combine(output,"synthetic-error-blocks.txt"),string.Join("\n\n",blocks));
 Console.WriteLine($"UPDATE_SAFETY checks={checks}/{checks} notificationsDefaultOff=True nativeShowcaseAllOpenOnly=True uniformErrorBlocks=True primaryAndRollbackRetained=True defaultZeroExportIO=True syntheticOnly=True exit=0");
