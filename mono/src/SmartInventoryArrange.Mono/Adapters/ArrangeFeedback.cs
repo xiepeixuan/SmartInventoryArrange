@@ -10,7 +10,7 @@ internal sealed class ArrangeNotice
     internal long DisplayOrder;
     internal double Started;
     internal int BatchIndex,BatchTotal;
-    internal bool CanContinue;
+    internal bool CanContinue,Silent;
     internal ArrangeOutcome Outcome=ArrangeOutcome.Running;
 }
 internal static class ArrangeFeedback
@@ -20,35 +20,48 @@ internal static class ArrangeFeedback
     private static string _noticeCn="",_noticeEn="";
     private static long _until;
     private static long _noticeOrder;
+    private static bool _undoRejected,_placementNotice;
+    internal static bool ExplicitUndoNotice=>_undoRejected&&HasNotice;
+    internal static bool ExplicitPlacementNotice=>_placementNotice&&HasNotice;
     private static bool HasNotice=>_noticeCn.Length>0&&Stopwatch.GetTimestamp()<_until;
     internal static long DisplayOrder=>HasNotice?_noticeOrder:CurrentNotice?.DisplayOrder??0;
     internal static bool Running=>!HasNotice&&CurrentNotice?.Outcome==ArrangeOutcome.Running;
     internal static double Started=>CurrentNotice?.Started??0;
     private static bool Chinese=>GameLanguage.Chinese;
-    internal static ArrangeNotice Begin(int index=0,int total=0)
+    internal static ArrangeNotice Begin(int index=0,int total=0,bool silent=false)
     {
         NativeIdentity.AssertMainThread();
+        if(silent)return new ArrangeNotice{Silent=true};
         var r=new ArrangeNotice{Id=++_serial,DisplayOrder=SmartInsertStatusGui.NewOrder(),Started=SmartInsertFeedback.Now,BatchIndex=index,BatchTotal=total};
-        CurrentNotice=r;_noticeCn=_noticeEn="";return r;
+        CurrentNotice=r;_noticeCn=_noticeEn="";_undoRejected=_placementNotice=false;return r;
     }
     internal static bool Current(ArrangeNotice r)=>ReferenceEquals(CurrentNotice,r)&&r.Id==_serial;
     internal static void Finish(ArrangeNotice r,ArrangeOutcome outcome)
     {
         NativeIdentity.AssertMainThread();
-        if(!Current(r)||r.Outcome!=ArrangeOutcome.Running)return;
-        r.Outcome=outcome;_noticeCn=_noticeEn="";_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+(long)((outcome==ArrangeOutcome.Applied?1.5:outcome==ArrangeOutcome.Failed?5:3)*Stopwatch.Frequency):0;
+        if(r.Outcome!=ArrangeOutcome.Running)return;
+        if(r.Silent){r.Outcome=outcome;return;}
+        if(!Current(r))return;
+        r.Outcome=outcome;_noticeCn=_noticeEn="";_undoRejected=_placementNotice=false;_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+(long)((outcome==ArrangeOutcome.Applied?1.5:outcome==ArrangeOutcome.Failed?5:3)*Stopwatch.Frequency):0;
     }
     internal static void Notice(string cn,string en)
     {
         if(!SettingsRuntime.ShowArrangeNotifications){ClearOverlay();return;}
+        SetNotice(cn,en,false);
+    }
+    internal static void UndoRejected(string cn,string en)=>SetNotice(cn,en,true);
+    internal static void PlacementNotice(string cn,string en){SetNotice(cn,en,false);_placementNotice=true;}
+    private static void SetNotice(string cn,string en,bool undoRejected)
+    {
+        _undoRejected=undoRejected;_placementNotice=false;
         _noticeOrder=CurrentNotice?.Outcome==ArrangeOutcome.Running?CurrentNotice.DisplayOrder:SmartInsertStatusGui.NewOrder();_noticeCn=cn;_noticeEn=en;_until=Stopwatch.GetTimestamp()+3*Stopwatch.Frequency;
     }
     // Clear visual text only, not the active transaction's identity/outcome.
-    internal static void ClearOverlay(){_noticeCn=_noticeEn="";_until=0;}
+    internal static void ClearOverlay(){_noticeCn=_noticeEn="";_until=0;_undoRejected=_placementNotice=false;}
     internal static void ResetTransient()
     {
         if(CurrentNotice is {Outcome:ArrangeOutcome.Running} r)r.Outcome=ArrangeOutcome.Cancelled;
-        SmartInsertStatusGui.Reset();_serial++;CurrentNotice=null;_noticeCn=_noticeEn="";_until=0;
+        SmartInsertStatusGui.Reset();_serial++;CurrentNotice=null;ClearOverlay();
     }
     internal static string OutcomeText(ArrangeNotice r,bool cn)=>r.Outcome switch
     {
@@ -64,7 +77,7 @@ internal static class ArrangeFeedback
     };
     internal static string ToastText(bool cn)
     {
-        if(!SettingsRuntime.ShowArrangeNotifications)return "";
+        if(!SettingsRuntime.ShowArrangeNotifications&&!ExplicitUndoNotice&&!ExplicitPlacementNotice)return "";
         if(_noticeCn.Length>0&&Stopwatch.GetTimestamp()<_until)return cn?_noticeCn:_noticeEn;
         var r=CurrentNotice;if(r==null)return "";
         if(r.Outcome!=ArrangeOutcome.Running&&Stopwatch.GetTimestamp()>=_until)return "";

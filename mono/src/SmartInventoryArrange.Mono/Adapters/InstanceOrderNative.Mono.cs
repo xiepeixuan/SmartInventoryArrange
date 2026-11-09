@@ -8,6 +8,25 @@ internal static class InstanceOrderNative
 {
     private static TagState? Tag(GameItem item,string key)
     {var d=item.state?.dict;return d==null||!d.ContainsKey(key)?null:d[key];}
+
+    // Exact entries from Brewing Expansion 3.6.8.1 BrewingFruits; excludes vanilla berries and processed products.
+    private static bool IsBrewingFruit(string id)=>id is "be_chili_fruit" or
+        "be_rice_fruit" or
+        "be_wheat_fruit" or
+        "be_wormwood_fruit" or
+        "be_sichuan_pepper_fruit" or
+        "be_lemon_fruit" or
+        "be_yellow_grape_fruit" or
+        "be_sugarcane_fruit" or
+        "be_cucumber_fruit" or
+        "be_lychee_fruit" or
+        "be_jasmine_fruit" or
+        "be_green_grape_fruit" or
+        "be_osmanthus_fruit" or
+        "be_bayberry_fruit" or
+        "be_void_plum_fruit" or
+        "be_stardust_berry_fruit" or
+        "be_jeanne_moreau_fruit";
     private static int? Int(GameItem item,string key)=>Tag(item,key)?.valueInt;
     private static string Text(GameItem item,string key)=>Tag(item,key)?.valueString??"";
     private static bool Has(GameItem item,string key)=>Tag(item,key)?.valueEnabled==true;
@@ -99,7 +118,7 @@ internal static class InstanceOrderNative
             RemainingEnergy=profile=="energy"?Int(item,"power_source_item_energy"):null,
             Durability=profile=="durability"?Int(item,"DURABILITY_TAG"):null,
             Purity=profile=="chemical"?Double(item,"CHEMICAL_PRODUCT_PURITY_TAG"):null,
-            QualityRank=quality,FreshnessRank=Rank("CATEGORY_FRESHNESS"),EquipmentRank=Rank("CATEGORY_EQUIPMENT_CONDITION"),
+            QualityRank=quality,BrewingFruitQuality=IsBrewingFruit(item.identifier)?Int(item,"BERRY_CONDITION_INT"):null,FreshnessRank=Rank("CATEGORY_FRESHNESS"),EquipmentRank=Rank("CATEGORY_EQUIPMENT_CONDITION"),
             Expired=expired,Unavailable=unavailable,Opened=Rank("CATEGORY_OPEN_BOX"),Rusted=Rank("CATEGORY_RUSTED"),Dented=Rank("CATEGORY_DENTED"),Counterfeit=counterfeit,Diagnostics=diagnostics},captured.Guards);
     }
     internal static SmartInventoryArrange.Core.ItemStateSnapshot CaptureState(GameItem item)=>CaptureRaw(item).Snapshot;

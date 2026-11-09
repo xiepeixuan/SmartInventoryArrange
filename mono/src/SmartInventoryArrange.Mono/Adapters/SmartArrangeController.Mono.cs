@@ -25,11 +25,12 @@ internal static class SmartArrangeMod
                 if(_worker?.IsFaulted==true)_ = _worker.Exception;
                 Search.Reset();_worker=null;_orphanedWorker=false;_busy=false;
             }
-            return _busy||SmartInsertController.Busy;
+            return _busy||SmartInsertController.Busy||PostInsertArrange.Applying||FixedPlacementController.Busy;
         }
         set=>_busy=value;
     }
     internal static ConfigEntry<bool> KeepContainers = null!;
+    internal static bool ShouldKeepContainers(bool preserveMode)=>preserveMode&&KeepContainers.Value;
     internal static readonly RuntimeEpoch Lifecycle = new();
     private static readonly GlobalArrangeController Search = new();
 
@@ -40,21 +41,35 @@ internal static class SmartArrangeMod
         try{if(stillEligible!=null&&!stillEligible())return;}
         catch(Exception ex){SortErrorRecord.External("target-eligibility",ex);var rejected=ArrangeFeedback.Begin(batchIndex,batchTotal);ArrangeFeedback.Finish(rejected,ArrangeOutcome.Failed);return;}
         if (Busy || ArrangeUndo.Running || ArrangeUndo.NativeSorting || (batchTotal==0&&OpenInventoryBatch.PendingCount>0)) { ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running."); MonoLog.Warning("Smart arrange ignored: an arrangement is already running."); return; }
+        PostInsertArrange.PrioritizePlayer(inventory);
         Busy = true;
-        OrientationIntro.Preempt();
+        OrientationIntro.Preempt();SettingsIntro.Preempt();
         var notice=ArrangeFeedback.Begin(batchIndex,batchTotal);
         var timing=ArrangeTiming.Begin();
         var error=new SortErrorRecord(preserveContainers,batchIndex,batchTotal,batchTotal>0?"shortcut":"context-menu");
         long generation=Lifecycle.Generation;
         var export=MonoDiagnostics.CreateExport();
         bool defaultOrientation=SettingsRuntime.DefaultOrientation;
-        bool keepContainers=preserveContainers&&KeepContainers.Value;
-        try{ModLoader.Instance.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,timing,error,export,defaultOrientation,undoGroup));}
+        bool keepContainers=ShouldKeepContainers(preserveContainers);
+        try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,timing,error,export,defaultOrientation,undoGroup));}
         catch(Exception ex){Busy=false;Search.Reset();error.Write(ex);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);timing?.Finish(notice.Outcome);}
     }
 
-    private static IEnumerator CaptureAndApply(GameGridInventory inventory,bool keepContainers,bool preserveContainers,long generation,Func<bool>? stillEligible,ArrangeNotice notice,ArrangeTiming? timing,SortErrorRecord error,DetailedExport? export,bool defaultOrientation,ArrangeUndo.Group? undoGroup)
+    internal static void RunAfterInsert(PostInsertArrange.Job job,ArrangeUndo.Group undoGroup)
     {
+        var notice=ArrangeFeedback.Begin(silent:true);
+        try
+        {
+            if(!PostInsertArrange.Eligible(job)){job.Finished=true;return;}
+            var error=new SortErrorRecord(job.Preserve,source:"post-insert-arrange");
+            GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,ArrangeTiming.Begin(),error,null,SettingsRuntime.DefaultOrientation,undoGroup,job));
+        }
+        catch(Exception ex){job.Finished=true;SortErrorRecord.External("post-insert-start",ex);}
+    }
+
+    private static IEnumerator CaptureAndApply(GameGridInventory inventory,bool keepContainers,bool preserveContainers,long generation,Func<bool>? stillEligible,ArrangeNotice notice,ArrangeTiming? timing,SortErrorRecord error,DetailedExport? export,bool defaultOrientation,ArrangeUndo.Group? undoGroup,PostInsertArrange.Job? automatic=null)
+    {
+        var search=automatic?.Search??Search;
         InventoryTransaction? tx=null;
         using var steps=InventoryTransaction.CaptureSteps(inventory,keepContainers,value=>tx=value,export).GetEnumerator();
         var budget=new CaptureFrameBudget();
@@ -83,7 +98,7 @@ internal static class SmartArrangeMod
                 catch(Exception ex){failure=ex;}
                 if(failure!=null)
                 {
-                    Search.Reset();
+                    search.Reset();
                     var outcome=failure is OperationCanceledException?ArrangeOutcome.Cancelled:
                         failure.Message.StartsWith("Game reports this inventory cannot be sorted.",StringComparison.Ordinal)?ArrangeOutcome.NotSortable:
                         failure is InvalidOperationException&&failure.Message.StartsWith("Snapshot guard",StringComparison.Ordinal)?ArrangeOutcome.InventoryChanged:ArrangeOutcome.Failed;
@@ -111,24 +126,34 @@ internal static class SmartArrangeMod
                 }
             }
             catch(Exception ex){preparationFailure=ex;}
-            if(preparationFailure!=null){Search.Reset();error.Write(preparationFailure,tx);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);yield break;}
+            if(preparationFailure!=null){search.Reset();error.Write(preparationFailure,tx);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);yield break;}
             if(tx!.MovableCount==0)yield break;
-            var routine=SolveAndApply(tx,generation,stillEligible,notice,timing,error,undoGroup);
+            var routine=SolveAndApply(tx,generation,stillEligible,notice,timing,error,undoGroup,search,automatic);
             using var solve=routine as IDisposable;
             while(routine.MoveNext())yield return routine.Current;
         }
         finally
         {
             if(notice.Outcome==ArrangeOutcome.Running)ArrangeFeedback.Finish(notice,ArrangeOutcome.Cancelled);
-            if(_worker!=null&&!_worker.IsCompleted){_orphanedWorker=true;Busy=true;}
-            else{_worker=null;Busy=false;if(!Lifecycle.IsCurrent(generation))Search.Reset();}
-            timing?.Finish(notice.Outcome);
-            OrientationIntro.ArrangementFinished(defaultOrientation,notice.Outcome);
+            if(automatic!=null){automatic.Outcome=notice.Outcome;automatic.Finished=true;timing?.Finish(notice.Outcome);}
+            else
+            {
+                if(_worker!=null&&!_worker.IsCompleted){_orphanedWorker=true;Busy=true;}
+                else{_worker=null;Busy=false;if(!Lifecycle.IsCurrent(generation))Search.Reset();}
+                timing?.Finish(notice.Outcome);
+                OrientationIntro.ArrangementFinished(defaultOrientation,notice.Outcome);
+                if(Lifecycle.IsCurrent(generation))
+                {
+                    SettingsIntro.ArrangementFinished(notice.Outcome);
+                    if(!preserveContainers)ReleaseNotice.SmartArrangementFinished(notice.Outcome);
+                }
+            }
         }
     }
 
-    private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, ArrangeTiming? timing, SortErrorRecord error, ArrangeUndo.Group? undoGroup)
+    private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, ArrangeTiming? timing, SortErrorRecord error, ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic)
     {
+        void Track(Task? worker){if(automatic==null)_worker=worker;else automatic.Worker=worker;}
         bool applied=false;
         bool applicationStarted=false;
         bool validatingSnapshot=false;
@@ -137,33 +162,34 @@ internal static class SmartArrangeMod
         // Begin uses only detached immutable data. Await completion before Reset,
         // cancellation or the main-thread request log can touch this controller.
         Task<GlobalArrangeController.Request> preparation;
-        try{preparation=Task.Run(()=>{using var measure=timing?.Measure(ArrangePhase.Solve);tx.PrepareManaged();return Search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request>(ex);}
-        _worker=preparation;
+        try{preparation=GameWork.Run(token=>{using var measure=timing?.Measure(ArrangePhase.Solve);tx.PrepareManaged();token.ThrowIfCancellationRequested();return search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request>(ex);}
+        Track(preparation);
         while(!preparation.IsCompleted)yield return null;
-        _worker=null;
+        Track(null);
         GlobalArrangeController.Request? request=null;
         Task<(LayoutResult result,LayoutScore baseline,string Diagnostic,Native34Solver.SearchProgress progress)> task;
         try{
             if(preparation.IsFaulted)throw preparation.Exception!;
             if(preparation.IsCanceled)throw new OperationCanceledException("Detached preparation cancelled.");
             if(!Lifecycle.IsCurrent(generation))throw new OperationCanceledException("Mono lifecycle changed during preparation.");
+            if(automatic!=null&&stillEligible?.Invoke()!=true)throw new OperationCanceledException("Post-insert request superseded before search.");
             error.Stage="search-start";
             request=preparation.Result;
             MonoLog.Msg($"Smart arrange request: action={(request.Restarted ? "fresh-global" : "resume-frontier")}, input={request.InputSignature}, nodeBudget={request.NodeBudget}, previousNodes={request.Session.TotalNodes}");
             error.Stage="solve";
-            task=Task.Run(()=>
+            task=GameWork.Run(token=>
         {
             using var measure=timing?.Measure(ArrangePhase.Solve);
-            var progress=request.Session.Advance(request.NodeBudget,request.SolutionBatch);
+            var progress=request.Session.Advance(request.NodeBudget,request.SolutionBatch,token);
             var baseline=DeterministicSolver.Evaluate(tx.Problem,tx.OriginalPlacements); // telemetry only
             return (result:tx.OrderInstances(progress.Result),baseline,Diagnostic:request.Session.Diagnostic,progress);
         });}
         catch(OperationCanceledException){task=Task.FromCanceled<(LayoutResult,LayoutScore,string,Native34Solver.SearchProgress)>(new System.Threading.CancellationToken(true));}
         catch(Exception ex){task=Task.FromException<(LayoutResult,LayoutScore,string,Native34Solver.SearchProgress)>(ex);}
 
-        _worker=task;
+        Track(task);
         while (!task.IsCompleted) yield return null;
-        _worker=null;
+        Track(null);
 
         try
         {
@@ -188,7 +214,7 @@ internal static class SmartArrangeMod
                 throw new InvalidOperationException("Native34 final immutable geometry validation failed.");
             if (!result.Complete || result.UsedFallback || comparison <= 0)
             {
-                Search.Complete(request!,tx.Problem,tx.OriginalPlacements);
+                search.Complete(request!,tx.Problem,tx.OriginalPlacements);
                 WriteResult(tx,tx.OriginalPlacements,"kept-original",timing);
                 string reason = result.UsedFallback ? "no-fresh-complete-candidate-original-preserved" : solved.progress.Reason;
                 var baselineSpace = DeterministicSolver.EvaluateSpaceMetrics(tx.Problem, tx.OriginalPlacements);
@@ -200,10 +226,11 @@ internal static class SmartArrangeMod
 
             applicationStarted=true;error.Stage="commit";
             if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Batch target no longer eligible at commit.");
+            if(automatic!=null)PostInsertArrange.Applying=true;
             using(timing?.Measure(ArrangePhase.Commit))tx.Apply(result.Placements);
             applied=true;error.Stage="post-commit";
             WriteResult(tx,result.Placements,"applied",timing);
-            Search.Complete(request!,tx.Problem,result.Placements);
+            search.Complete(request!,tx.Problem,result.Placements);
             int rotations = result.Placements.Count(p => p.Rotated);
             MonoLog.Msg($"Smart arrange success: mode={DeterministicSolver.DensityMode(tx.Problem)}, occupancy={DeterministicSolver.OccupancyRatio(tx.Problem):P1}, placed={result.Placements.Count}, horizontalExceptions={rotations}, holes={result.Holes}, narrowFragments={result.NarrowFragments}, elapsed={result.Elapsed.TotalMilliseconds:F1}ms, fallback={result.UsedFallback}, visual={VisualSummary(result.Score)}, splitGroups={DeterministicSolver.DescribeSplits(result.Placements)}, native34={solved.Diagnostic}");
             ArrangeFeedback.Finish(notice,ArrangeOutcome.Applied);
@@ -212,7 +239,7 @@ internal static class SmartArrangeMod
         }
         catch (Exception ex)
         {
-            Search.Reset();
+            search.Reset();
             Exception? recovery=null;
             try {if(applied){using(timing?.Measure(ArrangePhase.Commit))tx.RestoreCapturedSnapshot();}}
             catch(Exception recoveryError){recovery=recoveryError;}
@@ -226,8 +253,8 @@ internal static class SmartArrangeMod
         }
         finally
         {
-            if (!Lifecycle.IsCurrent(generation)) Search.Reset();
-            Busy = false;
+            if (!Lifecycle.IsCurrent(generation)) search.Reset();
+            if(automatic==null)Busy=false;else PostInsertArrange.Applying=false;
         }
     }
 
@@ -254,7 +281,7 @@ internal static class SmartArrangeMod
         using(timing?.Measure(ArrangePhase.Export))MonoDiagnostics.TryExport(()=>tx.WriteResultSnapshot(placements,outcome));
     }
 
-    internal static void Invalidate() { Lifecycle.Invalidate(); if (!Busy) Search.Reset(); }
+    internal static void Invalidate() { Lifecycle.Invalidate(); GameWork.CancelPendingAndRunning(); if (!Busy) Search.Reset(); }
     private static string VisualSummary(LayoutScore score) =>
         $"typeSplits={-score.NegativeTypeRuns},typeRows={score.SameTypeRowAlignment},typeEdges={score.SameTypeHorizontalContact},cohortSplits={-score.NegativeCohortRuns},cohortRows={score.CohortRowAlignment},cohortEdges={score.CohortHorizontalContact}";
 

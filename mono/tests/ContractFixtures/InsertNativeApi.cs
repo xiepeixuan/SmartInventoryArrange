@@ -5,6 +5,8 @@ public static partial class RenderHandler
 {
     public static Il2Cpp.GameItem? RaycastItem;
     public static Il2Cpp.GameInventory? RaycastInventory;
+    public static T? RaycastElement<T>(UnityEngine.Vector2 position,Il2Cpp.TreeNodeRender? ignore) where T:class=>RaycastItem as T;
+    public static T? RaycastFindParentElement<T>(UnityEngine.Vector2 position,Il2Cpp.TreeNodeRender? ignore) where T:class=>RaycastInventory as T;
     public static T? RaycastElement<T>(UnityEngine.Vector3 position) where T:class=>RaycastItem as T;
     public static T? RaycastFindParentElement<T>(UnityEngine.Vector3 position) where T:class=>RaycastInventory as T;
 }
@@ -20,10 +22,10 @@ public static class DirectoryMaster
 }
 namespace Il2Cpp
 {
-    public sealed partial class GameItem
+    public partial class GameItem
     {
         public TagSystem modifiedState=>state;
-        public int StackLimit;
+        public int StackLimit; public object? mayStackItemFunc=>StackLimit>1?this:null;
         public bool MayStack(GameItem other)=>!ReferenceEquals(this,other)&&identifier==other.identifier&&StackLimit>unitCount;
         public SlotMarker GetStackSlot(GameItem other)=>new(){item=other,targetItem=this,numTransfer=Math.Max(0,StackLimit-unitCount)};
         public Action<GameItem>? onChangeAmountItemFunc;
@@ -42,7 +44,14 @@ namespace Il2Cpp
             var part=DirectoryMaster.Item(identifier);part.unitCount=requestedAmount;part.onChangeAmountItemFunc?.Invoke(part);return part;
         }
     }
-    public sealed partial class GameGridInventory
+    public sealed class GameItemElement:GameItem
+    {
+        public TreeNodeRender fakeBackground=new();
+        public GridShapeBuilder tempShape=>new(Preview??modifiedShape);
+        public GridShape? Preview;
+        public UnityEngine.Vector2 GetFakeRotatorCenteredPosition()=>default;
+    }
+    public partial class GameGridInventory
     {
         public bool InsertAllowed=true,RejectAccept,RejectAcceptAfterAttach;
         public int InsertLimit=int.MaxValue;
@@ -56,6 +65,8 @@ namespace Il2Cpp
                 slot.numTransfer=Math.Min(requested,Math.Min(item.MaxNumRemove(),InsertLimit));
             return slot;
         }
+        public SlotMarker TryInventorySlot(GameItem item,int requested,UnityEngine.Vector2 center,GridShapeBuilder shape,TagSystem state)
+            =>TryInventorySlot(item,requested,shape.Build(),state);
         public SlotMarker GetIncompleteItemInventorySlot(GameItem item)=>new(){item=item,inventory=this,itemGridShape=item.modifiedShape};
         public bool Expel(GameItem item)
         {
@@ -101,12 +112,17 @@ namespace Il2Cpp
     {
         public GameItem? currentItem,lastItem;
         public GameInventory? lastInventory;
+        public SlotMarker? lastSlot;
         public int currentRemove;
         public Action? NativeDropAction;
         [MethodImpl(MethodImplOptions.NoInlining)]
         public void StartDrag(){IsDraggingItem=true;}
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public void EndDrag(){NativeDropAction?.Invoke();IsDraggingItem=false;}
+        public void EndDrag(bool cancelled=false)
+        {
+            if(!cancelled||lastInventory!=null||lastItem!=null)NativeDropAction?.Invoke();
+            IsDraggingItem=false;
+        }
     }
     public sealed class ItemMultiSelectHandler
     {

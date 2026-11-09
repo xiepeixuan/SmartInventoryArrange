@@ -5,6 +5,26 @@ internal static class RussianText
 {
     private static readonly Dictionary<string,string> Texts=new(StringComparer.Ordinal)
     {
+        [SettingsIntro.EnglishText]="Знаете ли вы?\nНажмите {0}, чтобы открыть настройки мода.\nПомимо умной сортировки в меню правой кнопки мыши, можно назначить клавиши для сортировки и отмены, сохранять исходную ориентацию предметов и оставлять контейнеры и машины на месте.\nЭта подсказка появляется только один раз.",
+        ["Last forced placement undone."]="Последнее принудительное размещение отменено.",
+        ["Hold Alt to force placement"]="Принудительное размещение с Alt",
+        ["Hold Alt as you release the item to place it at the position and orientation you chose. Blocking items move out of the way; if it still does not fit, nothing moves. When you arrange later, whether this item moves depends on the selected mode, just like any other item."]="Удерживайте Alt, отпуская предмет: он займёт выбранное место в выбранной ориентации, а мешающие предметы сдвинутся. Если места всё равно не хватит, ничего не переместится. При следующей сортировке этот предмет, как и остальные, может переместиться в зависимости от выбранного режима.",
+        ["An arrangement is already running; items stayed in place."]="Сортировка уже выполняется; предметы остались на месте.",
+        ["Placed at the requested position."]="Размещено в указанном месте.",
+        ["No valid layout at the requested position; items stayed in place."]="Для указанного места не найдено подходящее размещение; предметы остались на месте.",
+        ["Placement cancelled."]="Размещение отменено.",
+        ["Placement failed; search the game log for SIA_SORT_ERROR."]="Размещение не удалось. Найдите SIA_SORT_ERROR в журнале игры.",
+        ["After putting items in, automatically arranges that container or the current page using the selected mode. Works with closed containers and never moves items between pages."]="После помещения предметов контейнер или текущая вкладка сортируется в выбранном режиме. Работает и с закрытыми контейнерами, не перемещая предметы между вкладками.",
+        ["Arrange after putting items in"]="Сортировать после помещения предметов",
+        ["Only arranges the receiving container or page, including closed containers that are still loaded."]="Сортирует только контейнер или вкладку, куда попали предметы, даже если контейнер закрыт, но всё ещё загружен.",
+        ["Show version update notices"]="Показывать уведомления об обновлениях",
+        ["New features or major updates are briefly shown at the top of the screen. Each notice appears only once."]="Новые функции и крупные обновления кратко показываются в верхней части экрана. Каждое уведомление появляется только один раз.",
+        ["Mod update"]="Обновление мода",
+        ["New: Hold Alt to force placement"]="Новое: принудительное размещение с Alt",
+        ["Want to place an item exactly where you want it? Hold Alt while dropping it to move blocking items out of the way. If it still does not fit, nothing moves."]="Хотите положить предмет в конкретное место? Удерживайте Alt при отпускании: мешающие предметы сдвинутся. Если места всё равно не хватит, ничего не переместится.",
+        ["Press F6 to open the settings and enable “Hold Alt to force placement” to try it."]="Нажмите F6, чтобы открыть настройки, и включите «Принудительное размещение с Alt».",
+        ["New: arrange after putting items in. Only the receiving container or page is arranged; items stay on their own pages. Enable it in the mod settings."]="Новое: сортировка после помещения предметов. Сортируется только контейнер или вкладка, куда попали предметы; перемещения между вкладками нет. Включается в настройках мода.",
+        ["This notice appears only once."]="Это уведомление появляется только один раз.",
         ["Did you know?"]="Знаете ли вы?",
         ["Do not rotate items when arranging"]="Не вращать при сортировке",
         ["Did you know? Except for firearms, all items (such as meat and syringes) can keep their vanilla orientation instead of being turned upright. This update greatly improves the results of this arrangement mode.\nPress {0} to open settings and enable \"Do not rotate items when arranging\".\nThis tip appears only once. This feature is still being improved. Please try it and leave your feedback. Thank you!"]="Знаете ли вы? Все предметы, кроме огнестрельного оружия (например, мясо и шприцы), могут сохранять исходную ориентацию из игры, а не поворачиваться вертикально. Это обновление значительно улучшает результат такой сортировки.\nНажмите {0}, откройте настройки и включите «Не вращать при сортировке».\nЭта подсказка появляется только один раз. Функция ещё совершенствуется. Попробуйте её и оставьте отзыв. Спасибо!",
@@ -20,6 +40,11 @@ internal static class RussianText
         ["Arrange hotkey"]="Клавиша сортировки",
         ["Undo arrange hotkey"]="Клавиша отмены",
         ["Last arrangement undone."]="Последняя сортировка отменена.",
+        ["Last automatic room-making undone."]="Последнее освобождение места отменено.",
+        ["Could not undo automatic room-making; see the log."]="Не удалось отменить освобождение места; см. журнал.",
+        ["Undo unavailable: reopen the affected containers; their grids must be unchanged."]="Откройте затронутые контейнеры. Их сетки не должны быть изменены.",
+        ["Undo unavailable: an item involved in room-making changed."]="Отмена недоступна: затронутый предмет изменился.",
+        ["Undo unavailable: an original slot is occupied or no longer accepts the item."]="Отмена недоступна: прежнее место занято или недоступно.",
         ["Undo did not complete; see the log."]="Отмена не завершена; см. журнал.",
         ["Mode"]="Режим",
         ["Scope"]="Область",
@@ -31,6 +56,7 @@ internal static class RussianText
         ["Open this window"]="Клавиша открытия окна",
         ["Show arrange prompts"]="Показывать подсказки при сортировке",
         ["Off: items are preferably arranged upright. On: items keep their vanilla default orientation. Firearms are excluded."]="Если выключено, предпочтительна вертикальная укладка. Если включено, сохраняется исходная ориентация из игры. Огнестрельное оружие — исключение.",
+        ["To undo the last room-making operation, choose “Undo Arrange” from the right-click menu or use your bound undo hotkey."]="Чтобы отменить последнее освобождение места, выберите «Отменить сортировку» в меню правой кнопки мыши или используйте назначенную клавишу отмены.",
         ["If items fit, they are placed without moving existing items. Otherwise, drop them anywhere in an open container to rearrange and make room; anything that still does not fit stays at the source."]="Если места хватает, предметы помещаются без перемещения остальных. Иначе перетащите их в любое место открытого контейнера — мод пересортирует содержимое и освободит место. То, что не поместится, останется на прежнем месте.",
         ["Shows room-making progress and results, independently of arrange prompts."]="Показывает ход и результат освобождения места независимо от подсказок при сортировке.",
         ["Keep containers and machines in place in preserve mode"]="Не перемещать контейнеры и машины в режиме сохранения",
@@ -68,7 +94,7 @@ internal static class RussianText
         ["Insertion failed; this step was rolled back. Search the log for SIA_SORT_ERROR."]="Ошибка переноса; этот шаг отменён. Найдите SIA_SORT_ERROR в журнале.",
         ["Insertion failed; search the log for SIA_SORT_ERROR."]="Ошибка переноса; найдите SIA_SORT_ERROR в журнале.",
         ["Inventory or state changed; automatic insertion cancelled."]="Содержимое или состояние изменилось; автоматический перенос отменён.",
-        ["Open grid containers only. Makes room on demand; leftovers stay at the source. Transfers have no undo."]="Только открытые сеточные контейнеры. Освобождает место при необходимости; остаток остаётся в исходном контейнере. Перенос нельзя отменить.",
+        ["Open grid containers only. Makes room on demand; leftovers stay at the source. Use Undo Arrange to undo the last successful room-making operation."]="Только открытые сеточные контейнеры. Остаток остаётся на месте. Последнее освобождение места можно отменить командой отмены сортировки.",
         ["Items inserted with automatic room-making."]="Предметы помещены с автоматическим освобождением места.",
         ["Experimental"]="Эксперимент",
         ["use vanilla default item orientation"]="исходная ориентация предметов",
@@ -125,6 +151,8 @@ internal static class RussianText
         if(Texts.TryGetValue(english,out var translated))return translated;
         var batch=Regex.Match(english,@"^Container ([0-9]+/[0-9]+): (.*)$");
         if(batch.Success)return "Контейнер "+batch.Groups[1].Value+": "+Translate(batch.Groups[2].Value);
+        var auto=Regex.Match(english,@"^Auto-arranged ([0-9]+) containers?\.$");
+        if(auto.Success)return "Автосортировка: обработано контейнеров — "+auto.Groups[1].Value+".";
         var queued=Regex.Match(english,@"^Queued ([0-9]+) containers\.$");
         if(queued.Success)return "Контейнеров в очереди: "+queued.Groups[1].Value+".";
         var skipped=Regex.Match(english,@"^Container ([0-9]+/[0-9]+) closed or invalid; skipped\.$");

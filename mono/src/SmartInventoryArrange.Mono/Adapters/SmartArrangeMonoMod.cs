@@ -13,7 +13,7 @@ public sealed class SmartArrangeMonoMod : IMod
         bool firstProfile=SettingsRuntime.FirstProfile(config);
         SmartArrangeMod.KeepContainers=config.Define("KeepContainers",true,"Arrangement",()=>GameLanguage.Text("保留容器和机器排列时固定原位","Keep containers and machines in place in preserve mode"),()=>GameLanguage.Text("有储物窗口的容器、机器、充能器、电池和能量阵列保持原位。","Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."),false);
         SettingsRuntime.Initialize(config,firstProfile);
-        MonoLog.Msg("SmartInventoryArrange 3.17.47-mono.1 initialized; automatic insertion defaults off with one-time opt-in migration; all arrangement notifications default off; all-open batch skips native showcase; SIA_SORT_ERROR unified full error records; detailed exports disabled by default; packing/state/transaction validation retained; runtime acceptance pending.");
+        MonoLog.Msg("SmartInventoryArrange 3.17.54-mono.1 initialized; automatic insertion defaults off with one-time opt-in migration; all arrangement notifications default off; all-open batch skips native showcase; SIA_SORT_ERROR unified full error records; detailed exports disabled by default; packing/state/transaction validation retained; runtime acceptance pending.");
     }
     public void OnEnable()
     {
@@ -34,12 +34,13 @@ public sealed class SmartArrangeMonoMod : IMod
         NativeIdentity.AssertMainThread();
         if(!SmartArrangeMod.Lifecycle.Enabled)return;
         SmartArrangeMod.Lifecycle.Disable(); SmartArrangeMod.Invalidate();
+        GameWork.DisposeCoroutines();
         SettingsRuntime.Disable();
         if(_driver!=null){_driver.SetActive(false);UnityEngine.Object.Destroy(_driver);_driver=null;}
         ModHook.OnGameLoadedInit -= OnGameLoaded;
         SceneManager.activeSceneChanged -= OnSceneChanged;
         try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Native menu restoration failed during disable: "+ex.Message); NativeSmartMenu.Forget(); }
     }
-    private static void OnGameLoaded() { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate(); }
+    private static void OnGameLoaded() { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate();ReleaseNotice.GameLoaded(); }
     private static void OnSceneChanged(Scene oldScene,Scene nextScene) { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate(); try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Scene menu reset: "+ex.Message); NativeSmartMenu.Forget(); } }
 }

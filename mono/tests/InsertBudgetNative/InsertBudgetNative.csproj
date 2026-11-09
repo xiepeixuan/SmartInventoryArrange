@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SiaPackagePath Condition="'$(SiaPackagePath)' == ''">$(MSBuildThisFileDirectory)../../package/SmartInventoryArrange.Mono</SiaPackagePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="SmartInventoryArrange.Mono"><HintPath>$(SiaPackagePath)/SmartInventoryArrange.Mono.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(PROBABLY_STOLEN_MONO_DIR)/Probably Stolen_Data/Managed/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

@@ -15,6 +15,7 @@ public sealed record InstanceOrderInfo(string StableId,string ItemId,string Curr
     public bool IsUnidentified {get;init;}
     public bool? IsEmpty {get;init;}
     public int? QualityRank {get;init;}
+    public int? BrewingFruitQuality {get;init;}
     public int? FreshnessRank {get;init;}
     public int? EquipmentRank {get;init;}
     public int? Expired {get;init;}
@@ -49,6 +50,7 @@ public static class InstanceOrder
     public static int Compare(InstanceOrderInfo a,InstanceOrderInfo b)
     {
         int c=StringComparer.Ordinal.Compare(a.ItemId,b.ItemId);if(c!=0)return c;
+        c=Number(a.BrewingFruitQuality,b.BrewingFruitQuality,true);if(c!=0)return c;
         c=StringComparer.Ordinal.Compare(a.CurrentName,b.CurrentName);if(c!=0)return c;
         // Empty is an explicit observed zero/state, never an invented null->0.
         if(a.IsEmpty.HasValue||b.IsEmpty.HasValue){c=Number(a.IsEmpty,b.IsEmpty);if(c!=0)return c;}
@@ -108,7 +110,7 @@ public static class InstanceOrder
             var profiles=members.Select(x=>x.Profile).Where(x=>x!="name").Distinct(StringComparer.Ordinal).ToArray();
             bool profileConflict=profiles.Length>1;
             var ordered=members.Select(m=>profileConflict
-                ?new InstanceOrderInfo(m.StableId,m.ItemId,m.CurrentName){IsUnidentified=m.IsUnidentified}
+                ?new InstanceOrderInfo(m.StableId,m.ItemId,m.CurrentName){IsUnidentified=m.IsUnidentified,BrewingFruitQuality=m.BrewingFruitQuality}
                 :m.Profile=="name"&&profiles.Length==1?m with{Profile=profiles[0]}:m)
                 .OrderBy(i=>i,Comparer<InstanceOrderInfo>.Create(Compare)).ToArray();
             var slots=family.Select(i=>bySlot[i.StableId]).OrderBy(q=>q.Y).ThenBy(q=>q.X).ThenBy(q=>q.StableId,StringComparer.Ordinal).ToArray();

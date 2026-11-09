@@ -121,7 +121,7 @@ public static class InsertCancellationProbe
     }
 }
 
-[HarmonyPatch(typeof(CapturedOrder),"Materialize")]
+[HarmonyPatch(typeof(InsertPlanner),"Plan",new[]{typeof(LayoutProblem),typeof(IReadOnlyList<Placement>),typeof(IReadOnlyList<LayoutItem>),typeof(Func<bool>),typeof(int),typeof(Cell?)})]
 internal static class SmartInsertWorkerBarrier
 {
     internal static System.Threading.ManualResetEventSlim? Gate;

@@ -1,0 +1,273 @@
+using HarmonyLib;
+using SmartInventoryArrange.Core;
+
+namespace SmartInventoryArrange;
+
+// One drag, one sparse journal. Resident originals come from insertion's
+// existing snapshots. The journal never retains the solver or all source items.
+internal sealed class InsertUndo
+{
+    internal readonly record struct Pose(GameGridInventory? Inventory,int Count,GridShape? Shape,string Geometry)
+    {
+        internal static Pose Read(GameItem item)
+        {
+            if(item.parentInventory==null)return new(null,item.unitCount,null,"");
+            if(item.parentInventory is not GameGridInventory inventory)throw new InvalidOperationException("Undo item left grid inventory.");
+            return new(inventory,item.unitCount,item.modifiedShape.Clone(),UndoInventory.Geometry(item.modifiedShape));
+        }
+        internal static Pose Original(GameGridInventory inventory,int count,GridShape shape)
+            =>new(inventory,count,shape,UndoInventory.Geometry(shape));
+        internal bool Matches(Pose other)=>ReferenceEquals(Inventory,other.Inventory)&&Count==other.Count&&Geometry==other.Geometry;
+        internal bool Matches(GameItem item)=>ReferenceEquals(Inventory,item.parentInventory)&&Count==item.unitCount&&
+            (Inventory==null||UndoInventory.Geometry(item.modifiedShape)==Geometry);
+    }
+
+    private sealed record Change(GameItem Item,Pose Before,Pose After,string Identifier,int Id,bool Anchored,string Types,CapturedNativeState? AfterContent)
+    {
+        internal bool Identical=>Item.identifier==Identifier&&Item.uniqueId==Id&&NativeRules.IsAnchored(Item)==Anchored&&ReadTypes(Item)==Types;
+        internal bool ChangesPosition=>!ReferenceEquals(Before.Inventory,After.Inventory)||Before.Geometry!=After.Geometry;
+        internal static string ReadTypes(GameItem item)=>string.Join("\u001f",(item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal));
+    }
+    private readonly Dictionary<GameItem,Change> _changes=new();
+    private readonly Dictionary<GameGridInventory,string> _grids=new();
+    internal bool AltPlacement {get;init;}
+    internal bool Invalid {get;private set;}
+    internal int Count=>_changes.Count;
+    internal IEnumerable<GameGridInventory> Inventories=>_grids.Keys;
+    internal void Invalidate()=>Invalid=true;
+
+    internal void Note(GameItem item,Pose before,Pose after)
+    {
+        if(before.Matches(after))return;
+        if(_changes.TryGetValue(item,out var prior)&&(!prior.After.Matches(before)||!prior.Identical))
+            throw new InvalidOperationException("Undo journal discontinuity: "+item.identifier);
+        var original=prior?.Before??before;
+        if(original.Matches(after)){_changes.Remove(item);return;}
+        foreach(var inventory in new[]{before.Inventory,after.Inventory})
+            if(inventory!=null&&!_grids.ContainsKey(inventory))_grids.Add(inventory,UndoInventory.Geometry(inventory.inventoryShape));
+        _changes[item]=new(item,original,after,item.identifier,item.uniqueId,NativeRules.IsAnchored(item),Change.ReadTypes(item),
+            (original.Count!=after.Count||!ReferenceEquals(original.Inventory,after.Inventory))?InstanceOrderNative.CaptureRaw(item):null);
+    }
+
+    internal bool MatchesNativeRemainder(SmartInsertItem request)
+    {
+        if(_changes.TryGetValue(request.Item,out var change))
+            return change.Before.Inventory==request.Source&&change.Before.Count==request.ObservedCount&&change.Before.Geometry==request.QueuedGeometry&&change.After.Matches(request.Item);
+        return ReferenceEquals(request.Item.parentInventory,request.Source)&&request.Item.unitCount==request.ObservedCount&&UndoInventory.Geometry(request.Item.modifiedShape)==request.QueuedGeometry;
+    }
+
+    internal void Publish()
+    {
+        if(Invalid||Count==0){ArrangeUndo.ForgetLatest();return;}
+        ArrangeUndo.RememberInsertion(this);
+    }
+
+    private sealed class Rejected : InvalidOperationException
+    {
+        internal readonly string Chinese,English;
+        internal Rejected(string cn,string en,string detail=""):base(en+" "+detail){Chinese=cn;English=en;}
+    }
+
+    internal void Execute(Func<bool> eligible)
+    {
+        var changes=_changes.Values.ToArray();
+        var scopes=_grids.Keys.ToArray();
+        var touched=changes.Select(c=>c.Item).ToHashSet();
+        Dictionary<GameItem,CapturedNativeState>? states=null;
+        (GameGridInventory Inventory,UndoInventory.Entry Entry)[] untouched=Array.Empty<(GameGridInventory,UndoInventory.Entry)>();
+        bool staged=false;
+        string rollback="not-attempted";
+        Exception? recovery=null;
+        try
+        {
+            if(Invalid||!eligible()||ItemMouseDragHandler.current?.IsDraggingItem==true||ItemMultiSelectHandler.current?.IsGroupDragging==true)
+                throw new InvalidOperationException("Insertion undo expired or a drag is active.");
+            foreach(var g in _grids)
+                if(!OpenInventories.Contains(g.Key,requireSortable:!AltPlacement&&!BatchInventoryPolicy.IsShowcase(g.Key))||UndoInventory.Geometry(g.Key.inventoryShape)!=g.Value)
+                    throw new Rejected("撤销未完成：请重新打开相关容器，容器布局必须未改变。","Undo unavailable: reopen the affected containers; their grids must be unchanged.");
+            AssertSide(false);
+            if(changes.GroupBy(c=>c.Identifier,StringComparer.Ordinal).Any(g=>g.Sum(c=>(long)c.Before.Count-c.After.Count)!=0))
+                throw new InvalidOperationException("Undo journal does not conserve quantities.");
+            // Capture unrelated items only on explicit undo, not on every drag.
+            // They may have been edited by the player after insertion.
+            untouched=scopes.SelectMany(i=>UndoInventory.Capture(i).Where(e=>!touched.Contains(e.Item)).Select(e=>(i,e))).ToArray();
+            foreach(var c in changes)
+            {
+                var item=c.Item;
+                if(c.AfterContent!=null)
+                {
+                    var current=InstanceOrderNative.CaptureRaw(item);
+                    if(!c.AfterContent.SameValues(current)&&!TemperatureDriftGuard.IsTemperatureOnly(c.AfterContent.Snapshot,current.Snapshot))
+                        throw Changed(c.Identifier);
+                }
+                int remove=c.ChangesPosition?c.After.Count:Math.Max(0,c.After.Count-c.Before.Count);
+                if(c.After.Inventory!=null&&remove>0&&(NativeRules.IsAnchored(item)||!item.MayRemove()||item.MaxNumRemove()<remove))
+                    throw Changed(c.Identifier);
+            }
+            var moving=changes.Where(c=>c.ChangesPosition).Select(c=>c.Item).ToList();
+            if(AltPlacement)
+            {
+                var destinations=changes.Where(c=>c.Before.Inventory!=null&&!ReferenceEquals(c.Before.Inventory,c.After.Inventory))
+                    .ToDictionary(c=>c.Item,c=>c.Before.Inventory!);
+                foreach(var d in destinations)
+                    if(FixedPlacementController.WouldNest(d.Key,d.Value)||FixedPlacementController.WouldNest(d.Key,d.Value,destinations))
+                        throw Occupied(d.Key.identifier);
+            }
+            var desiredCells=new HashSet<(GameGridInventory,int,int)>();
+            foreach(var c in changes)
+            {
+                if(!c.ChangesPosition||c.Before.Inventory is not {} grid)continue;
+                var shape=c.Before.Shape!;
+                if((!ReferenceEquals(grid,c.After.Inventory)&&(!GeneralHelper.MayPlayerInsertInto(grid)||!grid.MayHaveValidInventorySlot(c.Item)))||
+                    !grid.CheckShapePlacement(c.Item,shape,moving))throw Occupied(c.Identifier);
+                for(int y=shape.minY;y<shape.minY+shape.globalHeight;y++)
+                for(int x=shape.minX;x<shape.minX+shape.globalWidth;x++)
+                    if(shape.Get(x,y)!=0&&!desiredCells.Add((grid,x,y)))throw Occupied(c.Identifier);
+            }
+            // No yield between precheck and commit. Native callbacks can still
+            // run, so preserve the exact live state and recheck afterward.
+            states=changes.ToDictionary(c=>c.Item,c=>InstanceOrderNative.CaptureRaw(c.Item));
+            AssertSide(false);
+            if(!eligible())throw new InvalidOperationException("Insertion undo expired before commit.");
+            staged=true;
+            Apply(true);
+            Verify(true);
+            if(!eligible())throw new OperationCanceledException("Insertion undo expired during commit.");
+        }
+        catch(Exception primary)
+        {
+            if(staged)
+            {
+                try{Apply(false);Verify(false);rollback="restored-verified";}
+                catch(Exception ex){rollback="failed";recovery=ex;Invalidate();}
+            }
+            var failure=new InvalidOperationException("Insertion undo rejected/failed; rollback="+rollback,primary);
+            new SortErrorRecord(source:"undo"){Stage="undo-smart-insert"}.Write(failure,recovery:recovery,warning:!staged);
+            if(primary is Rejected reason)ArrangeFeedback.UndoRejected(reason.Chinese,reason.English);
+            else ArrangeFeedback.UndoRejected("未能撤销自动腾位，请查看日志。","Could not undo automatic room-making; see the log.");
+            return;
+        }
+        ArrangeUndo.ForgetLatest();
+        SmartArrangeMod.Invalidate();
+        if(AltPlacement)ArrangeFeedback.Notice("已撤销上一次强制放置。","Last forced placement undone.");
+        else ArrangeFeedback.Notice("已撤销上一次自动腾位。","Last automatic room-making undone.");
+
+        static Rejected Changed(string id)=>new("撤销未完成：本次腾位涉及的物品已变动。","Undo unavailable: an item involved in room-making changed.",id);
+        static Rejected Occupied(string id)=>new("撤销未完成：物品原位已被占用或不可放置。","Undo unavailable: an original slot is occupied or no longer accepts the item.",id);
+        void AssertSide(bool undo)
+        {
+            foreach(var c in changes)
+            {
+                var pose=undo?c.Before:c.After;
+                if(!c.Identical||!pose.Matches(c.Item)||(pose.Inventory!=null&&!pose.Inventory.childItems.Contains(c.Item)))
+                    throw Changed(c.Identifier);
+            }
+        }
+        void Apply(bool undo)
+        {
+            Pose Expected(Change c)=>undo?c.Before:c.After;
+            foreach(var c in changes)
+            {
+                var item=c.Item;
+                if(item.parentInventory==null||ReferenceEquals(item.parentInventory,Expected(c).Inventory))continue;
+                if(!ReferenceEquals(item.parentInventory,c.Before.Inventory)&&!ReferenceEquals(item.parentInventory,c.After.Inventory))
+                    throw Changed(c.Identifier);
+                if(!item.parentInventory.Expel(item))throw new InvalidOperationException("Undo detach rejected: "+c.Identifier);
+            }
+            var amounts=new List<GameItem>();
+            foreach(var c in changes)
+            {
+                var item=c.Item;var wanted=Expected(c);
+                if(wanted.Shape!=null&&(item.modifiedShape==null||UndoInventory.Geometry(item.modifiedShape)!=wanted.Geometry))item.modifiedShape=wanted.Shape.Clone();
+                if(item.unitCount!=wanted.Count){item.unitCount=wanted.Count;amounts.Add(item);}
+            }
+            foreach(var c in changes)
+            {
+                var item=c.Item;var wanted=Expected(c);
+                if(wanted.Inventory is not {} grid||ReferenceEquals(item.parentInventory,grid))continue;
+                if(item.parentInventory!=null||!grid.CheckShapePlacement(item,wanted.Shape!,new()))throw Occupied(c.Identifier);
+                if(undo)
+                {
+                    var native=grid.TryInventorySlot(item,wanted.Count,wanted.Shape!,item.modifiedState);
+                    if(native==null||native.targetItem!=null||native.numTransfer<wanted.Count)throw Occupied(c.Identifier);
+                }
+                if(!grid.UncheckedAccept(item))throw new InvalidOperationException("Undo attachment rejected: "+c.Identifier);
+            }
+            foreach(var item in amounts)
+            {
+                item.Validate();item.onChangeAmountItemFunc?.Invoke(item);
+                if(item.parentInventory is not {} grid)continue;
+                var slot=grid.GetIncompleteItemInventorySlot(item);
+                item.onSlotChangeAmountItemFunc?.Invoke(item,grid,slot);
+                grid.onSlotChangeAmountItemFunc?.Invoke(item,grid,slot);
+            }
+            foreach(var grid in scopes){grid.Validate();grid.ForceRecomputeDynamicBackground();}
+        }
+        void Verify(bool undo)
+        {
+            foreach(var c in changes)
+                if(c.Item.parentInventory is GameGridInventory grid&&!grid.CheckInventorySlotStillValid(c.Item,c.Item.modifiedShape,c.Item.modifiedState))
+                    throw new InvalidOperationException("Undo native slot/state rejected: "+c.Identifier);
+            AssertSide(undo);
+            foreach(var grid in scopes)
+            {
+                if(UndoInventory.Geometry(grid.inventoryShape)!=_grids[grid])throw new InvalidOperationException("Undo changed container geometry.");
+                int expected=untouched.Count(p=>ReferenceEquals(p.Inventory,grid))+changes.Count(c=>ReferenceEquals((undo?c.Before:c.After).Inventory,grid));
+                if(grid.childItems.Count!=expected)throw new InvalidOperationException("Undo changed unrelated container membership.");
+            }
+            foreach(var p in untouched)
+                if(!ReferenceEquals(p.Entry.Item.parentInventory,p.Inventory)||!p.Inventory.childItems.Contains(p.Entry.Item)||p.Entry.Item.unitCount!=p.Entry.Count||
+                    UndoInventory.Geometry(p.Entry.Item.modifiedShape)!=p.Entry.Geometry)throw new InvalidOperationException("Undo changed unrelated item.");
+            foreach(var c in changes)
+            {
+                var item=c.Item;
+                var fresh=InstanceOrderNative.CaptureRaw(item);
+                if(!states![item].SameContent(fresh))throw new InvalidOperationException("Undo callback changed item content: "+item.identifier);
+            }
+            AssertSide(undo);
+        }
+    }
+}
+
+// Native drag accepts items before our planner runs. Observe only its exact
+// accepted source/receiver/split instances, not arbitrary same-name items.
+[HarmonyPatch(typeof(SlotMarker),nameof(SlotMarker.TryAcceptOnce))]
+internal static class NativeInsertUndoCapture
+{
+    internal static SmartInsertRequest? Active;
+    private sealed record Observation(SmartInsertRequest Request,GameItem Item,InsertUndo.Pose Source,GameItem? Receiver,InsertUndo.Pose ReceiverPose);
+    private static void Prefix(SlotMarker __instance,out Observation? __state)
+    {
+        __state=null;var request=Active;
+        if(request==null||request.Undo.Invalid)return;
+        var item=__instance.item;if(item==null)return;
+        try
+        {
+            var receiver=__instance.targetItem;
+            if(!ReferenceEquals(receiver?.parentInventory??__instance.inventory,request.Target.Inventory)||
+                !request.Items.Any(i=>ReferenceEquals(i.Item,item)&&ReferenceEquals(i.Source,item.parentInventory)))return;
+            __state=new(request,item,InsertUndo.Pose.Read(item),receiver,receiver!=null?InsertUndo.Pose.Read(receiver):default);
+        }
+        catch(Exception ex){request.Undo.Invalidate();SortErrorRecord.External("smart-insert-native-undo-observe",ex,true);}
+    }
+    private static void Postfix(SlotMarker __instance,int __result,Observation? __state)
+    {
+        if(__state is not {} obs)return;
+        var journal=obs.Request.Undo;
+        try
+        {
+            if(__result<=0)return; // Queue verifies selected sources even on a failed native return.
+            var actual=obs.Receiver??__instance.item??throw new InvalidOperationException("Native drop did not return an item.");
+            var after=InsertUndo.Pose.Read(actual);
+            var sourceAfter=InsertUndo.Pose.Read(obs.Item);
+            if(!ReferenceEquals(after.Inventory,obs.Request.Target.Inventory)||
+                (ReferenceEquals(actual,obs.Item)?after.Count!=obs.Source.Count||__result!=obs.Source.Count:
+                    obs.Source.Count-sourceAfter.Count!=__result||after.Count-(obs.Receiver!=null?obs.ReceiverPose.Count:0)!=__result))
+                throw new InvalidOperationException("Native drop quantity or target changed during observation.");
+            journal.Note(obs.Item,obs.Source,sourceAfter);
+            if(!ReferenceEquals(actual,obs.Item))
+                journal.Note(actual,obs.Receiver!=null?obs.ReceiverPose:new InsertUndo.Pose(null,0,null,""),after);
+        }
+        catch(Exception ex){journal.Invalidate();SortErrorRecord.External("smart-insert-native-undo-observe",ex,true);}
+    }
+}

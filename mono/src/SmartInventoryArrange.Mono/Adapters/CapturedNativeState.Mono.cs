@@ -43,6 +43,8 @@ internal sealed class CapturedNativeState
         _snapshot=new(()=>new ItemStateSnapshot(Prefix,GameJson.Serialize(_order.Materialize()),_tags));
     }
     internal ItemStateSnapshot Snapshot=>_snapshot.Value;
+    // Already covered by the full native state fingerprint; no extra game read.
+    internal string? ModuleType=>_tags.FirstOrDefault(t=>t.Key=="MODULE_TYPE"&&!t.Missing&&t.Enabled)?.Text;
     internal bool IsMaterialized=>_snapshot.IsValueCreated||_order.IsMaterialized;
     internal bool SameContent(CapturedNativeState other)=>_order.SameValues(other._order)&&_tags.SequenceEqual(other._tags);
     internal bool SameValues(CapturedNativeState other)

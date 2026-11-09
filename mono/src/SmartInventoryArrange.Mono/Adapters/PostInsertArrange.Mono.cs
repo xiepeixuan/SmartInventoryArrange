@@ -1,0 +1,230 @@
+using System.Collections;
+using System.Reflection;
+using System.Threading.Tasks;
+using HarmonyLib;
+using SmartInventoryArrange.Core;
+using UnityEngine;
+
+namespace SmartInventoryArrange;
+
+// The UI gesture delimits intent; the native slot delimits actual acceptance.
+// This feature never transfers an item or guesses a receiving inventory.
+internal static class PostInsertArrange
+{
+    private const double QuietSeconds=.4, MaxWaitSeconds=15;
+    private const int MaxPending=32;
+    private static readonly Dictionary<IntPtr,Pending> Queue=new();
+    [ThreadStatic] private static Gesture? _gesture;
+    private static Job? _active;
+    private static double _lastDeposit;
+    private static int _applied;
+    private static ArrangeUndo.Group? _undoGroup;
+    internal static bool Applying {get;set;}
+    internal static int PendingCount=>Queue.Count;
+    internal static bool Active=>_active!=null;
+    internal static bool Observing=>SettingsRuntime.ArrangeAfterInsert&&SmartArrangeMod.Lifecycle.Enabled&&SettingsRuntime.Gui?.Model.IsOpen!=true;
+    private sealed record Pending(GameGridInventory Grid,GameItem? Owner,long Generation,double Ready,double Expires);
+    internal sealed class Gesture
+    {
+        internal readonly HashSet<IntPtr> Items=new();
+        internal readonly Dictionary<IntPtr,GameGridInventory> Accepted=new();
+        internal readonly long Generation=SmartArrangeMod.Lifecycle.Generation;
+        internal bool RoomMaking;
+    }
+    internal sealed class Job
+    {
+        internal readonly GameGridInventory Grid;
+        internal readonly GameItem? Owner;
+        internal readonly long Generation;
+        internal readonly bool Preserve=SettingsRuntime.ShortcutPreserve;
+        internal readonly bool Keep=SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve);
+        internal readonly GlobalArrangeController Search=new();
+        internal Task? Worker;
+        internal bool Cancelled,Finished;
+        internal ArrangeOutcome Outcome;
+        internal Job(GameGridInventory grid,GameItem? owner,long generation){Grid=grid;Owner=owner;Generation=generation;}
+    }
+    internal sealed record Acceptance(Gesture Gesture,GameItem Item,GameInventory? Source,int Before,GameGridInventory Grid,GameItem? Receiver,int ReceiverBefore);
+
+    internal static Gesture? Begin(GameItem? item)
+    {
+        if(!Observing||_gesture!=null||item==null)return null;
+        try{var g=new Gesture();g.Items.Add(NativeIdentity.Of(item));return _gesture=g;}
+        catch(Exception ex){SortErrorRecord.External("post-insert-gesture-start",ex,true);return null;}
+    }
+    internal static Gesture? BeginGroup(IEnumerable items)
+    {
+        if(!Observing||_gesture!=null)return null;
+        try
+        {
+            var g=new Gesture();
+            foreach(var value in items)if(value is GameItem item)g.Items.Add(NativeIdentity.Of(item));
+            return g.Items.Count==0?null:_gesture=g;
+        }
+        catch(Exception ex){SortErrorRecord.External("post-insert-group-start",ex,true);return null;}
+    }
+    internal static void Finish(Gesture? gesture,bool success)
+    {
+        if(gesture==null||!ReferenceEquals(gesture,_gesture))return;
+        _gesture=null;
+        if(!success||gesture.RoomMaking||!Observing||!SmartArrangeMod.Lifecycle.IsCurrent(gesture.Generation))return;
+        double now=SmartInsertFeedback.Now;
+        foreach(var entry in gesture.Accepted)
+        {
+            if(Queue.Count>=MaxPending&&!Queue.ContainsKey(entry.Key))break;
+            var grid=entry.Value;
+            if(ReferenceEquals(_active?.Grid,grid))_active!.Cancelled=true;
+            Queue[entry.Key]=new(grid,grid.GetParentItem(),gesture.Generation,now+QuietSeconds,now+MaxWaitSeconds);
+            _lastDeposit=now;
+        }
+    }
+    internal static void RoomMakingQueued(GameGridInventory grid)
+    {
+        if(_gesture!=null)_gesture.RoomMaking=true;
+        if(Queue.Count>0)Queue.Remove(NativeIdentity.Of(grid));
+        if(ReferenceEquals(_active?.Grid,grid))_active!.Cancelled=true;
+    }
+    internal static Acceptance? BeforeAccept(SlotMarker slot)
+    {
+        var gesture=_gesture;if(gesture==null)return null;
+        var item=slot.item;
+        if(item==null||!gesture.Items.Contains(NativeIdentity.Of(item)))return null;
+        var receiver=slot.targetItem;
+        if((receiver==null?slot.inventory:receiver.parentInventory) is not GameGridInventory grid||ReferenceEquals(grid,item.parentInventory))return null;
+        // Restrict to the verified physical native grid types, not arbitrary
+        // derived inventory views. A native tab selects its own grid instance.
+        if(grid.GetType()!=typeof(GameGridInventory))return null;
+        return new(gesture,item,item.parentInventory,item.unitCount,grid,receiver,receiver?.unitCount??0);
+    }
+    internal static void AfterAccept(SlotMarker slot,int accepted,Acceptance? before)
+    {
+        if(before==null||accepted<=0||!ReferenceEquals(_gesture,before.Gesture))return;
+        var received=before.Receiver??slot.item;
+        if(received==null||!ReferenceEquals(received.parentInventory,before.Grid))return;
+        if(ReferenceEquals(received,before.Item))
+        {
+            if(before.Receiver!=null||accepted!=before.Before||received.unitCount!=accepted)return;
+        }
+        else
+        {
+            if(before.Before-before.Item.unitCount!=accepted||received.unitCount-before.ReceiverBefore!=accepted)return;
+            if(before.Item.unitCount>0&&!ReferenceEquals(before.Item.parentInventory,before.Source))return;
+        }
+        before.Gesture.Accepted[NativeIdentity.Of(before.Grid)]=before.Grid;
+    }
+
+    // User operations may run while the detached worker finishes, but not
+    // reentrantly during the automatic transaction's atomic main-thread commit.
+    private static bool Idle=>Application.isFocused&&SettingsRuntime.Gui?.Model.IsOpen!=true&&
+        ItemMouseDragHandler.current?.IsDraggingItem!=true&&ItemMultiSelectHandler.current?.IsGroupDragging!=true&&
+        !SmartArrangeMod.Busy&&!ArrangeUndo.Running&&!ArrangeUndo.NativeSorting&&SmartInsertController.PendingCount==0&&OpenInventoryBatch.PendingCount==0;
+    private static bool Ready(GameGridInventory grid)=>grid.handler!=null&&ReferenceEquals(grid.handler.element,grid);
+    internal static bool Eligible(Job job)=>SettingsRuntime.ArrangeAfterInsert&&!job.Cancelled&&
+        SmartArrangeMod.Lifecycle.IsCurrent(job.Generation)&&Idle&&Ready(job.Grid)&&
+        ReferenceEquals(job.Grid.GetParentItem(),job.Owner)&&job.Preserve==SettingsRuntime.ShortcutPreserve&&
+        job.Keep==SmartArrangeMod.ShouldKeepContainers(job.Preserve);
+    internal static void PrioritizePlayer(GameGridInventory? target=null)
+    {
+        if(_active!=null)_active.Cancelled=true;
+        if(Queue.Count>0)
+        {
+            if(target==null)Queue.Clear();else Queue.Remove(NativeIdentity.Of(target));
+        }
+        _undoGroup=null;_applied=0;
+    }
+    internal static void Clear(){PrioritizePlayer();_gesture=null;}
+    internal static void Tick(double now)
+    {
+        if(_active is {} job)
+        {
+            if((!job.Finished&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))||job.Worker is {IsCompleted:false})return;
+            if(job.Worker?.IsFaulted==true)_=job.Worker.Exception;
+            job.Search.Dispose();_active=null;
+            if(job.Outcome==ArrangeOutcome.Applied&&!job.Cancelled&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))_applied++;
+        }
+        if(!SettingsRuntime.ArrangeAfterInsert){if(Queue.Count>0)Clear();return;}
+        if(Queue.Count==0&&_applied==0){_undoGroup=null;return;}
+        if(!Idle||now<_lastDeposit+QuietSeconds)return;
+        if(Queue.Count>0)
+        {
+            foreach(var pair in Queue.ToArray())
+            {
+                var p=pair.Value;
+                if(now>=p.Expires||!SmartArrangeMod.Lifecycle.IsCurrent(p.Generation)||!ReferenceEquals(p.Grid.GetParentItem(),p.Owner))
+                {Queue.Remove(pair.Key);continue;}
+                if(now<p.Ready)continue;
+                // Native Validate touches initialized render parts, even when
+                // the window is hidden. Visibility/activeInHierarchy is not required.
+                if(!Ready(p.Grid)){Queue[pair.Key]=p with{Ready=now+.5};continue;}
+                Queue.Remove(pair.Key);
+                if(!BatchInventoryPolicy.Allows(p.Grid))continue;
+                if(_undoGroup?.Contains(p.Grid)==true)_undoGroup=null;
+                var next=new Job(p.Grid,p.Owner,p.Generation);_active=next;
+                SmartArrangeMod.RunAfterInsert(next,_undoGroup??=new());
+                return;
+            }
+        }
+        if(Queue.Count!=0)return;
+        if(_applied>0&&SettingsRuntime.ShowArrangeNotifications)
+            ArrangeFeedback.Notice($"放入后自动整理：已整理 {_applied} 个容器。",_applied==1?"Auto-arranged 1 container.":$"Auto-arranged {_applied} containers.");
+        _applied=0;_undoGroup=null;
+    }
+}
+
+[HarmonyPatch(typeof(SlotMarker),nameof(SlotMarker.TryAcceptOnce))]
+internal static class PostInsertNativeAccept
+{
+    private static void Prefix(SlotMarker __instance,out PostInsertArrange.Acceptance? __state)
+    {
+        __state=null;
+        try{__state=PostInsertArrange.BeforeAccept(__instance);}
+        catch(Exception ex){SortErrorRecord.External("post-insert-observe",ex,true);}
+    }
+    private static void Postfix(SlotMarker __instance,int __result,PostInsertArrange.Acceptance? __state)
+    {
+        try{PostInsertArrange.AfterAccept(__instance,__result,__state);}
+        catch(Exception ex){SortErrorRecord.External("post-insert-accepted",ex,true);}
+    }
+}
+
+[HarmonyPatch(typeof(ItemMouseDragHandler),"EndDrag")]
+internal static class PostInsertSingleGesture
+{
+    private static void Prefix(GameItem? ___currentItem,out PostInsertArrange.Gesture? __state)
+        =>__state=PostInsertArrange.Begin(___currentItem);
+    private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
+        =>PostInsertGestureFinish.Run(__state,__exception);
+}
+
+[HarmonyPatch(typeof(ItemMultiSelectHandler),"EndGroupDrag")]
+internal static class PostInsertGroupGesture
+{
+    private static void Prefix(IEnumerable ___selectedItems,out PostInsertArrange.Gesture? __state)
+        =>__state=PostInsertArrange.BeginGroup(___selectedItems);
+    private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
+        =>PostInsertGestureFinish.Run(__state,__exception);
+}
+
+[HarmonyPatch]
+internal static class PostInsertQuickGesture
+{
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(ItemQuickTransferHandler),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});
+        yield return AccessTools.Method(typeof(ItemQuickTransferAltHandler),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});
+        yield return AccessTools.Method(typeof(ItemQuickTransferAltHandler1),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});
+    }
+    private static void Prefix(GameItem? ___currentItem,bool ___isQuickTransfer,out PostInsertArrange.Gesture? __state)
+        =>__state=___isQuickTransfer?PostInsertArrange.Begin(___currentItem):null;
+    private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
+        =>PostInsertGestureFinish.Run(__state,__exception);
+}
+
+internal static class PostInsertGestureFinish
+{
+    internal static void Run(PostInsertArrange.Gesture? state,Exception? nativeFailure)
+    {
+        try{PostInsertArrange.Finish(state,nativeFailure==null);}
+        catch(Exception ex){SortErrorRecord.External("post-insert-gesture",ex,true);}
+    }
+}

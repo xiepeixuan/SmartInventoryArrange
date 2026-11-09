@@ -1,0 +1,2 @@
+7b49565d8bb9827a9b47b7adde652a8bf25e06d38d100708708719f2dd23446f  SmartInventoryArrange.Mono-3.17.54-mono.1.zip
+ad6d367b257818b5a686f5d2ba65fd4fb7538a6b2f8cad3273b9d0708b2708b1  SmartInventoryArrange.Mono.dll

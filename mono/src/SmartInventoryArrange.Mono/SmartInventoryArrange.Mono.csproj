@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblyName>SmartInventoryArrange.Mono</AssemblyName>
     <RootNamespace>SmartInventoryArrange</RootNamespace>
-    <Version>3.17.47-mono.1</Version>
+    <Version>3.17.54-mono.1</Version>
     <Deterministic>true</Deterministic>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <DebugType>portable</DebugType>

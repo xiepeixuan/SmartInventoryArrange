@@ -1,6 +1,6 @@
 # 当前维护入口
 
-当前版本3.17.47-mono.1。只维护 mono/ 的原生 IMod Mono 版。根 src/tests/scripts 是保留的旧 IL2CPP 历史，不得当作当前实现。开始前读 README.md、docs/mono/START_HERE.md、BUILD_TEST.md、ARCHITECTURE.md、VALIDATION.md。
+当前版本3.17.54-mono.1。只维护 mono/ 的原生 IMod Mono 版。根 src/tests/scripts 是保留的旧 IL2CPP 历史，不得当作当前实现。开始前读 README.md、docs/mono/START_HERE.md、BUILD_TEST.md、ARCHITECTURE.md、VALIDATION.md。
 
 默认不安装、不发布、不启动游戏、不访问玩家存档。构建测试用 python -X utf8 mono/tools/dev.py all。不得把离线合成 API/Mono VM 测试称为游戏内UI验收。游戏指纹变动先检查实际程序集，不跳过校验。
 

@@ -3,12 +3,13 @@ namespace SmartInventoryArrange.Core;
 public sealed partial class Native34Solver
 {
     // Session-owned buffers; no static pool or native objects. Advance retains
-    // the existing session lock. Scores and search order are unchanged.
+    // the existing session lock.
     private sealed class MetricWorkspace
     {
         private readonly int _width,_height;
         private readonly int[] _member,_visited,_stack,_rowMin,_rowMax,_colMin,_colMax,_heights,_histogram;
         private readonly bool[] _occupied;
+        private bool[]? _obstacles,_segmentGaps;
         private int _stamp;
         public int MiddleCount {get;private set;}
         public int LargestMiddle {get;private set;}
@@ -53,6 +54,59 @@ public sealed partial class Native34Solver
         {
             if(_member[at]!=stamp||_visited[at]==stamp)return;
             _visited[at]=stamp;_stack[top++]=at;
+        }
+        public void MeasureObstacleSpace(LayoutProblem problem,IReadOnlyList<Placement> movable)
+        {
+            // Static for this immutable session. A fixed or disabled cell cuts
+            // the line; it is not itself a movable endpoint of a visual gap.
+            if(_obstacles==null)
+            {
+                _obstacles=new bool[_occupied.Length];_segmentGaps=new bool[_occupied.Length];
+                for(int y=0;y<_height;y++)for(int x=0;x<_width;x++)
+                    _obstacles[y*_width+x]=!problem.Usable[x,y];
+                foreach(var q in problem.Fixed)foreach(var c in q.Mask.RawCells)
+                    _obstacles[(q.Y+c.Y)*_width+q.X+c.X]=true;
+            }
+            var gaps=_segmentGaps!;
+            Array.Clear(_occupied,0,_occupied.Length);
+            Array.Clear(gaps,0,gaps.Length);
+            Array.Clear(_heights,0,_heights.Length);
+            foreach(var q in movable)foreach(var c in q.Mask.RawCells)
+                _occupied[(q.Y+c.Y)*_width+q.X+c.X]=true;
+            for(int y=0;y<_height;y++)Mark(y*_width,_width,1);
+            for(int x=0;x<_width;x++)Mark(x,_height,_width);
+            MiddleCount=0;LargestMiddle=0;
+            for(int y=0;y<_height;y++)
+            {
+                for(int x=0;x<_width;x++)
+                {
+                    bool middle=gaps[y*_width+x]&&!_occupied[y*_width+x];
+                    if(middle)MiddleCount++;
+                    _heights[x]=middle?_heights[x]+1:0;
+                }
+                int top=0;
+                for(int x=0;x<=_width;x++)
+                {
+                    int height=x==_width?0:_heights[x];
+                    while(top>0&&_heights[_histogram[top-1]]>height)
+                    {
+                        int i=_histogram[--top];int width=top>0?x-_histogram[top-1]-1:x;
+                        LargestMiddle=Math.Max(LargestMiddle,_heights[i]*width);
+                    }
+                    _histogram[top++]=x;
+                }
+            }
+            void Mark(int start,int count,int stride)
+            {
+                int last=-1;
+                for(int k=0,at=start;k<count;k++,at+=stride)
+                {
+                    if(_obstacles[at]){last=-1;continue;}
+                    if(!_occupied[at])continue;
+                    if(last>=0)for(int gap=last+stride;gap<at;gap+=stride)gaps[gap]=true;
+                    last=at;
+                }
+            }
         }
         public void MeasureSpace(LayoutProblem problem,Placement[] all)
         {

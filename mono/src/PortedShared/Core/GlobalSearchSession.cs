@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Threading;
 namespace SmartInventoryArrange.Core;
 
 public sealed partial class Native34Solver
@@ -21,7 +22,9 @@ public sealed partial class Native34Solver
     {
         if (_rankCache.TryGetValue(key, out var r)) return r;
         var q = _pool[key].Q; var m = Measure(q,key);
-        r = new() { Key = key, Q = q, M = m, Value = _defaultVisualActive ? DefaultVisualValue(q,m) : Value(m) }; _rankCache[key] = r; return r;
+        double value=_defaultVisualActive?DefaultVisualValue(q,m):Value(m);
+        if(_obstacleVisualActive&&!_defaultVisualActive){var board=ScoreBoard(q);value+=ObstaclePreference(board,board.FreeGeometry(),m.Middle);}
+        r = new() { Key = key, Q = q, M = m, Value = value }; _rankCache[key] = r; return r;
     }
     private int CompareRank(Ranked a, Ranked b)
     {
@@ -52,7 +55,8 @@ public sealed partial class Native34Solver
     {
         return CreateSessionCore(p, original, false);
     }
-    private SearchSession CreateSessionCore(LayoutProblem p, IReadOnlyList<Placement>? original, bool insertion)
+    internal SearchSession CreateFixedPlacementSession(LayoutProblem p)=>CreateSessionCore(p,Array.Empty<Placement>(),false,true);
+    private SearchSession CreateSessionCore(LayoutProblem p, IReadOnlyList<Placement>? original, bool insertion,bool requireFresh=false)
     {
         DeterministicSolver.ValidateProblem(p);
         _defaultVisualActive = DefaultOrientationVisuals && !insertion;
@@ -77,14 +81,17 @@ public sealed partial class Native34Solver
         _metrics=new MetricWorkspace(_p.Width,_p.Height);
         _totalArea=items.Sum(i=>i.Area);_fixedArea=_p.Fixed.Sum(q=>q.Mask.Area);_usableCount=0;
         foreach(bool usable in _p.Usable)if(usable)_usableCount++;
+        // An insertion or V7 refill child must keep its existing score even
+        // when its temporary packing problem has fixed placements.
+        _obstacleVisualActive=!insertion&&(_p.Fixed.Count!=0||_usableCount!=(long)_p.Width*_p.Height);
         foreach(var i in items)_minimumWidths.Add(i,i.Orientations.Min(o=>o.Mask.Width));
         foreach(var i in items) _legalOrientations[i.StableId]=i.Orientations.GroupBy(o=>o.Mask.Signature,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.OrderBy(o=>o.GameOrientation).First(),StringComparer.Ordinal);
         _families=items.GroupBy(i=>Type(i)+"\u001e"+ShapeKey(i),StringComparer.Ordinal).OrderBy(g=>g.Key,StringComparer.Ordinal).Select(g=>new Family(g.Key,g.ToArray())).ToList();
         _interlockAnchors.Clear();foreach(var family in _families)if(family.Items.Length>1&&family.Items.Any(Anchor)&&Interlocking(family.Items[0]))foreach(var i in family.Items)_interlockAnchors.Add(i.StableId);
         var incoming=(original ?? items.Select(i=>At(i,i.OriginalX,i.OriginalY,i.OriginalMask!=null?new(i.OriginalOrientation,i.OriginalMask,false):i.Orientations.First(o=>o.GameOrientation==i.OriginalOrientation))).ToArray())
             .Select(q=>q with { Mask=Mask(q.Mask) }).OrderBy(q=>q.StableId,StringComparer.Ordinal).ToArray();
-        if(!insertion&&!ValidateLayout(_p,incoming))throw new ArgumentException("Complete valid original snapshot required for rollback only.");
-        _activeSession=new(this,incoming,insertion);return _activeSession;
+        if(!insertion&&!requireFresh&&!ValidateLayout(_p,incoming))throw new ArgumentException("Complete valid original snapshot required for rollback only.");
+        _activeSession=new(this,incoming,insertion||requireFresh);return _activeSession;
     }
     public sealed record SearchProgress(LayoutResult Result,int Batch,long NewNodes,long TotalNodes,int NewCandidates,int TotalCandidates,
         int RawSolutions,bool Improved,bool Exhausted,bool CanContinue,string Reason);
@@ -98,7 +105,7 @@ public sealed partial class Native34Solver
         private readonly object _gate=new();
         private readonly Native34Solver _owner;
         private readonly Placement[] _rollback;
-        private readonly bool _insertion;
+        private readonly bool _requireFresh;
         private readonly HashSet<string> _seen=new(StringComparer.Ordinal);
         private readonly List<Route> _routes=new();
         private bool _seeded,_disposed,_candidateCap;private int _route,_batch,_raw,_quantumUsed,_unfinishedRoutes;
@@ -108,13 +115,16 @@ public sealed partial class Native34Solver
         public string Diagnostic => _owner.Diagnostic;
         public bool Exhausted => _seeded && _routes.All(r=>r.Done);
         public bool CanContinue => !_disposed && !_candidateCap && !Exhausted;
-        internal SearchSession(Native34Solver owner,Placement[] rollback,bool insertion){_owner=owner;_rollback=rollback;_insertion=insertion;}
-        private void Seeds()
+        internal SearchSession(Native34Solver owner,Placement[] rollback,bool requireFresh){_owner=owner;_rollback=rollback;_requireFresh=requireFresh;}
+        private void Seeds(CancellationToken cancellation)
         {
             if(_seeded)return;
             foreach(var layout in new[]{"shelf","compact","unit-tail"})
             foreach(var order in new[]{"item-area","family-area","height","width","cohort","category","constrained","small"})
+            {
+                cancellation.ThrowIfCancellationRequested();
                 _owner.RunStage($"fresh:{layout}:{order}",()=>_owner.Shelf(order,"portrait",layout));
+            }
             if(_owner._defaultVisualActive) _owner.RunStage("default-visual-seeds", _owner.DefaultVisualSeeds);
             if(_owner._p.Items.Count==0)_owner.Add(Array.Empty<Placement>(),"fresh:empty");
             foreach(var key in _owner._pool.Keys)_seen.Add(key);
@@ -127,16 +137,22 @@ public sealed partial class Native34Solver
         }
         public SearchProgress Advance(int nodeBudget=25000,int solutionBatch=64)
         {
-            lock(_gate)return AdvanceCore(nodeBudget,solutionBatch);
+            return Advance(nodeBudget,solutionBatch,CancellationToken.None);
         }
-        private SearchProgress AdvanceCore(int nodeBudget,int solutionBatch)
+        internal SearchProgress Advance(int nodeBudget,int solutionBatch,CancellationToken cancellation)
+        {
+            lock(_gate)return AdvanceCore(nodeBudget,solutionBatch,cancellation);
+        }
+        private SearchProgress AdvanceCore(int nodeBudget,int solutionBatch,CancellationToken cancellation)
         {
             if(nodeBudget<1||solutionBatch<1)throw new ArgumentException("Positive work and solution batches required.");
             if(_disposed)throw new ObjectDisposedException(nameof(SearchSession));
             var watch=Stopwatch.StartNew();long allocated=GC.GetAllocatedBytesForCurrentThread();long nodesBefore=TotalNodes;int uniqueBefore=_seen.Count,rawBefore=_raw;
-            Seeds();
+            cancellation.ThrowIfCancellationRequested();
+            Seeds(cancellation);
             while(TotalNodes-nodesBefore<nodeBudget && _raw-rawBefore<solutionBatch && !_candidateCap && _unfinishedRoutes>0)
             {
+                if(_quantumUsed==0)cancellation.ThrowIfCancellationRequested();
                 var route=_routes[_route];
                 if(route.Done){_route=(_route+1)%_routes.Count;_quantumUsed=0;continue;}
                 if(!route.Iterator.MoveNext())
@@ -154,10 +170,13 @@ public sealed partial class Native34Solver
             }
             if(_owner._defaultVisualActive && !_candidateCap)
             {
+                cancellation.ThrowIfCancellationRequested();
                 _owner.RunStage("default-rectangle-recovery", _owner.DefaultRectangularRecovery);
                 _owner.RunStage("default-uniform-rows", _owner.DefaultUniformRows);
                 _owner.RunStage("default-regular-groups", _owner.DefaultRegularGroupSeeds);
+                cancellation.ThrowIfCancellationRequested();
                 _owner.RunStage("default-gun-repair", _owner.DefaultGunRepairSeeds);
+                cancellation.ThrowIfCancellationRequested();
                 _owner.RunStage("default-interlock-refine", _owner.RefineDefaultInterlocks);
                 _owner.RunStage("default-band-order-refine", _owner.RefineDefaultBandOrder);
                 _owner.RunStage("default-tail-refine", _owner.RefineDefaultTail);
@@ -167,20 +186,33 @@ public sealed partial class Native34Solver
                 foreach(var key in _owner._pool.Keys)_seen.Add(key);
                 if(_seen.Count>=4096)_candidateCap=true;
             }
+            cancellation.ThrowIfCancellationRequested();
             var ranks=_owner.RankAndRetain();
-            Ranked? best=ranks.FirstOrDefault();bool improved=best!=null&&best.Key!=_bestKey;_bestKey=best?.Key;
+            Ranked? best=ranks.FirstOrDefault();
+            if(_owner._obstacleVisualActive&&_owner._p.Fixed.Count>=2&&best!=null)best=_owner.ChooseObstacleRoom(ranks,best);
+            var polished=best?.Q;
+            if(_owner._obstacleVisualActive&&_owner._p.Fixed.Count>0&&best!=null)
+            {
+                polished=_owner.PolishObstacleLayout(best.Q);
+                polished=_owner.SelectLessFragmented(ranks,best,polished);
+                polished=_owner.PolishObstacleLayout(polished,2);
+                polished=_owner.TranslateObstacleBands(polished);
+            }
+            cancellation.ThrowIfCancellationRequested();
+            var selectedKey=ReferenceEquals(polished,best?.Q)?best?.Key:_owner.PoolKey(polished!);
+            bool improved=selectedKey!=null&&selectedKey!=_bestKey;_bestKey=selectedKey;
             // Insertion has no complete original union: never manufacture a
             // rollback layout containing items still in another inventory.
-            if(best==null&&_insertion)
+            if(best==null&&_requireFresh)
             {
                 watch.Stop();
                 var missing=new LayoutResult(false,Array.Empty<Placement>(),default,false,false,watch.Elapsed,0,0);
-                return new(missing,_batch++,TotalNodes-nodesBefore,TotalNodes,_seen.Count-uniqueBefore,_seen.Count,_raw-rawBefore,false,Exhausted,CanContinue,"no-complete-insertion-layout");
+                return new(missing,_batch++,TotalNodes-nodesBefore,TotalNodes,_seen.Count-uniqueBefore,_seen.Count,_raw-rawBefore,false,Exhausted,CanContinue,_owner._obstacleVisualActive?"no-complete-fixed-placement-layout":"no-complete-insertion-layout");
             }
-            var output=(best?.Q??_rollback).ToArray();
+            var output=(polished??_rollback).ToArray();
             if(!ValidateLayout(_owner._p,output))throw new InvalidOperationException("Final immutable geometry validation failed.");
             if(!_owner._childSummaryOnly)_owner.TraceRetained(ranks,best);
-            var m=best?.M??_owner.Measure(output);var score=_owner._childSummaryOnly?ValidatePrivateChildProblem(_owner._p):DeterministicSolver.Evaluate(_owner._p,output);var space=DeterministicSolver.EvaluateSpaceMetrics(_owner._p,output);
+            var m=ReferenceEquals(polished,best?.Q)?best?.M??_owner.Measure(output):_owner.Measure(output);var score=_owner._childSummaryOnly?ValidatePrivateChildProblem(_owner._p):DeterministicSolver.Evaluate(_owner._p,output);var space=DeterministicSolver.EvaluateSpaceMetrics(_owner._p,output);
             string reason=best==null?"no-fresh-complete-layout":_candidateCap?"candidate-memory-cap":Exhausted?"generated-search-space-exhausted":improved?"fresh-best-selected":"no-better-candidate-this-batch";
             watch.Stop();_owner._performance.Add(new(_batch,"session-advance",watch.Elapsed.TotalMilliseconds,GC.GetAllocatedBytesForCurrentThread()-allocated,(int)(TotalNodes-nodesBefore)));
             if(!_owner._childSummaryOnly)_owner.Diagnostic=$"engine=global313-session, batch={_batch}, newNodes={TotalNodes-nodesBefore}, totalNodes={TotalNodes}, unique={_seen.Count}, retained={_owner._pool.Count}, rawSolutions={_raw}, source=fresh-only, reason={reason}, after=[{Summary(m)}], routes=[{string.Join(';',_routes.Select(r=>$"{r.Id}:nodes={r.Nodes}:done={r.Done}"))}]";

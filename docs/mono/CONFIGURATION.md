@@ -24,3 +24,5 @@
 ArrangeShortcutMode 默认 Smart，可选 Preserve；只影响整理快捷键，不依赖右键保留菜单是否显示。撤销键只使用已记录操作组，不根据当前范围或鼠标重新选容器。记录生命周期、单级语义与上限见 [UNDO](UNDO.md)。
 
 首次配置识别及重置行为见 [FIRST_PROFILE_ORIENTATION](FIRST_PROFILE_ORIENTATION.txt)，介绍提示见 [ORIENTATION_INTRO](ORIENTATION_INTRO.txt)。
+
+ExperimentalAltPlacement 默认关闭。Alt 让位跟随 ArrangeShortcutMode，但不要求启用整理快捷键；放入后自动整理也跟随整理方式，二者仍是独立功能。ShowReleaseNotices 默认开启，不重置现有用户偏好。

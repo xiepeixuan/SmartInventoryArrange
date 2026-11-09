@@ -9,6 +9,16 @@ public sealed partial class Native34Solver
         if(board==null||!ReferenceEquals(board.Problem,_p))_defaultScoreBoard=board=new(_p);
         board.Prepare(q);return board;
     }
+    private double ObstaclePreference(DefaultScoreBoard board,(int Free,int Square,int Wide) free,int middle)
+    {
+        // A real free square may justify using a side pocket for whole small
+        // rows. With equal usable space, prefer rows that start at their own
+        // segment edge instead of opening a staircase beside a fixed object.
+        // Do not reward trading a leading gap for an equally large enclosed
+        // gap just to make one side look flush.
+        return 9.0*(board.LeadingSegmentGaps()+middle)/Math.Max(1,_usableCount-_fixedArea)
+            -.55*Math.Clamp(free.Square-1,0,5)-.45*free.Wide/Math.Max(1,free.Free);
+    }
     // A valid candidate has one owner per occupied cell. Ignoring only the
     // translated row/group is equivalent to rebuilding Cells(fixed + rest),
     // without allocating that set for every possible visual probe.
@@ -59,6 +69,23 @@ public sealed partial class Native34Solver
                 }
             }
             return(freeCount,maxSquare,wideArea);
+        }
+        internal int LeadingSegmentGaps()
+        {
+            int total=0,w=Problem.Width;
+            for(int y=0;y<Problem.Height;y++)
+            {
+                int gap=0;bool started=false;
+                for(int x=0;x<w;x++)
+                {
+                    int owner=_owners[y*w+x];
+                    if(owner<0||!Problem.Usable[x,y]){gap=0;started=false;continue;}
+                    if(started)continue;
+                    if(owner==0){gap++;continue;}
+                    total+=gap;started=true;
+                }
+            }
+            return total;
         }
         internal void Ignore(IReadOnlyList<Placement> items,bool value){for(int i=0;i<items.Count;i++)_ignored[_ids[items[i].StableId]]=value;}
         internal bool Fits(IReadOnlyList<Placement> items,int dx,int dy)

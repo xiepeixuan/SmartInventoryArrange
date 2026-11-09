@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Runtime.CompilerServices;
 using System.Text;
 using HarmonyLib;
 using UnityEngine;
@@ -126,66 +125,79 @@ internal static class ArrangeUndo
     internal sealed class Group
     {
         internal readonly List<UndoInventory> Inventories=new();
+        internal InsertUndo? Insertion;
         internal bool Valid=true;
-        internal int Count=>Inventories.Sum(x=>x.Count);
+        internal int Count=>Insertion?.Count??Inventories.Sum(x=>x.Count);
+        internal bool Contains(GameGridInventory inventory)=>Insertion!=null?Insertion.Inventories.Contains(inventory):Inventories.Any(i=>ReferenceEquals(i.Inventory,inventory));
     }
-    private sealed class Marker {internal Group? Group;}
-    private static readonly ConditionalWeakTable<GameGridInventory,Marker> Markers=new();
-    private static readonly List<Group> Groups=new();
     private static Group? _latest;
     private static long _epoch;
     internal static long Epoch=>_epoch;
     internal static bool Running {get;private set;}
     internal static bool NativeSorting;
-    internal static int RetainedItems=>Groups.Sum(g=>g.Count);
+    internal static int RetainedItems=>_latest?.Count??0;
     internal static bool BlocksNewSort=>Running||NativeSorting||OpenInventoryBatch.PendingCount>0;
     internal static void Clear()
     {
-        _epoch++;foreach(var g in Groups.ToArray())Remove(g);_latest=null;
+        _epoch++;ForgetLatest();
     }
     private static void Remove(Group group)
     {
-        group.Valid=false;Groups.Remove(group);
-        foreach(var i in group.Inventories)Markers.GetOrCreateValue(i.Inventory).Group=null;
+        group.Valid=false;
         if(ReferenceEquals(_latest,group))_latest=null;
-        group.Inventories.Clear();
+        group.Inventories.Clear();group.Insertion=null;
     }
+    internal static void ForgetLatest(){if(_latest is {} g)Remove(g);}
     internal static void Remember(UndoInventory? snapshot,Group? batch=null)
     {
         if(snapshot==null)return;
         ForgetNative(snapshot.Inventory);
-        var marker=Markers.GetOrCreateValue(snapshot.Inventory);
-        if(marker.Group is {} previous&&!ReferenceEquals(previous,batch))Remove(previous);
         var g=batch??new Group();
-        if(!g.Valid){marker.Group=null;return;}
-        if(!Groups.Contains(g))Groups.Add(g);
-        g.Inventories.Add(snapshot);marker.Group=g;_latest=g;
-        // Bound every retained native reference and shape. Expired markers remain
-        // weak tombstones: an older vanilla snapshot must never reappear.
-        while(Groups.Count>16||RetainedItems>8192)Remove(Groups[0]);
+        if(!g.Valid)return;
+        if(!ReferenceEquals(_latest,g))ForgetLatest();
+        g.Inventories.Add(snapshot);_latest=g;
+        if(g.Count>8192)Remove(g);
+    }
+    internal static void RememberInsertion(InsertUndo insertion,bool throwOnFailure=false)
+    {
+        try
+        {
+            foreach(var inventory in insertion.Inventories)ForgetNative(inventory);
+            if(ReferenceEquals(_latest?.Insertion,insertion))return;
+            ForgetLatest();_latest=new Group{Insertion=insertion};
+        }
+        catch(Exception ex){if(throwOnFailure)throw;ForgetLatest();SortErrorRecord.External("smart-insert-undo-publish",ex);}
     }
     internal static void Discard(GameGridInventory inventory)
-    {var marker=Markers.GetOrCreateValue(inventory);if(marker.Group is {} g)Remove(g);ForgetNative(inventory);}
+    {if(_latest?.Contains(inventory)==true)ForgetLatest();ForgetNative(inventory);}
     internal static bool Route(GameGridInventory inventory,out bool available)
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled||!Markers.TryGetValue(inventory,out var marker))
-        {available=false;return false;}
-        available=marker.Group?.Valid==true&&!Running&&!NativeSorting&&!SmartArrangeMod.Busy&&OpenInventoryBatch.PendingCount==0;
-        return true;
+        available=SmartArrangeMod.Lifecycle.Enabled&&_latest?.Contains(inventory)==true&&CanStart(_latest);
+        // The native tracker already observes successful vanilla sorts. Do
+        // not expose an older native snapshot as a second undo record.
+        return SmartArrangeMod.Lifecycle.Enabled;
     }
+    private static bool CanStart(Group? g)=>g?.Valid==true&&g.Count>0&&g.Insertion?.Invalid!=true&&!BlocksNewSort&&!SmartArrangeMod.Busy&&SmartInsertController.PendingCount==0;
     internal static bool StartLatest()=>StartGroup(_latest);
     internal static bool Start(GameGridInventory inventory)
-        =>Markers.TryGetValue(inventory,out var m)&&StartGroup(m.Group);
+        =>_latest?.Contains(inventory)==true&&StartGroup(_latest);
     private static bool StartGroup(Group? group)
     {
         NativeIdentity.AssertMainThread();
-        if(!SmartArrangeMod.Lifecycle.Enabled||group?.Valid!=true||group.Inventories.Count==0||BlocksNewSort||SmartArrangeMod.Busy)return false;
+        if(!SmartArrangeMod.Lifecycle.Enabled||group==null||!CanStart(group))return false;
+        PostInsertArrange.PrioritizePlayer();
         Running=true;long epoch=_epoch;
-        try{ModLoader.Instance.StartCoroutine(Execute(group,epoch));return true;}
+        try{GameWork.StartCoroutine(Execute(group,epoch));return true;}
         catch(Exception ex){Running=false;SortErrorRecord.External("undo-start",ex);return false;}
     }
     private static IEnumerator Execute(Group group,long epoch)
     {
+        if(group.Insertion is {} insertion)
+        {
+            try{insertion.Execute(()=>epoch==_epoch&&group.Valid&&SmartArrangeMod.Lifecycle.Enabled);}
+            finally{Running=false;}
+            yield break;
+        }
         bool staged=false;string rollback="not-attempted";Exception? recovery=null;
         // Freeze the group: lifecycle cleanup can release its retained records.
         var inventories=group.Inventories.ToArray();
@@ -266,6 +278,7 @@ internal static class NativeArrangeUndoCapture
         __state=null;
         if(!SmartArrangeMod.Lifecycle.Enabled)return true;
         if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}
+        PostInsertArrange.PrioritizePlayer(inventory);
         ArrangeUndo.NativeSorting=true;
         long epoch=ArrangeUndo.Epoch;
         try{__state=new(UndoInventory.Capture(inventory),epoch);}
@@ -287,7 +300,8 @@ internal static class NativeArrangeUndoCapture
         if(__state!=null)
         {
             ArrangeUndo.NativeSorting=false;
-            if(__exception!=null)try{ArrangeUndo.Discard(inventory);}catch(Exception recovery){SortErrorRecord.External("native-undo-abort",recovery);}
+            // The previous record remains after an aborted sort. If native
+            // code partially changed it, its existing precheck rejects undo.
         }
         return __exception;
     }

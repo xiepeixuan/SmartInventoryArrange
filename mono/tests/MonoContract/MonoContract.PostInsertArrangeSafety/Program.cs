@@ -1,0 +1,216 @@
+using HarmonyLib;
+using Il2Cpp;
+using MelonLoader;
+using SmartInventoryArrange;
+using UnityEngine;
+
+public sealed class ProjectionGrid:GameGridInventory {}
+
+public static class PostInsertArrangeChecks
+{
+    public static int Run()
+    {
+        var harmony=new Harmony("codex.sia.post-insert.contract");
+        try
+        {
+            foreach(var patch in new[]{typeof(PostInsertNativeAccept),typeof(PostInsertSingleGesture),typeof(PostInsertGroupGesture),typeof(PostInsertQuickGesture),
+                typeof(SmartInsertSingleDrop),typeof(SmartInsertGroupDrop),typeof(NativeInsertUndoCapture)})
+                harmony.CreateClassProcessor(patch).Patch();
+            var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();
+            int checks=0,id=89000;
+            void Check(bool ok,string name){checks++;if(!ok)throw new Exception(name);}
+            GameItem Item(string name,int x=0,int y=0,int count=1)=>new(){identifier=name,Name=name,uniqueId=++id,unitCount=count,modifiedShape=GridShape.Rect(1,1,x,y),itemTypes=new(){"MATERIAL"}};
+            string Pose(GameGridInventory grid)=>string.Join("|",grid.childItems.OrderBy(x=>x.uniqueId).Select(x=>x.uniqueId+":"+x.unitCount+":"+UndoInventory.Geometry(x.modifiedShape)));
+            void Visible(params GameGridInventory[] grids){WindowsHandler.current=new();foreach(var g in grids)WindowsHandler.current.visibleWindows.Add(new PixelWindow{Visible=true,childElement=g});}
+            (GameGridInventory source,GameGridInventory target,GameItem incoming) Scenario(bool open=false)
+            {
+                var source=new GameGridInventory(9,6);var target=new GameGridInventory(9,6);var incoming=Item("nutrifruit",3,2);
+                source.Add(incoming);target.Add(Item("nutrifruit",8,5));target.Add(Item("tool",7,4));
+                if(open)Visible(source,target);else{Visible(source);target.handler.gameObject.SetActive(false);}
+                return (source,target,incoming);
+            }
+            void Drop(GameItem item,Action native)
+            {
+                ItemMouseDragHandler.current=new(){currentItem=item,IsDraggingItem=true,NativeDropAction=native};
+                ItemMouseDragHandler.current.EndDrag();ItemMouseDragHandler.current=null;
+            }
+            void Transfer(GameGridInventory grid,GameItem item,int x=5,int y=3,int amount=1)
+            {
+                var shape=GridShape.Rect(1,1,x,y);
+                if(grid.TryInventorySlot(item,amount,shape,item.state).TryAcceptOnce(amount)!=amount)
+                    throw new Exception("native fixture did not perform expected transfer");
+            }
+            void Pump()
+            {
+                for(int i=0;i<12;i++)
+                {
+                    PostInsertArrange.Tick(SmartInsertFeedback.Now+1);
+                    MelonCoroutines.Drain();
+                    if(PostInsertArrange.PendingCount==0&&!PostInsertArrange.Active)return;
+                }
+                throw new Exception("queue did not drain");
+            }
+            int Requests()=>MelonLogger.Lines.Count(s=>s.StartsWith("Smart arrange request:",StringComparison.Ordinal));
+            void Reset()
+            {
+                PostInsertArrange.Clear();SmartInsertController.Cancel();ArrangeUndo.Clear();SettingsRuntime.Gui!.Close();
+                SettingsRuntime.SetDefaultOrientation(false);SettingsRuntime.SetShortcutPreserve(false);
+                SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetArrangeAfterInsert(true);SettingsRuntime.SetNotifications(false);
+                Application.isFocused=true;ItemMouseDragHandler.current=null;ItemMultiSelectHandler.current=null;MelonLogger.Lines.Clear();
+                RenderHandler.RaycastItem=null;RenderHandler.RaycastInventory=null;
+            }
+
+            Check(!SettingsRuntime.ArrangeAfterInsert,"default off");
+            var off=Scenario();Drop(off.incoming,()=>Transfer(off.target,off.incoming));Pump();
+            Check(ReferenceEquals(off.incoming.parentInventory,off.target)&&Requests()==0&&PostInsertArrange.PendingCount==0,"default off is native-only");
+
+            foreach(bool open in new[]{false,true})
+            {
+                Reset();var s=Scenario(open);
+                var bystander=new GameGridInventory(9,6);bystander.Add(Item("nutrifruit",8,5));string unrelated=Pose(bystander);
+                Drop(s.incoming,()=>Transfer(s.target,s.incoming));string accepted=Pose(s.target);
+                Check(PostInsertArrange.PendingCount==1&&Requests()==0,"native accept enqueues exactly its actual receiving grid");
+                PostInsertArrange.Tick(SmartInsertFeedback.Now);Check(!PostInsertArrange.Active,"quiet window does not block or start a sort immediately");
+                Pump();
+                Check(Requests()==1&&Pose(s.target)!=accepted&&Pose(bystander)==unrelated,"sort succeeds without changing other inventories");
+                Check(OpenInventories.Contains(s.target)==open,"closed inventory not opened by automatic sorting");
+                Check(ArrangeFeedback.CurrentNotice==null,"no per-target automatic toast");
+                Check(ArrangeUndo.Start(s.target),"existing undo can reach layout record");MelonCoroutines.Drain();
+                Check(Pose(s.target)==accepted&&ReferenceEquals(s.incoming.parentInventory,s.target)&&s.source.childItems.Count==0,"undo restores layout after native admission without transferring back");
+            }
+
+            Reset();var tabs=Scenario();var page1=new GameGridInventory(9,6);
+            for(int i=0;i<4;i++)page1.Add(Item("nutrifruit",i,1));
+            page1.Add(Item("tool",7,5));
+            var sharedOwner=Item("cabinet");page1.Owner=tabs.target.Owner=sharedOwner;var pageOneBefore=Pose(page1);
+            Visible(tabs.source,page1);
+            var second=Item("nutrifruit",6,1);tabs.source.Add(second);
+            ItemMultiSelectHandler.current=new(){IsGroupDragging=true,NativeDropAction=()=>{Transfer(tabs.target,tabs.incoming,4,3);Transfer(tabs.target,second,5,3);}};
+            ItemMultiSelectHandler.current.selectedItems.AddRange(new[]{tabs.incoming,second});
+            ItemMultiSelectHandler.current.EndGroupDrag();
+            Check(PostInsertArrange.PendingCount==1,"group merge on actual hidden second grid");
+            Pump();Check(Requests()==1&&Pose(page1)==pageOneBefore&&tabs.target.childItems.Count==4&&tabs.source.childItems.Count==0,"hidden second page only; first page unchanged");
+
+            Reset();var burst=Scenario();var other=Item("nutrifruit",5,2);burst.source.Add(other);
+            Drop(burst.incoming,()=>Transfer(burst.target,burst.incoming,4,3));
+            Drop(other,()=>Transfer(burst.target,other,5,3));
+            Check(PostInsertArrange.PendingCount==1,"two quick deposits debounce to one job");Pump();Check(Requests()==1,"one sort per burst");
+
+            Reset();var stock=Scenario();var receiver=stock.target.childItems[0];receiver.StackLimit=10;stock.incoming.unitCount=7;
+            Drop(stock.incoming,()=>{if(receiver.GetStackSlot(stock.incoming).TryAcceptOnce(3)!=3)throw new Exception("stack fixture");});
+            Check(PostInsertArrange.PendingCount==1&&stock.incoming.unitCount==4&&receiver.unitCount==4,"confirmed partial stack triggers; remainder stays at source");
+            string stacked=Pose(stock.target);Pump();
+            Check(ArrangeUndo.Start(stock.target),"stack deposit followed by layout undo");MelonCoroutines.Drain();
+            Check(Pose(stock.target)==stacked&&stock.incoming.unitCount==4&&receiver.unitCount==4,"layout undo never splits a successful native stack");
+
+            Reset();var partial=Scenario();partial.incoming.unitCount=6;
+            DirectoryMaster.Factory=name=>Item(name);
+            Drop(partial.incoming,()=>Transfer(partial.target,partial.incoming,5,3,2));Pump();
+            Check(Requests()==1&&partial.source.childItems.Single().unitCount==4&&partial.target.childItems.Sum(x=>x.unitCount)==4,"split admission sorted; remainder and destination amounts conserved");
+
+            Reset();var pages=Scenario();var projected=new ProjectionGrid();projected.Add(Item("tool",1,1));
+            Drop(pages.incoming,()=>Transfer(projected,pages.incoming,2,2));Pump();
+            Check(Requests()==0&&ReferenceEquals(pages.incoming.parentInventory,projected),"unknown projected inventory type preserves native deposit without sorting");
+
+            Reset();var switchOff=Scenario();Drop(switchOff.incoming,()=>Transfer(switchOff.target,switchOff.incoming));
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+1);SettingsRuntime.SetArrangeAfterInsert(false);
+            string switched=Pose(switchOff.target);MelonCoroutines.Drain();Pump();
+            Check(Pose(switchOff.target)==switched&&Requests()==0,"switch off cancels scheduled work without rewinding deposit");
+
+            Reset();var large=new GameGridInventory(40,20);large.handler.gameObject.SetActive(false);
+            var largeSource=new GameGridInventory(9,6);var arrivals=Enumerable.Range(0,8).Select(i=>Item("nutrifruit",i,2)).ToArray();
+            foreach(var arrival in arrivals)largeSource.Add(arrival);
+            for(int i=0;i<100;i++)large.Add(Item("material",i%40,i/40));
+            Visible(largeSource);
+            for(int i=0;i<arrivals.Length;i++){int x=i;Drop(arrivals[x],()=>Transfer(large,arrivals[x],x,10));}
+            Check(PostInsertArrange.PendingCount==1,"800-cell closed native grid: eight deposits coalesce");
+            Pump();Check(Requests()==1&&large.childItems.Count==108&&largeSource.childItems.Count==0,"800-cell scenario retains membership and executes only once");
+            Check(!OpenInventories.Contains(large),"large closed grid stays closed");
+
+            Reset();var quick=Scenario();
+            new ItemQuickTransferHandler{currentItem=quick.incoming,isQuickTransfer=true,Transfer=()=>Transfer(quick.target,quick.incoming)}.OnEventRelease(new HashSet<KeyCode>());
+            Pump();Check(Requests()==1,"verified native quick-transfer scope uses actual accepted destination");
+
+            Reset();var rejected=Scenario();
+            Drop(rejected.incoming,()=>{var slot=new SlotMarker{item=rejected.incoming,inventory=rejected.target};Check(slot.TryAcceptOnce()==0,"native reject");});
+            Drop(rejected.incoming,()=>Transfer(rejected.source,rejected.incoming,4,4));
+            var unrelatedItem=Item("unrelated",6,1);rejected.source.Add(unrelatedItem);
+            Drop(rejected.incoming,()=>Transfer(rejected.target,unrelatedItem));
+            var machineOutput=Item("other",6,2);rejected.source.Add(machineOutput);Transfer(rejected.target,machineOutput,6,2);
+            Check(PostInsertArrange.PendingCount==0&&Requests()==0,"reject, same inventory, unrelated callback and non-player changes do not trigger");
+
+            Reset();var preserve=Scenario();SettingsRuntime.SetShortcutPreserve(true);
+            var battery=Item("battery",7,1);battery.itemTypes.Add("ENERGY_CELL");preserve.target.Add(battery);
+            string fixedPose=UndoInventory.Geometry(battery.modifiedShape);
+            Drop(preserve.incoming,()=>Transfer(preserve.target,preserve.incoming));Pump();
+            Check(Requests()==1&&UndoInventory.Geometry(battery.modifiedShape)==fixedPose,"automatic uses existing preserve rules");
+
+            Reset();var scene=Scenario();Drop(scene.incoming,()=>Transfer(scene.target,scene.incoming));string deposited=Pose(scene.target);
+            SettingsRuntime.SceneChanged();Pump();
+            Check(Requests()==0&&Pose(scene.target)==deposited,"scene clears queued job without undoing the native deposit");
+
+            Reset();var headless=Scenario();var retainedHandler=headless.target.handler;headless.target.handler=null!;
+            Drop(headless.incoming,()=>Transfer(headless.target,headless.incoming));
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+1);
+            Check(PostInsertArrange.PendingCount==1&&!PostInsertArrange.Active,"uninitialized render waits rather than forcing UI or bypassing native validation");
+            headless.target.handler=retainedHandler;
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+2);MelonCoroutines.Drain();
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+3);
+            Check(Requests()==1,"same target processed when native components become ready");
+
+            Reset();var manual=Scenario();Drop(manual.incoming,()=>Transfer(manual.target,manual.incoming));
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+1);
+            Check(PostInsertArrange.Active&&!SmartArrangeMod.Busy,"automatic capture/solve does not take the manual busy gate");
+            SmartArrangeMod.Run(manual.target);MelonCoroutines.Drain();Pump();
+            Check(ArrangeFeedback.CurrentNotice?.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged,"manual request takes priority over automatic work");
+
+            Reset();var interrupted=Scenario();Drop(interrupted.incoming,()=>Transfer(interrupted.target,interrupted.incoming));
+            string beforeFault=Pose(interrupted.target);
+            interrupted.target.OnValidate=()=>{interrupted.target.OnValidate=null;throw new InvalidOperationException("injected refresh failure");};
+            Pump();
+            Check(Pose(interrupted.target)==beforeFault&&ReferenceEquals(interrupted.incoming.parentInventory,interrupted.target),"failed arrangement rolls back to post-deposit geometry");
+            Check(!ArrangeUndo.Start(interrupted.target),"failed auto layout does not write undo history");
+
+            Reset();var stale=Scenario();Drop(stale.incoming,()=>Transfer(stale.target,stale.incoming));
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+1);
+            var run=MelonCoroutines.Jobs.Single();bool captured=false;
+            for(int i=0;i<64&&!captured;i++)
+            {
+                if(!run.MoveNext())break;
+                captured=MelonLogger.Lines.Any(s=>s.Contains("Smart arrange snapshot:"));
+            }
+            Check(captured,"reached immutable capture before mutation");
+            stale.incoming.modifiedShape=GridShape.Rect(1,1,6,5);string latest=Pose(stale.target);
+            MelonCoroutines.Drain();Pump();
+            Check(Pose(stale.target)==latest&&ReferenceEquals(stale.incoming.parentInventory,stale.target),"old layout cannot overwrite newer state");
+
+            Reset();var room=Scenario(true);SettingsRuntime.SetAutoInsert(true);
+            var blocked=Item("leftover",6,3);room.source.Add(blocked);
+            ItemMultiSelectHandler.current=new(){IsGroupDragging=true,NativeDropAction=()=>Transfer(room.target,room.incoming)};
+            RenderHandler.RaycastInventory=room.target;ItemMultiSelectHandler.current.selectedItems.AddRange(new[]{room.incoming,blocked});
+            ItemMultiSelectHandler.current.EndGroupDrag();ItemMultiSelectHandler.current=null;
+            Check(SmartInsertController.PendingCount==1&&PostInsertArrange.PendingCount==0,"room-making owns a partly accepted gesture");
+            SmartInsertController.Tick();MelonCoroutines.Drain();Pump();
+            Check(Requests()==0,"no second automatic layout after room-making");
+            Check(ArrangeUndo.Start(room.target),"room-making undo kept");MelonCoroutines.Drain();
+            Check(room.source.childItems.Contains(room.incoming)&&room.source.childItems.Contains(blocked),"existing room-making undo keeps its original transfer semantics");
+
+            Reset();SettingsRuntime.Gui!.Activate(SettingsAction.AfterInsert);
+            Check(!SettingsRuntime.ArrangeAfterInsert&&ModHelper.GetConfig(MonoDiagnostics.ModId).Saved["ArrangeAfterSuccessfulInsert"]=="False","F6 saves opt-in");
+            foreach(var (code,label) in new[]{("zh-Hans","放入后自动整理"),("en","Arrange after putting items in"),("ru","Сортировать после помещения предметов")})
+            {
+                LocHelper.Code=code;GameLanguage.Refresh();SettingsRuntime.Gui.Model.IsOpen=true;GUI.Texts.Clear();SettingsRuntime.Gui.Draw();
+                Check(GUI.Texts.Contains(label),"F6 label localized: "+code);SettingsRuntime.Gui.Close();
+            }
+            SettingsRuntime.SetArrangeAfterInsert(true);SettingsRuntime.Gui.Activate(SettingsAction.Defaults);
+            Check(!SettingsRuntime.ArrangeAfterInsert,"restore defaults switches off");
+
+            mod.OnDisable();
+            File.WriteAllText(Environment.GetEnvironmentVariable("SIA_MONO_TEST_OUTPUT")!,"{\"checks\":"+checks+"}");
+            Console.WriteLine($"POST_INSERT_ARRANGE PASS checks={checks}/{checks} nativeMonoApiDoubles=True UnityGameLaunched=False exit=0");
+            return 0;
+        }
+        catch(Exception ex){Console.WriteLine(ex);return 1;}
+        finally{harmony.UnpatchAll(harmony.Id);}
+    }
+}

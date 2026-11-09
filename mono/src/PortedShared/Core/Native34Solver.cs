@@ -14,6 +14,7 @@ public sealed partial class Native34Solver
 {
     public bool DefaultOrientationVisuals { get; init; }
     private bool _defaultVisualActive;
+    private bool _obstacleVisualActive;
     private bool _wordRefill; // Only V7 detached gun-refill children enable this representation.
     public int NodeLimit { get; init; } = 250000;
     public int MaxPasses { get; init; } = 8;
@@ -350,7 +351,7 @@ public sealed partial class Native34Solver
     private Metrics MeasureCore(IReadOnlyList<Placement> movable)
     {
         if((_wordRefill||_defaultVisualActive)&&movable.Count==_p.Items.Count)return (_fastMetricWorkspace??=new(this)).Measure(movable);
-        var all = _p.Fixed.Concat(movable).ToArray(); var bands = new List<GroupMetric>();
+        var all = _obstacleVisualActive ? null : _p.Fixed.Concat(movable).ToArray(); var bands = new List<GroupMetric>();
         foreach (var g in movable.GroupBy(Type, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var qs = g.ToArray(); var components = _metrics.Components(qs); var maxArea = components.MaxArea; bool interlock = qs.Length > 1 && Interlocking(_docs[qs[0].StableId]);
@@ -358,7 +359,8 @@ public sealed partial class Native34Solver
                 .Sum(g => Interlocking(_docs[g.First().StableId]) ? 0 : Math.Max(0, g.Select(q => q.Mask.Signature).Distinct(StringComparer.Ordinal).Count() - 1));
             bands.Add(new(g.Key, qs.Length, components.Count, qs.Sum(q => q.Mask.Area) - maxArea, qs.Select(q => q.Y).Distinct().Count(), mixed, qs.Count(q => q.Mask.Width <= q.Mask.Height), interlock, qs.Min(q => q.X), qs.Min(q => q.Y), qs.Max(q => q.Y + q.Mask.Height), qs.Max(q => q.Mask.Area)));
         }
-        _metrics.MeasureSpace(_p,all);
+        if(_obstacleVisualActive)_metrics.MeasureObstacleSpace(_p,movable);
+        else _metrics.MeasureSpace(_p,all!);
         int overlaps = 0, inversions = 0;
         for (int i = 0; i < bands.Count; i++) for (int j = i + 1; j < bands.Count; j++)
         {
@@ -372,7 +374,8 @@ public sealed partial class Native34Solver
         var anchors = movable.Where(q => Anchor(_docs[q.StableId])).ToArray(); int area = anchors.Sum(q => q.Mask.Area);
         int anchorBottom = anchors.Where(q=>_interlockAnchors.Contains(q.StableId)).Select(q=>q.Y+q.Mask.Height).DefaultIfEmpty().Max();
         int intrusion = movable.Where(q=>!Anchor(_docs[q.StableId])).Sum(q=>q.Mask.Cells.Count(c=>q.Y+c.Y<anchorBottom));
-        return new(bands.ToArray(), bands.Sum(g => Math.Max(0, g.Regions - 1)), bands.Sum(g => g.DetachedArea), bands.Sum(g => Math.Max(0, g.Rows - 1)), bands.Sum(g => g.Mixed), movable.Count(q => q.Mask.Width > q.Mask.Height), bands.Where(g => g.Interlock).Sum(g => g.Portrait), overlaps, bands.Sum(g => g.Left), inversions, _metrics.MiddleCount, _metrics.LargestMiddle, all.Length > 0 ? all.Max(q => q.Y + q.Mask.Height) : 0, anchors.Sum(q => (double)q.Mask.Area * q.Y), area, movable.Sum(q => (double)q.Mask.Area * (q.Y * _p.Width + q.X)), cohortRows, rowDebt, intrusion);
+        int height=_obstacleVisualActive?(movable.Count>0?movable.Max(q=>q.Y+q.Mask.Height):0):(all!.Length>0?all.Max(q=>q.Y+q.Mask.Height):0);
+        return new(bands.ToArray(), bands.Sum(g => Math.Max(0, g.Regions - 1)), bands.Sum(g => g.DetachedArea), bands.Sum(g => Math.Max(0, g.Rows - 1)), bands.Sum(g => g.Mixed), movable.Count(q => q.Mask.Width > q.Mask.Height), bands.Where(g => g.Interlock).Sum(g => g.Portrait), overlaps, bands.Sum(g => g.Left), inversions, _metrics.MiddleCount, _metrics.LargestMiddle, height, anchors.Sum(q => (double)q.Mask.Area * q.Y), area, movable.Sum(q => (double)q.Mask.Area * (q.Y * _p.Width + q.X)), cohortRows, rowDebt, intrusion);
     }
     private int LargestRectangle(HashSet<Cell> cells)
     {
@@ -474,7 +477,7 @@ public sealed partial class Native34Solver
         double contour=0;for(int i=1;i<left.Count;i++)contour+=Math.Abs(left[i]-left[i-1])+Math.Abs(right[i]-right[i-1]);int totalArea=Math.Max(1,qs.Sum(q=>q.Mask.Area));var anchors=movable.Where(q=>_docs[q.StableId].VisualPriority<100).ToArray();int anchorArea=Math.Max(1,anchors.Sum(q=>q.Mask.Area));
         return new Dictionary<string,double>(StringComparer.Ordinal){["typeConnectivity"]=-typeRegions/(double)n,["typeRowContinuity"]=-extraRows/(double)n,["adjacentWrapContinuity"]=-wraps/(double)n,["middleSpace"]=-m.Middle/(double)usable,["largestMiddleSpace"]=-m.LargestMiddle/(double)usable,["columnSeamAlignment"]=-seams/(double)(W*n),["rowBoundaryAlignment"]=-rowDrift/(double)(2*W*Math.Max(1,starts.Count-1)),["columnContinuity"]=-colBreaks/(double)n,["categoryConnectivity"]=-categoryRegions/(double)n,["categoryCompactness"]=compact,["categorySeparation"]=-interleaved/(double)gridArea,["typeContact"]=typeEdges/(double)gridArea,["categoryContact"]=categoryEdges/(double)gridArea,["sameShapeCohortRowContact"]=cohort/(double)usable,["rowRunContinuity"]=-runBreaks/(double)n,["directionUniformity"]=uniform/(double)n,["uprightPreference"]=-qs.Count(q=>q.Mask.Width>q.Mask.Height)/(double)n,["enclosedSpace"]=-holes/(double)gridArea,["bottomBlank"]=bottomBlank/(double)gridArea,["bottomEmptyRectangle"]=bottomRect/(double)gridArea,["interiorRowContinuity"]=-rowGaps/(double)gridArea,["upperRowContinuity"]=-upperGaps/gridArea,["contourAlignment"]=-contour/gridArea,["areaTopPriority"]=-qs.Sum(q=>(double)q.Mask.Area*(q.Y*W+q.X))/gridArea/totalArea,["anchorTopPriority"]=-anchors.Sum(q=>(double)q.Mask.Area*(q.Y*W+q.X))/gridArea/anchorArea};
     }
-    private static int InstanceComponents(Placement[] items)
+    internal static int InstanceComponents(Placement[] items)
     {
         if(items.Length==0)return 0;var parent=Enumerable.Range(0,items.Length).ToArray();int Find(int i){while(parent[i]!=i){parent[i]=parent[parent[i]];i=parent[i];}return i;}
         var owner=new Dictionary<Cell,int>();for(int i=0;i<items.Length;i++)foreach(var c in items[i].Mask.Cells)owner[new(items[i].X+c.X,items[i].Y+c.Y)]=i;

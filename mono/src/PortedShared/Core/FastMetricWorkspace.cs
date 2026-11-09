@@ -53,7 +53,7 @@ public sealed partial class Native34Solver
             }
             _all=new Placement[solver._p.Fixed.Count+solver._p.Items.Count];
             for(int i=0;i<solver._p.Fixed.Count;i++)_all[i]=solver._p.Fixed[i];
-            _fixedHeight=solver._p.Fixed.Select(q=>q.Y+q.Mask.Height).DefaultIfEmpty().Max();
+            _fixedHeight=solver._obstacleVisualActive?0:solver._p.Fixed.Select(q=>q.Y+q.Mask.Height).DefaultIfEmpty().Max();
         }
         internal Metrics Measure(IReadOnlyList<Placement> movable)
         {
@@ -99,7 +99,8 @@ public sealed partial class Native34Solver
                 if(interlock)portraitInterlock+=band.Portrait;
                 rowDebt+=Math.Max(0,band.Rows-(int)Math.Ceiling(band.Count*group.MinimumWidth/(double)_solver._p.Width))/(double)band.Count;
             }
-            _solver._metrics.MeasureSpace(_solver._p,_all);
+            if(_solver._obstacleVisualActive)_solver._metrics.MeasureObstacleSpace(_solver._p,movable);
+            else _solver._metrics.MeasureSpace(_solver._p,_all);
             int overlaps=0,inversions=0;
             for(int i=0;i<_bands.Count;i++)for(int j=i+1;j<_bands.Count;j++)
             {

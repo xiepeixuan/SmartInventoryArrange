@@ -48,7 +48,22 @@ internal static class SmartInsertStacks
                     if(!eligible())throw new OperationCanceledException("Stacking cancelled during native callback.");
                 }
             }
-            if(units>0)foreach(var snapshot in snapshots)ArrangeUndo.Discard(snapshot.Inventory);
+            if(units>0)
+            {
+                try
+                {
+                    var before=new Dictionary<GameItem,InsertUndo.Pose>();
+                    foreach(var c in changes)
+                    {
+                        if(!before.ContainsKey(c.Request.Item))
+                            before.Add(c.Request.Item,InsertUndo.Pose.Original(c.Request.Source,c.SourceBefore,c.SourceShape));
+                        if(!before.ContainsKey(c.Receiver))
+                            before.Add(c.Receiver,InsertUndo.Pose.Read(c.Receiver) with{Count=c.ReceiverBefore});
+                    }
+                    foreach(var p in before)request.Undo.Note(p.Key,p.Value,InsertUndo.Pose.Read(p.Key));
+                }
+                catch(Exception ex){request.Undo.Invalidate();SortErrorRecord.External("smart-insert-stack-undo-record",ex);}
+            }
             return units;
         }
         catch(Exception primary)

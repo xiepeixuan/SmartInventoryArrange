@@ -182,7 +182,7 @@ public static class UndoSafetyChecks
 
                 Reset();var scene=Inventory();Commit(scene);SettingsRuntime.SceneChanged();Check(!InventorySortHelper.CanUndo(scene)&&!ArrangeUndo.StartLatest(),"scene/read-load clears journal and stale native history");
                 for(int k=0;k<20;k++){var inv=Inventory(1);Commit(inv);}
-                Check(ArrangeUndo.RetainedItems<=16,"retention bounded to 16 groups without retaining entire transactions");
+                Check(ArrangeUndo.RetainedItems==1,"unrelated sorts still retain exactly one latest record");
                 var performance=new List<object>();
                 foreach(int count in new[]{35,300,600})
                 {

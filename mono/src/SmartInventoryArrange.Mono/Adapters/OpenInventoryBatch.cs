@@ -6,7 +6,7 @@ namespace SmartInventoryArrange;
 internal static class OpenInventories
 {
     internal sealed record Target(GameGridInventory Inventory,string WindowTitle,PixelWindow? Window=null,PixelElement? Root=null);
-    internal static IReadOnlyList<Target> Snapshot(PixelWindow? onlyWindow=null)
+    internal static IReadOnlyList<Target> Snapshot(PixelWindow? onlyWindow=null,bool requireSortable=true)
     {
         NativeIdentity.AssertMainThread();
         var result=new List<Target>();var ids=new HashSet<IntPtr>();
@@ -31,7 +31,7 @@ internal static class OpenInventories
                     if(node is GameInventory)
                     {
                         if(node is GameGridInventory grid&&grid.handler!=null&&grid.handler.gameObject.activeInHierarchy&&ReferenceEquals(grid.handler.element,grid)&&!HiddenByPanel(grid)&&
-                           InventorySortHelper.MaySort(grid)&&InventorySortHelper.CanSort(grid)&&ids.Add(NativeIdentity.Of(grid)))
+                           (!requireSortable||(InventorySortHelper.MaySort(grid)&&InventorySortHelper.CanSort(grid)))&&ids.Add(NativeIdentity.Of(grid)))
                             result.Add(new(grid,window.titleString??"",window,window.childElement));
                         continue;
                     }
@@ -44,7 +44,7 @@ internal static class OpenInventories
                 foreach(var render in window.handler.gameObject.GetComponentsInChildren<TreeNodeRender>(false))
                 {
                     if(render==null||render.element is not GameGridInventory grid||!ReferenceEquals(render,grid.handler)||!ReferenceEquals(VisibleInventoryWindow(grid),window))continue;
-                    if(grid.handler!=null&&grid.handler.gameObject.activeInHierarchy&&InventorySortHelper.MaySort(grid)&&InventorySortHelper.CanSort(grid)&&ids.Add(NativeIdentity.Of(grid)))
+                    if(grid.handler!=null&&grid.handler.gameObject.activeInHierarchy&&(!requireSortable||(InventorySortHelper.MaySort(grid)&&InventorySortHelper.CanSort(grid)))&&ids.Add(NativeIdentity.Of(grid)))
                         result.Add(new(grid,window.titleString??"",window,window.childElement));
                 }
             }
@@ -71,23 +71,23 @@ internal static class OpenInventories
         }
         return null;
     }
-    private static bool RenderedIn(GameGridInventory inventory,PixelWindow window)
+    private static bool RenderedIn(GameGridInventory inventory,PixelWindow window,bool requireSortable=true)
         =>window.IsVisible()&&window.handler!=null&&window.handler.gameObject.activeInHierarchy&&window.childElement!=null&&
           inventory.handler!=null&&inventory.handler.gameObject.activeInHierarchy&&ReferenceEquals(inventory.handler.element,inventory)&&ReferenceEquals(VisibleInventoryWindow(inventory),window)&&
-          inventory.handler.gameObject.transform.IsChildOf(window.handler.gameObject.transform)&&InventorySortHelper.MaySort(inventory)&&InventorySortHelper.CanSort(inventory);
-    internal static bool Contains(GameGridInventory inventory)
+          inventory.handler.gameObject.transform.IsChildOf(window.handler.gameObject.transform)&&(!requireSortable||(InventorySortHelper.MaySort(inventory)&&InventorySortHelper.CanSort(inventory)));
+    internal static bool Contains(GameGridInventory inventory,bool requireSortable=true)
     {
         NativeIdentity.AssertMainThread();
         var window=VisibleInventoryWindow(inventory);var host=WindowsHandler.current;
-        if(window!=null&&host!=null&&host.visibleWindows.Any(w=>ReferenceEquals(w,window))&&RenderedIn(inventory,window))return true;
-        return Snapshot().Any(t=>ReferenceEquals(t.Inventory,inventory));
+        if(window!=null&&host!=null&&host.visibleWindows.Any(w=>ReferenceEquals(w,window))&&RenderedIn(inventory,window,requireSortable))return true;
+        return Snapshot(requireSortable:requireSortable).Any(t=>ReferenceEquals(t.Inventory,inventory));
     }
-    internal static bool Contains(OpenInventories.Target target)
+    internal static bool Contains(OpenInventories.Target target,bool requireSortable=true)
     {
         NativeIdentity.AssertMainThread();var window=target.Window;var host=WindowsHandler.current;
         if(window==null||host==null||!host.visibleWindows.Any(w=>ReferenceEquals(w,window))||
            (target.Root!=null&&!ReferenceEquals(target.Root,window.childElement)))return false;
-        return RenderedIn(target.Inventory,window)||Snapshot(window).Any(t=>ReferenceEquals(t.Inventory,target.Inventory));
+        return RenderedIn(target.Inventory,window,requireSortable)||Snapshot(window,requireSortable).Any(t=>ReferenceEquals(t.Inventory,target.Inventory));
     }
 
 }

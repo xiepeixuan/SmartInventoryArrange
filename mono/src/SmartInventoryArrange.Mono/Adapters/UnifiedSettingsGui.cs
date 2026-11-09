@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement }
 
 internal sealed class UnifiedSettingsGui
 {
@@ -52,7 +52,7 @@ internal sealed class UnifiedSettingsGui
         var field=selected.GetComponent<InputField>();if(field!=null&&field.isFocused)return true;
         var tmp=selected.GetComponent<TMP_InputField>();return tmp!=null&&tmp.isFocused;
     }
-    private static float _hintPreserve=36,_hintOne=18,_hintTwo=36;
+    private static float _hintPreserve=36,_hintOne=18,_hintTwo=36,_hintThree=18,_hintUpdate=18,_hintPlacement=36;
     private static float? _panelTop;
     private static int _panelWidth=-1,_panelHeight=-1;
     private static float PreserveHintSpace=>_hintPreserve+12;
@@ -61,29 +61,39 @@ internal sealed class UnifiedSettingsGui
     private static float OtherY=>MenuY+85;
     private static float OpenY=>OtherY+23;
     private static float NotificationsY=>OtherY+52;
-    private static float OrientationY=>OtherY+80;
+    private static float ReleaseNoticesY=>NotificationsY+28;
+    private static float ReleaseHintY=>ReleaseNoticesY+28;
+    private static float OrientationY=>ReleaseHintY+_hintUpdate+12;
     private static float OrientationHintY=>OrientationY+28;
     private static float InsertY=>OrientationHintY+_hintOne+12;
     private static float InsertHintY=>InsertY+28;
     private static float StatusY=>InsertHintY+_hintTwo+12;
-    private static float ButtonsY=>StatusY+32;
+    private static float AfterInsertY=>StatusY+30;
+    private static float AfterInsertHintY=>AfterInsertY+28;
+    private static float FixedPlacementY=>AfterInsertHintY+_hintThree+12;
+    private static float FixedPlacementHintY=>FixedPlacementY+28;
+    private static float ButtonsY=>FixedPlacementHintY+_hintPlacement+12;
     internal static float LayoutHeight=>ButtonsY+66;
     private static float ExpandedLayoutHeight=>LayoutHeight;
     private int _layoutWidth=-1,_layoutHeight=-1;
     private string _layoutText="";
     private static string PreserveHint=>T("选\"保留容器和机器排列\"时，有储物窗口的容器、机器、充能器、电池和能量阵列保持原位，其他物品绕开它们整理。","With \"Keep Containers & Machines\" selected, containers with storage windows, machines, chargers, batteries and energy arrays stay in place; other items are arranged around them.");
     private static string OrientationHint=>T("关闭时优先竖向排列；开启后保持原版默认摆放方向。枪械除外。","Off: items are preferably arranged upright. On: items keep their vanilla default orientation. Firearms are excluded.");
-    private static string InsertHint=>T("放得下就直接放，原有物品不动；放不下时，拖到已打开容器的任意位置，\n会自动重排腾位，实在放不下的留在原处。","If items fit, they are placed without moving existing items. Otherwise, drop them anywhere in an open container to rearrange and make room; anything that still does not fit stays at the source.");
+    private static string InsertHint=>T("放得下就直接放，原有物品不动；放不下时，拖到已打开容器的任意位置，\n会自动重排腾位，实在放不下的留在原处。","If items fit, they are placed without moving existing items. Otherwise, drop them anywhere in an open container to rearrange and make room; anything that still does not fit stays at the source.")+"\n"+
+        T("可用右键菜单中的「撤销整理」撤销上一次自动腾位，\n也可使用已绑定的撤销整理快捷键。","To undo the last room-making operation, choose “Undo Arrange” from the right-click menu or use your bound undo hotkey.");
+    private static string ReleaseHint=>T("有新功能或重大更新时，会在屏幕顶部短暂提示，每条只显示一次。","New features or major updates are briefly shown at the top of the screen. Each notice appears only once.");
+    private static string AfterInsertHint=>T("放入物品后，按「整理方式」自动整理该容器或当前页。容器关着也有效，不会跨页移动物品。","After putting items in, automatically arranges that container or the current page using the selected mode. Works with closed containers and never moves items between pages.");
+    private static string FixedPlacementHint=>T("拖动物品时按住 Alt 再松手，物品会放在你指定的位置和方向，挡路的东西会自动让开，实在放不下就保持原样。之后再整理时，这件物品会不会被挪动，按你选的整理方式决定，和其他物品一样。","Hold Alt as you release the item to place it at the position and orientation you chose. Blocking items move out of the way; if it still does not fit, nothing moves. When you arrange later, whether this item moves depends on the selected mode, just like any other item.");
     // Measure with Unity's actual font, wrapping and available pixel width.
     // Cache until viewport or localization changes; Update hit testing uses the
     // same measured coordinates as drawing, with no separate guessed rectangles.
     private void MeasureLayout()
     {
-        string text=PreserveHint+OrientationHint+InsertHint;
+        string text=PreserveHint+OrientationHint+InsertHint+AfterInsertHint+ReleaseHint+FixedPlacementHint;
         if(_layoutWidth!=Screen.width||_layoutHeight!=Screen.height||_layoutText!=text)
         {
             _layoutWidth=Screen.width;_layoutHeight=Screen.height;_layoutText=text;_pressed=SettingsAction.None;_panelTop=null;
-            _hintPreserve=36;_hintOne=18;_hintTwo=36;
+            _hintPreserve=36;_hintOne=18;_hintTwo=36;_hintThree=18;_hintUpdate=18;_hintPlacement=36;
             for(int n=0;n<16;n++)
             {
                 var p=Panel();float sy=p.height/LayoutHeight,scale=Math.Min(p.width/570,sy);
@@ -92,8 +102,11 @@ internal sealed class UnifiedSettingsGui
                 float preserve=Math.Max(_hintPreserve,(_hint.CalcHeight(new GUIContent(PreserveHint),width)+2)/sy);
                 float one=Math.Max(_hintOne,(_hint.CalcHeight(new GUIContent(OrientationHint),width)+2)/sy);
                 float two=Math.Max(_hintTwo,(_hint.CalcHeight(new GUIContent(InsertHint),width)+2)/sy);
-                bool done=preserve-_hintPreserve<.1f&&one-_hintOne<.1f&&two-_hintTwo<.1f;
-                _hintPreserve=preserve;_hintOne=one;_hintTwo=two;
+                float three=Math.Max(_hintThree,(_hint.CalcHeight(new GUIContent(AfterInsertHint),width)+2)/sy);
+                float update=Math.Max(_hintUpdate,(_hint.CalcHeight(new GUIContent(ReleaseHint),width)+2)/sy);
+                float placement=Math.Max(_hintPlacement,(_hint.CalcHeight(new GUIContent(FixedPlacementHint),width)+2)/sy);
+                bool done=placement-_hintPlacement<.1f&&update-_hintUpdate<.1f&&preserve-_hintPreserve<.1f&&one-_hintOne<.1f&&two-_hintTwo<.1f&&three-_hintThree<.1f;
+                _hintPreserve=preserve;_hintOne=one;_hintTwo=two;_hintThree=three;_hintUpdate=update;_hintPlacement=placement;
                 if(done)break;
             }
         }
@@ -124,6 +137,8 @@ internal sealed class UnifiedSettingsGui
         SettingsAction.Notifications=>Local(20,NotificationsY,530,24),SettingsAction.DefaultOrientation=>Local(20,OrientationY,530,24),
         SettingsAction.AutoInsert=>Local(20,InsertY,530,24),
         SettingsAction.AutoInsertStatus=>Local(38,StatusY,512,24),
+        SettingsAction.ReleaseNotices=>Local(20,ReleaseNoticesY,530,24),
+        SettingsAction.AfterInsert=>Local(20,AfterInsertY,530,24),SettingsAction.FixedPlacement=>Local(20,FixedPlacementY,530,24),
         SettingsAction.Defaults=>Local(20,ButtonsY,124,28),SettingsAction.Close=>Local(454,ButtonsY,96,28),_=>default
     };
     internal static bool ActionEnabled(SettingsAction action)=>
@@ -135,7 +150,7 @@ internal sealed class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen)return SettingsAction.None;
-        for(int n=(int)SettingsAction.AutoInsertStatus;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.FixedPlacement;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
             if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
@@ -164,7 +179,7 @@ internal sealed class UnifiedSettingsGui
         bool Down(SettingsHotkey key)=>key.Bound&&Input.GetKeyDown(key.Key)&&key==new SettingsHotkey(key.Key,Ctrl,Alt,Shift);
         if(Down(Model.Open))
         {
-            if(Model.IsOpen)Close();else {SmartInsertController.Cancel("settings-window-open");Model.IsOpen=true;_pressed=SettingsAction.None;}
+            if(Model.IsOpen)Close();else {SmartInsertController.Cancel("settings-window-open");Model.IsOpen=true;_pressed=SettingsAction.None;SettingsIntro.SettingsOpened();}
             MonoLog.Msg("Settings window "+(Model.IsOpen?"opened":"closed")+".");return;
         }
         if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled&&Down(Model.Undo)){ArrangeUndo.StartLatest();return;}
@@ -199,7 +214,10 @@ internal sealed class UnifiedSettingsGui
             case SettingsAction.ScopeMouse:SettingsRuntime.SetScope(ArrangeShortcutScope.UnderMouse);Save();break;
             case SettingsAction.ScopeAll:SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);Save();break;
             case SettingsAction.MenuTop:SettingsRuntime.SetMenuTop(!SettingsRuntime.MenuOnTop);Save();break;
+            case SettingsAction.FixedPlacement:SettingsRuntime.SetFixedPlacement(!SettingsRuntime.FixedPlacement);Save();break;
             case SettingsAction.AutoInsertStatus:SettingsRuntime.SetInsertStatus(!SettingsRuntime.ShowSmartInsertStatus);Save();break;
+            case SettingsAction.ReleaseNotices:SettingsRuntime.SetReleaseNotices(!SettingsRuntime.ShowReleaseNotices);Save();break;
+            case SettingsAction.AfterInsert:SettingsRuntime.SetArrangeAfterInsert(!SettingsRuntime.ArrangeAfterInsert);Save();break;
             case SettingsAction.AutoInsert:SettingsRuntime.SetAutoInsert(!SettingsRuntime.AutoInsert);Save();break;
             case SettingsAction.DefaultOrientation:SettingsRuntime.SetDefaultOrientation(!SettingsRuntime.DefaultOrientation);Save();break;
             case SettingsAction.Notifications:SettingsRuntime.SetNotifications(!SettingsRuntime.ShowArrangeNotifications);Save();break;
@@ -211,7 +229,7 @@ internal sealed class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }
@@ -322,6 +340,8 @@ internal sealed class UnifiedSettingsGui
             Control(SettingsAction.OpenModify,Model.Capture==SettingsBinding.Open?T("按键中","Press key"):T("修改","Change"));
             Control(SettingsAction.OpenDefault,T("重置","Reset"));
             Control(SettingsAction.Notifications,T("整理时显示提示","Show arrange prompts"),SettingsRuntime.ShowArrangeNotifications);
+            Control(SettingsAction.ReleaseNotices,T("接收版本更新提示","Show version update notices"),SettingsRuntime.ShowReleaseNotices);
+            Label(Local(43,ReleaseHintY,507,_hintUpdate),ReleaseHint,Muted,_hint);
             Control(SettingsAction.DefaultOrientation,"",SettingsRuntime.DefaultOrientation);
             ExperimentBadge(OrientationY,"整理时物品不旋转（保持原版摆放方向）","Do not rotate items when arranging (vanilla orientation)");
             Label(Local(43,OrientationHintY,507,_hintOne),OrientationHint,Muted,_hint);
@@ -329,6 +349,12 @@ internal sealed class UnifiedSettingsGui
             ExperimentBadge(InsertY,"拖入放不下时自动腾位","Make room if dropped items don't fit");
             Label(Local(43,InsertHintY,507,_hintTwo),InsertHint,Muted,_hint);
             Control(SettingsAction.AutoInsertStatus,T("腾位时显示提示","Show prompts when making room"),SettingsRuntime.ShowSmartInsertStatus);
+            Control(SettingsAction.AfterInsert,"",SettingsRuntime.ArrangeAfterInsert);
+            ExperimentBadge(AfterInsertY,"放入后自动整理","Arrange after putting items in");
+            Label(Local(43,AfterInsertHintY,507,_hintThree),AfterInsertHint,Muted,_hint);
+            Control(SettingsAction.FixedPlacement,"",SettingsRuntime.FixedPlacement);
+            ExperimentBadge(FixedPlacementY,"按住 Alt 强制放置","Hold Alt to force placement");
+            Label(Local(43,FixedPlacementHintY,507,_hintPlacement),FixedPlacementHint,Muted,_hint);
             Control(SettingsAction.Defaults,T("恢复默认","Reset All"));Control(SettingsAction.Close,T("关闭","Close"));
             Label(Local(20,ButtonsY+34,530,20),T("修改后自动保存","Changes are saved automatically"),Muted,_heading);
             // Errors/capture feedback replace the footer temporarily, never permanent help text.

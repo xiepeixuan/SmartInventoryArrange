@@ -14,7 +14,7 @@ internal static class SmartInsertStatusGui
         if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||SettingsRuntime.Gui?.Model.IsOpen==true)return "";
         var insert=SmartInsertFeedback.Current??SmartInsertFeedback.Completed;
         bool hasInsert=SettingsRuntime.ShowSmartInsertStatus&&insert!=null&&SmartInsertFeedback.Visible(insert);
-        bool hasArrange=SettingsRuntime.ShowArrangeNotifications;
+        bool hasArrange=SettingsRuntime.ShowArrangeNotifications||ArrangeFeedback.ExplicitUndoNotice||ArrangeFeedback.ExplicitPlacementNotice;
         long io=hasInsert?insert!.DisplayOrder:0,ao=hasArrange?ArrangeFeedback.DisplayOrder:0;
         bool ir=hasInsert&&SmartInsertFeedback.Current!=null,ar=hasArrange&&ArrangeFeedback.Running;
         bool useInsert=ir!=ar?ir:io>ao;
@@ -34,9 +34,16 @@ internal static class SmartInsertStatusGui
         LastBounds=default;
         if(Event.current?.type!=EventType.Repaint)return;
         double now=SmartInsertFeedback.Now;
-        string text=SelectText(now);bool introduction=false;
-        if(text.Length>0)OrientationIntro.Preempt();
-        else{text=OrientationIntro.TryGetText(now);introduction=text.Length>0;}
+        string text=SelectText(now);bool introduction=false,settingsIntroduction=false,release=false;
+        if(text.Length>0){OrientationIntro.Preempt();SettingsIntro.Preempt();ReleaseNotice.Preempt();}
+        else
+        {
+            text=SettingsIntro.TryGetText(now);settingsIntroduction=text.Length>0;
+            if(!settingsIntroduction)text=OrientationIntro.TryGetText(now);
+            if(text.Length>0)ReleaseNotice.Preempt();
+            else{text=ReleaseNotice.TryGetText(now);release=text.Length>0;}
+            introduction=text.Length>0;
+        }
         if(text.Length==0)return;
         bool enabled=GUI.enabled;var matrix=GUI.matrix;int depth=GUI.depth;var color=GUI.color;var content=GUI.contentColor;
         try
@@ -44,7 +51,7 @@ internal static class SmartInsertStatusGui
             _label??=new GUIStyle(GUI.skin.label){wordWrap=true,fontSize=16,alignment=TextAnchor.MiddleLeft};
             float width=Math.Max(1,Math.Min(570,Screen.width-20));
             float textWidth=Math.Max(1,width-24);
-            float height=introduction?IntroNoticeVisual.Measure(text,width,Screen.height-20)
+            float height=introduction?IntroNoticeVisual.Measure(text,width,Screen.height-20,settingsIntroduction,release)
                 :Math.Max(1,Math.Min(Math.Max(44,_label.CalcHeight(new GUIContent(text),textWidth)+16),Screen.height-20));
             var rect=new Rect((Screen.width-width)/2,Math.Min(24,Math.Max(0,Screen.height-height)),width,height);
             GUI.enabled=true;GUI.matrix=Matrix4x4.identity;GUI.depth=-20000;GUI.contentColor=Color.white;
@@ -54,11 +61,12 @@ internal static class SmartInsertStatusGui
             LastBounds=rect;
             if(introduction)
             {
-                IntroNoticeVisual.Draw(rect,OrientationIntro.RemainingFraction);
+                IntroNoticeVisual.Draw(rect,release?ReleaseNotice.RemainingFraction:settingsIntroduction?SettingsIntro.RemainingFraction:OrientationIntro.RemainingFraction);
                 _closeLabel??=new GUIStyle(GUI.skin.label){fontSize=16,alignment=TextAnchor.MiddleCenter};
                 _closeLabel.normal.textColor=new(.9f,.94f,.96f,1);
                 var close=new Rect(rect.x+rect.width-28,rect.y+4,22,22);
-                GUI.Label(close,"×",_closeLabel);OrientationIntro.Painted(close);
+                GUI.Label(close,"×",_closeLabel);
+                if(release)ReleaseNotice.Painted(close);else if(settingsIntroduction)SettingsIntro.Painted(close);else OrientationIntro.Painted(close);
             }
             else
             {
@@ -66,7 +74,7 @@ internal static class SmartInsertStatusGui
                 if(_selectedInsert)SmartInsertFeedback.Painted(now);
             }
         }
-        catch(Exception ex){if(introduction)OrientationIntro.Preempt();if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Automatic insertion status: "+ex.GetType().Name);}}
+        catch(Exception ex){if(release)ReleaseNotice.Preempt();else if(settingsIntroduction)SettingsIntro.Preempt();else if(introduction)OrientationIntro.Preempt();if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Automatic insertion status: "+ex.GetType().Name);}}
         finally{GUI.enabled=enabled;GUI.matrix=matrix;GUI.depth=depth;GUI.color=color;GUI.contentColor=content;}
     }
     internal static void Reset(){_label=_closeLabel=null;IntroNoticeVisual.Reset();LastBounds=default;_drawErrorLogged=false;_watermark=0;}

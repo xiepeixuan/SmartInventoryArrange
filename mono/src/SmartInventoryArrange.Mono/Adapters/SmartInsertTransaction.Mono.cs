@@ -4,8 +4,11 @@ using SmartInventoryArrange.Core;
 
 namespace SmartInventoryArrange;
 
-internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,int Amount,int ObservedCount,string QueuedGeometry,string Id);
-internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartInsertItem[] Items,long Epoch,long Lifecycle,bool DefaultOrientation,SmartInsertFeedback.Attempt? Feedback=null);
+internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,int Amount,int ObservedCount,string QueuedGeometry,string Id,OpenInventories.Target SourceWindow);
+internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartInsertItem[] Items,long Epoch,long Lifecycle,bool DefaultOrientation,bool KeepContainers,InsertUndo Undo,SmartInsertFeedback.Attempt? Feedback=null)
+{
+    internal Cell? DropAnchor {get;init;}
+}
 
 internal sealed class InsertInventorySnapshot
 {
@@ -118,7 +121,8 @@ internal sealed class SmartInsertTransaction
         var byId=plan.Placements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
         var insertedModels=plan.Problem.Items.Where(i=>selected.Contains(i.StableId)).ToArray();
         DefaultOrientationPolicy.Validate(_request.DefaultOrientation,plan.Placements.Where(p=>selected.Contains(p.StableId)).ToArray(),insertedModels);
-        if(!plan.Direct)_target.ValidateOrientationPolicy(plan.Placements.Where(p=>!selected.Contains(p.StableId)).ToArray());
+        var residents=plan.Placements.Where(p=>!selected.Contains(p.StableId)).ToArray();
+        if(!plan.Direct&&plan.LocalMoves==0)_target.ValidateOrientationPolicy(residents);
         var moves=new List<Move>();
         bool staged=false;
         try
@@ -134,7 +138,8 @@ internal sealed class SmartInsertTransaction
             if(!plan.Direct)
             {
                 staged=true;
-                _target.Apply(plan.Placements.Where(p=>!selected.Contains(p.StableId)).ToArray());
+                if(plan.LocalMoves>0)_target.ApplyLocalInsert(residents,plan.LocalMoves);
+                else _target.Apply(residents);
             }
             // Native callbacks during resident staging must not invalidate sources.
             foreach(var snapshot in _snapshots.Where(s=>!ReferenceEquals(s.Inventory,_request.Target.Inventory)))snapshot.AssertOriginal();
@@ -156,6 +161,7 @@ internal sealed class SmartInsertTransaction
                     throw new InvalidOperationException("Native insertion did not produce the verified destination.");
             }
             VerifyFinal(plan,moves);
+            if(!eligible())throw new OperationCanceledException("Insertion cancelled after native callbacks.");
             AcceptedItems=moves.Count;AcceptedUnits=moves.Sum(m=>m.Accepted);
             RollbackStatus="not-needed";
         }
@@ -170,7 +176,21 @@ internal sealed class SmartInsertTransaction
             if(recovery!=null)throw new AggregateException("Insertion failed; rollback="+RollbackStatus,primary,recovery);
             throw new InvalidOperationException("Insertion failed; rollback="+RollbackStatus,primary);
         }
-        foreach(var s in _snapshots)ArrangeUndo.Discard(s.Inventory);
+        try
+        {
+            var target=_request.Target.Inventory;
+            if(!plan.Direct)foreach(var e in _snapshots.Single(s=>ReferenceEquals(s.Inventory,target)).Entries)
+                if(e.Item.modifiedShape.minX!=e.Shape.minX||e.Item.modifiedShape.minY!=e.Shape.minY||e.Item.modifiedShape.orientation!=e.Shape.orientation||e.Item.modifiedShape.flipped!=e.Shape.flipped)
+                    _request.Undo.Note(e.Item,new(target,e.Count,e.Shape,e.Geometry),InsertUndo.Pose.Read(e.Item));
+            foreach(var move in moves)
+            {
+                var original=move.Request.Item;var actual=move.Actual;
+                _request.Undo.Note(original,InsertUndo.Pose.Original(move.Request.Source,move.OriginalCount,move.OriginalShape),InsertUndo.Pose.Read(original));
+                if(!ReferenceEquals(original,actual))_request.Undo.Note(actual,new(null,0,null,""),InsertUndo.Pose.Read(actual));
+            }
+        }
+        catch(Exception ex){_request.Undo.Invalidate();SortErrorRecord.External("smart-insert-undo-record",ex);}
+        _request.Undo.Publish();
     }
     private void VerifyFinal(InsertPlan plan,List<Move> moves)
     {
@@ -198,7 +218,7 @@ internal sealed class SmartInsertTransaction
         }
         // Verify resident geometry AND fixed items against the immutable plan.
         var residents=_target.OriginalPlacements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
-        _target.AssertInsertResidents(plan.Placements.Where(p=>residents.ContainsKey(p.StableId)).ToArray());
+        _target.AssertInsertResidents(plan.Placements.Where(p=>residents.ContainsKey(p.StableId)).ToArray(),plan.LocalMoves>0);
         foreach(var m in moves)
             if(m.Actual.unitCount!=(ReferenceEquals(m.Actual,m.Request.Item)?m.OriginalCount:m.Accepted)||
                 m.Request.Item.unitCount+(ReferenceEquals(m.Actual,m.Request.Item)?0:m.Actual.unitCount)!=m.OriginalCount)

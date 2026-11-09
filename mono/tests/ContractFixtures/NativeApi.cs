@@ -88,7 +88,7 @@ namespace Il2Cpp {
  public sealed class GridShapeBuilder {
   GridShape shape;public GridShapeBuilder(GridShape shape){this.shape=shape.Clone();}public GridShapeBuilder SetOrientation(int o){shape.orientation=o;return this;}public GridShapeBuilder SetPosition(int x,int y){shape.minX=x;shape.minY=y;return this;}public GridShape Build()=>shape.Clone();
  }
- public sealed partial class GameItem:GraphNodeStorage {
+ public partial class GameItem:GraphNodeStorage {
  public GameGridInventory? ModuleGrid;public bool ModuleLookupThrows;
  public List<GraphNodeStorage> children{get;}=new();
   static long next=10000;public IntPtr Pointer=new(Interlocked.Increment(ref next));public int uniqueId;public int unitCount=1;public GameGridInventory? parentInventory;public GridShape modifiedShape=GridShape.Rect(1,1);public bool Removable=true;
@@ -98,7 +98,7 @@ namespace Il2Cpp {
   public bool MayRemove(){if(Environment.CurrentManagedThreadId!=NativeThread)throw new Exception("Native MayRemove read from worker");MayRemoveCallback?.Invoke();return Removable;}
   public int MaxRemovable=int.MaxValue;public int MaxNumRemove()=>MaxRemovable;
  }
- public sealed partial class GameGridInventory:GameInventory {
+ public partial class GameGridInventory:GameInventory {
  public new Handler handler=new();public override List<GraphNodeStorage> children=>childItems.Cast<GraphNodeStorage>().ToList();
   static long next=20000;public new IntPtr Pointer=new(Interlocked.Increment(ref next));public GridShape inventoryShape;public List<GameItem> childItems=new();public bool CanSort=true,RejectSlot;public int Validations;public Action? OnValidate,OnShapeCheck,OnSlotCheck;public int SlotChecks,ShapeChecks;public List<GameItem> LastIgnored=new();
   public GameGridInventory(int w=12,int h=8){inventoryShape=GridShape.Rect(w,h,container:true);handler.element=this;}

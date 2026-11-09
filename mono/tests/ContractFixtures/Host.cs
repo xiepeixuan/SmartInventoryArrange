@@ -11,6 +11,13 @@ public static class ModHelper
 {
  // Existing contract suites exercise saved legacy profiles. The first-profile
  // suite explicitly opts out, including fresh-process native-format disk cases.
+ public static object StartCoroutine(string modId,IEnumerator job)=>MelonCoroutines.Start(job);
+ public static bool RunInBackground(string modId,Action<System.Threading.CancellationToken> work,Action? onFinished)
+ {
+  if(onFinished!=null)throw new NotSupportedException("Fixture manually advances main-thread coroutines.");
+  _=System.Threading.Tasks.Task.Run(()=>work(System.Threading.CancellationToken.None));
+  return true;
+ }
  public static bool LegacyProfileFixture=true;public static string? ConfigRoot;
  public static Dictionary<string,ModConfig> Configs=new();public static ModConfig GetConfig(string id){if(!Configs.TryGetValue(id,out var c)){Configs[id]=c=new ModConfig(id);if(LegacyProfileFixture&&ConfigRoot==null)c.Saved["ExperimentalDefaultOrientation"]="False";}return c;}
  public static Dictionary<string,string> Data=new();

@@ -1,6 +1,6 @@
 // Headless API doubles only. None of this file is compiled into the player DLL.
 using Il2Cpp;
-public sealed class EmporiumEntry {public static EmporiumEntry? Instance;public Il2Cpp.GameGridInventory? showcaseElement;}
+public sealed class EmporiumEntry {public static EmporiumEntry? Instance;public Il2Cpp.GameGridInventory? showcaseElement,invElement;}
 public static class LocHelper {public static int Reads;private static string _code="";public static string Code {get=>_code;set{_code=value;UnityEngine.Localization.Settings.LocalizationSettings.Set(value);}}public static bool Fail;public static string GetCurrentLocaleCode(){Reads++;if(Fail)throw new InvalidOperationException("locale not ready");return Code;}}
 public interface IMod {void Init(ModManifest manifest);void OnEnable();void OnDisable();}
 public sealed class ModManifest {public string ID="smart_inventory_arrange";}

@@ -3,7 +3,7 @@ namespace Il2Cpp;
 // against this API and the real game separately. No game-native test is claimed.
 public sealed class TagState {public string identifier="";public float valueFloat;public long valueLong;public bool valueBool;public bool valueEnabled=true;public int valueInt;public double valueDouble;public string internalValueString=""; public string valueString=>internalValueString;}
 public sealed class TagSystem {public Dictionary<string,TagState> dict=new(StringComparer.Ordinal);public TagState GetTag(string key)=>throw new Exception("MUTATION GetTag");}
-public sealed partial class GameItem { public bool Pinned;
+public partial class GameItem { public bool Pinned;
  public string identifier="";public string Name="";public TagSystem state=new();public List<ItemFeature> itemFeatures=new();public List<string> itemTypes=new();
  public static int DisplayNameReads;
  public string GetDisplayName(bool preferCustomName){if(Environment.CurrentManagedThreadId!=NativeThread)throw new Exception("Native display/state read from worker");DisplayNameReads++;return Name;}

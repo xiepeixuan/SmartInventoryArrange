@@ -3,7 +3,7 @@ using SmartInventoryArrange.Core;
 
 namespace SmartInventoryArrange;
 
-internal sealed class InventoryTransaction
+internal sealed partial class InventoryTransaction
 {
     private sealed record Snap(GameItem Item, string StableId, GridShape OriginalShape, LayoutItem Model);
     // The solver uses the first occupied cell as its origin. A native GridShape
@@ -12,6 +12,7 @@ internal sealed class InventoryTransaction
     private sealed record DiagnosticItem(string StableId, string Name, string ItemId, int Width, int Height, string Type, string[] Categories, int Orientation, bool CanRotate, bool Movable, int OriginalX, int OriginalY);
     private readonly GameGridInventory _inventory;
     private readonly bool _keepContainers;
+    private HashSet<GameItem>? _altPressed;
     private readonly bool _defaultOrientation;
     internal bool DefaultOrientation=>_defaultOrientation;
     private readonly IReadOnlyDictionary<IntPtr,bool> _capturedWindowPresence;
@@ -23,6 +24,7 @@ internal sealed class InventoryTransaction
     private readonly Dictionary<IntPtr,CapturedInputContext> _inputBaseline;
     private readonly Lazy<InstanceOrderInfo[]> _instanceOrderValues;
     private InstanceOrderInfo[] _instanceOrder=>_instanceOrderValues.Value;
+    private readonly IReadOnlyDictionary<string,ModuleSeries>? _moduleSeries;
     private readonly Lazy<string> _sessionContext;
     private readonly CapturedNativeState[] _initialStates;
     private double _instanceOrderingMs;
@@ -49,10 +51,10 @@ internal sealed class InventoryTransaction
     public int UnknownCategoryCount => Problem.Items.Count(i => i.PrimaryCategory == "~unknown");
 
     private InventoryTransaction(GameGridInventory inventory, List<Snap> movable, List<(GameItem, GridShape)> allOriginal,
-        LayoutProblem problem, IReadOnlyList<Placement> originals, int originX, int originY, IReadOnlyList<(LayoutItem Model,bool Movable,GameItem Item)> capturedModels, InventoryObservation capturedObservation, bool keepContainers, IReadOnlyDictionary<IntPtr,bool> windowPresence, int preservedContainerCount, Dictionary<IntPtr,CapturedNativeState> states, Dictionary<IntPtr,CapturedInputContext> inputs, CapturedOrder[] orderValues, DetailedExport? export)
+        LayoutProblem problem, IReadOnlyList<Placement> originals, int originX, int originY, IReadOnlyList<(LayoutItem Model,bool Movable,GameItem Item)> capturedModels, InventoryObservation capturedObservation, bool keepContainers, IReadOnlyDictionary<IntPtr,bool> windowPresence, int preservedContainerCount, Dictionary<IntPtr,CapturedNativeState> states, Dictionary<IntPtr,CapturedInputContext> inputs, CapturedOrder[] orderValues, IReadOnlyDictionary<string,ModuleSeries>? moduleSeries, DetailedExport? export)
     { _export=export; _defaultOrientation=SettingsRuntime.DefaultOrientation; _inventory = inventory; _capturedObservation=capturedObservation; _validationEvidence=new(capturedObservation); _stateBaseline=states; _initialStates=states.Values.ToArray(); _inputBaseline=inputs; _stateReuse=new NativeStateReuse(states);
         _keepContainers=keepContainers; _capturedWindowPresence=windowPresence; PreservedContainerCount=preservedContainerCount;
-        _instanceOrderValues=new(()=>orderValues.Select(o=>o.Materialize()).ToArray()); _movable = movable; _allOriginal = allOriginal; Problem = problem; OriginalPlacements = originals; _originX = originX; _originY = originY; _capturedModels=capturedModels;
+        _instanceOrderValues=new(()=>orderValues.Select(o=>o.Materialize()).ToArray()); _moduleSeries=moduleSeries; _movable = movable; _allOriginal = allOriginal; Problem = problem; OriginalPlacements = originals; _originX = originX; _originY = originY; _capturedModels=capturedModels;
         // Runtime identity is used only for invalidation, never layout ordering.
         string inventoryPointer=NativeIdentity.Of(inventory).ToString();
         var windows=windowPresence.OrderBy(x=>x.Key.ToInt64()).Select(x=>new { pointer=x.Key.ToString(), exists=x.Value }).ToArray();
@@ -77,10 +79,10 @@ internal sealed class InventoryTransaction
         return result??throw new InvalidOperationException("Capture did not produce a transaction.");
     }
 
-    internal static IEnumerable<int> CaptureSteps(GameGridInventory inventory, bool keepContainers, Action<InventoryTransaction> complete, DetailedExport? export=null)
+    internal static IEnumerable<int> CaptureSteps(GameGridInventory inventory, bool keepContainers, Action<InventoryTransaction> complete, DetailedExport? export=null,HashSet<GameItem>? altPressed=null)
     {
         NativeIdentity.AssertMainThread();
-        if (!InventorySortHelper.MaySort(inventory) || !InventorySortHelper.CanSort(inventory)) throw new InvalidOperationException("Game reports this inventory cannot be sorted.");
+        if (altPressed==null&&(!InventorySortHelper.MaySort(inventory) || !InventorySortHelper.CanSort(inventory))) throw new InvalidOperationException("Game reports this inventory cannot be sorted.");
         var container = inventory.inventoryShape ?? throw new InvalidOperationException("Inventory has no grid shape.");
         int width = container.width, height = container.height;
         int originX=container.minX,originY=container.minY;
@@ -93,6 +95,7 @@ internal sealed class InventoryTransaction
         var capturedModels=new List<(LayoutItem Model,bool Movable,GameItem Item)>();
         var observedItems=new List<SnapshotItem>();
         var states=new Dictionary<IntPtr,CapturedNativeState>();var inputs=new Dictionary<IntPtr,CapturedInputContext>();
+        Dictionary<string,ModuleSeries>? moduleSeries=null;
         string capturedGeometry=Geometry(inventory);
         var movable = new List<Snap>(); var fixedItems = new List<Placement>(); var allOriginal = new List<(GameItem, GridShape)>();
         var raw = new List<(GameItem item, string id, GridShape shape, List<string> categories, bool movable)>();
@@ -110,14 +113,21 @@ internal sealed class InventoryTransaction
             // Only preserve mode adds these rules. Native ENERGY_CELL items
             // stay at their captured pose regardless of remaining charge.
             // No native object access is introduced on the worker.
-            if (keepContainers)
+            if (altPressed==null&&keepContainers)
             {
                 bool hasContentWindow = item.contentWindow != null;
                 windowPresence.Add(NativeIdentity.Of(item), hasContentWindow);
                 if (PreserveItem(item,hasContentWindow))
                 { if (canMove) preservedContainerCount++; canMove=false; }
             }
+            if(altPressed!=null)canMove=canMove&&FixedPlacementController.EligibleItem(item)&&
+                (!keepContainers||altPressed.Contains(item)||!FixedPlacementController.ProtectedResident(item));
             var state=InstanceOrderNative.CaptureRaw(item);states.Add(NativeIdentity.Of(item),state);
+            if(canMove&&cats.Contains("MODULE",StringComparer.Ordinal))
+            {
+                var series=ModuleVisualOrder.Classify(item.identifier,state.ModuleType);
+                if(series!=ModuleSeries.None)(moduleSeries??=new(StringComparer.Ordinal)).Add(id,series);
+            }
             observedItems.Add(Observe(item,id,canMove,state)); // Before Clone or direction enumeration.
             inputs.Add(NativeIdentity.Of(item),InputContext(item));
             var shape = item.modifiedShape.Clone(); allOriginal.Add((item, shape));
@@ -168,7 +178,7 @@ internal sealed class InventoryTransaction
         NativeIdentity.AssertMainThread();
         if(defaultOrientation!=SettingsRuntime.DefaultOrientation)
             throw new OperationCanceledException("Orientation setting changed during capture.");
-        var transaction=new InventoryTransaction(inventory, movable, allOriginal, problem, originals, originX, originY, capturedModels,observation,keepContainers,windowPresence,preservedContainerCount,states,inputs,orderValues.ToArray(),export);
+        var transaction=new InventoryTransaction(inventory, movable, allOriginal, problem, originals, originX, originY, capturedModels,observation,keepContainers,windowPresence,preservedContainerCount,states,inputs,orderValues.ToArray(),moduleSeries,export){_altPressed=altPressed};
         transaction.AssertSnapshotCurrent("capture-complete");
         complete(transaction);
     }
@@ -195,18 +205,19 @@ internal sealed class InventoryTransaction
     }
     internal InsertPlan OrderInsertPlan(InsertPlan plan,IReadOnlyList<InstanceOrderInfo> incoming)
     {
-        if(!plan.Complete||plan.Direct)return plan;
+        if(!plan.Complete||plan.Direct||plan.LocalMoves>0)return plan;
         var selected=new HashSet<string>(plan.IncomingIds,StringComparer.Ordinal);
         var metadata=_instanceOrder.Concat(incoming.Where(i=>selected.Contains(i.StableId))).ToArray();
         var sorted=InstanceOrder.Apply(plan.Problem,plan.Placements,metadata);
         DefaultOrientationPolicy.Validate(_defaultOrientation,sorted,plan.Problem.Items);
         return plan with{Placements=sorted};
     }
-    internal void AssertInsertResidents(IReadOnlyList<Placement> placements)
+    internal void AssertInsertResidents(IReadOnlyList<Placement> placements,bool local=false)
     {
         var byId=placements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
         foreach(var s in _movable)
-            if(!MatchesInsertTarget(s.Item,byId[s.StableId],_inventory))throw new InvalidOperationException("Insertion changed resident candidate pose.");
+            if(!MatchesInsertTarget(s.Item,byId[s.StableId],_inventory)||(local&&s.Item.modifiedShape.flipped!=s.OriginalShape.flipped))
+                throw new InvalidOperationException("Insertion changed resident candidate pose.");
         var originals=_capturedModels.ToDictionary(m=>m.Model.StableId,m=>m.Item,StringComparer.Ordinal);
         foreach(var f in Problem.Fixed)
             if(!MatchesInsertTarget(originals[f.StableId],f,_inventory))throw new InvalidOperationException("Insertion moved a fixed item.");
@@ -214,17 +225,25 @@ internal sealed class InventoryTransaction
     internal void ValidateOrientationPolicy(IReadOnlyList<Placement> placements)
         => DefaultOrientationPolicy.Validate(_defaultOrientation, placements, Problem.Items);
 
-    public LayoutResult OrderInstances(LayoutResult result)
+    public LayoutResult OrderInstances(LayoutResult result)=>OrderInstances(result,Problem);
+    private LayoutResult OrderInstances(LayoutResult result,LayoutProblem problem)
     {
         if(!result.Complete||result.UsedFallback||_instanceOrder.Length<2)return result;
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        var metadata=_instanceOrder.ToDictionary(i=>i.StableId,StringComparer.Ordinal);
-        _instanceOrderingNotes=string.Join(";",Problem.Items.GroupBy(i=>(i.ItemId,Shape:InstanceOrder.ShapeClass(i)))
+        var order=_instanceOrder;
+        if(problem.Items.Count!=order.Length)
+        {
+            var ids=problem.Items.Select(i=>i.StableId).ToHashSet(StringComparer.Ordinal);
+            order=order.Where(i=>ids.Contains(i.StableId)).ToArray();
+        }
+        var metadata=order.ToDictionary(i=>i.StableId,StringComparer.Ordinal);
+        _instanceOrderingNotes=string.Join(";",problem.Items.GroupBy(i=>(i.ItemId,Shape:InstanceOrder.ShapeClass(i)))
             .Where(g=>g.Select(i=>metadata[i.StableId].Profile).Where(x=>x!="name").Distinct(StringComparer.Ordinal).Skip(1).Any())
             .Select(g=>g.Key.ItemId+":profile-conflict-name-only").OrderBy(x=>x,StringComparer.Ordinal));
-        var sorted=InstanceOrder.Apply(Problem,result.Placements,_instanceOrder);
-        ValidateOrientationPolicy(sorted);
-        var score=ReferenceEquals(sorted,result.Placements)?result.Score:DeterministicSolver.Evaluate(Problem,sorted);
+        var grouped=_moduleSeries==null?result.Placements:ModuleVisualOrder.Apply(problem,result.Placements,_moduleSeries);
+        var sorted=InstanceOrder.Apply(problem,grouped,order);
+        DefaultOrientationPolicy.Validate(_defaultOrientation,sorted,problem.Items);
+        var score=ReferenceEquals(sorted,result.Placements)?result.Score:DeterministicSolver.Evaluate(problem,sorted);
         watch.Stop();_instanceOrderingMs=watch.Elapsed.TotalMilliseconds;
         return result with{Placements=sorted,Score=score,Elapsed=result.Elapsed+watch.Elapsed};
     }
@@ -243,7 +262,7 @@ internal sealed class InventoryTransaction
     {
         var state=_movable.ToDictionary(s=>s.StableId,s=>SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.Sha256(System.Text.Encoding.UTF8.GetBytes(_stateBaseline[NativeIdentity.Of(s.Item)].Snapshot.Fingerprint))),StringComparer.Ordinal);
         var disabled=new List<int[]>();for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)if(!Problem.Usable[x,y])disabled.Add(new[]{x,y});
-        var data=new{schemaVersion=2,version="3.17.47-mono.1",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
+        var data=new{schemaVersion=2,version="3.17.54-mono.1",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
             wineOrder=_instanceOrder.Where(i=>i.ItemId==WineBottleOrder.TargetItemId).Select(i=>new WineBottleInfo(i.StableId,i.CurrentName,i.WineState,i.AgeDays)),
             provenance=new{nativeMasks=true,nativeStableIds=true,nativeStateVerified=false},
             @case=new{input=new{width=Width,height=Height,disabled,items=_capturedModels.Select(s=>new{
@@ -360,18 +379,18 @@ internal sealed class InventoryTransaction
     }
     // Deliberately fail closed if catalogue/native shape reads fail. These are
     // search inputs even when no currently used ordering feature changed.
-    private static CapturedInputContext InputContext(GameItem item)
+    private static CapturedInputContext InputContext(GameItem item,GridShape? shapeOverride=null)
     {
         // Preserve the legacy native evaluation order: freeze categories BEFORE
         // MayRemove / native shape builders, even if another mod patches getters.
         var categories=item.itemTypes==null?Array.Empty<string>():Enumerable.Range(0,item.itemTypes.Count).Select(k=>item.itemTypes[k]).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
         bool mayRemove=item.MayRemove();
-        var orientations=BuildOrientations(item.modifiedShape).Select(o=>(o.GameOrientation,o.Mask.Signature));
+        var orientations=BuildOrientations(shapeOverride??item.modifiedShape).Select(o=>(o.GameOrientation,o.Mask.Signature));
         return new(categories,mayRemove,orientations);
     }
-    private (InventoryObservation Observation,Dictionary<IntPtr,CapturedNativeState> States) ReadCurrent(string stage)
+    private (InventoryObservation Observation,Dictionary<IntPtr,CapturedNativeState> States) ReadCurrent(string stage,FixedPlacementTarget? exact=null)
     {
-        if(!InventorySortHelper.MaySort(_inventory)||!InventorySortHelper.CanSort(_inventory))
+        if(_altPressed==null&&(!InventorySortHelper.MaySort(_inventory)||!InventorySortHelper.CanSort(_inventory)))
             throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; inventory sorting eligibility changed.");
         var states=new Dictionary<IntPtr,CapturedNativeState>();
         var items=new List<SnapshotItem>();int wrapperAliases=0;
@@ -380,7 +399,7 @@ internal sealed class InventoryTransaction
             var item=_inventory.childItems[k];
             if(item==null){items.Add(new(0,0,$"child-{k}",false,"null",null));continue;}
             bool hasWindow=false;
-            if(_keepContainers)
+            if(_altPressed==null&&_keepContainers)
             {
                 hasWindow=item.contentWindow!=null;
                 if(_capturedWindowPresence.TryGetValue(NativeIdentity.Of(item),out bool hadWindow)&&hasWindow!=hadWindow)
@@ -388,11 +407,15 @@ internal sealed class InventoryTransaction
             }
             var old=_validationEvidence.Find(NativeIdentity.Of(item));
             if(item.modifiedShape==null)throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; missing shape for {old?.StableId??item.identifier}.");
-            if(_inputBaseline.TryGetValue(NativeIdentity.Of(item),out var expectedInput)&&!InputContext(item).SameValues(expectedInput))
+            var expectedInput=exact!=null&&ReferenceEquals(item,exact.Item)?exact.TargetInput:
+                _inputBaseline.GetValueOrDefault(NativeIdentity.Of(item));
+            if(expectedInput!=null&&!InputContext(item).SameValues(expectedInput))
                 throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; categories/native orientations/movement eligibility changed for {old?.StableId??item.identifier}.");
             var parent=item.parentInventory;
             if(parent!=null&&!ReferenceEquals(parent,_inventory)&&SnapshotConsistency.SameNativeObject(NativeIdentity.Of(parent),NativeIdentity.Of(_inventory)))wrapperAliases++;
-            bool movable=!NativeRules.IsAnchored(item)&&item.MayRemove()&&SnapshotConsistency.SameNativeObject(NativeIdentity.Of(parent),NativeIdentity.Of(_inventory))&&!(_keepContainers&&(PreserveItem(item,hasWindow)));
+            bool movable=!NativeRules.IsAnchored(item)&&item.MayRemove()&&SnapshotConsistency.SameNativeObject(NativeIdentity.Of(parent),NativeIdentity.Of(_inventory))&&!(_altPressed==null&&_keepContainers&&PreserveItem(item,hasWindow));
+            if(_altPressed!=null)movable=movable&&FixedPlacementController.EligibleItem(item)&&
+                (!_keepContainers||_altPressed.Contains(item)||!FixedPlacementController.ProtectedResident(item));
             var state=_stateReuse.Reuse(NativeIdentity.Of(item),InstanceOrderNative.CaptureRaw(item));
             if(!states.TryAdd(NativeIdentity.Of(item),state))throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; duplicate native member {NativeIdentity.Of(item)}.");
             items.Add(Observe(item,old?.StableId??item.identifier,movable,state));
@@ -450,11 +473,23 @@ internal sealed class InventoryTransaction
         _validationEvidence.AssertSame(current.Observation,stage);
         MonoLog.Msg($"Smart arrange snapshot guard passed: stage={stage}, members={current.Observation.Items.Count}, temperatureRebased={changed.Length}, changedFields=0");
     }
-    private void AssertStrictCurrent(string stage,bool allowMovedPoses=false)
+    private void AssertStrictCurrent(string stage,bool allowMovedPoses=false,FixedPlacementTarget? exact=null)
     {
-        var actual=ReadCurrent(stage);
+        var actual=ReadCurrent(stage,exact);
         LogStateDifferences(actual.States,stage,"reject-during-commit");
-        _validationEvidence.AssertSame(actual.Observation,stage,allowMovedPoses);
+        var observed=actual.Observation;
+        if(exact!=null)
+        {
+            // Only this captured instance may move among the fixed members.
+            // Verify its entire requested shape (including flip) before
+            // normalizing that one pose for the shared evidence comparator.
+            var pointer=NativeIdentity.Of(exact.Item);
+            var old=_validationEvidence.Find(pointer);
+            if(old?.Pose==null||UndoInventory.Geometry(exact.Item.modifiedShape)!=UndoInventory.Geometry(exact.TargetShape))
+                throw new InvalidOperationException("Game changed the requested fixed pose.");
+            observed=observed with{Items=observed.Items.Select(i=>i.Pointer==pointer?i with{Pose=old.Pose}:i).ToArray()};
+        }
+        _validationEvidence.AssertSame(observed,stage,allowMovedPoses);
         if(actual.States.Any(x=>!_stateBaseline[x.Key].SameValues(x.Value)))throw StateRejection(_stateBaseline,actual.States,actual.Observation,stage);
     }
     internal string RollbackStatus {get;private set;}="not-attempted";
@@ -463,21 +498,48 @@ internal sealed class InventoryTransaction
     internal GameGridInventory UndoTarget=>_inventory;
     internal UndoInventory? CreateUndo()=>UndoInventory.FromTransaction(_inventory,_allOriginal);
 
-    public void Apply(IReadOnlyList<Placement> placements)
+    public void Apply(IReadOnlyList<Placement> placements)=>ApplyCore(placements,0);
+
+    internal void ApplyLocalInsert(IReadOnlyList<Placement> placements,int localMoves)
     {
-        ValidateOrientationPolicy(placements);
-        if (placements.Count != _movable.Count || placements.Select(p => p.StableId).Distinct(StringComparer.Ordinal).Count() != _movable.Count)
+        if(localMoves is <1 or >2)throw new InvalidOperationException("Invalid local insertion move count.");
+        ApplyCore(placements,localMoves);
+    }
+
+    private void ApplyCore(IReadOnlyList<Placement> placements,int localMoves,FixedPlacementTarget? relocation=null,bool keepResidentPoses=false)
+    {
+        bool preservePoses=localMoves>0||keepResidentPoses;
+        var movable=relocation==null?_movable:_movable.Where(s=>!ReferenceEquals(s.Item,relocation.Item)).ToList();
+        if(!preservePoses)DefaultOrientationPolicy.Validate(_defaultOrientation,placements,(relocation?.Search.Problem??Problem).Items);
+        else
+        {
+            var originals=OriginalPlacements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
+            int moved=0;
+            foreach(var p in placements)
+            {
+                if(!originals.TryGetValue(p.StableId,out var original)||p.GameOrientation!=original.GameOrientation||
+                    p.Mask.Signature!=original.Mask.Signature||p.Category!=original.Category)
+                    throw new InvalidOperationException("Local insertion attempted to change a captured resident pose.");
+                if(p.X!=original.X||p.Y!=original.Y)moved++;
+            }
+            if(moved!=localMoves||!Native34Solver.ValidateLayout(relocation?.Search.Problem??Problem,placements))
+                throw new InvalidOperationException("Local insertion resident geometry or move count invalid.");
+        }
+        if (placements.Count != movable.Count || placements.Select(p => p.StableId).Distinct(StringComparer.Ordinal).Count() != movable.Count)
             throw new InvalidOperationException("Candidate does not contain every movable item exactly once.");
         AssertSnapshotCurrent("apply-entry");
         VerifyUnchanged();
         var positions=placements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
-        var targets = new List<(Snap snap, GridShape target, Placement placement)>();
+        var targets = new List<(Snap snap, GridShape target, Placement placement, bool stage)>();
         var ignored = new System.Collections.Generic.List<GameItem>();
-        foreach (var s in _movable) ignored.Add(s.Item);
-        foreach (var s in _movable.OrderBy(x => x.StableId, StringComparer.Ordinal))
+        foreach (var s in movable) ignored.Add(s.Item);
+        if(relocation!=null)ignored.Add(relocation.Item);
+        foreach (var s in movable.OrderBy(x => x.StableId, StringComparer.Ordinal))
         {
             var p = positions[s.StableId];
-            var builder = new GridShapeBuilder(s.OriginalShape).SetOrientation(p.GameOrientation).SetPosition(p.X + _originX, p.Y + _originY);
+            var builder = new GridShapeBuilder(s.OriginalShape);
+            if(!preservePoses)builder.SetOrientation(p.GameOrientation);
+            builder.SetPosition(p.X + _originX, p.Y + _originY);
             var initial = builder.Build();
             var native = ReadNativeMask(initial);
             if (native.Mask.Signature!=p.Mask.Signature)
@@ -488,28 +550,40 @@ internal sealed class InventoryTransaction
                 builder.SetPosition(p.X + _originX - native.OffsetX, p.Y + _originY - native.OffsetY).Build();
             if (!_inventory.CheckShapePlacement(s.Item, target, ignored))
                 throw new InvalidOperationException($"Game collision precheck rejected {s.StableId} at {p.X},{p.Y} orientation {p.GameOrientation}.");
-            targets.Add((s, target, p));
+            targets.Add((s,target,p,!preservePoses||target.minX!=s.OriginalShape.minX||target.minY!=s.OriginalShape.minY));
         }
+        if(relocation!=null&&!_inventory.CheckShapePlacement(relocation.Item,relocation.TargetShape,ignored))
+            throw new InvalidOperationException("Game collision precheck rejected the exact fixed placement.");
         AssertStrictCurrent("before-stage"); // No rebasing after target prechecks.
         try
         {
             // Slot validity sees the inventory's current occupancy. Validate it
             // only after every target shape is staged, otherwise old positions
             // of other movable items cause false rejections.
-            foreach (var entry in targets) entry.snap.Item.modifiedShape = entry.target;
+            if(relocation!=null)relocation.Item.modifiedShape=relocation.TargetShape.Clone();
+            foreach (var entry in targets) if(entry.stage)entry.snap.Item.modifiedShape = entry.target;
+            if(relocation!=null&&!_inventory.CheckInventorySlotStillValid(relocation.Item,relocation.TargetShape,relocation.Item.state))
+                throw new InvalidOperationException("Game slot/state validation rejected the exact fixed placement.");
             foreach (var entry in targets)
                 if (!_inventory.CheckInventorySlotStillValid(entry.snap.Item, entry.target, entry.snap.Item.state))
                     throw new InvalidOperationException($"Game slot/state validation rejected {entry.snap.StableId} at {entry.placement.X},{entry.placement.Y} orientation {entry.placement.GameOrientation}.");
             _inventory.Validate(); _inventory.ForceRecomputeDynamicBackground();
-            AssertStrictCurrent("after-apply",allowMovedPoses:true);
+            AssertStrictCurrent("after-apply",allowMovedPoses:true,exact:relocation);
             VerifyUnchanged(ignoreShape: true);
+            if(relocation!=null)
+            {
+                foreach(var fixedItem in relocation.OtherFixed)
+                    if(UndoInventory.Geometry(fixedItem.Item.modifiedShape)!=fixedItem.Geometry)
+                        throw new InvalidOperationException("Game changed another fixed item during placement.");
+            }
             foreach (var entry in targets)
             {
                 var actualShape = entry.snap.Item.modifiedShape;
                 var actual = ReadNativeMask(actualShape);
                 if (actualShape.minX + actual.OffsetX != entry.placement.X + _originX ||
                     actualShape.minY + actual.OffsetY != entry.placement.Y + _originY ||
-                    actualShape.orientation != entry.placement.GameOrientation || actual.Mask.Signature != entry.placement.Mask.Signature)
+                    actualShape.orientation != entry.placement.GameOrientation || actual.Mask.Signature != entry.placement.Mask.Signature||
+                    (preservePoses&&actualShape.flipped!=entry.snap.OriginalShape.flipped))
                     throw new InvalidOperationException("Post-apply shape verification failed for " + entry.snap.Item.identifier);
             }
         }
@@ -530,7 +604,7 @@ internal sealed class InventoryTransaction
             foreach (var x in _allOriginal) x.item.modifiedShape = x.shape.Clone();
             _inventory.Validate(); _inventory.ForceRecomputeDynamicBackground();
             foreach (var x in _allOriginal)
-                if (x.item.modifiedShape.minX != x.shape.minX || x.item.modifiedShape.minY != x.shape.minY || x.item.modifiedShape.orientation != x.shape.orientation)
+                if (UndoInventory.Geometry(x.item.modifiedShape)!=UndoInventory.Geometry(x.shape))
                     throw new InvalidOperationException("Rollback verification failed for " + x.item.identifier);
             RollbackStatus="restored-verified";
         }

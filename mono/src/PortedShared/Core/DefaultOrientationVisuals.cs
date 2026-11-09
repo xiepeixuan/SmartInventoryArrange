@@ -48,7 +48,8 @@ public sealed partial class Native34Solver
     // the existing seed and ranking paths.
     private double DefaultVisualValue(Placement[] q, Metrics m)
     {
-        int H=_p.Height;var geometry=ScoreBoard(q).FreeGeometry();
+        int H=_p.Height;var board=ScoreBoard(q);var geometry=board.FreeGeometry();
+        double obstacle=_obstacleVisualActive?ObstaclePreference(board,geometry,m.Middle):0;
         int freeCount=geometry.Free,maxSquare=geometry.Square,wideArea=geometry.Wide;
         var guns=q.Where(a=>_docs[a.StableId].Categories.Contains("FIREARM",StringComparer.Ordinal)).ToArray();
         int locked=CountDefaultInterlocked(guns);
@@ -57,10 +58,11 @@ public sealed partial class Native34Solver
         double probes=(maxSquare>=2?1:0)+(maxSquare>=3?1:0)+(maxSquare>=4?1:0);
         // Experimental weights; connectivity guardrails remain dominant. No
         // comparison against the incoming layout is used as an admission veto.
-        return Value(m)-42.0*m.RowDebt/groups-2.4*m.CohortRows/n-1.5*m.Height/H
+        double value=Value(m)-42.0*m.RowDebt/groups-2.4*m.CohortRows/n-1.5*m.Height/H
             -(guns.Length==0?.2:4.0)*room-(guns.Length==0?.1:1.2)*probes
             + DefaultTailDebt(q)+DefaultUniformMixDebt(q)+(guns.Length==0?DefaultGroupShapeDebt(q):0)
             + (guns.Length==0?0:6.0*(guns.Length-locked)/(double)guns.Length+2.0*guns.Average(a=>(double)a.Y/H));
+        return _obstacleVisualActive?value+obstacle:value;
     }
 
     // A connected region can still be an ugly comb: a full horizontal block

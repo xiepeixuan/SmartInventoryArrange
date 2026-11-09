@@ -1,8 +1,8 @@
 # SmartInventoryArrange · 智能仓库排列
 
-当前维护版本：**3.17.47-mono.1**，游戏原生 **Mono / IMod** 加载，目标 netstandard2.1。不是 MelonLoader 模组。适配指纹对应 Probably Stolen 0.46D、Unity 2021.3.45f2、Windows x64；换游戏程序集必须重新核验。
+当前维护版本：**3.17.54-mono.1**，游戏原生 **Mono / IMod** 加载，目标 netstandard2.1。不是 MelonLoader 模组。适配指纹对应 Probably Stolen 0.46D、Unity 2021.3.45f2、Windows x64；换游戏程序集必须重新核验。
 
-- 玩家：[下载当前版本](https://github.com/xiepeixuan/SmartInventoryArrange/releases/tag/v3.17.47-mono.1) · [Steam 工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829206666)
+- 玩家：[下载当前版本](https://github.com/xiepeixuan/SmartInventoryArrange/releases/tag/v3.17.54-mono.1) · [Steam 工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829206666)
 - 接手维护：先读 [START_HERE](docs/mono/START_HERE.md)，再读 [构建测试](docs/mono/BUILD_TEST.md)、[架构与修改地图](docs/mono/ARCHITECTURE.md)。
 - AI：读根目录 [AGENTS.md](AGENTS.md)，再按 [AI_HANDOFF](docs/mono/AI_HANDOFF.md) 执行。
 - 当前源代码唯一入口：`mono/`。根 `src/`、`tests/`、`scripts/`、旧 docs 均为历史 IL2CPP 版；不要混编或照旧安装脚本安装当前 Mono 包。历史发布和提交保留。
@@ -31,7 +31,7 @@
 
 ## 安装
 
-退出游戏，将发布包中的整个 `SmartInventoryArrange.Mono` 文件夹放进 `<游戏>/Mods/`。目录内应有且仅有主 DLL、manifest.xml、README.txt、LICENSE 四个发布文件。依赖使用游戏自带程序集。不要把源码测试依赖装进游戏；不要与旧 IL2CPP DLL 同时启用。备份旧包到 Mods 外，重启确认日志加载3.17.47。本地同ID副本可能覆盖工坊副本，排障先确认实际加载位置。
+退出游戏，将发布包中的整个 `SmartInventoryArrange.Mono` 文件夹放进 `<游戏>/Mods/`。目录内应有且仅有主 DLL、manifest.xml、README.txt、LICENSE 四个发布文件。依赖使用游戏自带程序集。不要把源码测试依赖装进游戏；不要与旧 IL2CPP DLL 同时启用。备份旧包到 Mods 外，重启确认日志加载3.17.54。本地同ID副本可能覆盖工坊副本，排障先确认实际加载位置。
 
 ## 从零构建与验证
 
@@ -52,3 +52,9 @@ python -X utf8 mono/tools/dev.py all
 [版本与验收](docs/mono/VALIDATION.md) · [配置](docs/mono/CONFIGURATION.md) · [诊断](docs/mono/DIAGNOSTICS.md) · [算法与性能](docs/mono/ALGORITHM.md) · [发布与回滚](docs/mono/RELEASE.md) · [纯文本更新说明](CHANGELOG.txt)
 
 原创代码沿用 MIT；第三方程序集、游戏素材、玩家库存与原始日志不随本次源码更新分发。参见 LICENSE_SCOPE.md 和 THIRD_PARTY_NOTICES.md。
+
+## 当前版本新增与兼容
+
+- [Alt 强制放置与让位事务](docs/mono/ALT_PLACEMENT.md)：实验功能，默认关闭，跟随 F6 整理方式，成功后可一次撤销。
+- [酿酒拓展果实品质兼容](docs/mono/BREWING_FRUIT.md)：仅对已核对的 17 种模组果实生效。
+- F6 设置引导、放入后自动整理及一次性版本更新通知见 [通知](docs/mono/NOTIFICATIONS.md)。
