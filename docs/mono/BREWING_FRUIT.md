@@ -1,3 +1,5 @@
+> 当前3.17.63以 README、AI_HANDOFF、CONFIGURATION及POST_INSERT为准；下文保留历史设计细节，版本/旧默认值不是当前验收结论。
+
 # 酿酒拓展：果实品质
 
 InstanceOrderNative.Mono.cs 对照 Brewing Expansion 3.6.8.1 的 BrewingFruits 目录维护 17 个精确 ID，只读原生整数标签 BERRY_CONDITION_INT。be_incubator_fruit_quality 只是提示翻译键。原版荧光莓、种子、果浆、酒及其他模组物品不进入兼容路径。不加载或分发第三方 DLL。

@@ -3,7 +3,7 @@
   <ID>smart_inventory_arrange</ID>
   <Name>Smart Inventory Arrange</Name>
   <Author>xiepeixuan</Author>
-  <ModVersion>3.17.54-mono.1</ModVersion>
+  <ModVersion>3.17.63-mono.1</ModVersion>
   <Description>Visual-first arrangement with result feedback, optional mod-menu priority, single-page F6 settings and selectable shortcut scope (under mouse or all open). Compatible with the native Disable Sort Menu option. Native Mono; game-provided dependencies.</Description>
   <GameVersions>
     <Version>0.46D</Version>

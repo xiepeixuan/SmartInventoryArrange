@@ -41,7 +41,7 @@ internal sealed class InsertInventorySnapshot
         // identity, count, order/feature or pose may change. Native callbacks
         // must agree with a second strict reading before publishing any rebase.
         foreach(var entry in Entries)
-            if(!Inventory.CheckInventorySlotStillValid(entry.Item,entry.Item.modifiedShape,entry.Item.modifiedState))
+            if(!ExpandedStorageHost.Is(entry.Item)&&!Inventory.CheckInventorySlotStillValid(entry.Item,entry.Item.modifiedShape,entry.Item.modifiedState))
                 throw Changed(stage,entry,"native-slot","valid","rejected");
         var confirmed=ReadCurrent(stage+"-confirm");
         if(current.Any(p=>!p.Value.SameValues(confirmed[p.Key])))throw StateChanged(stage+"-confirm",current,confirmed);
@@ -112,6 +112,7 @@ internal sealed class SmartInsertTransaction
     internal void AssertOriginal(){foreach(var snapshot in _snapshots)snapshot.AssertOriginal("insert-before-plan",true);_target.AssertSnapshotCurrent("insert-before-plan");}
     internal void Commit(InsertPlan plan,Func<bool> eligible)
     {
+        if(!StartupCompatibility.Available(CompatFeature.MakeRoom))throw new OperationCanceledException("Room-making compatibility changed before commit.");
         if(!plan.Complete||!Native34Solver.ValidateLayout(plan.Problem,plan.Placements))throw new InvalidOperationException("Insertion requires a complete legal union.");
         if(!eligible())throw new OperationCanceledException("Insertion target no longer eligible.");
         AssertOriginal();
@@ -213,7 +214,7 @@ internal sealed class SmartInsertTransaction
                     throw new InvalidOperationException("Insertion moved an unrelated source item.");
             }
             foreach(var item in snapshot.Inventory.childItems)
-                if(!ReferenceEquals(item.parentInventory,snapshot.Inventory)||!snapshot.Inventory.CheckInventorySlotStillValid(item,item.modifiedShape,item.modifiedState))
+                if(!ReferenceEquals(item.parentInventory,snapshot.Inventory)||(!ExpandedStorageHost.Is(item)&&!snapshot.Inventory.CheckInventorySlotStillValid(item,item.modifiedShape,item.modifiedState)))
                     throw new InvalidOperationException("Insertion final native slot/state rejected.");
         }
         // Verify resident geometry AND fixed items against the immutable plan.

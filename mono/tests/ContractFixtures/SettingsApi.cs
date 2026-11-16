@@ -1,7 +1,10 @@
 // Headless API doubles only. None of this file is compiled into the player DLL.
 using Il2Cpp;
-public sealed class EmporiumEntry {public static EmporiumEntry? Instance;public Il2Cpp.GameGridInventory? showcaseElement,invElement;}
-public static class LocHelper {public static int Reads;private static string _code="";public static string Code {get=>_code;set{_code=value;UnityEngine.Localization.Settings.LocalizationSettings.Set(value);}}public static bool Fail;public static string GetCurrentLocaleCode(){Reads++;if(Fail)throw new InvalidOperationException("locale not ready");return Code;}}
+public sealed class EmporiumEntry {public static EmporiumEntry? Instance;public Il2Cpp.GameGridInventory? showcaseElement,invElement,frontInvinvElement,backInvinvElement,backInvinvElementCounter,trashcanInvElement,afterhourInventory,hiddenElement;}
+public static partial class LocHelper {public static int Reads;private static string _code="";public static string Code {get=>_code;set{_code=value;UnityEngine.Localization.Settings.LocalizationSettings.Set(value);}}public static bool Fail;public static Func<string,string,string>? ItemLocalization;public static string GetLocalizedOrDefault(string table,string key,string fallback,params object[] args){
+var native=NativeNameFixture.Localize(table,key,fallback,args);
+return ItemLocalization?.Invoke(key,native)??native;
+}public static string GetCurrentLocaleCode(){Reads++;if(Fail)throw new InvalidOperationException("locale not ready");return Code;}}
 public interface IMod {void Init(ModManifest manifest);void OnEnable();void OnDisable();}
 public sealed class ModManifest {public string ID="smart_inventory_arrange";}
 public sealed class ModConfig
@@ -86,16 +89,17 @@ namespace UnityEngine
     {public bool Contains(Vector2 v)=>v.x>=x&&v.y>=y&&v.x<x+width&&v.y<y+height;}
     public static class Screen {public static int width=1280,height=720;}
     public static class Time {public static int frameCount;public static float unscaledDeltaTime=1f/60;}
+    public enum IMECompositionMode { Auto, On, Off }
     public static class Input
     {
         public static HashSet<KeyCode> Held=new(),Down=new();public static Vector3 mousePosition;public static Vector2 mouseScrollDelta;
-        public static bool MouseDown,MouseUp;public static bool anyKey=>Held.Count>0||MouseDown;
+        public static string inputString="",compositionString="";public static IMECompositionMode imeCompositionMode;public static bool MouseDown,MouseUp;public static bool anyKey=>Held.Count>0||MouseDown;
         public static bool GetKey(KeyCode k)=>Held.Contains(k);public static bool GetKeyDown(KeyCode k)=>Down.Contains(k);
         public static bool GetMouseButtonDown(int b)=>MouseDown;public static bool GetMouseButtonUp(int b)=>MouseUp;
         public static void Frame(params KeyCode[] keys){Time.frameCount++;Down=new(keys);Held=new(keys);MouseDown=MouseUp=false;}
     }
     public struct Matrix4x4 {public static Matrix4x4 identity=>new();}
-    public static partial class GUIUtility {public static int keyboardControl;}
+    public static partial class GUIUtility {public static int keyboardControl,hotControl;}
     public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
     public enum TextAnchor {MiddleLeft,MiddleCenter,UpperLeft}
     public enum TextureFormat {RGBA32}
@@ -105,12 +109,12 @@ namespace UnityEngine
     public sealed class GUIStyleState {public Color textColor=Color.white;}
     public sealed class RectOffset {public int left,right,top,bottom;public RectOffset(int left,int right,int top,int bottom){this.left=left;this.right=right;this.top=top;this.bottom=bottom;}}
     public sealed partial class GUIStyle
-    {public TextAnchor alignment;public GUIStyleState normal=new();public int fontSize;public bool wordWrap,richText;public RectOffset? padding;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
+    {public TextAnchor alignment;public GUIStyleState normal=new(),focused=new();public int fontSize;public bool wordWrap,richText;public RectOffset? padding;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
     public sealed class GUISkin {public GUIStyle label=new(),button=new(),box=new(),toggle=new();}
-    public static class GUI
-    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r,color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static GUISkin skin=new();public static bool enabled=true;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r,text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter,top=style?.alignment==TextAnchor.UpperLeft,wrap=style?.wordWrap??false,rich=style?.richText??false});}}
-    public enum EventType {Repaint,Layout,MouseDown}
-    public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;}
+    public static partial class GUI
+    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r=Global(r),color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static void BeginGroup(Rect r){Groups.Push(r);}public static void EndGroup(){Groups.Pop();}private static readonly Stack<Rect> Groups=new();private static Rect Global(Rect r){foreach(var g in Groups)r=new(r.x+g.x,r.y+g.y,r.width,r.height);return r;}public static GUISkin skin=new();public static bool enabled=true,changed;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r=Global(r),text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter,top=style?.alignment==TextAnchor.UpperLeft,wrap=style?.wordWrap??false,rich=style?.richText??false});}}
+    public enum EventType {Repaint,Layout,MouseDown,MouseUp,KeyDown,ExecuteCommand,Used}
+    public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;public KeyCode keyCode;public Vector2 mousePosition;public void Use()=>type=EventType.Used;}
 }
 namespace UnityEngine.UI {public sealed class InputField {public bool isFocused;}}
 namespace TMPro {public sealed class TMP_InputField {public bool isFocused;}}
@@ -135,6 +139,7 @@ namespace UnityEngine.Localization.Settings
   public static bool ThrowAsync;
   public static bool HasSettings {get{HasSettingsReads++;return s_Instance!=null;}}
   public static Handle SelectedLocaleAsync {get{AsyncReads++;if(ThrowAsync)throw new Exception("selection unavailable");return s_Instance?.m_SelectedLocaleAsync??new Handle{Valid=false};}}
+  public static NativeNameTableDatabase StringDatabase {get;}=new();
   public static object InitializationOperation {get{DangerousReads++;throw new Exception("must not initialize synchronously");}}
   public static object SelectedLocale {get{DangerousReads++;throw new Exception("must not initialize");}}
   public static void Set(string code,bool valid=true,bool done=true,string status="Succeeded") {s_Instance=new LocalizationSettings();s_Instance.m_SelectedLocaleAsync=new Handle {Valid=valid,IsDone=done,Status=Enum.TryParse<UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus>(status,out var parsed)?parsed:UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.None,Result=new Locale(code)};}
@@ -148,3 +153,9 @@ namespace UnityEngine.Localization.Settings
 }
 
 namespace UnityEngine.ResourceManagement.AsyncOperations { public enum AsyncOperationStatus {None,Succeeded,Failed} }
+
+public static class TypeHelper
+{
+ public static List<string> ALL_TYPES_LIST=new(){"STORAGE","MACHINE","ENERGY_CELL","FOOD","MEDICAL","TOOL","HOUSEHOLD_GOOD","WATER_PURIFICATION_SUPPLY","ARMOR","SEED","SUPPLY_CRATE","DOCUMENT","ALCOHOL","BREVAGE","SUBSTANCE","CONTRABAND"};
+ public static string GetTypeDisplayName(string s)=>s switch {"STORAGE"=>SmartInventoryArrange.FixedRules.L("储藏","Storage","Хранилище"),"MACHINE"=>SmartInventoryArrange.FixedRules.L("机器","Machine","Устройство"),"ENERGY_CELL"=>SmartInventoryArrange.FixedRules.L("能量电池","Energy Cell","Энергоэлемент"),"FARMING_SUPPLIES"=>SmartInventoryArrange.FixedRules.L("农用物资","Farming supplies","Припасы для выращивания"),"WATER_PURIFICATION_SUPPLY"=>SmartInventoryArrange.FixedRules.L("净水用品","Water purification supplies","Средства очистки воды"),"CONTRABAND"=>SmartInventoryArrange.FixedRules.L("违禁品","Contraband","Контрабанда"),"ARMOR"=>SmartInventoryArrange.FixedRules.L("护具","Armor","Броня"),"DOCUMENT"=>SmartInventoryArrange.FixedRules.L("文档","Documents","Документы"),"SUPPLY_CRATE"=>SmartInventoryArrange.FixedRules.L("物资箱","Supply Crate","Ящик с припасами"),"ALCOHOL"=>SmartInventoryArrange.FixedRules.L("酒精饮品","Alcohol","Алкоголь"),"BREVAGE"=>SmartInventoryArrange.FixedRules.L("饮料","Beverages","Напитки"),"SUBSTANCE"=>SmartInventoryArrange.FixedRules.L("化学品","Substances","Вещества"),"SEED"=>SmartInventoryArrange.FixedRules.L("种子","Seeds","Семена"),"FOOD"=>SmartInventoryArrange.FixedRules.L("食物","Food","Еда"),"TOOL"=>SmartInventoryArrange.FixedRules.L("工具","Tool","Инструменты"),"HOUSEHOLD_GOOD"=>SmartInventoryArrange.FixedRules.L("日用品","Household goods","Бытовые товары"),_=>s.Replace('_',' ')};
+}

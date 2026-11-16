@@ -21,7 +21,7 @@ internal static class SmartInsertStacks
                     snapshot.AssertContent(entry,expected[entry.Item]);
                     if(UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)throw new InvalidOperationException("Native stacking changed shape.");
                     if(expected[entry.Item]>0&&(!ReferenceEquals(entry.Item.parentInventory,snapshot.Inventory)||
-                        !snapshot.Inventory.CheckInventorySlotStillValid(entry.Item,entry.Item.modifiedShape,entry.Item.modifiedState)))
+                        (!ExpandedStorageHost.Is(entry.Item)&&!snapshot.Inventory.CheckInventorySlotStillValid(entry.Item,entry.Item.modifiedShape,entry.Item.modifiedState))))
                         throw new InvalidOperationException("Native stacking final source/destination slot invalid.");
                 }
             }

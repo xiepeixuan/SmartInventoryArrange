@@ -77,7 +77,7 @@ internal sealed class UndoInventory
         var ignored=moving.Select(x=>x.Item).ToList();
         foreach(var e in moving)
         {
-            if(NativeRules.IsAnchored(e.Item)||!e.Item.MayRemove()||e.Item.MaxNumRemove()<e.Item.unitCount||
+            if(ExpandedStorageHost.Is(e.Item)||NativeRules.IsAnchored(e.Item)||!e.Item.MayRemove()||e.Item.MaxNumRemove()<e.Item.unitCount||
                 !Inventory.CheckShapePlacement(e.Item,e.Shape,ignored))
                 throw new InvalidOperationException("Undo rejected by native target/movement validation: "+e.Identifier);
             yield return 0;
@@ -94,7 +94,7 @@ internal sealed class UndoInventory
     internal void CheckSlots()
     {
         foreach(var e in After)
-            if(!Inventory.CheckInventorySlotStillValid(e.Item,e.Item.modifiedShape,e.Item.state))
+            if(!ExpandedStorageHost.Is(e.Item)&&!Inventory.CheckInventorySlotStillValid(e.Item,e.Item.modifiedShape,e.Item.state))
                 throw new InvalidOperationException("Undo native slot/state validation rejected "+e.Identifier);
     }
     internal void Refresh(){Inventory.Validate();Inventory.ForceRecomputeDynamicBackground();}
@@ -113,12 +113,12 @@ internal sealed class UndoInventory
 
 internal static class ArrangeUndo
 {
-    private static readonly System.Reflection.FieldInfo NativeStore=AccessTools.Field(typeof(InventorySortHelper),"undoSnapshots")??throw new MissingFieldException("InventorySortHelper.undoSnapshots");
+    private static readonly System.Reflection.FieldInfo? NativeStore=AccessTools.Field(typeof(InventorySortHelper),"undoSnapshots");
     // Retire only the superseded vanilla history, so disabling this mod cannot
     // reveal a native snapshot from two arrangements ago.
     private static void ForgetNative(GameGridInventory inventory)
     {
-        if(NativeStore.GetValue(null) is not Dictionary<GameGridInventory,List<(GameItem item,GridShape shape)>> store)
+        if(NativeStore?.GetValue(null) is not Dictionary<GameGridInventory,List<(GameItem item,GridShape shape)>> store)
             throw new InvalidOperationException("Native undo store type changed.");
         store.Remove(inventory);
     }
@@ -152,6 +152,7 @@ internal static class ArrangeUndo
     {
         if(snapshot==null)return;
         ForgetNative(snapshot.Inventory);
+        if(!StartupCompatibility.Available(CompatFeature.Undo))return;
         var g=batch??new Group();
         if(!g.Valid)return;
         if(!ReferenceEquals(_latest,g))ForgetLatest();
@@ -162,6 +163,7 @@ internal static class ArrangeUndo
     {
         try
         {
+            if(!StartupCompatibility.Available(CompatFeature.Undo))throw new InvalidOperationException("Undo compatibility is unavailable.");
             foreach(var inventory in insertion.Inventories)ForgetNative(inventory);
             if(ReferenceEquals(_latest?.Insertion,insertion))return;
             ForgetLatest();_latest=new Group{Insertion=insertion};
@@ -175,16 +177,16 @@ internal static class ArrangeUndo
         available=SmartArrangeMod.Lifecycle.Enabled&&_latest?.Contains(inventory)==true&&CanStart(_latest);
         // The native tracker already observes successful vanilla sorts. Do
         // not expose an older native snapshot as a second undo record.
-        return SmartArrangeMod.Lifecycle.Enabled;
+        return SmartArrangeMod.Lifecycle.Enabled&&StartupCompatibility.Available(CompatFeature.Undo);
     }
     private static bool CanStart(Group? g)=>g?.Valid==true&&g.Count>0&&g.Insertion?.Invalid!=true&&!BlocksNewSort&&!SmartArrangeMod.Busy&&SmartInsertController.PendingCount==0;
-    internal static bool StartLatest()=>StartGroup(_latest);
+    internal static bool StartLatest()=>StartupCompatibility.Use(CompatFeature.Undo)&&StartGroup(_latest);
     internal static bool Start(GameGridInventory inventory)
         =>_latest?.Contains(inventory)==true&&StartGroup(_latest);
     private static bool StartGroup(Group? group)
     {
         NativeIdentity.AssertMainThread();
-        if(!SmartArrangeMod.Lifecycle.Enabled||group==null||!CanStart(group))return false;
+        if(!StartupCompatibility.Available(CompatFeature.Undo)||!SmartArrangeMod.Lifecycle.Enabled||group==null||!CanStart(group))return false;
         PostInsertArrange.PrioritizePlayer();
         Running=true;long epoch=_epoch;
         try{GameWork.StartCoroutine(Execute(group,epoch));return true;}
@@ -272,11 +274,17 @@ internal static class ArrangeUndo
 [HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.Sort))]
 internal static class NativeArrangeUndoCapture
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.Undo,typeof(NativeArrangeUndoCapture));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
+
     private sealed record CaptureState(UndoInventory.Entry[] Before,long Epoch);
     private static bool Prefix(GameGridInventory inventory,ref bool __result,out CaptureState? __state)
     {
         __state=null;
-        if(!SmartArrangeMod.Lifecycle.Enabled)return true;
+        if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Undo))return true;
         if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}
         PostInsertArrange.PrioritizePlayer(inventory);
         ArrangeUndo.NativeSorting=true;
@@ -309,18 +317,36 @@ internal static class NativeArrangeUndoCapture
 [HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.MayUndo))]
 internal static class UnifiedMayUndoPatch
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.Undo,typeof(UnifiedMayUndoPatch));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
+
     private static bool Prefix(GameGridInventory inventory,ref bool __result)
     {if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
 }
 [HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.CanUndo))]
 internal static class UnifiedCanUndoPatch
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.Undo,typeof(UnifiedCanUndoPatch));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
+
     private static bool Prefix(GameGridInventory inventory,ref bool __result)
     {if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
 }
 [HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.Undo))]
 internal static class UnifiedUndoPatch
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.Undo,typeof(UnifiedUndoPatch));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
+
     private static bool Prefix(GameGridInventory inventory,ref bool __result)
-    {if(!SmartArrangeMod.Lifecycle.Enabled)return true;if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready&&ArrangeUndo.Start(inventory);return false;}
+    {if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Undo))return true;if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready&&ArrangeUndo.Start(inventory);return false;}
 }

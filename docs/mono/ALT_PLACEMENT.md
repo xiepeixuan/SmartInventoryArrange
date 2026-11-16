@@ -1,3 +1,5 @@
+> 当前3.17.63以 README、AI_HANDOFF、CONFIGURATION及POST_INSERT为准；下文保留历史设计细节，版本/旧默认值不是当前验收结论。
+
 # Alt 强制放置
 
 F6 的实验性开关 ExperimentalAltPlacement 默认关闭。仅拦截按 Alt 释放到被占用格子的单件拖动；空位、多选、不按 Alt、原版可合并的堆叠走原生路径。支持整叠，不拆分；来源必须打开，打开的背包与展示柜可参与交换。

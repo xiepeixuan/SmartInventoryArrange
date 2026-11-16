@@ -167,7 +167,7 @@ public static class UndoSafetyChecks
                 foreach(var locale in new[]{"zh-Hans","en","ru"})
                 {
                     LocHelper.Code=locale;GameLanguage.Reset();GameLanguage.Refresh();GUI.Texts.Clear();GUI.Operations.Clear();gui.Draw();
-                    Check(GUI.Texts.Contains(locale=="zh-Hans"?"撤销整理快捷键":locale=="ru"?"Клавиша отмены":"Undo arrange hotkey"),"undo row localized "+locale);
+                    Check(GUI.Texts.Contains(locale=="zh-Hans"?"撤销":locale=="ru"?"Отмена":"Undo"),"undo row localized "+locale);
                     string output=Path.GetDirectoryName(Environment.GetEnvironmentVariable("SIA_MONO_TEST_OUTPUT"))!;
                     File.WriteAllText(Path.Combine(output,"undo-draw-"+locale+".json"),Newtonsoft.Json.JsonConvert.SerializeObject(GUI.Operations));
                 }

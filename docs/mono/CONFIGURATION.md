@@ -1,28 +1,20 @@
-# 配置与UI
+# 配置与兼容
 
-原生 ModHelper.GetConfig("smart_inventory_arrange") → ModConfig.Define/Save。以实际源码为准，不按旧MelonPreferences路径找文件。新开关默认值不覆盖已有用户配置。
+3.17.63 使用游戏原生 ModHelper.GetConfig / ModConfig.Save；不是MelonPreferences运行库。保留历史键，不因UI更名改键。
 
-|键|默认|行为|
-|---|---|---|
-|OpenSettingsHotkey|F6|设置入口，必须有绑定|
-|ArrangeOpenContainersHotkey|None|整理快捷键，Ctrl/Alt/Shift组合和合法鼠标侧键；拒绝重复|
-|UndoArrangeHotkey|None|撤销全局最近操作，可组合改绑、清除；与其他两键拒绝冲突|
-|ArrangeHotkeyEnabled|false|是否启用整理及撤销快捷键（右键不受影响）|
-|ArrangeShortcutScope|AllOpen|AllOpen/UnderMouse；无鼠标目标不退回全部|
-|PreserveContainersMenuEnabled|true|显示保留容器排列入口|
-|KeepContainers|true|仅保留模式固定contentWindow容器、精确powerblock及原生ENERGY_CELL类型电池|
-|ArrangeMenuOnTop|false|模组菜单项置顶|
-|ShowArrangeNotifications|false|包括忙碌/队列/进度/终态的全部整理通知门控|
-|ExperimentalDefaultOrientation|新配置首次 true；已有值保留|普通可移动物品严格0朝向；FIREARM枪械允许原竖向互锁候选；无解保留原样|
-|ExperimentalSmartInsert|false|原生放入失败后为已打开容器自动腾位，首次迁移一次性关闭，之后可自行开启|
-|ShowSmartInsertStatus|true|仅控制腾位通知；与整理通知独立|
-|DetailedDiagnostics|false|按需有界输入/摘要导出，最多8对|
-|MeasureArrangeTimings|false|每次简短阶段耗时日志|
+| 功能 | 新用户默认/升级 |
+|---|---|
+| 打开设置 | F6，可组合键改绑；重复绑定拒绝，Esc取消 |
+| 整理/撤销快捷键 | 默认未绑定；总开关默认关；范围AllOpen；已有绑定和范围保留 |
+| 整理方式 | Smart；可独立选Preserve，与快捷键总开关无关 |
+| 不旋转 | 新配置首次开启；已有ExperimentalDefaultOrientation值保留；关闭走竖向V1，开启v7perf11 |
+| 保留菜单 | 默认显示；菜单置顶默认关 |
+| 整理提示 | ShowArrangeNotifications默认false，控制全部整理过程/结果提示 |
+| 自动腾位 | ExperimentalSmartInsert默认false；旧强制关闭迁移保留；状态提示ShowSmartInsertStatus默认true但父关时置灰 |
+| 放入后整理 | ArrangeAfterSuccessfulInsert默认false；14范围仅展示柜默认false；等待关闭默认false |
+| Alt | ExperimentalAltPlacement默认false |
+| 更新提示 | ShowReleaseNotices默认true，已有关闭值保留；每条永久一次，任一手动模组整理模式可触发 |
 
-窗口宽度上限570，高度根据两段灰字的实际字体换行高度自动计算；下方控件和点击区域使用同一布局，并受屏幕可用高度限制居中缩放，关闭不绘制。绘制只画状态；Update检测矩形。捕获支持Esc取消。切场景/存档加载/禁用清理打开、捕获、队列和旧任务。语言跟随游戏，中文/英文/俄语，错误日志不被通知开关屏蔽。没有诊断页面或复制诊断按钮。
+固定规则：默认STORAGE/MACHINE/ENERGY_CELL；单项预设backpack_large/backpack_medium/backpack_small/fanny_pack/satchel。有单项则按单项，无则按类别；切回与类别一致也保留显式设置，只有×移除。原生/系统保护不由页面解除；系统宿主不出现在普通列表。历史schema迁移由FixedRules处理，不手动覆盖用户JSON。
 
-ArrangeShortcutMode 默认 Smart，可选 Preserve；只影响整理快捷键，不依赖右键保留菜单是否显示。撤销键只使用已记录操作组，不根据当前范围或鼠标重新选容器。记录生命周期、单级语义与上限见 [UNDO](UNDO.md)。
-
-首次配置识别及重置行为见 [FIRST_PROFILE_ORIENTATION](FIRST_PROFILE_ORIENTATION.txt)，介绍提示见 [ORIENTATION_INTRO](ORIENTATION_INTRO.txt)。
-
-ExperimentalAltPlacement 默认关闭。Alt 让位跟随 ArrangeShortcutMode，但不要求启用整理快捷键；放入后自动整理也跟随整理方式，二者仍是独立功能。ShowReleaseNotices 默认开启，不重置现有用户偏好。
+范围配置和迁移见POST_INSERT；一次性F6/不旋转引导有独立永久标记，不因为切回旧模式再次弹。不得重置标记用于向玩家重复推送。

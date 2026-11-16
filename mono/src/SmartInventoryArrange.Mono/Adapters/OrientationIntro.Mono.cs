@@ -12,8 +12,8 @@ internal static class OrientationIntro
     private static double _remaining,_lastNow=-1;
     private static Rect _closeBounds;
     private static int _closeWidth,_closeHeight,_blockedPointerFrame=-1;
-    private const string ChineseText="你知道吗：除枪械外，所有物品（比如肉块、针剂）都可以按原版方向摆放，不会被转成竖放。这次更新还大幅优化了这种排列方式的效果。\n按 {0} 打开设置，勾选\"整理时物品不旋转\"即可开启。\n这条提示只出现一次。\n这个功能还在完善中，欢迎试用并留言反馈，谢谢！";
-    private const string EnglishText="Did you know? Except for firearms, all items (such as meat and syringes) can keep their vanilla orientation instead of being turned upright. This update greatly improves the results of this arrangement mode.\nPress {0} to open settings and enable \"Do not rotate items when arranging\".\nThis tip appears only once. This feature is still being improved. Please try it and leave your feedback. Thank you!";
+    private const string ChineseText="你知道吗：除枪械外，所有物品（比如肉块、针剂）都可以按原版方向摆放，不会被转成竖放。这次更新还大幅优化了这种排列方式的效果。\n按 {0} 打开设置，勾选\"物品不旋转，保持原版方向\"即可开启。\n这条提示只出现一次。\n这个功能还在完善中，欢迎试用并留言反馈，谢谢！";
+    private const string EnglishText="Did you know? Except for firearms, all items (such as meat and syringes) can keep their vanilla orientation instead of being turned upright. This update greatly improves the results of this arrangement mode.\nPress {0} to open settings and enable \"Do not rotate items; keep vanilla orientation\".\nThis tip appears only once. This feature is still being improved. Please try it and leave your feedback. Thank you!";
     private static bool WorkActive=>SmartArrangeMod.Busy||SmartInsertController.PendingCount>0||OpenInventoryBatch.PendingCount>0||ArrangeUndo.Running||ArrangeUndo.NativeSorting;
     internal static bool SurfaceAvailable=>SmartArrangeMod.Lifecycle.Enabled&&Application.isFocused&&SettingsRuntime.Gui?.Model.IsOpen!=true&&!WorkActive&&!(ItemMouseDragHandler.current?.IsDraggingItem??false);
 

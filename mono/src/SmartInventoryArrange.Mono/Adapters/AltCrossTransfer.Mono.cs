@@ -104,7 +104,7 @@ internal sealed class AltCrossTransfer
                     throw new InvalidOperationException("Alt placement membership changed.");
                 foreach(var i in grid.childItems)
                     if(!ReferenceEquals(i.parentInventory,grid)||UndoInventory.Geometry(i.modifiedShape)!=UndoInventory.Geometry(poses[i].Shape)||
-                        !grid.CheckInventorySlotStillValid(i,i.modifiedShape,i.modifiedState))
+                        (!ExpandedStorageHost.Is(i)&&!grid.CheckInventorySlotStillValid(i,i.modifiedShape,i.modifiedState)))
                         throw new InvalidOperationException("Alt placement final slot or pose rejected.");
             }
             foreach(var s in _snapshots)foreach(var e in s.Entries)

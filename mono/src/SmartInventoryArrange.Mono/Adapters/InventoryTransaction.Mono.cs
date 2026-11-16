@@ -70,7 +70,7 @@ internal sealed partial class InventoryTransaction
     // Exact native category, not display name, charge state or generic energy-source tags.
     // Shared by initial capture and every fresh membership/movement validation.
     private static bool PreserveItem(GameItem item,bool hasContentWindow)
-        =>hasContentWindow||string.Equals(item.identifier,"powerblock",StringComparison.Ordinal)||item.itemTypes?.Contains("ENERGY_CELL")==true;
+        =>FixedRules.Preserve(item,hasContentWindow);
 
     public static InventoryTransaction Capture(GameGridInventory inventory, bool keepContainers = false)
     {
@@ -122,6 +122,8 @@ internal sealed partial class InventoryTransaction
             }
             if(altPressed!=null)canMove=canMove&&FixedPlacementController.EligibleItem(item)&&
                 (!keepContainers||altPressed.Contains(item)||!FixedPlacementController.ProtectedResident(item));
+            bool host=ExpandedStorageHost.Is(item);
+            if(host)canMove=false;
             var state=InstanceOrderNative.CaptureRaw(item);states.Add(NativeIdentity.Of(item),state);
             if(canMove&&cats.Contains("MODULE",StringComparer.Ordinal))
             {
@@ -129,9 +131,9 @@ internal sealed partial class InventoryTransaction
                 if(series!=ModuleSeries.None)(moduleSeries??=new(StringComparer.Ordinal)).Add(id,series);
             }
             observedItems.Add(Observe(item,id,canMove,state)); // Before Clone or direction enumeration.
-            inputs.Add(NativeIdentity.Of(item),InputContext(item));
+            if(!host)inputs.Add(NativeIdentity.Of(item),InputContext(item));
             var shape = item.modifiedShape.Clone(); allOriginal.Add((item, shape));
-            raw.Add((item, id, shape, cats, canMove));
+            if(!host)raw.Add((item, id, shape, cats, canMove));
             yield return 0;
             NativeIdentity.AssertMainThread();
         }
@@ -262,7 +264,7 @@ internal sealed partial class InventoryTransaction
     {
         var state=_movable.ToDictionary(s=>s.StableId,s=>SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.Sha256(System.Text.Encoding.UTF8.GetBytes(_stateBaseline[NativeIdentity.Of(s.Item)].Snapshot.Fingerprint))),StringComparer.Ordinal);
         var disabled=new List<int[]>();for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)if(!Problem.Usable[x,y])disabled.Add(new[]{x,y});
-        var data=new{schemaVersion=2,version="3.17.54-mono.1",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
+        var data=new{schemaVersion=2,version="3.17.63-mono.1",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
             wineOrder=_instanceOrder.Where(i=>i.ItemId==WineBottleOrder.TargetItemId).Select(i=>new WineBottleInfo(i.StableId,i.CurrentName,i.WineState,i.AgeDays)),
             provenance=new{nativeMasks=true,nativeStableIds=true,nativeStateVerified=false},
             @case=new{input=new{width=Width,height=Height,disabled,items=_capturedModels.Select(s=>new{
@@ -371,7 +373,7 @@ internal sealed partial class InventoryTransaction
     private static SnapshotItem Observe(GameItem item,string stableId,bool movable,CapturedNativeState? state=null)
     {
         var shape=item.modifiedShape;
-        var pose=shape==null?null:new SnapshotPose(shape.minX,shape.minY,shape.orientation,shape.globalWidth,shape.globalHeight,Mask(shape).Signature);
+        var pose=shape==null?null:new SnapshotPose(shape.minX,shape.minY,shape.orientation,shape.globalWidth,shape.globalHeight,ExpandedStorageHost.Is(item)?UndoInventory.Geometry(shape):Mask(shape).Signature);
         // Geometry evidence deliberately contains no derived string fingerprint.
         // Complete item state is checked separately via CapturedNativeState at
         // EVERY former native read boundary, including thermal confirmation.
@@ -416,6 +418,7 @@ internal sealed partial class InventoryTransaction
             bool movable=!NativeRules.IsAnchored(item)&&item.MayRemove()&&SnapshotConsistency.SameNativeObject(NativeIdentity.Of(parent),NativeIdentity.Of(_inventory))&&!(_altPressed==null&&_keepContainers&&PreserveItem(item,hasWindow));
             if(_altPressed!=null)movable=movable&&FixedPlacementController.EligibleItem(item)&&
                 (!_keepContainers||_altPressed.Contains(item)||!FixedPlacementController.ProtectedResident(item));
+            if(ExpandedStorageHost.Is(item))movable=false;
             var state=_stateReuse.Reuse(NativeIdentity.Of(item),InstanceOrderNative.CaptureRaw(item));
             if(!states.TryAdd(NativeIdentity.Of(item),state))throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; duplicate native member {NativeIdentity.Of(item)}.");
             items.Add(Observe(item,old?.StableId??item.identifier,movable,state));
@@ -458,7 +461,7 @@ internal sealed partial class InventoryTransaction
             }
             // Validate original/native slots at the latest state before rebasing.
             foreach(var item in _allOriginal)
-                if(!_inventory.CheckInventorySlotStillValid(item.item,item.item.modifiedShape,item.item.state))
+                if(!ExpandedStorageHost.Is(item.item)&&!_inventory.CheckInventorySlotStillValid(item.item,item.item.modifiedShape,item.item.state))
                     throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; native current slot/state invalid for {item.item.identifier}.");
             // Native callbacks may change state. A second strict read must agree;
             // no partial baseline is published if any read/check fails.
@@ -601,10 +604,11 @@ internal sealed partial class InventoryTransaction
         RollbackStatus="in-progress";
         try
         {
-            foreach (var x in _allOriginal) x.item.modifiedShape = x.shape.Clone();
+            foreach (var x in _allOriginal)
+                if(_inputBaseline.ContainsKey(NativeIdentity.Of(x.item)))x.item.modifiedShape = x.shape.Clone();
             _inventory.Validate(); _inventory.ForceRecomputeDynamicBackground();
             foreach (var x in _allOriginal)
-                if (UndoInventory.Geometry(x.item.modifiedShape)!=UndoInventory.Geometry(x.shape))
+                if (!ReferenceEquals(x.item.parentInventory,_inventory)||!_inventory.childItems.Contains(x.item)||UndoInventory.Geometry(x.item.modifiedShape)!=UndoInventory.Geometry(x.shape))
                     throw new InvalidOperationException("Rollback verification failed for " + x.item.identifier);
             RollbackStatus="restored-verified";
         }

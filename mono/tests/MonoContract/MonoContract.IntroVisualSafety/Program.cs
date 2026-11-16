@@ -43,7 +43,7 @@ foreach(var locale in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(19
     Check(rows.Any(x=>x.GetProperty("kind").GetString()=="fill"&&Math.Abs(C(x,"r")-69/255f)<.001f&&Math.Abs(C(x,"g")-51/255f)<.001f),"warm badge background");
     var action=text.Single(x=>x.GetProperty("text").GetString()!.Contains("<color=#8AD5EB>"));
     Check(action.GetProperty("rich").GetBoolean(),"actual Unity style enables rich text");
-    string name=locale=="zh-Hans"?"整理时物品不旋转":locale=="ru"?"Не вращать при сортировке":"Do not rotate items when arranging";
+    string name=locale=="zh-Hans"?"物品不旋转，保持原版方向":locale=="ru"?"Не вращать предметы: исходная ориентация":"Do not rotate items; keep vanilla orientation";
     Check(action.GetProperty("text").GetString()!.Contains("<color=#8AD5EB>"+name+"</color>"),"localized setting highlighted, not plain tags "+locale);
     string combined=string.Concat(text.Where(x=>x.GetProperty("text").GetString()!="×").Select(x=>x.GetProperty("text").GetString()));
     Check(Regex.Replace(combined,"<[^>]*>|\\s", "")==Regex.Replace(plain,"\\s", ""),"approved words preserved in full "+locale);

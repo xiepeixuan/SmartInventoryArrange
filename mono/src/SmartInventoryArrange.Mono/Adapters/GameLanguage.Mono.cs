@@ -7,6 +7,7 @@ namespace SmartInventoryArrange;
 internal static class GameLanguage
 {
     private static string? _code;
+    internal static string? LocaleCode=>_code;
     private static int _nextFrame;
     internal static bool Chinese => _code is string code
         ? code.Equals("zh",StringComparison.OrdinalIgnoreCase)||code.StartsWith("zh-",StringComparison.OrdinalIgnoreCase)||code.StartsWith("zh_",StringComparison.OrdinalIgnoreCase)

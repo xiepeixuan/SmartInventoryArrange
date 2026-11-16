@@ -41,6 +41,34 @@ internal static class InstanceOrderNative
         for(int k=0;k<parts.Length;k++){var liquid=liquids[k];if(liquid!=null&&!string.IsNullOrEmpty(liquid.currentPart))parts[k]=Int(item,liquid.currentPart);}
         return InstanceOrder.SumVolume(parts);
     }
+    private static int? SupplyBoxCount(GameItem item,string contentId)
+    {
+        NativeIdentity.AssertMainThread();
+        var window=item.contentWindow;if(window==null)return null;
+        // Inspect only this known package's storage graph. Do not open its UI,
+        // invoke factories, follow child items or enumerate unrelated inventories.
+        var pending=new Stack<GraphNodeStorage>(window.children);
+        var seen=new HashSet<IntPtr>();var members=new HashSet<IntPtr>();
+        bool found=false;long count=0;
+        while(pending.Count>0)
+        {
+            var node=pending.Pop();if(node==null||!seen.Add(NativeIdentity.Of(node)))continue;
+            if(node is GameItem)return null;
+            if(node is GameInventory inventory)
+            {
+                if(found)return null;found=true;
+                foreach(var child in inventory.children)
+                {
+                    if(child is not GameItem part||part.identifier!=contentId||part.unitCount<=0||!members.Add(NativeIdentity.Of(part)))return null;
+                    if(contentId=="water_test_strip"&&Has(part,"IS_SPENT"))continue;
+                    count+=part.unitCount;if(count>int.MaxValue)return null;
+                }
+                continue;
+            }
+            foreach(var child in node.children)if(child!=null)pending.Push(child);
+        }
+        return found?(int)count:null;
+    }
     private sealed record Condition(string Category,string Id,int Custom);
     private static (Condition[] Conditions,CapturedFeature[] Guards) Features(GameItem item)
     {
@@ -70,6 +98,8 @@ internal static class InstanceOrderNative
     internal static InstanceOrderInfo Read(GameItem item,string stableId)=>ReadRaw(item,stableId).Materialize();
     internal static CapturedOrder ReadRaw(GameItem item,string stableId)
     {
+        string? supplyContent=InstanceOrder.SupplyBoxContentId(item.identifier);
+        int? supplyCount=supplyContent==null?null:SupplyBoxCount(item,supplyContent);
         var captured=Features(item);var conditions=captured.Conditions;
         long? volume=Volume(item);bool liquid=Has(item,"LIQUID_CONTAINER_TAG");
         bool wine=StringComparer.Ordinal.Equals(item.identifier,WineBottleOrder.TargetItemId);
@@ -99,6 +129,7 @@ internal static class InstanceOrderNative
         else if(conditions.Any(c=>c.Id=="module_normale"))unavailable=0;
         int? counterfeit=Rank("CATEGORY_GENUINE_CIGARETTE")??Rank("CATEGORY_GENUINE_STAMP")??Rank("CATEGORY_GENUINE_INJECTOR")??Rank("CATEGORY_REPLICA");
         int? quality=null;string diagnostics="appraisal-ignored:real-state";
+        if(supplyContent!=null)diagnostics+=";supply-box-remaining-desc"+(supplyCount.HasValue?"":";contents-unavailable");
         if(profile=="water")
         {
             // Reuse original pure numeric grade selection, NOT absolute contaminant
@@ -114,7 +145,9 @@ internal static class InstanceOrderNative
         string purpose=profile is "chemical" or "water"?(ingredient.Length>0?ingredient:intent.HasValue?intent.Value.ToString("D10",System.Globalization.CultureInfo.InvariantCulture):""):"";
         return new CapturedOrder(value with{Purpose=purpose,WineState=wineState,AgeDays=wine?Int(item,"AGE_INT"):null,
             FermentationRemaining=wine?Int(item,"FERMENTATION_TIME_REMAINING_INT"):null,VolumeUl=volume,
-            RemainingUses=profile=="uses"?Int(item,"CURRENT_USE_COUNT_INT"):null,
+            // Reuse the immutable remaining-quantity scalar; never read or write a
+            // CURRENT_USE_COUNT_INT tag on these three inventory-backed packages.
+            RemainingUses=supplyContent!=null?supplyCount:profile=="uses"?Int(item,"CURRENT_USE_COUNT_INT"):null,
             RemainingEnergy=profile=="energy"?Int(item,"power_source_item_energy"):null,
             Durability=profile=="durability"?Int(item,"DURABILITY_TAG"):null,
             Purity=profile=="chemical"?Double(item,"CHEMICAL_PRODUCT_PURITY_TAG"):null,

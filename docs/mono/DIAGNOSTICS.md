@@ -1,3 +1,5 @@
+> 当前3.17.63以 README、AI_HANDOFF、CONFIGURATION及POST_INSERT为准；下文保留历史设计细节，版本/旧默认值不是当前验收结论。
+
 # 诊断与反馈
 
 Windows游戏日志一般位于 `%USERPROFILE%/AppData/LocalLow/Questing Goose Studio/Probably Stolen/`，文件 `GameLog_日期_时间.txt`；Player.log是辅助。不是创意工坊文件夹。找实际最近一次启动文件，不发整份存档。

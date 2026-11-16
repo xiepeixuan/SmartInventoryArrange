@@ -47,14 +47,14 @@ ArrangeFeedback.Finish(normal,ArrangeOutcome.Applied);Check(!Draw().Contains("�
 SettingsRuntime.SetNotifications(false);OrientationIntro.ArrangementFinished(false,ArrangeOutcome.Applied);
 var first=Draw();
 Check(first.Contains("你知道吗\n按 F6 打开本模组设置。")&&first.Contains("这条提示只出现一次。")&&Marked(),"F6 exact header/action/footer and independent of regular toggle");
-Check(first.Contains("除了右键智能排列，还可以绑定一键整理和撤销快捷键、让物品按原版方向摆放、固定容器和机器的位置。"),"approved copy exact");
+Check(first.Contains("除了右键智能排列，还可以绑定一键整理和撤销快捷键、让物品按原版方向摆放、使用“保留原位排列”。"),"approved copy exact");
 Check(!ModHelper.Data.ContainsKey(orientationKey),"orientation not marked by F6");
 var panel=SmartInsertStatusGui.LastBounds;Check(panel.width==570&&panel.y==24&&first.Contains("×"),"shared top frame");
 Input.Frame();Input.mousePosition=new(panel.x+panel.width-17,Screen.height-panel.y-12);Input.MouseDown=true;SettingsIntro.Update(SmartInsertFeedback.Now);
 Check(SettingsIntro.BlocksPointer,"close press blocked");Input.Frame();Input.MouseUp=true;SettingsIntro.Update(SmartInsertFeedback.Now);
 Check(SettingsIntro.BlocksPointer&&Draw()=="","close release blocked; no follow-up orientation on same sort");
 OrientationIntro.ArrangementFinished(false,ArrangeOutcome.Applied);Offer();
-Check(Draw().Contains("整理时物品不旋转")&&ModHelper.Data.ContainsKey(orientationKey),"later successful sort still offers orientation");
+Check(Draw().Contains("物品不旋转，保持原版方向")&&ModHelper.Data.ContainsKey(orientationKey),"later successful sort still offers orientation");
 Fresh(keep:true);Offer();Check(Draw()=="","seen marker survived reenable");
 Fresh();ModHelper.BeforeWrite=(file,_)=>{if(file==SettingsIntro.MarkerFile)throw new IOException();};Offer();Check(Draw()==""&&!Marked(),"no unrecorded display");
 Fresh();foreach(var locale in new[]{"en","ru"})
@@ -68,3 +68,4 @@ SmartArrangeMod.Run(inventory);MelonLoader.MelonCoroutines.Drain();
 Check(ArrangeFeedback.CurrentNotice!.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged,"actual controller success");
 Check(Draw().Contains("打开本模组设置"),"actual controller hook, orientation enabled");
 Console.WriteLine($"F6_INTRO PASS checks={checks} UnityGameLaunched=False exit=0");
+

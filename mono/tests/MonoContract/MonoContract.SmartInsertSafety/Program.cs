@@ -124,7 +124,7 @@ public static class SmartInsertChecks
                 var src=new GameGridInventory(4,4);var dst=new GameGridInventory(3,2);
                 var occupant=Item(kind,1,2,1,0);
                 if(kind is "machine" or "container" or "charger")occupant.contentWindow=new PixelWindow();
-                if(kind=="battery")occupant.itemTypes=new(){"ENERGY_CELL"};
+                occupant.itemTypes=new(){kind=="battery"?"ENERGY_CELL":kind=="container"?"STORAGE":"MACHINE"};
                 var incoming=Item("box",2,2);
                 dst.Add(occupant);src.Add(incoming);Windows(src,dst);
                 string before=Pose(src)+Pose(dst);
@@ -137,7 +137,7 @@ public static class SmartInsertChecks
 
             Reset();SettingsRuntime.SetShortcutPreserve(true);
             var keepSrc=new GameGridInventory(4,4);var keepDst=new GameGridInventory(5,2);
-            var keepMachine=Item("machine",1,2,1,0);keepMachine.contentWindow=new PixelWindow();
+            var keepMachine=Item("machine",1,2,1,0);keepMachine.contentWindow=new PixelWindow();keepMachine.itemTypes.Add("MACHINE");
             var movableBar=Item("bar",1,2,3,0);var keepIncoming=Item("box",2,2);
             keepDst.Add(keepMachine);keepDst.Add(movableBar);keepSrc.Add(keepIncoming);Windows(keepSrc,keepDst);
             string machinePose=UndoInventory.Geometry(keepMachine.modifiedShape);
@@ -154,7 +154,7 @@ public static class SmartInsertChecks
                 var kept=pins.Select((p,index)=>
                 {
                     var item=Item(index%2==0?"preserved-container":"preserved-machine",p.Item3,p.Item4,p.Item1,p.Item2);
-                    item.contentWindow=new PixelWindow();
+                    item.contentWindow=new PixelWindow();item.itemTypes.Add(index%2==0?"STORAGE":"MACHINE");
                     grid.Add(item);
                     return item;
                 }).ToArray();

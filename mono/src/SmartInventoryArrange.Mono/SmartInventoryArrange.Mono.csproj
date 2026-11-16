@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblyName>SmartInventoryArrange.Mono</AssemblyName>
     <RootNamespace>SmartInventoryArrange</RootNamespace>
-    <Version>3.17.54-mono.1</Version>
+    <Version>3.17.63-mono.1</Version>
     <Deterministic>true</Deterministic>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <DebugType>portable</DebugType>
@@ -26,6 +26,8 @@
     <Compile Include="../Runtime/**/*.cs" Link="Runtime/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../Compatibility/**/*.cs" Link="Compatibility/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="Adapters/**/*.cs" />
+    <EmbeddedResource Include="Adapters/FixedRuleCatalog.json" LogicalName="SmartInventoryArrange.FixedRuleCatalog.json" />
+    <EmbeddedResource Include="Adapters/ItemNameSources.json" LogicalName="SmartInventoryArrange.ItemNameSources.json" />
     <Compile Include="../Serialization/**/*.cs" Link="Serialization/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="../PortedShared/Models/directional21.json" LogicalName="SmartInventoryArrange.directional21.json" />
     <None Include="Templates/**/*" />

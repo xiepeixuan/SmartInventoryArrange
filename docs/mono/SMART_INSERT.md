@@ -1,3 +1,5 @@
+> 当前3.17.63以 README、AI_HANDOFF、CONFIGURATION及POST_INSERT为准；下文保留历史设计细节，版本/旧默认值不是当前验收结论。
+
 # 自动腾位维护地图
 
 生产入口：SmartInsertController.Mono.cs（拖动Harmony补丁）、SmartInsertController.Mono.cs（排队、捕获、后台求解、提交）、Core/InsertPlanner.cs（纯数据布局）、SmartInsertTransaction.Mono.cs（跨库存事务），具体类型以 mono/src/SmartInventoryArrange.Mono/Adapters 的文件为准。

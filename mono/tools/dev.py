@@ -89,11 +89,11 @@ def vm_test(kind):
     if kind == 'goldens':
         project = P / 'tests/JsonGolden/Candidate/JsonGolden.Candidate.csproj'
         asm = P / 'artifacts/JsonGolden.Candidate/bin/Release/netstandard2.1/JsonGolden.Candidate.dll'
-        entry, expected = 'JsonGolden', H / 'frozen/golden-json.json'
+        entry, expected = 'JsonGolden', (H / json.loads((P.parent / 'VERSION.json').read_text('utf-8'))['referenceBaseline']) / 'golden-json.json'
     else:
         project = P / 'tests/Equivalence/MonoRuntime/Equivalence.MonoRuntime.csproj'
         asm = P / 'artifacts/Equivalence.MonoRuntime/bin/Release/netstandard2.1/Equivalence.MonoRuntime.dll'
-        entry, expected = 'MonoRuntimeTests', H / 'frozen/replay.json'
+        entry, expected = 'MonoRuntimeTests', (H / json.loads((P.parent / 'VERSION.json').read_text('utf-8'))['referenceBaseline']) / 'replay.json'
     build_project(project, 'build-' + kind)
     host = P / 'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'
     output = E / (kind + '-actual.json')

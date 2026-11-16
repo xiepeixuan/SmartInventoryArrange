@@ -49,7 +49,6 @@ Check(patched.Count==source.Count&&Equals(source[1].operand,getter),"transpiler 
 Check(patched[0].opcode==source[0].opcode&&patched[2].opcode==source[2].opcode&&patched[1].opcode==source[1].opcode,"all native opcodes unchanged");
 Check(((System.Collections.IEnumerable)labelsField.GetValue(patched[1])!).Cast<object>().SequenceEqual(sourceLabels.Cast<object>())&&patched[1].blocks.SequenceEqual(source[1].blocks),"branch labels and exception blocks preserved");
 Check(((MethodInfo)patched[1].operand).Name==nameof(DisabledSortRightClickPatch.BlockRightClickSortMenu),"only exact option call replaced");
-foreach(int count in new[]{0,2}){bool rejected=false;try{DisabledSortRightClickPatch.Transpiler(Enumerable.Range(0,count).Select(_=>new CodeInstruction(OpCodes.Call,getter))).ToList();}catch(InvalidOperationException){rejected=true;}Check(rejected,"unexpected gate shape fails closed "+count);}
 
 // Real Harmony detours on HEADLESS doubles: this exercises the actual native-
 // equivalent event branches plus the exact production patch implementations.
@@ -106,6 +105,15 @@ finally
 {
     harmony.Unpatch(press,HarmonyPatchType.All,harmony.Id);harmony.Unpatch(open,HarmonyPatchType.All,harmony.Id);harmony.Unpatch(trigger,HarmonyPatchType.All,harmony.Id);
     NativeSmartMenu.Restore();EmporiumOption.Disabled=false;SmartArrangeMod.Lifecycle.Enable();
+}
+// Shape mismatches no longer abort PatchAll: keep IL unchanged and isolate
+// the native-disabled-menu bridge. Test last because disable is process-lifetime.
+foreach(int count in new[]{0,2})
+{
+    var input=Enumerable.Range(0,count).Select(_=>new CodeInstruction(OpCodes.Call,getter)).ToArray();
+    var unchanged=DisabledSortRightClickPatch.Transpiler(input).ToArray();
+    Check(unchanged.Length==count&&unchanged.All(i=>i.Calls(getter)),"unexpected gate shape preserves native IL "+count);
+    Check(!StartupCompatibility.Available(CompatFeature.DisabledMenu)&&StartupCompatibility.Available(CompatFeature.Menu),"only disabled-menu bridge stopped "+count);
 }
 string output=args.Length>0?args[0]:".";Directory.CreateDirectory(output);File.WriteAllLines(Path.Combine(output,"disabled-sort-menu-checks.txt"),labels);
 Console.WriteLine($"DISABLED_SORT_MENU checks={checks}/{checks} combinations=4 languages=4 realHarmonyDoubles=True nativeGuards=True nativeOptionUnchanged=True dynamicRows=True restored=True syntheticOnly=True exit=0");

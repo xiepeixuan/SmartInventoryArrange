@@ -17,6 +17,8 @@ public static class GeneralHelper
 public static class DirectoryMaster
 {
     public static Func<string,Il2Cpp.GameItem>? Factory;
+    public static readonly List<string> RegisteredItemIds=new();
+    public static List<string> GetIdentifierList<T>(string? directoryClassName)=>RegisteredItemIds.ToList();
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static Il2Cpp.GameItem Item(string identifier,bool isOwned=true)=>Factory?.Invoke(identifier)??new(){identifier=identifier,Name=identifier};
 }
@@ -118,11 +120,19 @@ namespace Il2Cpp
         [MethodImpl(MethodImplOptions.NoInlining)]
         public void StartDrag(){IsDraggingItem=true;}
         [MethodImpl(MethodImplOptions.NoInlining)]
+#if SIA_LEGACY_DRAG
+        public void EndDrag()
+        {
+            NativeDropAction?.Invoke();
+            IsDraggingItem=false;
+        }
+#else
         public void EndDrag(bool cancelled=false)
         {
             if(!cancelled||lastInventory!=null||lastItem!=null)NativeDropAction?.Invoke();
             IsDraggingItem=false;
         }
+#endif
     }
     public sealed class ItemMultiSelectHandler
     {

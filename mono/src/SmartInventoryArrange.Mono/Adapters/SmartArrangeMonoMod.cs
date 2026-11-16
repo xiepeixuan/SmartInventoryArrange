@@ -8,17 +8,19 @@ public sealed class SmartArrangeMonoMod : IMod
     public void Init(ModManifest manifest)
     {
         NativeIdentity.Initialize(); MonoLog.Logger=new ModLog(manifest);
+        StartupCompatibility.Start();
         var config=ModHelper.GetConfig(manifest.ID);
         MonoDiagnostics.Initialize(config);
         bool firstProfile=SettingsRuntime.FirstProfile(config);
-        SmartArrangeMod.KeepContainers=config.Define("KeepContainers",true,"Arrangement",()=>GameLanguage.Text("保留容器和机器排列时固定原位","Keep containers and machines in place in preserve mode"),()=>GameLanguage.Text("有储物窗口的容器、机器、充能器、电池和能量阵列保持原位。","Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."),false);
+        SmartArrangeMod.KeepContainers=config.Define("KeepContainers",true,"Arrangement",()=>GameLanguage.Text("保留原位排列时保留原位","Keep selected items in place in Keep-in-Place Arrange"),()=>GameLanguage.Text("有储物窗口的容器、机器、充能器、电池和能量阵列保持原位。","Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."),false);
         SettingsRuntime.Initialize(config,firstProfile);
-        MonoLog.Msg("SmartInventoryArrange 3.17.54-mono.1 initialized; automatic insertion defaults off with one-time opt-in migration; all arrangement notifications default off; all-open batch skips native showcase; SIA_SORT_ERROR unified full error records; detailed exports disabled by default; packing/state/transaction validation retained; runtime acceptance pending.");
+        MonoLog.Msg("SmartInventoryArrange 3.17.63-mono.1 initialized; automatic insertion defaults off with one-time opt-in migration; all arrangement notifications default off; all-open batch skips native showcase; SIA_SORT_ERROR unified full error records; detailed exports disabled by default; packing/state/transaction validation retained; runtime acceptance pending.");
     }
     public void OnEnable()
     {
         NativeIdentity.AssertMainThread();
         if(SmartArrangeMod.Lifecycle.Enabled)return;
+        StartupCompatibility.Start();
         SmartArrangeMod.Lifecycle.Enable();
         SettingsRuntime.Enable();
         _driver=new GameObject("SmartInventoryArrange.SettingsDriver");

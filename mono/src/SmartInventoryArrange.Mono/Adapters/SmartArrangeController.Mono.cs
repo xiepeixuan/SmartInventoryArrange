@@ -38,6 +38,8 @@ internal static class SmartArrangeMod
     {
         NativeIdentity.AssertMainThread();
         if (!Lifecycle.Enabled) return;
+        if(!StartupCompatibility.Use(CompatFeature.Scheduling))
+        {ArrangeFeedback.PlacementNotice("当前游戏缺少整理必需接口，请更新游戏并查看 SIA_COMPAT_DISABLED 日志。","Required arrange APIs are missing. Update the game; see SIA_COMPAT_DISABLED in the log.");return;}
         try{if(stillEligible!=null&&!stillEligible())return;}
         catch(Exception ex){SortErrorRecord.External("target-eligibility",ex);var rejected=ArrangeFeedback.Begin(batchIndex,batchTotal);ArrangeFeedback.Finish(rejected,ArrangeOutcome.Failed);return;}
         if (Busy || ArrangeUndo.Running || ArrangeUndo.NativeSorting || (batchTotal==0&&OpenInventoryBatch.PendingCount>0)) { ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running."); MonoLog.Warning("Smart arrange ignored: an arrangement is already running."); return; }
@@ -145,7 +147,7 @@ internal static class SmartArrangeMod
                 if(Lifecycle.IsCurrent(generation))
                 {
                     SettingsIntro.ArrangementFinished(notice.Outcome);
-                    if(!preserveContainers)ReleaseNotice.SmartArrangementFinished(notice.Outcome);
+                    ReleaseNotice.ManualArrangementFinished(notice.Outcome);
                 }
             }
         }

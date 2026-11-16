@@ -1,0 +1,4101 @@
+{
+  "Names": {
+    "box_tampon": {
+      "zh": "一盒帕克斯卫生棉条",
+      "en": "Box of PAX Tampons",
+      "ru": "Коробка тампонов PAX"
+    },
+    "packet_red_cigarette": {
+      "zh": "一包海明威香烟",
+      "en": "Pack of Hemingway Cigarettes",
+      "ru": "Пачка сигарет HEMINGWAY"
+    },
+    "pack_condom": {
+      "zh": "一盒瑞克斯避孕套",
+      "en": "Box of REX Condoms",
+      "ru": "Пачка презервативов REX"
+    },
+    "shampoo": {
+      "zh": "一瓶四合一洗涤剂",
+      "en": "Bottle of 4 In 1 Wash",
+      "ru": "Бутылка средства 4 в 1"
+    },
+    "toothpaste": {
+      "zh": "一支牙膏",
+      "en": "Tube of Toothpaste",
+      "ru": "Тюбик зубной пасты"
+    },
+    "paper_towel": {
+      "zh": "一卷纸巾",
+      "en": "Roll of Paper Towels",
+      "ru": "Рулон бумажных полотенец"
+    },
+    "toilet_paper": {
+      "zh": "一卷厕纸",
+      "en": "Roll of Toilet Paper",
+      "ru": "Рулон туалетной бумаги"
+    },
+    "water_test_container": {
+      "zh": "水质检测试剂盒",
+      "en": "Water Testing Kit",
+      "ru": "Набор для тестирования воды"
+    },
+    "water_test_strip": {
+      "zh": "水质检测试纸",
+      "en": "Water Testing Strip",
+      "ru": "Тест-полоска для воды"
+    },
+    "aquascan": {
+      "zh": "水质扫描仪",
+      "en": "AquaScan",
+      "ru": "Аквасканер"
+    },
+    "uv_filter": {
+      "zh": "紫外线灯",
+      "en": "UV Lamp",
+      "ru": "УФ-лампа"
+    },
+    "metal_scanner": {
+      "zh": "拾荒扫描仪",
+      "en": "Scav Scanner",
+      "ru": "Сканер мусора"
+    },
+    "gene_scanner": {
+      "zh": "基因扫描仪",
+      "en": "Gene Scanner",
+      "ru": "Генетический сканер"
+    },
+    "water_tablet_container": {
+      "zh": "一瓶净水药片",
+      "en": "Bottle of Water Purification Tablets",
+      "ru": "Бутылочка таблеток для очистки воды"
+    },
+    "water_tablet": {
+      "zh": "净水药片",
+      "en": "Water Purification Tablet",
+      "ru": "Таблетка для очистки воды"
+    },
+    "water_filter": {
+      "zh": "滤水器",
+      "en": "Water Filter",
+      "ru": "Фильтр для воды"
+    },
+    "water_filter_adv": {
+      "zh": "高级滤水器",
+      "en": "Advanced Water Filter",
+      "ru": "Продвинутый фильтр для воды"
+    },
+    "portable_water_purifier": {
+      "zh": "海德拉科技微型净水器",
+      "en": "HydraTech Micro Water Purifier",
+      "ru": "Миниатюрный очиститель воды от HydraTech"
+    },
+    "water_pitcher": {
+      "zh": "水罐",
+      "en": "Water Pitcher",
+      "ru": "Кувшин для воды"
+    },
+    "water_tank": {
+      "zh": "储水罐",
+      "en": "Water Tank",
+      "ru": "Резервуар для воды"
+    },
+    "hydroreed_filter": {
+      "zh": "水培芦苇滤芯",
+      "en": "Hydroreed Filter",
+      "ru": "Фильтр из гидротростника"
+    },
+    "kotton_fabric": {
+      "zh": "韧棉织物",
+      "en": "Kotton Fabric",
+      "ru": "Коттоновая ткань"
+    },
+    "nutrient_tablet": {
+      "zh": "水培营养片",
+      "en": "Hydroponic Nutrient Tablet",
+      "ru": "Таблетка удобрения для гидропоники"
+    },
+    "nutrient_tablet_container": {
+      "zh": "水培营养片药瓶",
+      "en": "Hydroponic Nutrient Tablet Bottle",
+      "ru": "Флакон таблеток удобрения для гидропоники"
+    },
+    "lottery_ticket": {
+      "zh": "彩票",
+      "en": "Lottery Ticket",
+      "ru": "Лотерейный билет"
+    },
+    "lottery_ticket_old": {
+      "zh": "旧彩票",
+      "en": "Old Lottery Ticket",
+      "ru": "Старый лотерейный билет"
+    },
+    "skincare_cream": {
+      "zh": "“永恒”焕活精华液",
+      "en": "ETERNAL Rejuvenation Serum",
+      "ru": "Омолаживающая сыворотка ETERNAL"
+    },
+    "neuroactive_perfume": {
+      "zh": "“同步”神经活性香水",
+      "en": "SYNC Neuroactive Perfume",
+      "ru": "Нейроактивные духи SYNC"
+    },
+    "self_refilling_neuroactive_perfume": {
+      "zh": "“同步”自动补充神经活性香水",
+      "en": "SYNC Self-Refilling Neuroactive Perfume",
+      "ru": "Самонаполняющиеся нейроактивные духи SYNC"
+    },
+    "pheromone_perfume": {
+      "zh": "“本源”费洛蒙香水",
+      "en": "L'ESSENCE Pheromone Perfume",
+      "ru": "Духи с феромонами L'ESSENCE"
+    },
+    "armor_lining": {
+      "zh": "韧棉衬垫",
+      "en": "Kotton Lining",
+      "ru": "Подкладка из коттона"
+    },
+    "nuts_metal": {
+      "zh": "金属螺丝",
+      "en": "Metal Screws",
+      "ru": "Металлические винты"
+    },
+    "save_bag": {
+      "zh": "Save Bag",
+      "en": "Save Bag",
+      "ru": "Save Bag"
+    },
+    "back_inv_save_bag": {
+      "zh": "Back Inv Save Bag",
+      "en": "Back Inv Save Bag",
+      "ru": "Back Inv Save Bag"
+    },
+    "hidden_save_bag": {
+      "zh": "Hidden Save Bag",
+      "en": "Hidden Save Bag",
+      "ru": "Hidden Save Bag"
+    },
+    "showcase_save_bag": {
+      "zh": "Hidden Save Bag",
+      "en": "Hidden Save Bag",
+      "ru": "Hidden Save Bag"
+    },
+    "sold_save_bag": {
+      "zh": "Hidden Save Bag",
+      "en": "Hidden Save Bag",
+      "ru": "Hidden Save Bag"
+    },
+    "fanny_pack": {
+      "zh": "腰包",
+      "en": "Fanny Pack",
+      "ru": "Поясная сумка"
+    },
+    "satchel": {
+      "zh": "挎包（小）",
+      "en": "Satchel (Small)",
+      "ru": "Сумка через плечо (маленькая)"
+    },
+    "kids_backpack": {
+      "zh": "儿童背包",
+      "en": "Kid's Backpack",
+      "ru": "Детский рюкзак"
+    },
+    "kids_backpack_large": {
+      "zh": "儿童背包（大）",
+      "en": "Kid's Backpack (Large)",
+      "ru": "Детский рюкзак (большой)"
+    },
+    "backpack_small": {
+      "zh": "背包（小）",
+      "en": "Backpack (Small)",
+      "ru": "Рюкзак (маленький)"
+    },
+    "backpack_medium": {
+      "zh": "背包（基础）",
+      "en": "Backpack (Basic)",
+      "ru": "Рюкзак (обычный)"
+    },
+    "backpack_medium_military": {
+      "zh": "背包（军用）",
+      "en": "Backpack (Army-Issue)",
+      "ru": "Рюкзак (армейский)"
+    },
+    "backpack_large": {
+      "zh": "背包（大）",
+      "en": "Backpack (Large)",
+      "ru": "Рюкзак (большой)"
+    },
+    "backpack_large_military": {
+      "zh": "大型军用背包",
+      "en": "Large Military Backpack",
+      "ru": "Большой военный рюкзак"
+    },
+    "nutrifruit_seed_packet": {
+      "zh": "一包营养果种子",
+      "en": "Packet of Nutrifruit Seeds",
+      "ru": "Пакет семян нутрифрукта"
+    },
+    "sec_box": {
+      "zh": "治安部物资箱",
+      "en": "Security Department Supply Crate",
+      "ru": "Ящик с припасами Службы безопасности"
+    },
+    "evidence_box": {
+      "zh": "治安部物证柜",
+      "en": "Security Department Evidence Locker",
+      "ru": "Ящик для вещдоков Службы безопасности"
+    },
+    "med_box": {
+      "zh": "医疗舱物资箱",
+      "en": "Medical Bay Supply Crate",
+      "ru": "Ящик с припасами для медицинского отсека"
+    },
+    "eng_box": {
+      "zh": "工程铸造厂物资箱",
+      "en": "Engineering Foundry Supply Crate",
+      "ru": "Ящик с припасами для инженерной мастерской"
+    },
+    "service_box": {
+      "zh": "后勤服务部物资箱",
+      "en": "Service Department Supply Crate",
+      "ru": "Ящик с припасами Отдела обслуживания"
+    },
+    "beerCase": {
+      "zh": "红魔鬼啤酒箱",
+      "en": "Red Imp Beer Case",
+      "ru": "Ящик пива «Красный бес»"
+    },
+    "luxury_supply_crate": {
+      "zh": "给埃莉诺的慰问包裹",
+      "en": "Care Package for Eleanor",
+      "ru": "Посылка для Элеоноры"
+    },
+    "expedition_box": {
+      "zh": "探险补给箱",
+      "en": "Expedition Supply Box",
+      "ru": "Ящик с припасами для экспедиции"
+    },
+    "smoke_grenade": {
+      "zh": "烟雾弹",
+      "en": "Smoke Grenade",
+      "ru": "Дымовая граната"
+    },
+    "flashbang_grenade": {
+      "zh": "闪光弹",
+      "en": "Flashbang Grenade",
+      "ru": "Светошумовая граната"
+    },
+    "c4": {
+      "zh": "塑性炸药",
+      "en": "Plastic Explosive",
+      "ru": "Пластичная взрывчатка"
+    },
+    "c4_set": {
+      "zh": "塑性炸药（已激活）",
+      "en": "Plastic Explosive (Armed)",
+      "ru": "Пластичная взрывчатка (взведённая)"
+    },
+    "lou_bomb": {
+      "zh": "已激活的塑性炸药",
+      "en": "Armed Plastic Explosive",
+      "ru": "Активированная пластичная взрывчатка"
+    },
+    "processed_milk": {
+      "zh": "碳酸代乳",
+      "en": "Pilk",
+      "ru": "PILK"
+    },
+    "processed_juice": {
+      "zh": "代糖果汁",
+      "en": "Puice",
+      "ru": "PUICE"
+    },
+    "processed_meat": {
+      "zh": "“泥炭”合成肉",
+      "en": "Peat",
+      "ru": "PEAT"
+    },
+    "bottle_hot_sauce": {
+      "zh": "辣酱",
+      "en": "Hot Sauce",
+      "ru": "Острый соус"
+    },
+    "bottled_water_premium": {
+      "zh": "瓶装泉水",
+      "en": "Bottle of Spring Water",
+      "ru": "Бутылка родниковой воды"
+    },
+    "red_beer": {
+      "zh": "红魔鬼啤酒",
+      "en": "Red Imp Beer",
+      "ru": "Пиво «Красный бес»"
+    },
+    "empty_beer_bottle": {
+      "zh": "空啤酒瓶",
+      "en": "Empty Beer Bottle",
+      "ru": "Пустая пивная бутылка"
+    },
+    "bottled_water": {
+      "zh": "瓶装水（标准）",
+      "en": "Bottle of Water (Standard)",
+      "ru": "Бутылка воды (средняя)"
+    },
+    "small_bottled_water": {
+      "zh": "瓶装水（小）",
+      "en": "Bottle of Water (Small)",
+      "ru": "Бутылка воды (малая)"
+    },
+    "mini_bottle": {
+      "zh": "瓶装水（微型）",
+      "en": "Bottle of Water (Micro)",
+      "ru": "Бутылка воды (микро)"
+    },
+    "liquid_luck": {
+      "zh": "液体好运",
+      "en": "Liquid Luck",
+      "ru": "Жидкая удача"
+    },
+    "med_bottle_red": {
+      "zh": "酸性溶液瓶",
+      "en": "Bottle of Acidic Solution",
+      "ru": "Бутылка кислотного раствора"
+    },
+    "med_bottle_blue": {
+      "zh": "碱性溶液瓶",
+      "en": "Bottle of Basic Solution",
+      "ru": "Бутылка щелочного раствора"
+    },
+    "med_bottle_violet": {
+      "zh": "N-羟甲基碱溶液瓶",
+      "en": "Bottle of N-Methylol Base",
+      "ru": "Бутылка N-метилолового основания"
+    },
+    "med_bottle_orange": {
+      "zh": "还原剂瓶",
+      "en": "Bottle of Reducing Agent",
+      "ru": "Бутылка восстановителя"
+    },
+    "med_bottle_small_pink": {
+      "zh": "脂合剂瓶",
+      "en": "Bottle of Lipobond Agent",
+      "ru": "Бутылка жиросвязывающего агента"
+    },
+    "1ml_dropper": {
+      "zh": "1毫升滴管",
+      "en": "1ml Dropper",
+      "ru": "Пипетка (1 мл)"
+    },
+    "5ml_dropper": {
+      "zh": "5毫升滴管",
+      "en": "5ml Dropper",
+      "ru": "Пипетка (5 мл)"
+    },
+    "25ml_cylinder": {
+      "zh": "25毫升量筒",
+      "en": "25ml Graduated Cylinder",
+      "ru": "Мерный цилиндр (25 мл)"
+    },
+    "50ml_cylinder": {
+      "zh": "50毫升量筒",
+      "en": "50ml Graduated Cylinder",
+      "ru": "Мерный цилиндр (50 мл)"
+    },
+    "100ml_cylinder": {
+      "zh": "100毫升量筒",
+      "en": "100ml Graduated Cylinder",
+      "ru": "Мерный цилиндр (100 мл)"
+    },
+    "large_bottled_water": {
+      "zh": "瓶装水（大）",
+      "en": "Bottle of Water (Large)",
+      "ru": "Бутылка воды (большая)"
+    },
+    "water_jug": {
+      "zh": "桶装水",
+      "en": "Jug of Water",
+      "ru": "Канистра воды"
+    },
+    "soda_red": {
+      "zh": "汽水",
+      "en": "Soda",
+      "ru": "Содовая"
+    },
+    "energy_drink": {
+      "zh": "能量饮料",
+      "en": "Energy Drink",
+      "ru": "Энергетик"
+    },
+    "nudka": {
+      "zh": "努特加",
+      "en": "Nudka",
+      "ru": "Нудка"
+    },
+    "galaxy_blend": {
+      "zh": "繁星果糊",
+      "en": "Galaxy Blend",
+      "ru": "Паста «Галактика»"
+    },
+    "cat_bar": {
+      "zh": "猫咪巧克力棒",
+      "en": "Cat Chocolate Bar",
+      "ru": "Шоколадный батончик CAT"
+    },
+    "li_eat_snackbar": {
+      "zh": "轻食能量棒",
+      "en": "Li-Eat Snack Bar",
+      "ru": "Батончик Li-Eat"
+    },
+    "small_raw_meat": {
+      "zh": "生肉（小）",
+      "en": "Raw Meat (Small)",
+      "ru": "Маленький кусочек сырого мяса"
+    },
+    "morsel": {
+      "zh": "一口食物",
+      "en": "Morsel",
+      "ru": "Кусочек"
+    },
+    "small_morsel": {
+      "zh": "一小口食物",
+      "en": "Small Morsel",
+      "ru": "Маленький кусочек"
+    },
+    "raw_meat": {
+      "zh": "生肉（标准）",
+      "en": "Raw Meat (Standard)",
+      "ru": "Кусок сырого мяса"
+    },
+    "fat_meat": {
+      "zh": "动物脂肪",
+      "en": "Animal Fat",
+      "ru": "Животный жир"
+    },
+    "meat_scrap": {
+      "zh": "动物下水",
+      "en": "Offal",
+      "ru": "Субпродукты"
+    },
+    "cup_noodle": {
+      "zh": "速食拉面",
+      "en": "Instant Ramen",
+      "ru": "Лапша быстрого приготовления"
+    },
+    "water_ration": {
+      "zh": "密封水配给包（标准）",
+      "en": "Sealed Water Ration (Standard)",
+      "ru": "Стандартная порция воды в герметичной упаковке"
+    },
+    "water_ration_small": {
+      "zh": "密封水配给包（小）",
+      "en": "Sealed Water Ration (Small)",
+      "ru": "Маленькая порция воды в герметичной упаковке"
+    },
+    "processed_cheese": {
+      "zh": "合成奶酪",
+      "en": "Processed Cheese",
+      "ru": "Переработанный сыр"
+    },
+    "beis_icecream": {
+      "zh": "贝氏优质香草冰淇淋",
+      "en": "Bei's Premium Vanilla Icecream",
+      "ru": "Премиальное ванильное мороженое Bei's"
+    },
+    "furnace": {
+      "zh": "熔炉",
+      "en": "Furnace",
+      "ru": "Горн"
+    },
+    "hydroponic": {
+      "zh": "水培系统",
+      "en": "Hydroponic System",
+      "ru": "Гидропонная система"
+    },
+    "printer": {
+      "zh": "3D打印机",
+      "en": "3D Printer",
+      "ru": "3D-принтер"
+    },
+    "deal_maker": {
+      "zh": "Deal Maker",
+      "en": "Deal Maker",
+      "ru": "Deal Maker"
+    },
+    "recharger": {
+      "zh": "充能器",
+      "en": "Recharger",
+      "ru": "Зарядник"
+    },
+    "powerblock": {
+      "zh": "能量阵列",
+      "en": "PowerBloc",
+      "ru": "Силовой блок"
+    },
+    "makeshift_reactor": {
+      "zh": "简易微型核反应堆",
+      "en": "Makeshift Micro Nuclear Reactor",
+      "ru": "Маленький самодельный ядерный реактор"
+    },
+    "security_alarm": {
+      "zh": "警报系统",
+      "en": "Alarm System",
+      "ru": "Система сигнализации"
+    },
+    "storage_coordinator": {
+      "zh": "储物协调器",
+      "en": "Storage Coordinator",
+      "ru": "Координатор хранилищ"
+    },
+    "mirage_projector": {
+      "zh": "幻影投影仪",
+      "en": "Mirage Projector",
+      "ru": "Проектор «Мираж»"
+    },
+    "moisture_farm": {
+      "zh": "水分收集器",
+      "en": "Moisture Farm",
+      "ru": "Конденсатор влаги"
+    },
+    "water_purifier": {
+      "zh": "净水器",
+      "en": "Water Purifier",
+      "ru": "Очиститель воды"
+    },
+    "desequencer": {
+      "zh": "密码解序器",
+      "en": "Cryptographic Desequencer",
+      "ru": "Криптографический десеквенсор"
+    },
+    "bottle_printer": {
+      "zh": "水瓶打印机",
+      "en": "Bottle Printer",
+      "ru": "Бутылочный принтер"
+    },
+    "box_dispenser": {
+      "zh": "Box Dispenser",
+      "en": "Box Dispenser",
+      "ru": "Box Dispenser"
+    },
+    "heating_plate": {
+      "zh": "加热板",
+      "en": "Heating Plate",
+      "ru": "Термоплита"
+    },
+    "blender": {
+      "zh": "搅拌机",
+      "en": "Blender",
+      "ru": "Блендер"
+    },
+    "evaporator": {
+      "zh": "蒸发器",
+      "en": "Evaporator",
+      "ru": "Испаритель"
+    },
+    "chem_finisher": {
+      "zh": "化学制剂成型机",
+      "en": "Chem Finisher",
+      "ru": "Упаковщик химической продукции"
+    },
+    "cassette_player": {
+      "zh": "磁带播放器",
+      "en": "Cassette Player",
+      "ru": "Кассетный проигрыватель"
+    },
+    "vending_machine": {
+      "zh": "自动售货机",
+      "en": "Vending Machine",
+      "ru": "Торговый автомат"
+    },
+    "vending_fountain": {
+      "zh": "自动售水机",
+      "en": "Vending Fountain",
+      "ru": "Автомат по продаже воды"
+    },
+    "vending_machine_core": {
+      "zh": "自动售货机核心",
+      "en": "Vending Machine Core",
+      "ru": "Центральный блок торгового автомата"
+    },
+    "vending_fountain_core": {
+      "zh": "自动售水机核心",
+      "en": "Vending Fountain Core",
+      "ru": "Центральный блок автомата по продаже воды"
+    },
+    "test_gizmo": {
+      "zh": "Test Gizmo",
+      "en": "Test Gizmo",
+      "ru": "Test Gizmo"
+    },
+    "wine_rack": {
+      "zh": "催陈器",
+      "en": "AgeWell",
+      "ru": "Устаритель"
+    },
+    "fridge": {
+      "zh": "冰箱",
+      "en": "Fridge",
+      "ru": "Холодильник"
+    },
+    "rds": {
+      "zh": "红点瞄准镜",
+      "en": "Red Dot Sight",
+      "ru": "Коллиматорный прицел"
+    },
+    "rds_makeshift": {
+      "zh": "简易红点瞄准镜",
+      "en": "Makeshift Red Dot Sight",
+      "ru": "Самодельный коллиматорный прицел"
+    },
+    "silencer": {
+      "zh": "消音器",
+      "en": "Suppressor",
+      "ru": "Глушитель"
+    },
+    "silencer2": {
+      "zh": "夜枭消音器",
+      "en": "Night Owl Suppressor",
+      "ru": "Глушитель «Сова»"
+    },
+    "silencer_makeshift": {
+      "zh": "简易消音器",
+      "en": "Makeshift Suppressor",
+      "ru": "Самодельный глушитель"
+    },
+    "barrel": {
+      "zh": "外接式加长枪管",
+      "en": "Attachable Extended Barrel",
+      "ru": "Съёмный удлинённый ствол"
+    },
+    "compensator": {
+      "zh": "补偿器",
+      "en": "Compensator",
+      "ru": "Компенсатор"
+    },
+    "mag_10mm": {
+      "zh": "10毫米弹匣",
+      "en": "10mm Magazine",
+      "ru": "Магазин 10 мм"
+    },
+    "mag_10mm_high": {
+      "zh": "大容量10毫米弹匣",
+      "en": "High Capacity 10mm Magazine",
+      "ru": "Магазин большой ёмкости 10 мм"
+    },
+    "mag_10mm_ext": {
+      "zh": "加长10毫米弹匣",
+      "en": "Extended 10mm Magazine",
+      "ru": "Увеличенный магазин 10 мм"
+    },
+    "mag_22": {
+      "zh": ".22弹匣",
+      "en": ".22 Magazine",
+      "ru": "Магазин .22"
+    },
+    "mag_22_high": {
+      "zh": "大容量.22弹匣",
+      "en": "High Capacity .22 Magazine",
+      "ru": "Магазин большой ёмкости .22"
+    },
+    "mag_22_ext": {
+      "zh": "加长.22弹匣",
+      "en": "Extended .22 Magazine",
+      "ru": "Увеличенный магазин .22"
+    },
+    "mag_10mm_smg": {
+      "zh": "10毫米冲锋枪弹匣",
+      "en": "10mm SMG Magazine",
+      "ru": "Магазин для ПП 10 мм"
+    },
+    "mag_10mm_smg_high": {
+      "zh": "大容量10毫米冲锋枪弹匣",
+      "en": "10mm High Capacity SMG Magazine",
+      "ru": "Магазин большой ёмкости для ПП 10 мм"
+    },
+    "mag_10mm_smg_box": {
+      "zh": "10毫米冲锋枪箱式弹匣",
+      "en": "10mm SMG Box Magazine",
+      "ru": "Коробчатый магазин для ПП 10 мм"
+    },
+    "laser": {
+      "zh": "激光瞄准器",
+      "en": "Laser Sight",
+      "ru": "Лазерный прицел"
+    },
+    "laser2": {
+      "zh": "目标捕获装置",
+      "en": "Target Acquisition Device",
+      "ru": "Устройство захвата цели"
+    },
+    "laser_toy": {
+      "zh": "玩具激光笔",
+      "en": "Toy Laser Pointer",
+      "ru": "Игрушечная лазерная указка"
+    },
+    "bipod": {
+      "zh": "两脚架",
+      "en": "Bipod",
+      "ru": "Сошка"
+    },
+    "gl": {
+      "zh": "25毫米下挂式榴弹发射器",
+      "en": "Underbarrel 25mm Grenade Launcher",
+      "ru": "Подствольный 25-мм гранатомёт"
+    },
+    "grip": {
+      "zh": "前握把",
+      "en": "Foregrip",
+      "ru": "Передняя рукоятка"
+    },
+    "stock": {
+      "zh": "“守护者”枪托",
+      "en": "Guardian Stock",
+      "ru": "Ложе «Хранитель»"
+    },
+    "short_stock": {
+      "zh": "“小圆盾”枪托",
+      "en": "Buckler Stock",
+      "ru": "Ложе «Щит»"
+    },
+    "internal_springs": {
+      "zh": "高耐久内部弹簧组",
+      "en": "High Durability Internal Springs",
+      "ru": "Высокопрочные внутренние пружины"
+    },
+    "internal_springs_improved": {
+      "zh": "改良内部弹簧组",
+      "en": "Improved Internal Springs",
+      "ru": "Улучшенные внутренние пружины"
+    },
+    "trigger_group": {
+      "zh": "精调扳机组",
+      "en": "Tuned Trigger Group",
+      "ru": "Настроенный спусковой механизм"
+    },
+    "match_barrel": {
+      "zh": "比赛级枪管",
+      "en": "Match Grade Barrel",
+      "ru": "Матчевый ствол"
+    },
+    "pistol_switch": {
+      "zh": "手枪自动阻铁",
+      "en": "Pistol Auto Sear",
+      "ru": "Шептало автоматического огня для пистолета"
+    },
+    "ammo_display": {
+      "zh": "弹药显示器",
+      "en": "Ammo Display",
+      "ru": "Счётчик заряда"
+    },
+    "grip_gel": {
+      "zh": "触感记忆握把凝胶",
+      "en": "Tactile Memory Grip Gel",
+      "ru": "Накладки из геля с памятью формы"
+    },
+    "printed_gun": {
+      "zh": "“解放者”3D打印手枪",
+      "en": "Liberator 3D Printed Pistol",
+      "ru": "Напечатанный на 3D-принтере пистолет «Освободитель»"
+    },
+    "handmade_pistol": {
+      "zh": "“巢火”紧凑型手枪",
+      "en": "Nestfire Compact",
+      "ru": "Nestfire Compact"
+    },
+    "heavy_handmade_pistol": {
+      "zh": "“铁铸10”手枪",
+      "en": "Ironcraft 10",
+      "ru": "Айронкрафт 10"
+    },
+    "glock_receiver": {
+      "zh": "哨兵3型。",
+      "en": "Sentinel Mk. III.",
+      "ru": "Sentinel Mk. III."
+    },
+    "smg": {
+      "zh": "“和平使者”重型冲锋枪",
+      "en": "Peacemaker Heavy SMG",
+      "ru": "Тяжёлый пистолет-пулемёт «Миротворец»"
+    },
+    "shotgun": {
+      "zh": "“壁垒”双动式霰弹枪",
+      "en": "Rampart Dual-Action Shotgun",
+      "ru": "Самозарядный дробовик «Рампарт»"
+    },
+    "revolver": {
+      "zh": "兰斯维尔左轮手枪",
+      "en": "Lancewell Revolver",
+      "ru": "Револьвер «Лансвелл»"
+    },
+    "stun_gun": {
+      "zh": "“脉冲卫士”电击枪",
+      "en": "PulseGuard Stun Gun",
+      "ru": "Электрошокер «ПульсГард»"
+    },
+    "small_pistol_ammo": {
+      "zh": ".22 SR弹药",
+      "en": ".22 SR Ammunition",
+      "ru": "Патроны .22 SR"
+    },
+    "small_pistol_ammo_p": {
+      "zh": ".22 SR弹药（穿甲）",
+      "en": ".22 SR Ammunition (AP)",
+      "ru": "Бронебойные патроны .22 SR"
+    },
+    "small_pistol_ammo_nl": {
+      "zh": ".22 SR弹药（非致命）",
+      "en": ".22 SR Ammunition (Non-Lethal)",
+      "ru": "Нелетальные патроны .22 SR"
+    },
+    "heavy_pistol_ammo": {
+      "zh": "10毫米弹药",
+      "en": "10mm Ammunition",
+      "ru": "Патроны калибра 10 мм"
+    },
+    "heavy_pistol_ammo_p": {
+      "zh": "10毫米弹药（穿甲弹）",
+      "en": "10mm Ammunition (AP)",
+      "ru": "Патроны 10 мм (бронебойные)"
+    },
+    "heavy_pistol_ammo_nl": {
+      "zh": "10毫米弹药（非致命）",
+      "en": "10mm Ammunition (Non-Lethal)",
+      "ru": "Нелетальные патроны калибра 10 мм"
+    },
+    "lou_etched_round": {
+      "zh": "10毫米弹药",
+      "en": "10mm Ammunition",
+      "ru": "Патроны калибра 10 мм"
+    },
+    "tazer": {
+      "zh": "电击枪",
+      "en": "Tazer",
+      "ru": "Электрошокер"
+    },
+    "handmade_pistol_frame": {
+      "zh": "“巢火”紧凑型手枪框架",
+      "en": "Nestfire Compact Frame",
+      "ru": "Рама Nestfire Compact"
+    },
+    "heavy_handmade_pistol_frame": {
+      "zh": "“铁铸10”手枪框架",
+      "en": "Ironcraft 10 Frame",
+      "ru": "Рама Айронкрафт 10"
+    },
+    "animal_cage": {
+      "zh": "动物笼",
+      "en": "Animal Cage",
+      "ru": "Клетка для животных"
+    },
+    "livestock_feed_dispenser": {
+      "zh": "牲畜饲料分配器",
+      "en": "Livestock Feed Dispenser",
+      "ru": "Кормушка для скота"
+    },
+    "auto_butcher": {
+      "zh": "自动屠宰机",
+      "en": "Auto Butcher",
+      "ru": "Автобойня"
+    },
+    "marking_pen": {
+      "zh": "标记笔",
+      "en": "Marking Pen",
+      "ru": "Маркер"
+    },
+    "feces_small": {
+      "zh": "动物粪便（小）",
+      "en": "Animal Feces (Small)",
+      "ru": "Экскременты животных (маленькая кучка)"
+    },
+    "feces_medium": {
+      "zh": "动物粪便",
+      "en": "Animal Feces",
+      "ru": "Помёт животных"
+    },
+    "feces_large": {
+      "zh": "动物粪便（大）",
+      "en": "Animal Feces (Large)",
+      "ru": "Экскременты животных (большая куча)"
+    },
+    "vacuum_robot": {
+      "zh": "清洁机器人",
+      "en": "Cleaner Robot",
+      "ru": "Робот-уборщик"
+    },
+    "rat": {
+      "zh": "老鼠",
+      "en": "Rat",
+      "ru": "Крыса"
+    },
+    "serum_red": {
+      "zh": "牲畜类固醇血清",
+      "en": "Livestock Steroid Serum",
+      "ru": "Стероидная сыворотка для скота"
+    },
+    "serum_green": {
+      "zh": "牲畜免疫血清",
+      "en": "Livestock Immunity Serum",
+      "ru": "Иммунная сыворотка для скота"
+    },
+    "mouse_trap": {
+      "zh": "捕鼠夹",
+      "en": "Mouse Trap",
+      "ru": "Мышеловка"
+    },
+    "ras": {
+      "zh": "循环水养殖系统",
+      "en": "Recirculating Aquaculture System",
+      "ru": "Система замкнутого цикла для аквакультуры"
+    },
+    "ras_water_tank": {
+      "zh": "循环水养殖系统水箱",
+      "en": "RAS Water Tank",
+      "ru": "Бак для СЗЦ"
+    },
+    "tilapia_skin_graft": {
+      "zh": "罗非鱼植皮片",
+      "en": "Tilapia Skin Graft",
+      "ru": "Кожа тиляпии, готовая к пересадке"
+    },
+    "tiny_fish_fillet": {
+      "zh": "鱼肉片（极小）",
+      "en": "Tiny Fish Fillet",
+      "ru": "Крошечное рыбное филе"
+    },
+    "fish_scrap": {
+      "zh": "鱼类边角料",
+      "en": "Fish Scrap",
+      "ru": "Рыбные отходы"
+    },
+    "small_fish_fillet": {
+      "zh": "鱼肉片（小）",
+      "en": "Small Fish Fillet",
+      "ru": "Маленькое рыбное филе"
+    },
+    "fish_fillet": {
+      "zh": "鱼肉片",
+      "en": "Fish Fillet",
+      "ru": "Рыбное филе"
+    },
+    "large_fish_fillet": {
+      "zh": "鱼肉片（大）",
+      "en": "Large Fish Fillet",
+      "ru": "Большое рыбное филе"
+    },
+    "gutterflow_pellet": {
+      "zh": "污泥饲料粒",
+      "en": "Gutterflow Pellet",
+      "ru": "Канализационные гранулы"
+    },
+    "industrial_fish_feed": {
+      "zh": "工业鱼饲料",
+      "en": "Industrial Fish Feed",
+      "ru": "Корм промышленного производства для рыб"
+    },
+    "small_eel_fillet": {
+      "zh": "鳗鱼肉片（小）",
+      "en": "Small Eel Fillet",
+      "ru": "Маленькое филе угря"
+    },
+    "eel_fillet": {
+      "zh": "鳗鱼肉片",
+      "en": "Eel Fillet",
+      "ru": "Филе угря"
+    },
+    "caviar": {
+      "zh": "鱼子酱",
+      "en": "Caviar",
+      "ru": "Икра"
+    },
+    "sturgeon_roe": {
+      "zh": "鲟鱼卵",
+      "en": "Sturgeon Roe",
+      "ru": "Икра осетра"
+    },
+    "nutrifruit": {
+      "zh": "营养果",
+      "en": "Nutrifruit",
+      "ru": "Нутрифрукты"
+    },
+    "nutrifruit_seed": {
+      "zh": "营养果种子",
+      "en": "Nutrifruit Seed",
+      "ru": "Семена нутрифруктов"
+    },
+    "kotton_fiber": {
+      "zh": "韧棉纤维",
+      "en": "Kotton Fiber",
+      "ru": "Коттоновое волокно"
+    },
+    "kotton_seed": {
+      "zh": "韧棉种子",
+      "en": "Kotton Seed",
+      "ru": "Семена коттона"
+    },
+    "dream_cap": {
+      "zh": "梦帽菇",
+      "en": "Dream Cap",
+      "ru": "Сонник"
+    },
+    "dream_cap_seed": {
+      "zh": "梦帽菇孢子",
+      "en": "Dream Cap Spores",
+      "ru": "Споры сонника"
+    },
+    "meal_cap": {
+      "zh": "食用帽菇",
+      "en": "Meal Cap",
+      "ru": "Съедобник"
+    },
+    "nightmare_cap": {
+      "zh": "梦魇帽菇",
+      "en": "Nightmare Cap",
+      "ru": "Кошмарник"
+    },
+    "plant_analyser": {
+      "zh": "植物分析仪",
+      "en": "Plant Analyzer",
+      "ru": "Анализатор растений"
+    },
+    "coffee_bean": {
+      "zh": "咖啡豆",
+      "en": "Coffee Beans",
+      "ru": "Кофейные зёрна"
+    },
+    "fillerweed": {
+      "zh": "填料草",
+      "en": "Fillerweed",
+      "ru": "Набей-трава"
+    },
+    "fillerweed_seed": {
+      "zh": "填料草种子",
+      "en": "Fillerweed Seed",
+      "ru": "Семена набей-травы"
+    },
+    "hydroreed_seed": {
+      "zh": "水培芦苇种子",
+      "en": "Hydroreed Seed",
+      "ru": "Семена гидротростника"
+    },
+    "bloomberry_seed": {
+      "zh": "荧光莓种子",
+      "en": "Bloomberry Seed",
+      "ru": "Семена цветоягоды"
+    },
+    "metal_ingot": {
+      "zh": "金属锭",
+      "en": "Metal Ingot",
+      "ru": "Слиток металла"
+    },
+    "common_chemical": {
+      "zh": "化学用品（普通）",
+      "en": "Chemical Supplies (Common)",
+      "ru": "Химические припасы (обычные)"
+    },
+    "restricted_chemical": {
+      "zh": "化学用品（管制）",
+      "en": "Chemical Supplies (Restricted)",
+      "ru": "Химические припасы (ограниченного доступа)"
+    },
+    "common_medical": {
+      "zh": "医疗用品（普通）",
+      "en": "Medical Supplies (Common)",
+      "ru": "Медицинские припасы (обычные)"
+    },
+    "restricted_medical": {
+      "zh": "医疗用品（管制）",
+      "en": "Medical Supplies (Restricted)",
+      "ru": "Медицинские припасы (ограниченного доступа)"
+    },
+    "scrap_metal": {
+      "zh": "废金属",
+      "en": "Scrap Metal",
+      "ru": "Металлолом"
+    },
+    "junk": {
+      "zh": "垃圾",
+      "en": "Junk",
+      "ru": "Хлам"
+    },
+    "common_ore": {
+      "zh": "金属矿石",
+      "en": "Metal Ore",
+      "ru": "Металлическая руда"
+    },
+    "rare_ore": {
+      "zh": "稀有金属矿石",
+      "en": "Rare Metal Ore",
+      "ru": "Редкая металлическая руда"
+    },
+    "common_electronic": {
+      "zh": "电子元件（普通）",
+      "en": "Electronic Parts (Common)",
+      "ru": "Электронные компоненты (обычные)"
+    },
+    "rare_electronic": {
+      "zh": "电子元件（稀有）",
+      "en": "Electronic Parts (Rare)",
+      "ru": "Электронные компоненты (редкие)"
+    },
+    "hypertech_electronic": {
+      "zh": "电子元件（超科技）",
+      "en": "Electronic Parts (Hypertech)",
+      "ru": "Электронные компоненты (гипертех)"
+    },
+    "wire": {
+      "zh": "线缆",
+      "en": "Wire",
+      "ru": "Провода"
+    },
+    "printer_plastic": {
+      "zh": "3D打印耗材",
+      "en": "3D Printing Filament",
+      "ru": "Нить для 3D-принтера"
+    },
+    "flux_agent": {
+      "zh": "助熔剂（基础）",
+      "en": "Flux Smelting Agent (Basic)",
+      "ru": "Флюс для плавки (обычный)"
+    },
+    "advanced_flux_agent": {
+      "zh": "助熔剂（高级）",
+      "en": "Flux Smelting Agent (Advanced)",
+      "ru": "Флюс для плавки (улучшенный)"
+    },
+    "gun_part": {
+      "zh": "枪械零件",
+      "en": "Gun Parts",
+      "ru": "Детали оружия"
+    },
+    "nuclear_waste": {
+      "zh": "放射性废料",
+      "en": "Radioactive Waste",
+      "ru": "Радиоактивные отходы"
+    },
+    "black_injector": {
+      "zh": "赛纳普斯注射器",
+      "en": "Synaprest Injector",
+      "ru": "Инъектор Синапреста"
+    },
+    "pink_injector": {
+      "zh": "奥克西莫注射器",
+      "en": "Oxymore Injector",
+      "ru": "Инъектор Оксимора"
+    },
+    "pink_alt_injector": {
+      "zh": "奥克莫吸注射器",
+      "en": "Nomore Injector",
+      "ru": "Инъектор Оксинета"
+    },
+    "large_purple_injector": {
+      "zh": "免疫宁注射器",
+      "en": "Immunivax Injector",
+      "ru": "Инъектор Иммунивакса"
+    },
+    "pure_white_injector": {
+      "zh": "纳洛通注射器",
+      "en": "Naloxgone Injector",
+      "ru": "Инъектор Нелоксона"
+    },
+    "birth_control_pill": {
+      "zh": "避孕药",
+      "en": "Birth Control Pill",
+      "ru": "Противозачаточные таблетки"
+    },
+    "fanta_pill": {
+      "zh": "芬太片",
+      "en": "Phanta Pill",
+      "ru": "Таблетка Фенты"
+    },
+    "phagimycin_pill": {
+      "zh": "噬菌霉素片",
+      "en": "Phagimycin Pill",
+      "ru": "Таблетка фагимицина"
+    },
+    "unlicensed_phagimycin_pill": {
+      "zh": "无证噬菌霉素片",
+      "en": "Unlicensed Phagimycin Pill",
+      "ru": "Таблетка самодельного фагимицина"
+    },
+    "zyanide_pill": {
+      "zh": "山奈德片",
+      "en": "Zyanide Pill",
+      "ru": "Таблетка зианида"
+    },
+    "smelling_salt": {
+      "zh": "嗅盐",
+      "en": "Smelling Salts",
+      "ru": "Нюхательное средство"
+    },
+    "bandage_item": {
+      "zh": "基础绷带",
+      "en": "Basic Bandage",
+      "ru": "Обычный бинт"
+    },
+    "hemostatic_bandage_item": {
+      "zh": "止血绷带",
+      "en": "Hemostatic Bandage",
+      "ru": "Гемостатический бинт"
+    },
+    "topical_bandage_item": {
+      "zh": "外用药膏绷带",
+      "en": "Topical Medication Bandage",
+      "ru": "Бинт с заживляющим средством"
+    },
+    "blood_bag": {
+      "zh": "血袋",
+      "en": "Blood Bag",
+      "ru": "Пакет с кровью"
+    },
+    "blue_blood_bag": {
+      "zh": "一袋“蓝血”",
+      "en": "Bag of \"Blue Blood\"",
+      "ru": "Пакет с «голубой кровью»"
+    },
+    "dream_dust": {
+      "zh": "一小瓶“梦尘”",
+      "en": "Vial of \"Dream Dust\"",
+      "ru": "Флакон «пыли сновидений»"
+    },
+    "nightmare_dust": {
+      "zh": "一小瓶“梦魇尘”",
+      "en": "Vial of \"Nightmare Dust\"",
+      "ru": "Флакон «пыли кошмаров»"
+    },
+    "caffeine_pill": {
+      "zh": "咖啡因药片",
+      "en": "Caffeine Pill",
+      "ru": "Таблетка кофеина"
+    },
+    "salve": {
+      "zh": "南丁格尔软膏",
+      "en": "Nightingale's Salve",
+      "ru": "Сестринская мазь"
+    },
+    "rubbing_alcohol": {
+      "zh": "医用酒精",
+      "en": "Rubbing Alcohol",
+      "ru": "Медицинский спирт"
+    },
+    "zerochew": {
+      "zh": "一板零嚼",
+      "en": "ZeroChew Tab",
+      "ru": "Таблетка Античавка"
+    },
+    "chem_scanner": {
+      "zh": "成分光谱仪",
+      "en": "Composition Spectrometer",
+      "ru": "Спектрометр"
+    },
+    "surgery_tool": {
+      "zh": "外科手术工具套装",
+      "en": "Surgery Toolset",
+      "ru": "Хирургический набор"
+    },
+    "kitchen_knife": {
+      "zh": "厨刀",
+      "en": "Kitchen Knife",
+      "ru": "Кухонный нож"
+    },
+    "box_cutter": {
+      "zh": "美工刀",
+      "en": "Box Cutter",
+      "ru": "Канцелярский нож"
+    },
+    "combat_knife": {
+      "zh": "战斗匕首",
+      "en": "Combat Knife",
+      "ru": "Боевой нож"
+    },
+    "kitchen_cleaver": {
+      "zh": "切肉刀",
+      "en": "Meat Cleaver",
+      "ru": "Топорик для мяса"
+    },
+    "combat_machete": {
+      "zh": "战斗砍刀",
+      "en": "Combat Machete",
+      "ru": "Боевое мачете"
+    },
+    "pipe_weapon": {
+      "zh": "铅管",
+      "en": "Lead Pipe",
+      "ru": "Свинцовая труба"
+    },
+    "stun_baton": {
+      "zh": "眩晕警棍",
+      "en": "Stun Baton",
+      "ru": "Шоковая дубинка"
+    },
+    "crowbar": {
+      "zh": "撬棍",
+      "en": "Crowbar",
+      "ru": "Лом"
+    },
+    "hatchet": {
+      "zh": "短柄斧",
+      "en": "Hatchet",
+      "ru": "Топорик"
+    },
+    "glass_shard_shiv": {
+      "zh": "玻璃刀",
+      "en": "Glass Shiv",
+      "ru": "Самодельный стеклянный ножик"
+    },
+    "skinning_knife": {
+      "zh": "剥皮刀",
+      "en": "Skinning Knife",
+      "ru": "Нож для свежевания"
+    },
+    "energy_credit": {
+      "zh": "能量电池",
+      "en": "Energy Cell",
+      "ru": "Энергоэлемент"
+    },
+    "energy_credit_breeder": {
+      "zh": "自充电能量电池",
+      "en": "Self Charging Energy Cell",
+      "ru": "Самозарядный энергоэлемент"
+    },
+    "energy_credit_ext": {
+      "zh": "能量电池（2型）",
+      "en": "Energy Cell (Mk. II)",
+      "ru": "Энергоэлемент второго поколения"
+    },
+    "energy_credit_dis": {
+      "zh": "一次性电池",
+      "en": "Disposable Battery",
+      "ru": "Одноразовая батарея"
+    },
+    "current_converter": {
+      "zh": "电流转换器",
+      "en": "Current Converter",
+      "ru": "Преобразователь тока"
+    },
+    "energy_credit_hyp": {
+      "zh": "超科技能源单元",
+      "en": "Hypertech Power Cell",
+      "ru": "Гипертех-энергоячейка"
+    },
+    "glass_shard": {
+      "zh": "碎玻璃",
+      "en": "Glass Shard",
+      "ru": "Осколок стекла"
+    },
+    "intel_sec": {
+      "zh": "治安部档案",
+      "en": "Security Record",
+      "ru": "Документ Службы безопасности"
+    },
+    "flashlight": {
+      "zh": "手电筒",
+      "en": "Flashlight",
+      "ru": "Фонарик"
+    },
+    "newspaper": {
+      "zh": "报纸",
+      "en": "Newspaper",
+      "ru": "Газета"
+    },
+    "tutorial_book": {
+      "zh": "导师手册",
+      "en": "Mentor's Handbook",
+      "ru": "Блокнот Наставника"
+    },
+    "cigarette_guide": {
+      "zh": "海明威鉴定指南",
+      "en": "Hemingway Identification Guide",
+      "ru": "Руководство по оценке сигарет HEMINGWAY"
+    },
+    "cigarette_color": {
+      "zh": "海明威色卡",
+      "en": "Hemingway Color Checker",
+      "ru": "Цветовая шкала для проверки сигарет HEMINGWAY"
+    },
+    "hand_guide": {
+      "zh": "仿生机械手鉴定指南",
+      "en": "Cybernetic Hand Appraisal Guide",
+      "ru": "Руководство по оценке кибернетической руки"
+    },
+    "fuel_guide": {
+      "zh": "等离子燃料匣鉴定指南",
+      "en": "Plasma Cartridge Appraisal Guide",
+      "ru": "Руководство по оценке плазменных картриджей"
+    },
+    "ribwich_guide": {
+      "zh": "肋明治鉴定指南",
+      "en": "Ribwich Appraisal Guide",
+      "ru": "Руководство по оценке сэндвичей RIBWICH"
+    },
+    "stamp_guide": {
+      "zh": "食品券鉴定手册",
+      "en": "Food Stamp Identification Handbook",
+      "ru": "Памятка по идентификации продуктовых карточек"
+    },
+    "injector_guide": {
+      "zh": "免疫宁检测指南",
+      "en": "Immunivax Assessment Guide",
+      "ru": "Руководство по оценке инъекторов Иммунивакса"
+    },
+    "water_guide": {
+      "zh": "水资源交易手册",
+      "en": "Water Trading Manual",
+      "ru": "Инструкция по торговле водой"
+    },
+    "lottery_info": {
+      "zh": "下层区彩票说明",
+      "en": "Lower Levels Lottery Information",
+      "ru": "Информация о лотерее Нижних уровней"
+    },
+    "hydroponic_guide": {
+      "zh": "水培农业手册",
+      "en": "Hydroponic Farming Manual",
+      "ru": "Инструкция по гидропонному фермерству"
+    },
+    "chemistry_guide": {
+      "zh": "化学手册",
+      "en": "Chemistry Manual",
+      "ru": "Руководство по химии"
+    },
+    "deed": {
+      "zh": "房契",
+      "en": "Deed",
+      "ru": "Право собственности"
+    },
+    "ingot_book": {
+      "zh": "冶金手册",
+      "en": "Metallurgy Manual",
+      "ru": "Инструкция по металлургии"
+    },
+    "wine_book": {
+      "zh": "荧光莓果酿发酵指南",
+      "en": "BloomBerry Wine Fermenting Guide",
+      "ru": "Руководство по изготовлению вина из цветоягод"
+    },
+    "aug_id_guide": {
+      "zh": "改造体鉴别指南",
+      "en": "Augmented Identification Guide",
+      "ru": "Руководство по идентификации аугментированных"
+    },
+    "lou_old_orders": {
+      "zh": "共和国旧军令",
+      "en": "Old Republic Orders",
+      "ru": "Старый приказ Республики"
+    },
+    "republic_transmitter": {
+      "zh": "共和国发射器",
+      "en": "Republic Transmitter",
+      "ru": "Передатчик Республики"
+    },
+    "logo_checker": {
+      "zh": "共和国标志校验卡",
+      "en": "Republic Logo Checker",
+      "ru": "Образец символа Республики"
+    },
+    "mentor_contract": {
+      "zh": "租赁协议",
+      "en": "Lease Agreement",
+      "ru": "Договор аренды"
+    },
+    "business_permit": {
+      "zh": "营业许可证",
+      "en": "Business Permit",
+      "ru": "Разрешение на ведение бизнеса"
+    },
+    "procurement_slip": {
+      "zh": "采购凭单",
+      "en": "Procurement Slip",
+      "ru": "Записка с заказом"
+    },
+    "slip": {
+      "zh": "凭单",
+      "en": "Slip",
+      "ru": "Талон"
+    },
+    "handnote": {
+      "zh": "手写便签",
+      "en": "Handnote",
+      "ru": "Заметка"
+    },
+    "scav_token": {
+      "zh": "拾荒者信物",
+      "en": "Scavenger's Token",
+      "ru": "Значок мусорщика"
+    },
+    "black_lamp": {
+      "zh": "暗灯",
+      "en": "Black Lamp",
+      "ru": "Чёрная лампа"
+    },
+    "dossier": {
+      "zh": "档案箱",
+      "en": "Dossier",
+      "ru": "Папка"
+    },
+    "trashcan": {
+      "zh": "垃圾桶",
+      "en": "Trash Can",
+      "ru": "Мусорка"
+    },
+    "drain": {
+      "zh": "排水口",
+      "en": "Water Drain",
+      "ru": "Слив"
+    },
+    "faucet": {
+      "zh": "水龙头",
+      "en": "Water Faucet",
+      "ru": "Водопроводный кран"
+    },
+    "cmd_keycard": {
+      "zh": "一次性钥匙卡（指挥）",
+      "en": "Disposable Keycard (Command)",
+      "ru": "Одноразовая ключ-карта руководства станции"
+    },
+    "sec_keycard": {
+      "zh": "一次性钥匙卡（治安）",
+      "en": "Disposable Keycard (Security)",
+      "ru": "Одноразовая ключ-карта Службы безопасности"
+    },
+    "sci_keycard": {
+      "zh": "一次性钥匙卡（研发）",
+      "en": "Disposable Keycard (Research)",
+      "ru": "Одноразовая ключ-карта исследователя"
+    },
+    "med_keycard": {
+      "zh": "一次性钥匙卡（医疗）",
+      "en": "Disposable Keycard (Medical)",
+      "ru": "Одноразовая ключ-карта медработника"
+    },
+    "eng_keycard": {
+      "zh": "一次性钥匙卡（工程）",
+      "en": "Disposable Keycard (Engineering)",
+      "ru": "Одноразовая ключ-карта инженера"
+    },
+    "sup_keycard": {
+      "zh": "一次性钥匙卡（补给）",
+      "en": "Disposable Keycard (Supply)",
+      "ru": "Одноразовая ключ-карта Отдела поставок"
+    },
+    "ser_keycard": {
+      "zh": "一次性钥匙卡（服务）",
+      "en": "Disposable Keycard (Service)",
+      "ru": "Одноразовая ключ-карта Отдела обслуживания"
+    },
+    "blank_keycard": {
+      "zh": "一次性钥匙卡（空白）",
+      "en": "Disposable Keycard (Blank)",
+      "ru": "Одноразовая ключ-карта (пустая)"
+    },
+    "joe_card": {
+      "zh": "名片（乔·王尔德）",
+      "en": "Business Card (Joe Wild)",
+      "ru": "Визитка Джо Уайлда"
+    },
+    "card_brewer": {
+      "zh": "名片（红魔鬼酿酒厂）",
+      "en": "Business Card (Red Imp Brewery)",
+      "ru": "Визитка пивоварни «Красный бес»"
+    },
+    "card_mining": {
+      "zh": "名片（GP采矿合作社）",
+      "en": "Business Card (GP Mining Coop)",
+      "ru": "Визитка кооператива GP Mining"
+    },
+    "card_pharma": {
+      "zh": "名片（药商）",
+      "en": "Business Card (Pharmacist)",
+      "ru": "Визитка фармацевта"
+    },
+    "card_chem": {
+      "zh": "名片（化学家）",
+      "en": "Business Card (Chemist)",
+      "ru": "Визитка химика"
+    },
+    "card_rev": {
+      "zh": "名片（绿）",
+      "en": "Business Card (Green)",
+      "ru": "Зелёная визитка"
+    },
+    "permit_gun_1": {
+      "zh": "I级武器许可证",
+      "en": "Class I Weapon Permit",
+      "ru": "Разрешение на оружие 1-го класса"
+    },
+    "permit_gun_2": {
+      "zh": "II级武器许可证",
+      "en": "Class II Weapon Permit",
+      "ru": "Разрешение на оружие 2-го класса"
+    },
+    "permit_gun_3": {
+      "zh": "III级武器许可证",
+      "en": "Class III Weapon Permit",
+      "ru": "Разрешение на оружие 3-го класса"
+    },
+    "canister_mbs": {
+      "zh": "MBS神经毒气",
+      "en": "MBS Nerve Gas",
+      "ru": "Нервно-паралитический газ МБС"
+    },
+    "sec_slip": {
+      "zh": "事件回执单",
+      "en": "Incident Slip",
+      "ru": "Талон с данными об инциденте"
+    },
+    "wanted_paper": {
+      "zh": "治安部通缉名单",
+      "en": "Security Wanted List",
+      "ru": "Список разыскиваемых Службой безопасности"
+    },
+    "food_stamp": {
+      "zh": "食品券",
+      "en": "Food Stamp",
+      "ru": "Продуктовая карточка"
+    },
+    "debris_pile1": {
+      "zh": "杂物堆",
+      "en": "Pile of Debris",
+      "ru": "Куча мусора"
+    },
+    "debris_pile2": {
+      "zh": "杂物堆",
+      "en": "Pile of Debris",
+      "ru": "Куча мусора"
+    },
+    "debris_pile3": {
+      "zh": "杂物堆",
+      "en": "Pile of Debris",
+      "ru": "Куча мусора"
+    },
+    "hand": {
+      "zh": "仿生机械手",
+      "en": "Cybernetic Hand",
+      "ru": "Кибернетическая рука"
+    },
+    "postit": {
+      "zh": "便签",
+      "en": "Postit",
+      "ru": "Стикер"
+    },
+    "exchange_directive": {
+      "zh": "地下交易所清单",
+      "en": "Underground Exchange Directive",
+      "ru": "Директива Подземного обменника"
+    },
+    "cassette1": {
+      "zh": "音乐磁带 - 毅力 （完好）",
+      "en": "Music Cassette - Perseverance (Pristine)",
+      "ru": "Кассета с музыкой — Perseverance (в безупречном состоянии)"
+    },
+    "cassette2": {
+      "zh": "音乐磁带 - 数据领域 （完好）",
+      "en": "Music Cassette - Datasphere (Pristine)",
+      "ru": "Кассета с музыкой — Datasphere (в безупречном состоянии)"
+    },
+    "cassette3": {
+      "zh": "音乐磁带 - 高风险 （完好）",
+      "en": "Music Cassette - High Stakes (Pristine)",
+      "ru": "Кассета с музыкой — High Stakes (в безупречном состоянии)"
+    },
+    "cassette4": {
+      "zh": "音乐磁带 - 星尘 （完好）",
+      "en": "Music Cassette - Stardust (Pristine)",
+      "ru": "Кассета с музыкой — Stardust (в безупречном состоянии)"
+    },
+    "cassette5": {
+      "zh": "音乐磁带 - 余晖 （完好）",
+      "en": "Music Cassette - Afterglow (Pristine)",
+      "ru": "Кассета с музыкой — Afterglow (в безупречном состоянии)"
+    },
+    "cassette6": {
+      "zh": "音乐磁带 - 太空飞行 （完好）",
+      "en": "Music Cassette - Spaceflight (Pristine)",
+      "ru": "Кассета с музыкой — Spaceflight (в безупречном состоянии)"
+    },
+    "cassette7": {
+      "zh": "音乐磁带 - 暗物质 （完好）",
+      "en": "Music Cassette - Dark Matter (Pristine)",
+      "ru": "Кассета с музыкой — Dark Matter (в безупречном состоянии)"
+    },
+    "cassette1l": {
+      "zh": "音乐磁带 - 毅力 （受损）",
+      "en": "Music Cassette - Perseverance (Damaged)",
+      "ru": "Кассета с музыкой — Perseverance (повреждённая)"
+    },
+    "cassette2l": {
+      "zh": "音乐磁带 - 数据领域 （受损）",
+      "en": "Music Cassette - Datasphere (Damaged)",
+      "ru": "Кассета с музыкой — Datasphere (повреждённая)"
+    },
+    "cassette3l": {
+      "zh": "音乐磁带 - 高风险 （受损）",
+      "en": "Music Cassette - High Stakes (Damaged)",
+      "ru": "Кассета с музыкой — High Stakes (повреждённая)"
+    },
+    "cassette4l": {
+      "zh": "音乐磁带 - 星尘 （受损）",
+      "en": "Music Cassette - Stardust (Damaged)",
+      "ru": "Кассета с музыкой — Stardust (повреждённая)"
+    },
+    "cassette5l": {
+      "zh": "音乐磁带 - 余晖 （受损）",
+      "en": "Music Cassette - Afterglow (Damaged)",
+      "ru": "Кассета с музыкой — Afterglow (повреждённая)"
+    },
+    "cassette6l": {
+      "zh": "音乐磁带 - 太空飞行 （受损）",
+      "en": "Music Cassette - Spaceflight (Damaged)",
+      "ru": "Кассета с музыкой — Spaceflight (повреждённая)"
+    },
+    "cassette7l": {
+      "zh": "音乐磁带 - 暗物质 （受损）",
+      "en": "Music Cassette - Dark Matter (Damaged)",
+      "ru": "Кассета с музыкой — Dark Matter (повреждённая)"
+    },
+    "cassette1d": {
+      "zh": "音乐磁带 - 毅力 （损坏）",
+      "en": "Music Cassette - Perseverance (Corrupted)",
+      "ru": "Кассета с музыкой — Perseverance (испорченная)"
+    },
+    "cassette2d": {
+      "zh": "音乐磁带 - 数据领域 （损坏）",
+      "en": "Music Cassette - Datasphere (Corrupted)",
+      "ru": "Кассета с музыкой — Datasphere (испорченная)"
+    },
+    "cassette3d": {
+      "zh": "音乐磁带 - 高风险 （损坏）",
+      "en": "Music Cassette - High Stakes (Corrupted)",
+      "ru": "Кассета с музыкой — High Stakes (испорченная)"
+    },
+    "cassette4d": {
+      "zh": "音乐磁带 - 星尘 （损坏）",
+      "en": "Music Cassette - Stardust (Corrupted)",
+      "ru": "Кассета с музыкой — Stardust (испорченная)"
+    },
+    "cassette5d": {
+      "zh": "音乐磁带 - 余晖 （损坏）",
+      "en": "Music Cassette - Afterglow (Corrupted)",
+      "ru": "Кассета с музыкой — Afterglow (испорченная)"
+    },
+    "cassette6d": {
+      "zh": "音乐磁带 - 太空飞行 （损坏）",
+      "en": "Music Cassette - Spaceflight (Corrupted)",
+      "ru": "Кассета с музыкой — Spaceflight (испорченная)"
+    },
+    "cassette7d": {
+      "zh": "音乐磁带 - 暗物质 （损坏）",
+      "en": "Music Cassette - Dark Matter (Corrupted)",
+      "ru": "Кассета с музыкой — Dark Matter (испорченная)"
+    },
+    "cassette8": {
+      "zh": "音乐磁带 - A Bao A Qu （完好）",
+      "en": "Music Cassette - A Bao A Qu (Pristine)",
+      "ru": "Кассета с музыкой — A Bao A Qu (в безупречном состоянии)"
+    },
+    "cassette9": {
+      "zh": "音乐磁带 - The Wailing （完好）",
+      "en": "Music Cassette - The Wailing (Pristine)",
+      "ru": "Кассета с музыкой — The Wailing (в безупречном состоянии)"
+    },
+    "cassette10": {
+      "zh": "音乐磁带 - Long Star River （完好）",
+      "en": "Music Cassette - Long Star River (Pristine)",
+      "ru": "Кассета с музыкой — Long Star River (в безупречном состоянии)"
+    },
+    "cassette11": {
+      "zh": "音乐磁带 - Deluge （完好）",
+      "en": "Music Cassette - Deluge (Pristine)",
+      "ru": "Кассета с музыкой — Deluge (в безупречном состоянии)"
+    },
+    "cassette12": {
+      "zh": "音乐磁带 - Spellsinger Radio Edition （完好）",
+      "en": "Music Cassette - Spellsinger Radio Edition (Pristine)",
+      "ru": "Кассета с музыкой — Spellsinger Radio Edition (в безупречном состоянии)"
+    },
+    "cassette13": {
+      "zh": "音乐磁带 - Golden Lotus （完好）",
+      "en": "Music Cassette - Golden Lotus (Pristine)",
+      "ru": "Кассета с музыкой — Golden Lotus (в безупречном состоянии)"
+    },
+    "cassette14": {
+      "zh": "音乐磁带 - Junkyard Jockey （完好）",
+      "en": "Music Cassette - Junkyard Jockey (Pristine)",
+      "ru": "Кассета с музыкой — Junkyard Jockey (в безупречном состоянии)"
+    },
+    "cassette8l": {
+      "zh": "音乐磁带 - A Bao A Qu （受损）",
+      "en": "Music Cassette - A Bao A Qu (Damaged)",
+      "ru": "Кассета с музыкой — A Bao A Qu (повреждённая)"
+    },
+    "cassette9l": {
+      "zh": "音乐磁带 - The Wailing （受损）",
+      "en": "Music Cassette - The Wailing (Damaged)",
+      "ru": "Кассета с музыкой — The Wailing (повреждённая)"
+    },
+    "cassette10l": {
+      "zh": "音乐磁带 - Long Star River （受损）",
+      "en": "Music Cassette - Long Star River (Damaged)",
+      "ru": "Кассета с музыкой — Long Star River (повреждённая)"
+    },
+    "cassette11l": {
+      "zh": "音乐磁带 - Deluge （受损）",
+      "en": "Music Cassette - Deluge (Damaged)",
+      "ru": "Кассета с музыкой — Deluge (повреждённая)"
+    },
+    "cassette12l": {
+      "zh": "音乐磁带 - Spellsinger Radio Edition （受损）",
+      "en": "Music Cassette - Spellsinger Radio Edition (Damaged)",
+      "ru": "Кассета с музыкой — Spellsinger Radio Edition (повреждённая)"
+    },
+    "cassette13l": {
+      "zh": "音乐磁带 - Golden Lotus （受损）",
+      "en": "Music Cassette - Golden Lotus (Damaged)",
+      "ru": "Кассета с музыкой — Golden Lotus (повреждённая)"
+    },
+    "cassette14l": {
+      "zh": "音乐磁带 - Junkyard Jockey （受损）",
+      "en": "Music Cassette - Junkyard Jockey (Damaged)",
+      "ru": "Кассета с музыкой — Junkyard Jockey (повреждённая)"
+    },
+    "cassette8d": {
+      "zh": "音乐磁带 - A Bao A Qu （损坏）",
+      "en": "Music Cassette - A Bao A Qu (Corrupted)",
+      "ru": "Кассета с музыкой — A Bao A Qu (испорченная)"
+    },
+    "cassette9d": {
+      "zh": "音乐磁带 - The Wailing （损坏）",
+      "en": "Music Cassette - The Wailing (Corrupted)",
+      "ru": "Кассета с музыкой — The Wailing (испорченная)"
+    },
+    "cassette10d": {
+      "zh": "音乐磁带 - Long Star River （损坏）",
+      "en": "Music Cassette - Long Star River (Corrupted)",
+      "ru": "Кассета с музыкой — Long Star River (испорченная)"
+    },
+    "cassette11d": {
+      "zh": "音乐磁带 - Deluge （损坏）",
+      "en": "Music Cassette - Deluge (Corrupted)",
+      "ru": "Кассета с музыкой — Deluge (испорченная)"
+    },
+    "cassette12d": {
+      "zh": "音乐磁带 - Spellsinger Radio Edition （损坏）",
+      "en": "Music Cassette - Spellsinger Radio Edition (Corrupted)",
+      "ru": "Кассета с музыкой — Spellsinger Radio Edition (испорченная)"
+    },
+    "cassette13d": {
+      "zh": "音乐磁带 - Golden Lotus （损坏）",
+      "en": "Music Cassette - Golden Lotus (Corrupted)",
+      "ru": "Кассета с музыкой — Golden Lotus (испорченная)"
+    },
+    "cassette14d": {
+      "zh": "音乐磁带 - Junkyard Jockey （损坏）",
+      "en": "Music Cassette - Junkyard Jockey (Corrupted)",
+      "ru": "Кассета с музыкой — Junkyard Jockey (испорченная)"
+    },
+    "expedition_log": {
+      "zh": "探险日志",
+      "en": "Expedition Log",
+      "ru": "Экспедиционный журнал"
+    },
+    "ribwich": {
+      "zh": "袋装肋排三明治",
+      "en": "Packaged Rib Sandwich",
+      "ru": "Сэндвич RIBWICH в упаковке"
+    },
+    "scratcher": {
+      "zh": "刮刮乐彩票",
+      "en": "Scratcher Ticket",
+      "ru": "Лотерейный билет"
+    },
+    "gamblers_coin": {
+      "zh": "赌徒硬币",
+      "en": "Gambler's Coin",
+      "ru": "Монета игрока"
+    },
+    "scratcher_stack": {
+      "zh": "一叠刮刮乐彩票（5张）",
+      "en": "Stack of Scratcher Tickets (5)",
+      "ru": "Стопка лотерейных билетов (5 шт.)"
+    },
+    "plasma_fuel": {
+      "zh": "等离子燃料匣",
+      "en": "Plasma Cartridge",
+      "ru": "Плазменный картридж"
+    },
+    "plastic_bag": {
+      "zh": "bag",
+      "en": "bag",
+      "ru": "bag"
+    },
+    "aug_chip": {
+      "zh": "Augmentation Chip",
+      "en": "Augmentation Chip",
+      "ru": "Augmentation Chip"
+    },
+    "aug_scanner": {
+      "zh": "改造体扫描仪",
+      "en": "Aug Scanner",
+      "ru": "Сканер аугментики"
+    },
+    "blank_module": {
+      "zh": "空白模组",
+      "en": "Blank Module",
+      "ru": "Пустой модуль"
+    },
+    "system_module_performance": {
+      "zh": "性能模组",
+      "en": "Performance Module",
+      "ru": "Модуль показателей"
+    },
+    "system_module_efficiancy": {
+      "zh": "效率模组",
+      "en": "Efficiency Module",
+      "ru": "Модуль эффективности"
+    },
+    "system_module_quality": {
+      "zh": "质量模组",
+      "en": "Quality Module",
+      "ru": "Модуль качества"
+    },
+    "system_module_overclock": {
+      "zh": "超频模组",
+      "en": "Overclock Module",
+      "ru": "Модуль разгона"
+    },
+    "system_module_eco": {
+      "zh": "环保模组",
+      "en": "Eco Module",
+      "ru": "Модуль экологичности"
+    },
+    "system_module_fineness": {
+      "zh": "精炼模组",
+      "en": "Refinement Module",
+      "ru": "Модуль усовершенствования"
+    },
+    "system_module_streamlining": {
+      "zh": "优化模组",
+      "en": "Streamlining Module",
+      "ru": "Модуль упрощения"
+    },
+    "system_module_ruined": {
+      "zh": "报废模组",
+      "en": "Ruined Module",
+      "ru": "Сломанный модуль"
+    },
+    "system_module_corrupt": {
+      "zh": "损坏模组",
+      "en": "Corrupted Module",
+      "ru": "Повреждённый модуль"
+    },
+    "farm_module_nutrifruit": {
+      "zh": "营养果水培模组",
+      "en": "Nutrifruit Hydroponic Module",
+      "ru": "Модуль для выращивания нутрифруктов"
+    },
+    "farm_module_dream_cap": {
+      "zh": "梦帽菇中和水培模组",
+      "en": "Dream Cap Neutralizer Hydroponic Module",
+      "ru": "Модуль нейтрализации сонников"
+    },
+    "farm_module_kotton_loom": {
+      "zh": "韧棉自动织造水培模组",
+      "en": "Kotton Auto Loom Hydroponic Module",
+      "ru": "Автоматический ткацкий станок для коттона"
+    },
+    "farm_module_nightmare_cap": {
+      "zh": "梦帽菇梦魇化水培模组",
+      "en": "Dream Cap Nightmare Hydroponic Module",
+      "ru": "Модуль кошмаризации сонников"
+    },
+    "farm_module_fillerweed_production": {
+      "zh": "填料草增产水培模组",
+      "en": "Fillerweed Production Hydroponic Module",
+      "ru": "Модуль для производства набей-травы"
+    },
+    "farm_module_hydroreed_filter": {
+      "zh": "水培芦苇滤芯模组",
+      "en": "Hydroreed Filter Hydroponic Module",
+      "ru": "Модуль с фильтром из гидротростника"
+    },
+    "farm_module_smuggler": {
+      "zh": "水培走私模组",
+      "en": "Hydroponic Smuggler Module",
+      "ru": "Модуль контрабандиста-гидропонщика"
+    },
+    "evaporator_module_solvent_recovery": {
+      "zh": "蒸发器溶剂回收模组",
+      "en": "Evaporator Solvent Recovery Module",
+      "ru": "Модуль восстановления растворителя для испарителя"
+    },
+    "printer_module_metal": {
+      "zh": "金属打印模组",
+      "en": "Metal Printer Module",
+      "ru": "Модуль печати из металла"
+    },
+    "system_uncapped_neural_core": {
+      "zh": "神经核心模组（无限制）",
+      "en": "Neural Core Module (Uncapped)",
+      "ru": "Модуль с нейронным ядром (неограниченный)"
+    },
+    "alarm_module_transmitter": {
+      "zh": "警报传输模组",
+      "en": "Alarm Transmitter Module",
+      "ru": "Модуль оповещения о тревоге"
+    },
+    "furnace_module_blast": {
+      "zh": "熔炉模组（高炉）",
+      "en": "Furnace Module (Blast)",
+      "ru": "Модуль для горна (поддув)"
+    },
+    "furnace_module_junk": {
+      "zh": "熔炉模组（垃圾处理）",
+      "en": "Furnace Module (Junk Processing)",
+      "ru": "Модуль для горна (переработка хлама)"
+    },
+    "system_capped_neural_core": {
+      "zh": "神经核心模组（受限）",
+      "en": "Neural Core Module (Capped)",
+      "ru": "Модуль с нейронным ядром (ограниченный)"
+    },
+    "crypto_module_sec": {
+      "zh": "密码解序器芯片（治安）",
+      "en": "Cryptographic Desequencer Chip (Security)",
+      "ru": "Чип для криптографического десеквенсора (Служба безопасности)"
+    },
+    "crypto_module_cmd": {
+      "zh": "密码解序器芯片（指挥）",
+      "en": "Cryptographic Desequencer Chip (Command)",
+      "ru": "Чип для криптографического десеквенсора (руководство станции)"
+    },
+    "crypto_module_med": {
+      "zh": "密码解序器芯片（医疗）",
+      "en": "Cryptographic Desequencer Chip (Medical)",
+      "ru": "Чип для криптографического десеквенсора (Медицинский отдел)"
+    },
+    "crypto_module_eng": {
+      "zh": "密码解序器芯片（工程）",
+      "en": "Cryptographic Desequencer Chip (Engineering)",
+      "ru": "Чип для криптографического десеквенсора (Инженерный отдел)"
+    },
+    "crypto_module_sup": {
+      "zh": "密码解序器芯片（补给）",
+      "en": "Cryptographic Desequencer Chip (Supply)",
+      "ru": "Чип для криптографического десеквенсора (Отдел поставок)"
+    },
+    "crypto_module_ser": {
+      "zh": "密码解序器芯片（服务）",
+      "en": "Cryptographic Desequencer Chip (Service)",
+      "ru": "Чип для криптографического десеквенсора (Отдел обслуживания)"
+    },
+    "printer_chip_pistol": {
+      "zh": ".22手枪3D打印机芯片",
+      "en": ".22 Pistol 3D Printer Chip",
+      "ru": "Чип для 3D-принтера (пистолет калибра .22)"
+    },
+    "printer_chip_pistol_double": {
+      "zh": "3D打印机芯片（.22手枪×2）",
+      "en": "3D Printer Chip (x2 .22 Pistol)",
+      "ru": "Чип для 3D-принтера. (2пистолета калибра .22)"
+    },
+    "printer_chip_makeshift_rds": {
+      "zh": "3D打印机芯片（x4 简易红点瞄准镜）",
+      "en": "3D Printer Chip (x4 Makeshift RDS)",
+      "ru": "Чип для 3D-принтера (4 самодельных коллиматорных прицела)"
+    },
+    "printer_chip_makeshift_toy_laser": {
+      "zh": "3D打印机芯片（x4 玩具激光笔）",
+      "en": "3D Printer Chip (x4 Toy Laser Pointer)",
+      "ru": "Чип для 3D-принтера (4 игрушечные лазерные указки)"
+    },
+    "printer_chip_small_bottle": {
+      "zh": "3D打印机芯片（x6 小塑料瓶）",
+      "en": "3D Printer Chip (x6 Small Plastic Bottle)",
+      "ru": "Чип для 3D-принтера (6 маленьких пластиковых бутылок)"
+    },
+    "printer_chip_internal_springs_improved": {
+      "zh": "3D打印机芯片（改良内部弹簧组×4）",
+      "en": "3D Printer Chip (x4 Improved Internal Springs)",
+      "ru": "Чип для 3D-принтера (4 комплекта улучшенных внутренних пружин)"
+    },
+    "printer_chip_rds": {
+      "zh": "3D打印机芯片（x2 红点瞄准镜）",
+      "en": "3D Printer Chip (x2 RDS)",
+      "ru": "Чип для 3D-принтера (2 коллиматорных прицела)"
+    },
+    "printer_chip_laser_sight": {
+      "zh": "3D打印机芯片（x2 激光瞄准器）",
+      "en": "3D Printer Chip (x2 Laser Sight)",
+      "ru": "Чип для 3D-принтера (2 лазерных прицела)"
+    },
+    "printer_chip_silencer": {
+      "zh": "3D打印机芯片（x2 消音器）",
+      "en": "3D Printer Chip (x2 Silencer)",
+      "ru": "Чип для 3D-принтера (2 глушителя)"
+    },
+    "printer_chip_22_mag": {
+      "zh": "3D打印机芯片（x2 .22弹匣）",
+      "en": "3D Printer Chip (x2 .22 Magazine)",
+      "ru": "Чип для 3D-принтера (2 магазина .22)"
+    },
+    "printer_chip_22_mag_ext": {
+      "zh": "3D打印机芯片（x2 加长.22弹匣）",
+      "en": "3D Printer Chip (x2 Ext. .22 Mag.)",
+      "ru": "Чип для 3D-принтера (2 увеличенных магазина .22)"
+    },
+    "printer_chip_22_mag_high": {
+      "zh": "3D打印机芯片（x2 大容量.22弹匣）",
+      "en": "3D Printer Chip (x2 High Cap. .22 Mag.)",
+      "ru": "Чип для 3D-принтера (2 магазина .22 большой ёмкости)"
+    },
+    "printer_chip_10_mag": {
+      "zh": "3D打印机芯片（x2 10毫米弹匣）",
+      "en": "3D Printer Chip (x2 10MM Magazine)",
+      "ru": "Чип для 3D-принтера (2 магазина 10 мм)"
+    },
+    "printer_chip_10_mag_ext": {
+      "zh": "3D打印机芯片（x1 加长10毫米弹匣）",
+      "en": "3D Printer Chip (x1 Ext. 10MM Mag.)",
+      "ru": "Чип для 3D-принтера (1 увеличенный магазин 10 мм)"
+    },
+    "printer_chip_10_mag_high": {
+      "zh": "3D打印机芯片（x1 大容量10毫米弹匣）",
+      "en": "3D Printer Chip (x1 High Cap. 10MM Mag.)",
+      "ru": "Чип для 3D-принтера (1 магазин 10 мм большой ёмкости)"
+    },
+    "printer_chip_handmade_pistol_frame": {
+      "zh": "3D打印机芯片（“巢火”紧凑型手枪框架）",
+      "en": "Nestfire Compact Frame 3D Printer Chip",
+      "ru": "Чип для 3D-принтера (рама Nestfire Compact)"
+    },
+    "printer_chip_heavy_handmade_pistol_frame": {
+      "zh": "3D打印机芯片（“铁铸10”手枪框架）",
+      "en": "Ironcraft 10 Frame 3D Printer Chip",
+      "ru": "Чип для 3D-принтера (рама Айронкрафт 10)"
+    },
+    "printer_chip_gun_part": {
+      "zh": "3D打印机芯片（枪械零件）",
+      "en": "Gun Part 3D Printer Chip",
+      "ru": "Чип для 3D-принтера (детали оружия)"
+    },
+    "printer_module_cnc": {
+      "zh": "计算机数控模组",
+      "en": "Computer Numerical Control Module",
+      "ru": "Модуль числового программного управления"
+    },
+    "printer_chip_kitchen_knife": {
+      "zh": "3D打印机芯片（厨刀×4）",
+      "en": "3D Printer Chip (x4 Kitchen Knife)",
+      "ru": "Чип для 3D-принтера (4 кухонных ножа)"
+    },
+    "printer_chip_hatchet": {
+      "zh": "3D打印机芯片（短柄斧×4）",
+      "en": "3D Printer Chip (x4 Hatchet)",
+      "ru": "Чип для 3D-принтера (4 топорика)"
+    },
+    "printer_chip_kitchen_cleaver": {
+      "zh": "3D打印机芯片（切肉刀×4）",
+      "en": "3D Printer Chip (x4 Meat Cleaver)",
+      "ru": "Чип для 3D-принтера (4 топорика для мяса)"
+    },
+    "printer_module_melee_batch": {
+      "zh": "近战武器批量打印模组",
+      "en": "Melee Batch Module",
+      "ru": "Модуль увеличения партии холодного оружия"
+    },
+    "module_extractor": {
+      "zh": "模组提取器（基础）",
+      "en": "Module Extractor (Basic)",
+      "ru": "Извлекатель модулей (обычный)"
+    },
+    "module_extractor_advanced": {
+      "zh": "模组提取器（高级）",
+      "en": "Module Extractor (Advanced)",
+      "ru": "Извлекатель модулей (улучшенный)"
+    },
+    "module_bay_expansion_kit": {
+      "zh": "模组舱扩建套件",
+      "en": "Module Bay Expansion Kit",
+      "ru": "Набор расширения отсека для модулей"
+    },
+    "chem_module": {
+      "zh": "化学设备模组",
+      "en": "Chemical Equipment Module",
+      "ru": "Модуль для химического оборудования"
+    },
+    "node_small": {
+      "zh": "节点（小）",
+      "en": "Node (Small)",
+      "ru": "Узел (малый)"
+    },
+    "node_medium": {
+      "zh": "节点（中）",
+      "en": "Node (Medium)",
+      "ru": "Узел (средний)"
+    },
+    "makeshift_storage_bay": {
+      "zh": "简易储藏区",
+      "en": "Makeshift Storage Bay",
+      "ru": "Самодельный шкаф"
+    },
+    "storage_bay": {
+      "zh": "储藏区",
+      "en": "Storage Bay",
+      "ru": "Шкаф"
+    },
+    "storage_bay_large": {
+      "zh": "储藏区（扩建）",
+      "en": "Storage Bay (Extended)",
+      "ru": "Шкаф (увеличенный)"
+    },
+    "storage_bay_expansion_kit": {
+      "zh": "储藏区扩建套件",
+      "en": "Storage Bay Expansion Kit",
+      "ru": "Набор расширения шкафа"
+    },
+    "machine_bay": {
+      "zh": "机器区",
+      "en": "Machine Bay",
+      "ru": "Хранилище для устройств"
+    },
+    "machine_bay_ext": {
+      "zh": "机器区（扩建）",
+      "en": "Machine Bay (Expanded)",
+      "ru": "Хранилище для устройств (увеличенное)"
+    },
+    "storage_bay_gun": {
+      "zh": "枪械师储藏区",
+      "en": "Gunsmith Storage Bay",
+      "ru": "Шкаф оружейника"
+    },
+    "storage_bay_chem": {
+      "zh": "化学师储藏区",
+      "en": "Chemist Storage Bay",
+      "ru": "Шкаф химика"
+    },
+    "smuggler_bay_mini": {
+      "zh": "迷你走私储藏区",
+      "en": "Mini Smuggler's Bay",
+      "ru": "Миниатюрный тайник"
+    },
+    "smuggler_bay": {
+      "zh": "走私者暗格",
+      "en": "Smuggler's Bay",
+      "ru": "Тайник"
+    },
+    "smuggler_bay_mod": {
+      "zh": "走私者暗格（改进）",
+      "en": "Smuggler's Bay (Modified)",
+      "ru": "Тайник (улучшенный)"
+    },
+    "hypertech_bay": {
+      "zh": "超科技储藏区",
+      "en": "Hypertech Storage Bay",
+      "ru": "Гипертех-шкаф"
+    },
+    "screwdriver": {
+      "zh": "螺丝刀",
+      "en": "Screwdriver",
+      "ru": "Отвёртка"
+    },
+    "welder": {
+      "zh": "等离子切割机",
+      "en": "Plasma Cutter",
+      "ru": "Плазменный резак"
+    },
+    "wire_cutter": {
+      "zh": "剪线钳",
+      "en": "Wire Cutter",
+      "ru": "Кусачки для проводов"
+    },
+    "toolbox": {
+      "zh": "工具箱",
+      "en": "Toolbox",
+      "ru": "Ящик для инструментов"
+    },
+    "labeler": {
+      "zh": "标签打印机",
+      "en": "Labeler",
+      "ru": "Принтер этикеток"
+    },
+    "labeler_blue": {
+      "zh": "蓝色标签打印机",
+      "en": "Blue Labeler",
+      "ru": "Синий принтер этикеток"
+    },
+    "intake_hopper": {
+      "zh": "进料斗",
+      "en": "Intake Hopper",
+      "ru": "Приёмный бункер"
+    },
+    "outlet_hopper": {
+      "zh": "出料斗",
+      "en": "Outlet Hopper",
+      "ru": "Выпускной бункер"
+    },
+    "magnifier": {
+      "zh": "放大镜",
+      "en": "Magnifying Glass",
+      "ru": "Увеличительное стекло"
+    },
+    "turbo_booster": {
+      "zh": "一次性涡轮增压器",
+      "en": "Disposable Turbo Booster",
+      "ru": "Одноразовый турбоусилитель"
+    },
+    "turbo_booster_adv": {
+      "zh": "高级涡轮增压器",
+      "en": "Advanced Turbo Booster",
+      "ru": "Продвинутый турбоусилитель"
+    },
+    "turbo_booster_hypertech": {
+      "zh": "超科技涡轮增压器",
+      "en": "Hypertech Turbo Booster",
+      "ru": "Гипертех-турбоусилитель"
+    },
+    "mind_reprogrammer": {
+      "zh": "心智重编程器",
+      "en": "Mind Reprogrammer",
+      "ru": "Перепрограмматор разума"
+    },
+    "sign_water": {
+      "zh": "水霓虹灯牌",
+      "en": "Water Neon Sign",
+      "ru": "Неоновая вывеска «Вода»"
+    },
+    "sign_food": {
+      "zh": "食品霓虹灯牌",
+      "en": "Food Neon Sign",
+      "ru": "Неоновая вывеска «Продукты»"
+    },
+    "sign_medical": {
+      "zh": "医疗霓虹灯牌",
+      "en": "Medical Neon Sign",
+      "ru": "Неоновая вывеска «Медицина»"
+    },
+    "sign_household": {
+      "zh": "日用品霓虹灯牌",
+      "en": "Household Item Neon Sign",
+      "ru": "Неоновая вывеска «Товары для дома»"
+    },
+    "sign_material": {
+      "zh": "材料霓虹灯牌",
+      "en": "Material Neon Sign",
+      "ru": "Неоновая вывеска «Материалы»"
+    },
+    "sign_ruined_machine": {
+      "zh": "Scrap Machine Sign",
+      "en": "Scrap Machine Sign",
+      "ru": "Scrap Machine Sign"
+    },
+    "sign_firearm": {
+      "zh": "枪械霓虹灯牌",
+      "en": "Firearm Neon Sign",
+      "ru": "Неоновая вывеска «Огнестрельное оружие»"
+    },
+    "sign_firearm_heavy": {
+      "zh": "重型枪械霓虹灯牌",
+      "en": "Heavy Firearm Neon Sign",
+      "ru": "Неоновая вывеска «Тяжёлое оружие»"
+    },
+    "sign_berry": {
+      "zh": {
+        "error": "System.InvalidOperationException: missing Item/item_sign_berry_name\r\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Eval|0(JToken x, String locale) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 20\r\n   at Program.<Main>$(String[] args) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 32"
+      },
+      "en": {
+        "error": "System.InvalidOperationException: missing Item/item_sign_berry_name\r\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Eval|0(JToken x, String locale) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 20\r\n   at Program.<Main>$(String[] args) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 32"
+      },
+      "ru": {
+        "error": "System.InvalidOperationException: missing Item/item_sign_berry_name\r\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Eval|0(JToken x, String locale) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 20\r\n   at Program.<Main>$(String[] args) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 32"
+      }
+    },
+    "xray_scanner": {
+      "zh": "便携式X射线扫描仪",
+      "en": "Portable XRay Scanner",
+      "ru": "Портативный рентген"
+    },
+    "sign_expedition": {
+      "zh": "探险招募牌",
+      "en": "Expedition Sign",
+      "ru": "Знак «Экспедиция»"
+    },
+    "lootbox_small": {
+      "zh": "Loots",
+      "en": "Loots",
+      "ru": "Loots"
+    },
+    "lootbox_medium": {
+      "zh": "Loots",
+      "en": "Loots",
+      "ru": "Loots"
+    },
+    "lootbox_large": {
+      "zh": "Loots",
+      "en": "Loots",
+      "ru": "Loots"
+    },
+    "technician_backpack": {
+      "zh": "Technician Backpack",
+      "en": "Technician Backpack",
+      "ru": "Technician Backpack"
+    },
+    "firstaid_box": {
+      "zh": "First Aid Kit",
+      "en": "First Aid Kit",
+      "ru": "First Aid Kit"
+    },
+    "pill_bottle": {
+      "zh": "Pill Bottle",
+      "en": "Pill Bottle",
+      "ru": "Pill Bottle"
+    },
+    "bicarsole_pill_bottle": {
+      "zh": "Bicarsole Pill Bottle",
+      "en": "Bicarsole Pill Bottle",
+      "ru": "Bicarsole Pill Bottle"
+    },
+    "ocutol_pill_bottle": {
+      "zh": "Ocutol Pill Bottle",
+      "en": "Ocutol Pill Bottle",
+      "ru": "Ocutol Pill Bottle"
+    },
+    "fixalin_pill_bottle": {
+      "zh": "Fixalin Pill Bottle",
+      "en": "Fixalin Pill Bottle",
+      "ru": "Fixalin Pill Bottle"
+    },
+    "phagimycin_pill_bottle": {
+      "zh": "Phagimycin Pill Bottle",
+      "en": "Phagimycin Pill Bottle",
+      "ru": "Phagimycin Pill Bottle"
+    },
+    "unlicensed_phagimycin_pill_bottle": {
+      "zh": "Unlicensed Phagimycin Pill Bottle",
+      "en": "Unlicensed Phagimycin Pill Bottle",
+      "ru": "Unlicensed Phagimycin Pill Bottle"
+    },
+    "oxycodone_pill_bottle": {
+      "zh": "Oxycodone Pill Bottle",
+      "en": "Oxycodone Pill Bottle",
+      "ru": "Oxycodone Pill Bottle"
+    },
+    "pouch_injector": {
+      "zh": "Injector Pouch",
+      "en": "Injector Pouch",
+      "ru": "Injector Pouch"
+    },
+    "pouch_injector_large": {
+      "zh": "Large Injector Pouch",
+      "en": "Large Injector Pouch",
+      "ru": "Large Injector Pouch"
+    },
+    "pouch_injector_large_double": {
+      "zh": "Large Double Stacked Injector Pouch",
+      "en": "Large Double Stacked Injector Pouch",
+      "ru": "Large Double Stacked Injector Pouch"
+    },
+    "pouch_medical": {
+      "zh": "Medical Pouch",
+      "en": "Medical Pouch",
+      "ru": "Medical Pouch"
+    },
+    "pouch_general": {
+      "zh": "Pouch",
+      "en": "Pouch",
+      "ru": "Pouch"
+    },
+    "pouch_general_large": {
+      "zh": "Large Pouch",
+      "en": "Large Pouch",
+      "ru": "Large Pouch"
+    },
+    "pouch_hydration": {
+      "zh": "Hydration Pouch",
+      "en": "Hydration Pouch",
+      "ru": "Hydration Pouch"
+    },
+    "organ_transport_container": {
+      "zh": "Organ Transport Container",
+      "en": "Organ Transport Container",
+      "ru": "Organ Transport Container"
+    },
+    "loan_contract": {
+      "zh": "Loan Contract",
+      "en": "Loan Contract",
+      "ru": "Loan Contract"
+    },
+    "lockpicks": {
+      "zh": "Set of Lockpicks",
+      "en": "Set of Lockpicks",
+      "ru": "Set of Lockpicks"
+    },
+    "exotic_fuel": {
+      "zh": "Exotic Fuel Cell",
+      "en": "Exotic Fuel Cell",
+      "ru": "Exotic Fuel Cell"
+    },
+    "box_nail": {
+      "zh": "Box of nails",
+      "en": "Box of nails",
+      "ru": "Box of nails"
+    },
+    "trash_pile": {
+      "zh": "Trash Pile",
+      "en": "Trash Pile",
+      "ru": "Trash Pile"
+    },
+    "wrench_orange": {
+      "zh": "Wrench",
+      "en": "Wrench",
+      "ru": "Wrench"
+    },
+    "steel_sheet": {
+      "zh": "Steel Sheet",
+      "en": "Steel Sheet",
+      "ru": "Steel Sheet"
+    },
+    "spectral_analyser": {
+      "zh": "Spectral Analyser",
+      "en": "Spectral Analyser",
+      "ru": "Spectral Analyser"
+    },
+    "backpack_small_modular": {
+      "zh": "Small Modular Backpack",
+      "en": "Small Modular Backpack",
+      "ru": "Small Modular Backpack"
+    },
+    "backpack_medium_modular": {
+      "zh": "Modular Backpack",
+      "en": "Modular Backpack",
+      "ru": "Modular Backpack"
+    },
+    "backpack_large_modular": {
+      "zh": "Large Modular Backpack",
+      "en": "Large Modular Backpack",
+      "ru": "Large Modular Backpack"
+    },
+    "molotov_cocktail": {
+      "zh": "Molotov Cocktail",
+      "en": "Molotov Cocktail",
+      "ru": "Molotov Cocktail"
+    },
+    "safe": {
+      "zh": "Safe",
+      "en": "Safe",
+      "ru": "Safe"
+    },
+    "large_storage_bay": {
+      "zh": "Large Storage Bay",
+      "en": "Large Storage Bay",
+      "ru": "Large Storage Bay"
+    },
+    "aloe_vera": {
+      "zh": "Aloe Vera Branch",
+      "en": "Aloe Vera Branch",
+      "ru": "Aloe Vera Branch"
+    },
+    "antique_grenade": {
+      "zh": "Antique Fragmentation Grenade",
+      "en": "Antique Fragmentation Grenade",
+      "ru": "Antique Fragmentation Grenade"
+    },
+    "sec_card": {
+      "zh": "Security Business Card",
+      "en": "Security Business Card",
+      "ru": "Security Business Card"
+    },
+    "inspection_book": {
+      "zh": "Inspection Guide Handbook",
+      "en": "Inspection Guide Handbook",
+      "ru": "Inspection Guide Handbook"
+    },
+    "organ_heart": {
+      "zh": "Heart",
+      "en": "Heart",
+      "ru": "Heart"
+    },
+    "organ_lung": {
+      "zh": "Lung",
+      "en": "Lung",
+      "ru": "Lung"
+    },
+    "organ_kidney": {
+      "zh": "Kidney",
+      "en": "Kidney",
+      "ru": "Kidney"
+    },
+    "organ_liver": {
+      "zh": "Liver",
+      "en": "Liver",
+      "ru": "Liver"
+    },
+    "revolver_short_tac": {
+      "zh": "Lancewell Snub Nose Tactical",
+      "en": "Lancewell Snub Nose Tactical",
+      "ru": "Lancewell Snub Nose Tactical"
+    },
+    "revolver_long": {
+      "zh": "Lancewell 7\" Revolver",
+      "en": "Lancewell 7\" Revolver",
+      "ru": "Lancewell 7\" Revolver"
+    },
+    "revolver_short": {
+      "zh": "Lancewell Snub Nose Revolver",
+      "en": "Lancewell Snub Nose Revolver",
+      "ru": "Lancewell Snub Nose Revolver"
+    },
+    "ammo_box": {
+      "zh": "Ammo Box (Unpackaged)",
+      "en": "Ammo Box (Unpackaged)",
+      "ru": "Ammo Box (Unpackaged)"
+    },
+    "codebook": {
+      "zh": "Codebook",
+      "en": "Codebook",
+      "ru": "Codebook"
+    },
+    "hemostatic_agent": {
+      "zh": "Bottle of Hemostatic Powder",
+      "en": "Bottle of Hemostatic Powder",
+      "ru": "Bottle of Hemostatic Powder"
+    },
+    "aloe_vera_gel": {
+      "zh": "Bottle of Aloe Vera Gel",
+      "en": "Bottle of Aloe Vera Gel",
+      "ru": "Bottle of Aloe Vera Gel"
+    },
+    "test_water": {
+      "zh": "Test Water",
+      "en": "Test Water",
+      "ru": "Test Water"
+    },
+    "test_water2": {
+      "zh": "Test Water 2 (Blue Base)",
+      "en": "Test Water 2 (Blue Base)",
+      "ru": "Test Water 2 (Blue Base)"
+    },
+    "test_water3": {
+      "zh": "Test Water 3 (Red Base)",
+      "en": "Test Water 3 (Red Base)",
+      "ru": "Test Water 3 (Red Base)"
+    },
+    "heavy_handmade_pistol_s": {
+      "zh": "Ironcraft 10S",
+      "en": "Ironcraft 10S",
+      "ru": "Ironcraft 10S"
+    },
+    "armor_titan10": {
+      "zh": "Titanite Serie X Armor Plate",
+      "en": "Titanite Serie X Armor Plate",
+      "ru": "Titanite Serie X Armor Plate"
+    },
+    "armor_titan10l": {
+      "zh": "Titanite Serie X (L) Armor Plate",
+      "en": "Titanite Serie X (L) Armor Plate",
+      "ru": "Titanite Serie X (L) Armor Plate"
+    },
+    "armor_titan10h": {
+      "zh": "Titanite Serie X (H) Armor Plate",
+      "en": "Titanite Serie X (H) Armor Plate",
+      "ru": "Titanite Serie X (H) Armor Plate"
+    },
+    "armor_titan10s": {
+      "zh": "Titanite Serie X (S) Armor Plate",
+      "en": "Titanite Serie X (S) Armor Plate",
+      "ru": "Titanite Serie X (S) Armor Plate"
+    },
+    "armor_titan9": {
+      "zh": "Titanite Serie IX Armor Plate",
+      "en": "Titanite Serie IX Armor Plate",
+      "ru": "Titanite Serie IX Armor Plate"
+    },
+    "wine_yeast": {
+      "zh": "酵母",
+      "en": "Yeast",
+      "ru": "Дрожжи"
+    },
+    "wine_superyeast": {
+      "zh": "超级酵母",
+      "en": "Super Yeast",
+      "ru": "Супер-дрожжи"
+    },
+    "wine_yeast_red": {
+      "zh": "合成酵母",
+      "en": "Synthetic Yeast",
+      "ru": "Синтетические дрожжи"
+    },
+    "wine_yeast_infinite": {
+      "zh": "酵母生物反应器",
+      "en": "Yeast Bioreactor",
+      "ru": "Биореактор для дрожжей"
+    },
+    "wine_bottle": {
+      "zh": "酒瓶",
+      "en": "Wine Bottle",
+      "ru": "Винная бутылка"
+    },
+    "wine_berry": {
+      "zh": "荧光莓",
+      "en": "BloomBerry",
+      "ru": "Цветоягода"
+    }
+  },
+  "Calls": {
+    "zh|Item|item_box_tampon_name|[]": "一盒帕克斯卫生棉条",
+    "en|Item|item_box_tampon_name|[]": "Box of PAX Tampons",
+    "ru|Item|item_box_tampon_name|[]": "Коробка тампонов PAX",
+    "zh|Item|item_packet_red_cigarette_name|[]": "一包海明威香烟",
+    "en|Item|item_packet_red_cigarette_name|[]": "Pack of Hemingway Cigarettes",
+    "ru|Item|item_packet_red_cigarette_name|[]": "Пачка сигарет HEMINGWAY",
+    "zh|Item|item_pack_condom_name|[]": "一盒瑞克斯避孕套",
+    "en|Item|item_pack_condom_name|[]": "Box of REX Condoms",
+    "ru|Item|item_pack_condom_name|[]": "Пачка презервативов REX",
+    "zh|Item|item_shampoo_name|[]": "一瓶四合一洗涤剂",
+    "en|Item|item_shampoo_name|[]": "Bottle of 4 In 1 Wash",
+    "ru|Item|item_shampoo_name|[]": "Бутылка средства 4 в 1",
+    "zh|Item|item_toothpaste_name|[]": "一支牙膏",
+    "en|Item|item_toothpaste_name|[]": "Tube of Toothpaste",
+    "ru|Item|item_toothpaste_name|[]": "Тюбик зубной пасты",
+    "zh|Item|item_paper_towel_name|[]": "一卷纸巾",
+    "en|Item|item_paper_towel_name|[]": "Roll of Paper Towels",
+    "ru|Item|item_paper_towel_name|[]": "Рулон бумажных полотенец",
+    "zh|Item|item_toilet_paper_name|[]": "一卷厕纸",
+    "en|Item|item_toilet_paper_name|[]": "Roll of Toilet Paper",
+    "ru|Item|item_toilet_paper_name|[]": "Рулон туалетной бумаги",
+    "zh|Item|item_water_test_container_name|[]": "水质检测试剂盒",
+    "en|Item|item_water_test_container_name|[]": "Water Testing Kit",
+    "ru|Item|item_water_test_container_name|[]": "Набор для тестирования воды",
+    "zh|Item|item_water_test_strip_name|[]": "水质检测试纸",
+    "en|Item|item_water_test_strip_name|[]": "Water Testing Strip",
+    "ru|Item|item_water_test_strip_name|[]": "Тест-полоска для воды",
+    "zh|Item|item_aquascan_name|[]": "水质扫描仪",
+    "en|Item|item_aquascan_name|[]": "AquaScan",
+    "ru|Item|item_aquascan_name|[]": "Аквасканер",
+    "zh|Item|item_uv_filter_name|[]": "紫外线灯",
+    "en|Item|item_uv_filter_name|[]": "UV Lamp",
+    "ru|Item|item_uv_filter_name|[]": "УФ-лампа",
+    "zh|Item|item_metal_scanner_name|[]": "拾荒扫描仪",
+    "en|Item|item_metal_scanner_name|[]": "Scav Scanner",
+    "ru|Item|item_metal_scanner_name|[]": "Сканер мусора",
+    "zh|Item|item_genetic_scanner_name|[]": "基因扫描仪",
+    "en|Item|item_genetic_scanner_name|[]": "Gene Scanner",
+    "ru|Item|item_genetic_scanner_name|[]": "Генетический сканер",
+    "zh|Item|item_water_tablet_container_name|[]": "一瓶净水药片",
+    "en|Item|item_water_tablet_container_name|[]": "Bottle of Water Purification Tablets",
+    "ru|Item|item_water_tablet_container_name|[]": "Бутылочка таблеток для очистки воды",
+    "zh|Item|item_water_tablet_name|[]": "净水药片",
+    "en|Item|item_water_tablet_name|[]": "Water Purification Tablet",
+    "ru|Item|item_water_tablet_name|[]": "Таблетка для очистки воды",
+    "zh|Item|item_water_filter_name|[]": "滤水器",
+    "en|Item|item_water_filter_name|[]": "Water Filter",
+    "ru|Item|item_water_filter_name|[]": "Фильтр для воды",
+    "zh|Item|item_water_filter_adv_name|[]": "高级滤水器",
+    "en|Item|item_water_filter_adv_name|[]": "Advanced Water Filter",
+    "ru|Item|item_water_filter_adv_name|[]": "Продвинутый фильтр для воды",
+    "zh|Item|item_portable_water_purifier_name|[]": "海德拉科技微型净水器",
+    "en|Item|item_portable_water_purifier_name|[]": "HydraTech Micro Water Purifier",
+    "ru|Item|item_portable_water_purifier_name|[]": "Миниатюрный очиститель воды от HydraTech",
+    "zh|Item|item_water_pitcher_name|[]": "水罐",
+    "en|Item|item_water_pitcher_name|[]": "Water Pitcher",
+    "ru|Item|item_water_pitcher_name|[]": "Кувшин для воды",
+    "zh|Item|item_water_tank_name|[]": "储水罐",
+    "en|Item|item_water_tank_name|[]": "Water Tank",
+    "ru|Item|item_water_tank_name|[]": "Резервуар для воды",
+    "zh|Item|item_hydroreed_filter_name|[]": "水培芦苇滤芯",
+    "en|Item|item_hydroreed_filter_name|[]": "Hydroreed Filter",
+    "ru|Item|item_hydroreed_filter_name|[]": "Фильтр из гидротростника",
+    "zh|Item|item_kotton_fabric_name|[]": "韧棉织物",
+    "en|Item|item_kotton_fabric_name|[]": "Kotton Fabric",
+    "ru|Item|item_kotton_fabric_name|[]": "Коттоновая ткань",
+    "zh|Item|item_hydroponic_nutrient_tablet_name|[]": "水培营养片",
+    "en|Item|item_hydroponic_nutrient_tablet_name|[]": "Hydroponic Nutrient Tablet",
+    "ru|Item|item_hydroponic_nutrient_tablet_name|[]": "Таблетка удобрения для гидропоники",
+    "zh|Item|item_nutrient_tablet_container_name|[]": "水培营养片药瓶",
+    "en|Item|item_nutrient_tablet_container_name|[]": "Hydroponic Nutrient Tablet Bottle",
+    "ru|Item|item_nutrient_tablet_container_name|[]": "Флакон таблеток удобрения для гидропоники",
+    "zh|Item|item_lottery_ticket_name|[]": "彩票",
+    "en|Item|item_lottery_ticket_name|[]": "Lottery Ticket",
+    "ru|Item|item_lottery_ticket_name|[]": "Лотерейный билет",
+    "zh|Item|item_lottery_ticket_old_name|[]": "旧彩票",
+    "en|Item|item_lottery_ticket_old_name|[]": "Old Lottery Ticket",
+    "ru|Item|item_lottery_ticket_old_name|[]": "Старый лотерейный билет",
+    "zh|Item|item_skincare_cream_name|[]": "“永恒”焕活精华液",
+    "en|Item|item_skincare_cream_name|[]": "ETERNAL Rejuvenation Serum",
+    "ru|Item|item_skincare_cream_name|[]": "Омолаживающая сыворотка ETERNAL",
+    "zh|Item|item_neuroactive_perfume_name|[]": "“同步”神经活性香水",
+    "en|Item|item_neuroactive_perfume_name|[]": "SYNC Neuroactive Perfume",
+    "ru|Item|item_neuroactive_perfume_name|[]": "Нейроактивные духи SYNC",
+    "zh|Item|item_self_refilling_perfume_name|[]": "“同步”自动补充神经活性香水",
+    "en|Item|item_self_refilling_perfume_name|[]": "SYNC Self-Refilling Neuroactive Perfume",
+    "ru|Item|item_self_refilling_perfume_name|[]": "Самонаполняющиеся нейроактивные духи SYNC",
+    "zh|Item|item_pheromone_perfume_name|[]": "“本源”费洛蒙香水",
+    "en|Item|item_pheromone_perfume_name|[]": "L'ESSENCE Pheromone Perfume",
+    "ru|Item|item_pheromone_perfume_name|[]": "Духи с феромонами L'ESSENCE",
+    "zh|Item|item_armor_lining_name|[]": "韧棉衬垫",
+    "en|Item|item_armor_lining_name|[]": "Kotton Lining",
+    "ru|Item|item_armor_lining_name|[]": "Подкладка из коттона",
+    "zh|Item|item_nuts_metal_name|[]": "金属螺丝",
+    "en|Item|item_nuts_metal_name|[]": "Metal Screws",
+    "ru|Item|item_nuts_metal_name|[]": "Металлические винты",
+    "zh|Item|item_fanny_pack_name|[]": "腰包",
+    "en|Item|item_fanny_pack_name|[]": "Fanny Pack",
+    "ru|Item|item_fanny_pack_name|[]": "Поясная сумка",
+    "zh|Item|item_satchel_name|[]": "挎包（小）",
+    "en|Item|item_satchel_name|[]": "Satchel (Small)",
+    "ru|Item|item_satchel_name|[]": "Сумка через плечо (маленькая)",
+    "zh|Item|item_kids_backpack_name|[]": "儿童背包",
+    "en|Item|item_kids_backpack_name|[]": "Kid's Backpack",
+    "ru|Item|item_kids_backpack_name|[]": "Детский рюкзак",
+    "zh|Item|item_kids_backpack_large_name|[]": "儿童背包（大）",
+    "en|Item|item_kids_backpack_large_name|[]": "Kid's Backpack (Large)",
+    "ru|Item|item_kids_backpack_large_name|[]": "Детский рюкзак (большой)",
+    "zh|Item|item_backpack_small_name|[]": "背包（小）",
+    "en|Item|item_backpack_small_name|[]": "Backpack (Small)",
+    "ru|Item|item_backpack_small_name|[]": "Рюкзак (маленький)",
+    "zh|Item|item_backpack_medium_name|[]": "背包（基础）",
+    "en|Item|item_backpack_medium_name|[]": "Backpack (Basic)",
+    "ru|Item|item_backpack_medium_name|[]": "Рюкзак (обычный)",
+    "zh|Item|item_backpack_medium_military_name|[]": "背包（军用）",
+    "en|Item|item_backpack_medium_military_name|[]": "Backpack (Army-Issue)",
+    "ru|Item|item_backpack_medium_military_name|[]": "Рюкзак (армейский)",
+    "zh|Item|item_backpack_large_name|[]": "背包（大）",
+    "en|Item|item_backpack_large_name|[]": "Backpack (Large)",
+    "ru|Item|item_backpack_large_name|[]": "Рюкзак (большой)",
+    "zh|Item|item_backpack_large_military_name|[]": "大型军用背包",
+    "en|Item|item_backpack_large_military_name|[]": "Large Military Backpack",
+    "ru|Item|item_backpack_large_military_name|[]": "Большой военный рюкзак",
+    "zh|Item|item_nutrifruit_seed_packet_name|[]": "一包营养果种子",
+    "en|Item|item_nutrifruit_seed_packet_name|[]": "Packet of Nutrifruit Seeds",
+    "ru|Item|item_nutrifruit_seed_packet_name|[]": "Пакет семян нутрифрукта",
+    "zh|Item|item_sec_box_name|[]": "治安部物资箱",
+    "en|Item|item_sec_box_name|[]": "Security Department Supply Crate",
+    "ru|Item|item_sec_box_name|[]": "Ящик с припасами Службы безопасности",
+    "zh|Item|item_evidence_box_name|[]": "治安部物证柜",
+    "en|Item|item_evidence_box_name|[]": "Security Department Evidence Locker",
+    "ru|Item|item_evidence_box_name|[]": "Ящик для вещдоков Службы безопасности",
+    "zh|Item|item_med_box_name|[]": "医疗舱物资箱",
+    "en|Item|item_med_box_name|[]": "Medical Bay Supply Crate",
+    "ru|Item|item_med_box_name|[]": "Ящик с припасами для медицинского отсека",
+    "zh|Item|item_eng_box_name|[]": "工程铸造厂物资箱",
+    "en|Item|item_eng_box_name|[]": "Engineering Foundry Supply Crate",
+    "ru|Item|item_eng_box_name|[]": "Ящик с припасами для инженерной мастерской",
+    "zh|Item|item_service_box_name|[]": "后勤服务部物资箱",
+    "en|Item|item_service_box_name|[]": "Service Department Supply Crate",
+    "ru|Item|item_service_box_name|[]": "Ящик с припасами Отдела обслуживания",
+    "zh|Item|item_beer_case_name|[]": "红魔鬼啤酒箱",
+    "en|Item|item_beer_case_name|[]": "Red Imp Beer Case",
+    "ru|Item|item_beer_case_name|[]": "Ящик пива «Красный бес»",
+    "zh|Item|item_luxury_supply_crate_name|[]": "给埃莉诺的慰问包裹",
+    "en|Item|item_luxury_supply_crate_name|[]": "Care Package for Eleanor",
+    "ru|Item|item_luxury_supply_crate_name|[]": "Посылка для Элеоноры",
+    "zh|Item|item_expedition_box_name|[]": "探险补给箱",
+    "en|Item|item_expedition_box_name|[]": "Expedition Supply Box",
+    "ru|Item|item_expedition_box_name|[]": "Ящик с припасами для экспедиции",
+    "zh|Item|item_smoke_grenade_name|[]": "烟雾弹",
+    "en|Item|item_smoke_grenade_name|[]": "Smoke Grenade",
+    "ru|Item|item_smoke_grenade_name|[]": "Дымовая граната",
+    "zh|Item|item_flashbang_grenade_name|[]": "闪光弹",
+    "en|Item|item_flashbang_grenade_name|[]": "Flashbang Grenade",
+    "ru|Item|item_flashbang_grenade_name|[]": "Светошумовая граната",
+    "zh|Item|item_c4_name|[]": "塑性炸药",
+    "en|Item|item_c4_name|[]": "Plastic Explosive",
+    "ru|Item|item_c4_name|[]": "Пластичная взрывчатка",
+    "zh|Item|item_c4_set_name|[]": "塑性炸药（已激活）",
+    "en|Item|item_c4_set_name|[]": "Plastic Explosive (Armed)",
+    "ru|Item|item_c4_set_name|[]": "Пластичная взрывчатка (взведённая)",
+    "zh|Item|item_lou_bomb_armed_name|[]": "已激活的塑性炸药",
+    "en|Item|item_lou_bomb_armed_name|[]": "Armed Plastic Explosive",
+    "ru|Item|item_lou_bomb_armed_name|[]": "Активированная пластичная взрывчатка",
+    "zh|Item|item_processed_milk_name|[]": "碳酸代乳",
+    "en|Item|item_processed_milk_name|[]": "Pilk",
+    "ru|Item|item_processed_milk_name|[]": "PILK",
+    "zh|Item|item_processed_juice_name|[]": "代糖果汁",
+    "en|Item|item_processed_juice_name|[]": "Puice",
+    "ru|Item|item_processed_juice_name|[]": "PUICE",
+    "zh|Item|item_processed_meat_name|[]": "“泥炭”合成肉",
+    "en|Item|item_processed_meat_name|[]": "Peat",
+    "ru|Item|item_processed_meat_name|[]": "PEAT",
+    "zh|Item|item_bottle_hot_sauce_name|[]": "辣酱",
+    "en|Item|item_bottle_hot_sauce_name|[]": "Hot Sauce",
+    "ru|Item|item_bottle_hot_sauce_name|[]": "Острый соус",
+    "zh|Item|item_bottled_water_premium_name|[]": "瓶装泉水",
+    "en|Item|item_bottled_water_premium_name|[]": "Bottle of Spring Water",
+    "ru|Item|item_bottled_water_premium_name|[]": "Бутылка родниковой воды",
+    "zh|Item|item_red_beer_name|[]": "红魔鬼啤酒",
+    "en|Item|item_red_beer_name|[]": "Red Imp Beer",
+    "ru|Item|item_red_beer_name|[]": "Пиво «Красный бес»",
+    "zh|Item|item_empty_beer_bottle_name|[]": "空啤酒瓶",
+    "en|Item|item_empty_beer_bottle_name|[]": "Empty Beer Bottle",
+    "ru|Item|item_empty_beer_bottle_name|[]": "Пустая пивная бутылка",
+    "zh|Item|item_bottled_water_name|[]": "瓶装水（标准）",
+    "en|Item|item_bottled_water_name|[]": "Bottle of Water (Standard)",
+    "ru|Item|item_bottled_water_name|[]": "Бутылка воды (средняя)",
+    "zh|Item|item_small_bottled_water_name|[]": "瓶装水（小）",
+    "en|Item|item_small_bottled_water_name|[]": "Bottle of Water (Small)",
+    "ru|Item|item_small_bottled_water_name|[]": "Бутылка воды (малая)",
+    "zh|Item|item_mini_bottle_name|[]": "瓶装水（微型）",
+    "en|Item|item_mini_bottle_name|[]": "Bottle of Water (Micro)",
+    "ru|Item|item_mini_bottle_name|[]": "Бутылка воды (микро)",
+    "zh|Item|item_liquid_luck_name|[]": "液体好运",
+    "en|Item|item_liquid_luck_name|[]": "Liquid Luck",
+    "ru|Item|item_liquid_luck_name|[]": "Жидкая удача",
+    "zh|Item|item_med_bottle_red_name|[]": "酸性溶液瓶",
+    "en|Item|item_med_bottle_red_name|[]": "Bottle of Acidic Solution",
+    "ru|Item|item_med_bottle_red_name|[]": "Бутылка кислотного раствора",
+    "zh|Item|item_med_bottle_blue_name|[]": "碱性溶液瓶",
+    "en|Item|item_med_bottle_blue_name|[]": "Bottle of Basic Solution",
+    "ru|Item|item_med_bottle_blue_name|[]": "Бутылка щелочного раствора",
+    "zh|Item|item_med_bottle_violet_name|[]": "N-羟甲基碱溶液瓶",
+    "en|Item|item_med_bottle_violet_name|[]": "Bottle of N-Methylol Base",
+    "ru|Item|item_med_bottle_violet_name|[]": "Бутылка N-метилолового основания",
+    "zh|Item|item_med_bottle_orange_name|[]": "还原剂瓶",
+    "en|Item|item_med_bottle_orange_name|[]": "Bottle of Reducing Agent",
+    "ru|Item|item_med_bottle_orange_name|[]": "Бутылка восстановителя",
+    "zh|Item|item_med_bottle_small_pink_name|[]": "脂合剂瓶",
+    "en|Item|item_med_bottle_small_pink_name|[]": "Bottle of Lipobond Agent",
+    "ru|Item|item_med_bottle_small_pink_name|[]": "Бутылка жиросвязывающего агента",
+    "zh|Item|item_1ml_dropper_name|[]": "1毫升滴管",
+    "en|Item|item_1ml_dropper_name|[]": "1ml Dropper",
+    "ru|Item|item_1ml_dropper_name|[]": "Пипетка (1 мл)",
+    "zh|Item|item_5ml_dropper_name|[]": "5毫升滴管",
+    "en|Item|item_5ml_dropper_name|[]": "5ml Dropper",
+    "ru|Item|item_5ml_dropper_name|[]": "Пипетка (5 мл)",
+    "zh|Item|item_25ml_cylinder_name|[]": "25毫升量筒",
+    "en|Item|item_25ml_cylinder_name|[]": "25ml Graduated Cylinder",
+    "ru|Item|item_25ml_cylinder_name|[]": "Мерный цилиндр (25 мл)",
+    "zh|Item|item_50ml_cylinder_name|[]": "50毫升量筒",
+    "en|Item|item_50ml_cylinder_name|[]": "50ml Graduated Cylinder",
+    "ru|Item|item_50ml_cylinder_name|[]": "Мерный цилиндр (50 мл)",
+    "zh|Item|item_100ml_cylinder_name|[]": "100毫升量筒",
+    "en|Item|item_100ml_cylinder_name|[]": "100ml Graduated Cylinder",
+    "ru|Item|item_100ml_cylinder_name|[]": "Мерный цилиндр (100 мл)",
+    "zh|Item|item_large_bottled_water_name|[]": "瓶装水（大）",
+    "en|Item|item_large_bottled_water_name|[]": "Bottle of Water (Large)",
+    "ru|Item|item_large_bottled_water_name|[]": "Бутылка воды (большая)",
+    "zh|Item|item_water_jug_name|[]": "桶装水",
+    "en|Item|item_water_jug_name|[]": "Jug of Water",
+    "ru|Item|item_water_jug_name|[]": "Канистра воды",
+    "zh|Item|item_soda_red_name|[]": "汽水",
+    "en|Item|item_soda_red_name|[]": "Soda",
+    "ru|Item|item_soda_red_name|[]": "Содовая",
+    "zh|Item|item_energy_drink_name|[]": "能量饮料",
+    "en|Item|item_energy_drink_name|[]": "Energy Drink",
+    "ru|Item|item_energy_drink_name|[]": "Энергетик",
+    "zh|Item|item_nudka_name|[]": "努特加",
+    "en|Item|item_nudka_name|[]": "Nudka",
+    "ru|Item|item_nudka_name|[]": "Нудка",
+    "zh|Item|item_galaxy_blend_name|[]": "繁星果糊",
+    "en|Item|item_galaxy_blend_name|[]": "Galaxy Blend",
+    "ru|Item|item_galaxy_blend_name|[]": "Паста «Галактика»",
+    "zh|Item|item_cat_bar_name|[]": "猫咪巧克力棒",
+    "en|Item|item_cat_bar_name|[]": "Cat Chocolate Bar",
+    "ru|Item|item_cat_bar_name|[]": "Шоколадный батончик CAT",
+    "zh|Item|item_li_eat_snackbar_name|[]": "轻食能量棒",
+    "en|Item|item_li_eat_snackbar_name|[]": "Li-Eat Snack Bar",
+    "ru|Item|item_li_eat_snackbar_name|[]": "Батончик Li-Eat",
+    "zh|Item|item_small_raw_meat_name|[]": "生肉（小）",
+    "en|Item|item_small_raw_meat_name|[]": "Raw Meat (Small)",
+    "ru|Item|item_small_raw_meat_name|[]": "Маленький кусочек сырого мяса",
+    "zh|Item|item_morsel_name|[]": "一口食物",
+    "en|Item|item_morsel_name|[]": "Morsel",
+    "ru|Item|item_morsel_name|[]": "Кусочек",
+    "zh|Item|item_small_morsel_name|[]": "一小口食物",
+    "en|Item|item_small_morsel_name|[]": "Small Morsel",
+    "ru|Item|item_small_morsel_name|[]": "Маленький кусочек",
+    "zh|Item|item_raw_meat_name|[]": "生肉（标准）",
+    "en|Item|item_raw_meat_name|[]": "Raw Meat (Standard)",
+    "ru|Item|item_raw_meat_name|[]": "Кусок сырого мяса",
+    "zh|Item|item_fat_meat_name|[]": "动物脂肪",
+    "en|Item|item_fat_meat_name|[]": "Animal Fat",
+    "ru|Item|item_fat_meat_name|[]": "Животный жир",
+    "zh|Item|item_meat_scrap_name|[]": "动物下水",
+    "en|Item|item_meat_scrap_name|[]": "Offal",
+    "ru|Item|item_meat_scrap_name|[]": "Субпродукты",
+    "zh|Item|item_cup_noodle_name|[]": "速食拉面",
+    "en|Item|item_cup_noodle_name|[]": "Instant Ramen",
+    "ru|Item|item_cup_noodle_name|[]": "Лапша быстрого приготовления",
+    "zh|Item|item_water_ration_name|[]": "密封水配给包（标准）",
+    "en|Item|item_water_ration_name|[]": "Sealed Water Ration (Standard)",
+    "ru|Item|item_water_ration_name|[]": "Стандартная порция воды в герметичной упаковке",
+    "zh|Item|item_water_ration_small_name|[]": "密封水配给包（小）",
+    "en|Item|item_water_ration_small_name|[]": "Sealed Water Ration (Small)",
+    "ru|Item|item_water_ration_small_name|[]": "Маленькая порция воды в герметичной упаковке",
+    "zh|Item|item_processed_cheese_name|[]": "合成奶酪",
+    "en|Item|item_processed_cheese_name|[]": "Processed Cheese",
+    "ru|Item|item_processed_cheese_name|[]": "Переработанный сыр",
+    "zh|Item|item_beis_icecream_name|[]": "贝氏优质香草冰淇淋",
+    "en|Item|item_beis_icecream_name|[]": "Bei's Premium Vanilla Icecream",
+    "ru|Item|item_beis_icecream_name|[]": "Премиальное ванильное мороженое Bei's",
+    "zh|Item|item_furnace_name|[]": "熔炉",
+    "en|Item|item_furnace_name|[]": "Furnace",
+    "ru|Item|item_furnace_name|[]": "Горн",
+    "zh|Item|item_hydroponic_name|[]": "水培系统",
+    "en|Item|item_hydroponic_name|[]": "Hydroponic System",
+    "ru|Item|item_hydroponic_name|[]": "Гидропонная система",
+    "zh|Item|item_3d_printer_name|[]": "3D打印机",
+    "en|Item|item_3d_printer_name|[]": "3D Printer",
+    "ru|Item|item_3d_printer_name|[]": "3D-принтер",
+    "zh|Item|item_recharger_name|[]": "充能器",
+    "en|Item|item_recharger_name|[]": "Recharger",
+    "ru|Item|item_recharger_name|[]": "Зарядник",
+    "zh|Item|item_powerblock_name|[]": "能量阵列",
+    "en|Item|item_powerblock_name|[]": "PowerBloc",
+    "ru|Item|item_powerblock_name|[]": "Силовой блок",
+    "zh|Item|item_makeshift_reactor_name|[]": "简易微型核反应堆",
+    "en|Item|item_makeshift_reactor_name|[]": "Makeshift Micro Nuclear Reactor",
+    "ru|Item|item_makeshift_reactor_name|[]": "Маленький самодельный ядерный реактор",
+    "zh|Item|item_security_alarm_name|[]": "警报系统",
+    "en|Item|item_security_alarm_name|[]": "Alarm System",
+    "ru|Item|item_security_alarm_name|[]": "Система сигнализации",
+    "zh|Item|item_storage_coordinator_name|[]": "储物协调器",
+    "en|Item|item_storage_coordinator_name|[]": "Storage Coordinator",
+    "ru|Item|item_storage_coordinator_name|[]": "Координатор хранилищ",
+    "zh|Item|item_mirage_projector_name|[]": "幻影投影仪",
+    "en|Item|item_mirage_projector_name|[]": "Mirage Projector",
+    "ru|Item|item_mirage_projector_name|[]": "Проектор «Мираж»",
+    "zh|Item|item_moisture_farm_name|[]": "水分收集器",
+    "en|Item|item_moisture_farm_name|[]": "Moisture Farm",
+    "ru|Item|item_moisture_farm_name|[]": "Конденсатор влаги",
+    "zh|Item|item_water_purifier_name|[]": "净水器",
+    "en|Item|item_water_purifier_name|[]": "Water Purifier",
+    "ru|Item|item_water_purifier_name|[]": "Очиститель воды",
+    "zh|Item|item_desequencer_name|[]": "密码解序器",
+    "en|Item|item_desequencer_name|[]": "Cryptographic Desequencer",
+    "ru|Item|item_desequencer_name|[]": "Криптографический десеквенсор",
+    "zh|Item|item_bottle_printer_name|[]": "水瓶打印机",
+    "en|Item|item_bottle_printer_name|[]": "Bottle Printer",
+    "ru|Item|item_bottle_printer_name|[]": "Бутылочный принтер",
+    "zh|Item|item_heating_plate_name|[]": "加热板",
+    "en|Item|item_heating_plate_name|[]": "Heating Plate",
+    "ru|Item|item_heating_plate_name|[]": "Термоплита",
+    "zh|Item|item_blender_name|[]": "搅拌机",
+    "en|Item|item_blender_name|[]": "Blender",
+    "ru|Item|item_blender_name|[]": "Блендер",
+    "zh|Item|item_evaporator_name|[]": "蒸发器",
+    "en|Item|item_evaporator_name|[]": "Evaporator",
+    "ru|Item|item_evaporator_name|[]": "Испаритель",
+    "zh|Item|item_chem_finisher_name|[]": "化学制剂成型机",
+    "en|Item|item_chem_finisher_name|[]": "Chem Finisher",
+    "ru|Item|item_chem_finisher_name|[]": "Упаковщик химической продукции",
+    "zh|Item|item_cassette_player_name|[]": "磁带播放器",
+    "en|Item|item_cassette_player_name|[]": "Cassette Player",
+    "ru|Item|item_cassette_player_name|[]": "Кассетный проигрыватель",
+    "zh|Item|item_vending_machine_name|[]": "自动售货机",
+    "en|Item|item_vending_machine_name|[]": "Vending Machine",
+    "ru|Item|item_vending_machine_name|[]": "Торговый автомат",
+    "zh|Item|item_vending_fountain_name|[]": "自动售水机",
+    "en|Item|item_vending_fountain_name|[]": "Vending Fountain",
+    "ru|Item|item_vending_fountain_name|[]": "Автомат по продаже воды",
+    "zh|Item|item_vending_machine_core_name|[]": "自动售货机核心",
+    "en|Item|item_vending_machine_core_name|[]": "Vending Machine Core",
+    "ru|Item|item_vending_machine_core_name|[]": "Центральный блок торгового автомата",
+    "zh|Item|item_vending_fountain_core_name|[]": "自动售水机核心",
+    "en|Item|item_vending_fountain_core_name|[]": "Vending Fountain Core",
+    "ru|Item|item_vending_fountain_core_name|[]": "Центральный блок автомата по продаже воды",
+    "zh|Item|item_age_well_name|[]": "催陈器",
+    "en|Item|item_age_well_name|[]": "AgeWell",
+    "ru|Item|item_age_well_name|[]": "Устаритель",
+    "zh|Item|item_fridge_name|[]": "冰箱",
+    "en|Item|item_fridge_name|[]": "Fridge",
+    "ru|Item|item_fridge_name|[]": "Холодильник",
+    "zh|Item|item_rds_name|[]": "红点瞄准镜",
+    "en|Item|item_rds_name|[]": "Red Dot Sight",
+    "ru|Item|item_rds_name|[]": "Коллиматорный прицел",
+    "zh|Item|item_rds_makeshift_name|[]": "简易红点瞄准镜",
+    "en|Item|item_rds_makeshift_name|[]": "Makeshift Red Dot Sight",
+    "ru|Item|item_rds_makeshift_name|[]": "Самодельный коллиматорный прицел",
+    "zh|Item|item_silencer_name|[]": "消音器",
+    "en|Item|item_silencer_name|[]": "Suppressor",
+    "ru|Item|item_silencer_name|[]": "Глушитель",
+    "zh|Item|item_silencer2_name|[]": "夜枭消音器",
+    "en|Item|item_silencer2_name|[]": "Night Owl Suppressor",
+    "ru|Item|item_silencer2_name|[]": "Глушитель «Сова»",
+    "zh|Item|item_silencer_makeshift_name|[]": "简易消音器",
+    "en|Item|item_silencer_makeshift_name|[]": "Makeshift Suppressor",
+    "ru|Item|item_silencer_makeshift_name|[]": "Самодельный глушитель",
+    "zh|Item|item_barrel_name|[]": "外接式加长枪管",
+    "en|Item|item_barrel_name|[]": "Attachable Extended Barrel",
+    "ru|Item|item_barrel_name|[]": "Съёмный удлинённый ствол",
+    "zh|Item|item_compensator_name|[]": "补偿器",
+    "en|Item|item_compensator_name|[]": "Compensator",
+    "ru|Item|item_compensator_name|[]": "Компенсатор",
+    "zh|Item|item_mag_10mm_name|[]": "10毫米弹匣",
+    "en|Item|item_mag_10mm_name|[]": "10mm Magazine",
+    "ru|Item|item_mag_10mm_name|[]": "Магазин 10 мм",
+    "zh|Item|item_mag_10mm_high_name|[]": "大容量10毫米弹匣",
+    "en|Item|item_mag_10mm_high_name|[]": "High Capacity 10mm Magazine",
+    "ru|Item|item_mag_10mm_high_name|[]": "Магазин большой ёмкости 10 мм",
+    "zh|Item|item_mag_10mm_ext_name|[]": "加长10毫米弹匣",
+    "en|Item|item_mag_10mm_ext_name|[]": "Extended 10mm Magazine",
+    "ru|Item|item_mag_10mm_ext_name|[]": "Увеличенный магазин 10 мм",
+    "zh|Item|item_mag_22_name|[]": ".22弹匣",
+    "en|Item|item_mag_22_name|[]": ".22 Magazine",
+    "ru|Item|item_mag_22_name|[]": "Магазин .22",
+    "zh|Item|item_mag_22_high_name|[]": "大容量.22弹匣",
+    "en|Item|item_mag_22_high_name|[]": "High Capacity .22 Magazine",
+    "ru|Item|item_mag_22_high_name|[]": "Магазин большой ёмкости .22",
+    "zh|Item|item_mag_22_ext_name|[]": "加长.22弹匣",
+    "en|Item|item_mag_22_ext_name|[]": "Extended .22 Magazine",
+    "ru|Item|item_mag_22_ext_name|[]": "Увеличенный магазин .22",
+    "zh|Item|item_mag_10mm_smg_name|[]": "10毫米冲锋枪弹匣",
+    "en|Item|item_mag_10mm_smg_name|[]": "10mm SMG Magazine",
+    "ru|Item|item_mag_10mm_smg_name|[]": "Магазин для ПП 10 мм",
+    "zh|Item|item_mag_10mm_smg_high_name|[]": "大容量10毫米冲锋枪弹匣",
+    "en|Item|item_mag_10mm_smg_high_name|[]": "10mm High Capacity SMG Magazine",
+    "ru|Item|item_mag_10mm_smg_high_name|[]": "Магазин большой ёмкости для ПП 10 мм",
+    "zh|Item|item_mag_10mm_smg_box_name|[]": "10毫米冲锋枪箱式弹匣",
+    "en|Item|item_mag_10mm_smg_box_name|[]": "10mm SMG Box Magazine",
+    "ru|Item|item_mag_10mm_smg_box_name|[]": "Коробчатый магазин для ПП 10 мм",
+    "zh|Item|item_laser_name|[]": "激光瞄准器",
+    "en|Item|item_laser_name|[]": "Laser Sight",
+    "ru|Item|item_laser_name|[]": "Лазерный прицел",
+    "zh|Item|item_laser2_name|[]": "目标捕获装置",
+    "en|Item|item_laser2_name|[]": "Target Acquisition Device",
+    "ru|Item|item_laser2_name|[]": "Устройство захвата цели",
+    "zh|Item|item_laser_toy_name|[]": "玩具激光笔",
+    "en|Item|item_laser_toy_name|[]": "Toy Laser Pointer",
+    "ru|Item|item_laser_toy_name|[]": "Игрушечная лазерная указка",
+    "zh|Item|item_bipod_name|[]": "两脚架",
+    "en|Item|item_bipod_name|[]": "Bipod",
+    "ru|Item|item_bipod_name|[]": "Сошка",
+    "zh|Item|item_gl_name|[]": "25毫米下挂式榴弹发射器",
+    "en|Item|item_gl_name|[]": "Underbarrel 25mm Grenade Launcher",
+    "ru|Item|item_gl_name|[]": "Подствольный 25-мм гранатомёт",
+    "zh|Item|item_grip_name|[]": "前握把",
+    "en|Item|item_grip_name|[]": "Foregrip",
+    "ru|Item|item_grip_name|[]": "Передняя рукоятка",
+    "zh|Item|item_stock_name|[]": "“守护者”枪托",
+    "en|Item|item_stock_name|[]": "Guardian Stock",
+    "ru|Item|item_stock_name|[]": "Ложе «Хранитель»",
+    "zh|Item|item_short_stock_name|[]": "“小圆盾”枪托",
+    "en|Item|item_short_stock_name|[]": "Buckler Stock",
+    "ru|Item|item_short_stock_name|[]": "Ложе «Щит»",
+    "zh|Item|item_internal_springs_name|[]": "高耐久内部弹簧组",
+    "en|Item|item_internal_springs_name|[]": "High Durability Internal Springs",
+    "ru|Item|item_internal_springs_name|[]": "Высокопрочные внутренние пружины",
+    "zh|Item|item_internal_springs_improved_name|[]": "改良内部弹簧组",
+    "en|Item|item_internal_springs_improved_name|[]": "Improved Internal Springs",
+    "ru|Item|item_internal_springs_improved_name|[]": "Улучшенные внутренние пружины",
+    "zh|Item|item_trigger_group_name|[]": "精调扳机组",
+    "en|Item|item_trigger_group_name|[]": "Tuned Trigger Group",
+    "ru|Item|item_trigger_group_name|[]": "Настроенный спусковой механизм",
+    "zh|Item|item_match_barrel_name|[]": "比赛级枪管",
+    "en|Item|item_match_barrel_name|[]": "Match Grade Barrel",
+    "ru|Item|item_match_barrel_name|[]": "Матчевый ствол",
+    "zh|Item|item_pistol_switch_name|[]": "手枪自动阻铁",
+    "en|Item|item_pistol_switch_name|[]": "Pistol Auto Sear",
+    "ru|Item|item_pistol_switch_name|[]": "Шептало автоматического огня для пистолета",
+    "zh|Item|item_ammo_display_name|[]": "弹药显示器",
+    "en|Item|item_ammo_display_name|[]": "Ammo Display",
+    "ru|Item|item_ammo_display_name|[]": "Счётчик заряда",
+    "zh|Item|item_grip_gel_name|[]": "触感记忆握把凝胶",
+    "en|Item|item_grip_gel_name|[]": "Tactile Memory Grip Gel",
+    "ru|Item|item_grip_gel_name|[]": "Накладки из геля с памятью формы",
+    "zh|Item|item_printed_gun_name|[]": "“解放者”3D打印手枪",
+    "en|Item|item_printed_gun_name|[]": "Liberator 3D Printed Pistol",
+    "ru|Item|item_printed_gun_name|[]": "Напечатанный на 3D-принтере пистолет «Освободитель»",
+    "zh|Item|item_handmade_pistol_name|[]": "“巢火”紧凑型手枪",
+    "en|Item|item_handmade_pistol_name|[]": "Nestfire Compact",
+    "ru|Item|item_handmade_pistol_name|[]": "Nestfire Compact",
+    "zh|Item|item_heavy_handmade_pistol_name|[]": "“铁铸10”手枪",
+    "en|Item|item_heavy_handmade_pistol_name|[]": "Ironcraft 10",
+    "ru|Item|item_heavy_handmade_pistol_name|[]": "Айронкрафт 10",
+    "zh|Item|item_glock_receiver_name|[]": "哨兵3型。",
+    "en|Item|item_glock_receiver_name|[]": "Sentinel Mk. III.",
+    "ru|Item|item_glock_receiver_name|[]": "Sentinel Mk. III.",
+    "zh|Item|item_smg_name|[]": "“和平使者”重型冲锋枪",
+    "en|Item|item_smg_name|[]": "Peacemaker Heavy SMG",
+    "ru|Item|item_smg_name|[]": "Тяжёлый пистолет-пулемёт «Миротворец»",
+    "zh|Item|item_shotgun_name|[]": "“壁垒”双动式霰弹枪",
+    "en|Item|item_shotgun_name|[]": "Rampart Dual-Action Shotgun",
+    "ru|Item|item_shotgun_name|[]": "Самозарядный дробовик «Рампарт»",
+    "zh|Item|item_revolver_name|[]": "兰斯维尔左轮手枪",
+    "en|Item|item_revolver_name|[]": "Lancewell Revolver",
+    "ru|Item|item_revolver_name|[]": "Револьвер «Лансвелл»",
+    "zh|Item|item_stun_gun_name|[]": "“脉冲卫士”电击枪",
+    "en|Item|item_stun_gun_name|[]": "PulseGuard Stun Gun",
+    "ru|Item|item_stun_gun_name|[]": "Электрошокер «ПульсГард»",
+    "zh|Item|item_small_pistol_ammo_name|[]": ".22 SR弹药",
+    "en|Item|item_small_pistol_ammo_name|[]": ".22 SR Ammunition",
+    "ru|Item|item_small_pistol_ammo_name|[]": "Патроны .22 SR",
+    "zh|Item|item_small_pistol_ammo_p_name|[]": ".22 SR弹药（穿甲）",
+    "en|Item|item_small_pistol_ammo_p_name|[]": ".22 SR Ammunition (AP)",
+    "ru|Item|item_small_pistol_ammo_p_name|[]": "Бронебойные патроны .22 SR",
+    "zh|Item|item_small_pistol_ammo_nl_name|[]": ".22 SR弹药（非致命）",
+    "en|Item|item_small_pistol_ammo_nl_name|[]": ".22 SR Ammunition (Non-Lethal)",
+    "ru|Item|item_small_pistol_ammo_nl_name|[]": "Нелетальные патроны .22 SR",
+    "zh|Item|item_heavy_pistol_ammo_name|[]": "10毫米弹药",
+    "en|Item|item_heavy_pistol_ammo_name|[]": "10mm Ammunition",
+    "ru|Item|item_heavy_pistol_ammo_name|[]": "Патроны калибра 10 мм",
+    "zh|Item|item_heavy_pistol_ammo_p_name|[]": "10毫米弹药（穿甲弹）",
+    "en|Item|item_heavy_pistol_ammo_p_name|[]": "10mm Ammunition (AP)",
+    "ru|Item|item_heavy_pistol_ammo_p_name|[]": "Патроны 10 мм (бронебойные)",
+    "zh|Item|item_heavy_pistol_ammo_nl_name|[]": "10毫米弹药（非致命）",
+    "en|Item|item_heavy_pistol_ammo_nl_name|[]": "10mm Ammunition (Non-Lethal)",
+    "ru|Item|item_heavy_pistol_ammo_nl_name|[]": "Нелетальные патроны калибра 10 мм",
+    "zh|Item|item_tazer_name|[]": "电击枪",
+    "en|Item|item_tazer_name|[]": "Tazer",
+    "ru|Item|item_tazer_name|[]": "Электрошокер",
+    "zh|Item|item_handmade_pistol_frame_name|[]": "“巢火”紧凑型手枪框架",
+    "en|Item|item_handmade_pistol_frame_name|[]": "Nestfire Compact Frame",
+    "ru|Item|item_handmade_pistol_frame_name|[]": "Рама Nestfire Compact",
+    "zh|Item|item_heavy_handmade_pistol_frame_name|[]": "“铁铸10”手枪框架",
+    "en|Item|item_heavy_handmade_pistol_frame_name|[]": "Ironcraft 10 Frame",
+    "ru|Item|item_heavy_handmade_pistol_frame_name|[]": "Рама Айронкрафт 10",
+    "zh|Mechanic|husbandry_cage_name|[]": "动物笼",
+    "en|Mechanic|husbandry_cage_name|[]": "Animal Cage",
+    "ru|Mechanic|husbandry_cage_name|[]": "Клетка для животных",
+    "zh|Item|livestock_feed_dispenser_name|[]": "牲畜饲料分配器",
+    "en|Item|livestock_feed_dispenser_name|[]": "Livestock Feed Dispenser",
+    "ru|Item|livestock_feed_dispenser_name|[]": "Кормушка для скота",
+    "zh|Item|item_auto_butcher_name|[]": "自动屠宰机",
+    "en|Item|item_auto_butcher_name|[]": "Auto Butcher",
+    "ru|Item|item_auto_butcher_name|[]": "Автобойня",
+    "zh|Item|item_marking_pen_name|[]": "标记笔",
+    "en|Item|item_marking_pen_name|[]": "Marking Pen",
+    "ru|Item|item_marking_pen_name|[]": "Маркер",
+    "zh|Item|husbandry_feces_small_name|[]": "动物粪便（小）",
+    "en|Item|husbandry_feces_small_name|[]": "Animal Feces (Small)",
+    "ru|Item|husbandry_feces_small_name|[]": "Экскременты животных (маленькая кучка)",
+    "zh|Item|husbandry_feces_medium_name|[]": "动物粪便",
+    "en|Item|husbandry_feces_medium_name|[]": "Animal Feces",
+    "ru|Item|husbandry_feces_medium_name|[]": "Помёт животных",
+    "zh|Item|husbandry_feces_large_name|[]": "动物粪便（大）",
+    "en|Item|husbandry_feces_large_name|[]": "Animal Feces (Large)",
+    "ru|Item|husbandry_feces_large_name|[]": "Экскременты животных (большая куча)",
+    "zh|Item|husbandry_vacuum_robot_name|[]": "清洁机器人",
+    "en|Item|husbandry_vacuum_robot_name|[]": "Cleaner Robot",
+    "ru|Item|husbandry_vacuum_robot_name|[]": "Робот-уборщик",
+    "zh|Item|husbandry_rat_name|[]": "老鼠",
+    "en|Item|husbandry_rat_name|[]": "Rat",
+    "ru|Item|husbandry_rat_name|[]": "Крыса",
+    "zh|Mechanic|liquid_livestock_steroid|[]": "牲畜类固醇血清",
+    "en|Mechanic|liquid_livestock_steroid|[]": "Livestock Steroid Serum",
+    "ru|Mechanic|liquid_livestock_steroid|[]": "Стероидная сыворотка для скота",
+    "zh|Mechanic|liquid_livestock_immunity|[]": "牲畜免疫血清",
+    "en|Mechanic|liquid_livestock_immunity|[]": "Livestock Immunity Serum",
+    "ru|Mechanic|liquid_livestock_immunity|[]": "Иммунная сыворотка для скота",
+    "zh|Item|husbandry_mouse_trap_name|[]": "捕鼠夹",
+    "en|Item|husbandry_mouse_trap_name|[]": "Mouse Trap",
+    "ru|Item|husbandry_mouse_trap_name|[]": "Мышеловка",
+    "zh|Item|item_ras_name|[]": "循环水养殖系统",
+    "en|Item|item_ras_name|[]": "Recirculating Aquaculture System",
+    "ru|Item|item_ras_name|[]": "Система замкнутого цикла для аквакультуры",
+    "zh|Item|item_ras_water_tank_name|[]": "循环水养殖系统水箱",
+    "en|Item|item_ras_water_tank_name|[]": "RAS Water Tank",
+    "ru|Item|item_ras_water_tank_name|[]": "Бак для СЗЦ",
+    "zh|Item|item_tilapia_skin_graft_name|[]": "罗非鱼植皮片",
+    "en|Item|item_tilapia_skin_graft_name|[]": "Tilapia Skin Graft",
+    "ru|Item|item_tilapia_skin_graft_name|[]": "Кожа тиляпии, готовая к пересадке",
+    "zh|Item|item_tiny_fish_fillet_name|[]": "鱼肉片（极小）",
+    "en|Item|item_tiny_fish_fillet_name|[]": "Tiny Fish Fillet",
+    "ru|Item|item_tiny_fish_fillet_name|[]": "Крошечное рыбное филе",
+    "zh|Item|item_fish_scrap_name|[]": "鱼类边角料",
+    "en|Item|item_fish_scrap_name|[]": "Fish Scrap",
+    "ru|Item|item_fish_scrap_name|[]": "Рыбные отходы",
+    "zh|Item|item_small_fish_fillet_name|[]": "鱼肉片（小）",
+    "en|Item|item_small_fish_fillet_name|[]": "Small Fish Fillet",
+    "ru|Item|item_small_fish_fillet_name|[]": "Маленькое рыбное филе",
+    "zh|Item|item_fish_fillet_name|[]": "鱼肉片",
+    "en|Item|item_fish_fillet_name|[]": "Fish Fillet",
+    "ru|Item|item_fish_fillet_name|[]": "Рыбное филе",
+    "zh|Item|item_large_fish_fillet_name|[]": "鱼肉片（大）",
+    "en|Item|item_large_fish_fillet_name|[]": "Large Fish Fillet",
+    "ru|Item|item_large_fish_fillet_name|[]": "Большое рыбное филе",
+    "zh|Item|item_gutterflow_pellet_name|[]": "污泥饲料粒",
+    "en|Item|item_gutterflow_pellet_name|[]": "Gutterflow Pellet",
+    "ru|Item|item_gutterflow_pellet_name|[]": "Канализационные гранулы",
+    "zh|Item|item_industrial_fish_feed_name|[]": "工业鱼饲料",
+    "en|Item|item_industrial_fish_feed_name|[]": "Industrial Fish Feed",
+    "ru|Item|item_industrial_fish_feed_name|[]": "Корм промышленного производства для рыб",
+    "zh|Item|item_small_eel_fillet_name|[]": "鳗鱼肉片（小）",
+    "en|Item|item_small_eel_fillet_name|[]": "Small Eel Fillet",
+    "ru|Item|item_small_eel_fillet_name|[]": "Маленькое филе угря",
+    "zh|Item|item_eel_fillet_name|[]": "鳗鱼肉片",
+    "en|Item|item_eel_fillet_name|[]": "Eel Fillet",
+    "ru|Item|item_eel_fillet_name|[]": "Филе угря",
+    "zh|Item|item_caviar_name|[]": "鱼子酱",
+    "en|Item|item_caviar_name|[]": "Caviar",
+    "ru|Item|item_caviar_name|[]": "Икра",
+    "zh|Item|item_sturgeon_roe_name|[]": "鲟鱼卵",
+    "en|Item|item_sturgeon_roe_name|[]": "Sturgeon Roe",
+    "ru|Item|item_sturgeon_roe_name|[]": "Икра осетра",
+    "zh|Item|item_nutrifruit_name|[]": "营养果",
+    "en|Item|item_nutrifruit_name|[]": "Nutrifruit",
+    "ru|Item|item_nutrifruit_name|[]": "Нутрифрукты",
+    "zh|Item|item_nutrifruit_seed_name|[]": "营养果种子",
+    "en|Item|item_nutrifruit_seed_name|[]": "Nutrifruit Seed",
+    "ru|Item|item_nutrifruit_seed_name|[]": "Семена нутрифруктов",
+    "zh|Item|item_kotton_fiber_name|[]": "韧棉纤维",
+    "en|Item|item_kotton_fiber_name|[]": "Kotton Fiber",
+    "ru|Item|item_kotton_fiber_name|[]": "Коттоновое волокно",
+    "zh|Item|item_kotton_seed_name|[]": "韧棉种子",
+    "en|Item|item_kotton_seed_name|[]": "Kotton Seed",
+    "ru|Item|item_kotton_seed_name|[]": "Семена коттона",
+    "zh|Item|item_dream_cap_name|[]": "梦帽菇",
+    "en|Item|item_dream_cap_name|[]": "Dream Cap",
+    "ru|Item|item_dream_cap_name|[]": "Сонник",
+    "zh|Item|item_dream_cap_seed_name|[]": "梦帽菇孢子",
+    "en|Item|item_dream_cap_seed_name|[]": "Dream Cap Spores",
+    "ru|Item|item_dream_cap_seed_name|[]": "Споры сонника",
+    "zh|Item|item_meal_cap_name|[]": "食用帽菇",
+    "en|Item|item_meal_cap_name|[]": "Meal Cap",
+    "ru|Item|item_meal_cap_name|[]": "Съедобник",
+    "zh|Item|item_nightmare_cap_name|[]": "梦魇帽菇",
+    "en|Item|item_nightmare_cap_name|[]": "Nightmare Cap",
+    "ru|Item|item_nightmare_cap_name|[]": "Кошмарник",
+    "zh|Item|item_plant_analyser_name|[]": "植物分析仪",
+    "en|Item|item_plant_analyser_name|[]": "Plant Analyzer",
+    "ru|Item|item_plant_analyser_name|[]": "Анализатор растений",
+    "zh|Item|item_coffee_bean_name|[]": "咖啡豆",
+    "en|Item|item_coffee_bean_name|[]": "Coffee Beans",
+    "ru|Item|item_coffee_bean_name|[]": "Кофейные зёрна",
+    "zh|Item|item_fillerweed_name|[]": "填料草",
+    "en|Item|item_fillerweed_name|[]": "Fillerweed",
+    "ru|Item|item_fillerweed_name|[]": "Набей-трава",
+    "zh|Item|item_fillerweed_seed_name|[]": "填料草种子",
+    "en|Item|item_fillerweed_seed_name|[]": "Fillerweed Seed",
+    "ru|Item|item_fillerweed_seed_name|[]": "Семена набей-травы",
+    "zh|Item|item_hydroreed_seed_name|[]": "水培芦苇种子",
+    "en|Item|item_hydroreed_seed_name|[]": "Hydroreed Seed",
+    "ru|Item|item_hydroreed_seed_name|[]": "Семена гидротростника",
+    "zh|Item|item_bloomberry_seed_name|[]": "荧光莓种子",
+    "en|Item|item_bloomberry_seed_name|[]": "Bloomberry Seed",
+    "ru|Item|item_bloomberry_seed_name|[]": "Семена цветоягоды",
+    "zh|Item|item_metal_ingot_name|[]": "金属锭",
+    "en|Item|item_metal_ingot_name|[]": "Metal Ingot",
+    "ru|Item|item_metal_ingot_name|[]": "Слиток металла",
+    "zh|Item|item_common_chemical_name|[]": "化学用品（普通）",
+    "en|Item|item_common_chemical_name|[]": "Chemical Supplies (Common)",
+    "ru|Item|item_common_chemical_name|[]": "Химические припасы (обычные)",
+    "zh|Item|item_restricted_chemical_name|[]": "化学用品（管制）",
+    "en|Item|item_restricted_chemical_name|[]": "Chemical Supplies (Restricted)",
+    "ru|Item|item_restricted_chemical_name|[]": "Химические припасы (ограниченного доступа)",
+    "zh|Item|item_common_medical_name|[]": "医疗用品（普通）",
+    "en|Item|item_common_medical_name|[]": "Medical Supplies (Common)",
+    "ru|Item|item_common_medical_name|[]": "Медицинские припасы (обычные)",
+    "zh|Item|item_restricted_medical_name|[]": "医疗用品（管制）",
+    "en|Item|item_restricted_medical_name|[]": "Medical Supplies (Restricted)",
+    "ru|Item|item_restricted_medical_name|[]": "Медицинские припасы (ограниченного доступа)",
+    "zh|Item|item_scrap_metal_name|[]": "废金属",
+    "en|Item|item_scrap_metal_name|[]": "Scrap Metal",
+    "ru|Item|item_scrap_metal_name|[]": "Металлолом",
+    "zh|Item|item_junk_name|[]": "垃圾",
+    "en|Item|item_junk_name|[]": "Junk",
+    "ru|Item|item_junk_name|[]": "Хлам",
+    "zh|Item|item_common_ore_name|[]": "金属矿石",
+    "en|Item|item_common_ore_name|[]": "Metal Ore",
+    "ru|Item|item_common_ore_name|[]": "Металлическая руда",
+    "zh|Item|item_rare_ore_name|[]": "稀有金属矿石",
+    "en|Item|item_rare_ore_name|[]": "Rare Metal Ore",
+    "ru|Item|item_rare_ore_name|[]": "Редкая металлическая руда",
+    "zh|Item|item_common_electronic_name|[]": "电子元件（普通）",
+    "en|Item|item_common_electronic_name|[]": "Electronic Parts (Common)",
+    "ru|Item|item_common_electronic_name|[]": "Электронные компоненты (обычные)",
+    "zh|Item|item_rare_electronic_name|[]": "电子元件（稀有）",
+    "en|Item|item_rare_electronic_name|[]": "Electronic Parts (Rare)",
+    "ru|Item|item_rare_electronic_name|[]": "Электронные компоненты (редкие)",
+    "zh|Item|item_hypertech_electronic_name|[]": "电子元件（超科技）",
+    "en|Item|item_hypertech_electronic_name|[]": "Electronic Parts (Hypertech)",
+    "ru|Item|item_hypertech_electronic_name|[]": "Электронные компоненты (гипертех)",
+    "zh|Item|item_wire_name|[]": "线缆",
+    "en|Item|item_wire_name|[]": "Wire",
+    "ru|Item|item_wire_name|[]": "Провода",
+    "zh|Item|item_printer_plastic_name|[]": "3D打印耗材",
+    "en|Item|item_printer_plastic_name|[]": "3D Printing Filament",
+    "ru|Item|item_printer_plastic_name|[]": "Нить для 3D-принтера",
+    "zh|Item|item_flux_agent_name|[]": "助熔剂（基础）",
+    "en|Item|item_flux_agent_name|[]": "Flux Smelting Agent (Basic)",
+    "ru|Item|item_flux_agent_name|[]": "Флюс для плавки (обычный)",
+    "zh|Item|item_advanced_flux_agent_name|[]": "助熔剂（高级）",
+    "en|Item|item_advanced_flux_agent_name|[]": "Flux Smelting Agent (Advanced)",
+    "ru|Item|item_advanced_flux_agent_name|[]": "Флюс для плавки (улучшенный)",
+    "zh|Item|item_gun_part_name|[]": "枪械零件",
+    "en|Item|item_gun_part_name|[]": "Gun Parts",
+    "ru|Item|item_gun_part_name|[]": "Детали оружия",
+    "zh|Item|item_nuclear_waste_name|[]": "放射性废料",
+    "en|Item|item_nuclear_waste_name|[]": "Radioactive Waste",
+    "ru|Item|item_nuclear_waste_name|[]": "Радиоактивные отходы",
+    "zh|Item|item_black_injector_name|[]": "赛纳普斯注射器",
+    "en|Item|item_black_injector_name|[]": "Synaprest Injector",
+    "ru|Item|item_black_injector_name|[]": "Инъектор Синапреста",
+    "zh|Item|item_pink_injector_name|[]": "奥克西莫注射器",
+    "en|Item|item_pink_injector_name|[]": "Oxymore Injector",
+    "ru|Item|item_pink_injector_name|[]": "Инъектор Оксимора",
+    "zh|Item|item_pink_alt_injector_name|[]": "奥克莫吸注射器",
+    "en|Item|item_pink_alt_injector_name|[]": "Nomore Injector",
+    "ru|Item|item_pink_alt_injector_name|[]": "Инъектор Оксинета",
+    "zh|Item|item_large_purple_injector_name|[]": "免疫宁注射器",
+    "en|Item|item_large_purple_injector_name|[]": "Immunivax Injector",
+    "ru|Item|item_large_purple_injector_name|[]": "Инъектор Иммунивакса",
+    "zh|Item|item_pure_white_injector_name|[]": "纳洛通注射器",
+    "en|Item|item_pure_white_injector_name|[]": "Naloxgone Injector",
+    "ru|Item|item_pure_white_injector_name|[]": "Инъектор Нелоксона",
+    "zh|Item|item_birth_control_pill_name|[]": "避孕药",
+    "en|Item|item_birth_control_pill_name|[]": "Birth Control Pill",
+    "ru|Item|item_birth_control_pill_name|[]": "Противозачаточные таблетки",
+    "zh|Item|item_fanta_pill_name|[]": "芬太片",
+    "en|Item|item_fanta_pill_name|[]": "Phanta Pill",
+    "ru|Item|item_fanta_pill_name|[]": "Таблетка Фенты",
+    "zh|Item|item_phagimycin_pill_name|[]": "噬菌霉素片",
+    "en|Item|item_phagimycin_pill_name|[]": "Phagimycin Pill",
+    "ru|Item|item_phagimycin_pill_name|[]": "Таблетка фагимицина",
+    "zh|Item|item_unlicensed_phagimycin_pill_name|[]": "无证噬菌霉素片",
+    "en|Item|item_unlicensed_phagimycin_pill_name|[]": "Unlicensed Phagimycin Pill",
+    "ru|Item|item_unlicensed_phagimycin_pill_name|[]": "Таблетка самодельного фагимицина",
+    "zh|Item|item_zyanide_pill_name|[]": "山奈德片",
+    "en|Item|item_zyanide_pill_name|[]": "Zyanide Pill",
+    "ru|Item|item_zyanide_pill_name|[]": "Таблетка зианида",
+    "zh|Item|item_smelling_salt_name|[]": "嗅盐",
+    "en|Item|item_smelling_salt_name|[]": "Smelling Salts",
+    "ru|Item|item_smelling_salt_name|[]": "Нюхательное средство",
+    "zh|Item|item_bandage_name|[]": "基础绷带",
+    "en|Item|item_bandage_name|[]": "Basic Bandage",
+    "ru|Item|item_bandage_name|[]": "Обычный бинт",
+    "zh|Item|item_hemostatic_bandage_name|[]": "止血绷带",
+    "en|Item|item_hemostatic_bandage_name|[]": "Hemostatic Bandage",
+    "ru|Item|item_hemostatic_bandage_name|[]": "Гемостатический бинт",
+    "zh|Item|item_topical_bandage_name|[]": "外用药膏绷带",
+    "en|Item|item_topical_bandage_name|[]": "Topical Medication Bandage",
+    "ru|Item|item_topical_bandage_name|[]": "Бинт с заживляющим средством",
+    "zh|Item|item_blood_bag_name|[]": "血袋",
+    "en|Item|item_blood_bag_name|[]": "Blood Bag",
+    "ru|Item|item_blood_bag_name|[]": "Пакет с кровью",
+    "zh|Item|item_blue_blood_bag_name|[]": "一袋“蓝血”",
+    "en|Item|item_blue_blood_bag_name|[]": "Bag of \"Blue Blood\"",
+    "ru|Item|item_blue_blood_bag_name|[]": "Пакет с «голубой кровью»",
+    "zh|Item|item_dream_dust_name|[]": "一小瓶“梦尘”",
+    "en|Item|item_dream_dust_name|[]": "Vial of \"Dream Dust\"",
+    "ru|Item|item_dream_dust_name|[]": "Флакон «пыли сновидений»",
+    "zh|Item|item_nightmare_dust_name|[]": "一小瓶“梦魇尘”",
+    "en|Item|item_nightmare_dust_name|[]": "Vial of \"Nightmare Dust\"",
+    "ru|Item|item_nightmare_dust_name|[]": "Флакон «пыли кошмаров»",
+    "zh|Item|item_caffeine_pill_name|[]": "咖啡因药片",
+    "en|Item|item_caffeine_pill_name|[]": "Caffeine Pill",
+    "ru|Item|item_caffeine_pill_name|[]": "Таблетка кофеина",
+    "zh|Item|item_salve_name|[]": "南丁格尔软膏",
+    "en|Item|item_salve_name|[]": "Nightingale's Salve",
+    "ru|Item|item_salve_name|[]": "Сестринская мазь",
+    "zh|Item|item_rubbing_alcohol_name|[]": "医用酒精",
+    "en|Item|item_rubbing_alcohol_name|[]": "Rubbing Alcohol",
+    "ru|Item|item_rubbing_alcohol_name|[]": "Медицинский спирт",
+    "zh|Item|item_zerochew_name|[]": "一板零嚼",
+    "en|Item|item_zerochew_name|[]": "ZeroChew Tab",
+    "ru|Item|item_zerochew_name|[]": "Таблетка Античавка",
+    "zh|Item|item_chem_scanner_name|[]": "成分光谱仪",
+    "en|Item|item_chem_scanner_name|[]": "Composition Spectrometer",
+    "ru|Item|item_chem_scanner_name|[]": "Спектрометр",
+    "zh|Item|item_surgery_tool_name|[]": "外科手术工具套装",
+    "en|Item|item_surgery_tool_name|[]": "Surgery Toolset",
+    "ru|Item|item_surgery_tool_name|[]": "Хирургический набор",
+    "zh|Item|item_kitchen_knife_name|[]": "厨刀",
+    "en|Item|item_kitchen_knife_name|[]": "Kitchen Knife",
+    "ru|Item|item_kitchen_knife_name|[]": "Кухонный нож",
+    "zh|Item|item_box_cutter_name|[]": "美工刀",
+    "en|Item|item_box_cutter_name|[]": "Box Cutter",
+    "ru|Item|item_box_cutter_name|[]": "Канцелярский нож",
+    "zh|Item|item_combat_knife_name|[]": "战斗匕首",
+    "en|Item|item_combat_knife_name|[]": "Combat Knife",
+    "ru|Item|item_combat_knife_name|[]": "Боевой нож",
+    "zh|Item|item_kitchen_cleaver_name|[]": "切肉刀",
+    "en|Item|item_kitchen_cleaver_name|[]": "Meat Cleaver",
+    "ru|Item|item_kitchen_cleaver_name|[]": "Топорик для мяса",
+    "zh|Item|item_combat_machete_name|[]": "战斗砍刀",
+    "en|Item|item_combat_machete_name|[]": "Combat Machete",
+    "ru|Item|item_combat_machete_name|[]": "Боевое мачете",
+    "zh|Item|item_pipe_weapon_name|[]": "铅管",
+    "en|Item|item_pipe_weapon_name|[]": "Lead Pipe",
+    "ru|Item|item_pipe_weapon_name|[]": "Свинцовая труба",
+    "zh|Item|item_stun_baton_name|[]": "眩晕警棍",
+    "en|Item|item_stun_baton_name|[]": "Stun Baton",
+    "ru|Item|item_stun_baton_name|[]": "Шоковая дубинка",
+    "zh|Item|item_crowbar_name|[]": "撬棍",
+    "en|Item|item_crowbar_name|[]": "Crowbar",
+    "ru|Item|item_crowbar_name|[]": "Лом",
+    "zh|Item|item_hatchet_name|[]": "短柄斧",
+    "en|Item|item_hatchet_name|[]": "Hatchet",
+    "ru|Item|item_hatchet_name|[]": "Топорик",
+    "zh|Item|item_glass_shard_shiv_name|[]": "玻璃刀",
+    "en|Item|item_glass_shard_shiv_name|[]": "Glass Shiv",
+    "ru|Item|item_glass_shard_shiv_name|[]": "Самодельный стеклянный ножик",
+    "zh|Item|item_skinning_knife_name|[]": "剥皮刀",
+    "en|Item|item_skinning_knife_name|[]": "Skinning Knife",
+    "ru|Item|item_skinning_knife_name|[]": "Нож для свежевания",
+    "zh|Item|item_energy_credit_name|[]": "能量电池",
+    "en|Item|item_energy_credit_name|[]": "Energy Cell",
+    "ru|Item|item_energy_credit_name|[]": "Энергоэлемент",
+    "zh|Item|item_energy_credit_breeder_name|[]": "自充电能量电池",
+    "en|Item|item_energy_credit_breeder_name|[]": "Self Charging Energy Cell",
+    "ru|Item|item_energy_credit_breeder_name|[]": "Самозарядный энергоэлемент",
+    "zh|Item|item_energy_credit_ext_name|[]": "能量电池（2型）",
+    "en|Item|item_energy_credit_ext_name|[]": "Energy Cell (Mk. II)",
+    "ru|Item|item_energy_credit_ext_name|[]": "Энергоэлемент второго поколения",
+    "zh|Item|item_energy_credit_dis_name|[]": "一次性电池",
+    "en|Item|item_energy_credit_dis_name|[]": "Disposable Battery",
+    "ru|Item|item_energy_credit_dis_name|[]": "Одноразовая батарея",
+    "zh|Item|item_current_converter_name|[]": "电流转换器",
+    "en|Item|item_current_converter_name|[]": "Current Converter",
+    "ru|Item|item_current_converter_name|[]": "Преобразователь тока",
+    "zh|Item|item_hypertech_power_cell_name|[]": "超科技能源单元",
+    "en|Item|item_hypertech_power_cell_name|[]": "Hypertech Power Cell",
+    "ru|Item|item_hypertech_power_cell_name|[]": "Гипертех-энергоячейка",
+    "zh|Item|item_glass_shard_name|[]": "碎玻璃",
+    "en|Item|item_glass_shard_name|[]": "Glass Shard",
+    "ru|Item|item_glass_shard_name|[]": "Осколок стекла",
+    "zh|Item|item_intel_sec_name|[]": "治安部档案",
+    "en|Item|item_intel_sec_name|[]": "Security Record",
+    "ru|Item|item_intel_sec_name|[]": "Документ Службы безопасности",
+    "zh|Item|item_flashlight_name|[]": "手电筒",
+    "en|Item|item_flashlight_name|[]": "Flashlight",
+    "ru|Item|item_flashlight_name|[]": "Фонарик",
+    "zh|Item|item_newspaper_name|[]": "报纸",
+    "en|Item|item_newspaper_name|[]": "Newspaper",
+    "ru|Item|item_newspaper_name|[]": "Газета",
+    "zh|Item|item_tutorial_book_name|[]": "导师手册",
+    "en|Item|item_tutorial_book_name|[]": "Mentor's Handbook",
+    "ru|Item|item_tutorial_book_name|[]": "Блокнот Наставника",
+    "zh|Item|item_cigarette_guide_name|[]": "海明威鉴定指南",
+    "en|Item|item_cigarette_guide_name|[]": "Hemingway Identification Guide",
+    "ru|Item|item_cigarette_guide_name|[]": "Руководство по оценке сигарет HEMINGWAY",
+    "zh|Item|item_cigarette_color_name|[]": "海明威色卡",
+    "en|Item|item_cigarette_color_name|[]": "Hemingway Color Checker",
+    "ru|Item|item_cigarette_color_name|[]": "Цветовая шкала для проверки сигарет HEMINGWAY",
+    "zh|UI|book_hand_name|[]": "仿生机械手鉴定指南",
+    "en|UI|book_hand_name|[]": "Cybernetic Hand Appraisal Guide",
+    "ru|UI|book_hand_name|[]": "Руководство по оценке кибернетической руки",
+    "zh|Item|item_fuel_guide_name|[]": "等离子燃料匣鉴定指南",
+    "en|Item|item_fuel_guide_name|[]": "Plasma Cartridge Appraisal Guide",
+    "ru|Item|item_fuel_guide_name|[]": "Руководство по оценке плазменных картриджей",
+    "zh|Item|item_ribwich_guide_name|[]": "肋明治鉴定指南",
+    "en|Item|item_ribwich_guide_name|[]": "Ribwich Appraisal Guide",
+    "ru|Item|item_ribwich_guide_name|[]": "Руководство по оценке сэндвичей RIBWICH",
+    "zh|Item|item_stamp_guide_name|[]": "食品券鉴定手册",
+    "en|Item|item_stamp_guide_name|[]": "Food Stamp Identification Handbook",
+    "ru|Item|item_stamp_guide_name|[]": "Памятка по идентификации продуктовых карточек",
+    "zh|Item|item_injector_guide_name|[]": "免疫宁检测指南",
+    "en|Item|item_injector_guide_name|[]": "Immunivax Assessment Guide",
+    "ru|Item|item_injector_guide_name|[]": "Руководство по оценке инъекторов Иммунивакса",
+    "zh|Item|item_water_guide_name|[]": "水资源交易手册",
+    "en|Item|item_water_guide_name|[]": "Water Trading Manual",
+    "ru|Item|item_water_guide_name|[]": "Инструкция по торговле водой",
+    "zh|Item|item_lottery_info_name|[]": "下层区彩票说明",
+    "en|Item|item_lottery_info_name|[]": "Lower Levels Lottery Information",
+    "ru|Item|item_lottery_info_name|[]": "Информация о лотерее Нижних уровней",
+    "zh|Item|item_hydroponic_guide_name|[]": "水培农业手册",
+    "en|Item|item_hydroponic_guide_name|[]": "Hydroponic Farming Manual",
+    "ru|Item|item_hydroponic_guide_name|[]": "Инструкция по гидропонному фермерству",
+    "zh|Item|item_chemistry_guide_name|[]": "化学手册",
+    "en|Item|item_chemistry_guide_name|[]": "Chemistry Manual",
+    "ru|Item|item_chemistry_guide_name|[]": "Руководство по химии",
+    "zh|Item|item_deed_name|[]": "房契",
+    "en|Item|item_deed_name|[]": "Deed",
+    "ru|Item|item_deed_name|[]": "Право собственности",
+    "zh|Item|item_ingot_book_name|[]": "冶金手册",
+    "en|Item|item_ingot_book_name|[]": "Metallurgy Manual",
+    "ru|Item|item_ingot_book_name|[]": "Инструкция по металлургии",
+    "zh|Item|item_wine_book_name|[]": "荧光莓果酿发酵指南",
+    "en|Item|item_wine_book_name|[]": "BloomBerry Wine Fermenting Guide",
+    "ru|Item|item_wine_book_name|[]": "Руководство по изготовлению вина из цветоягод",
+    "zh|UI|ui_aug_guide_name|[]": "改造体鉴别指南",
+    "en|UI|ui_aug_guide_name|[]": "Augmented Identification Guide",
+    "ru|UI|ui_aug_guide_name|[]": "Руководство по идентификации аугментированных",
+    "zh|Item|item_lou_old_orders_name|[]": "共和国旧军令",
+    "en|Item|item_lou_old_orders_name|[]": "Old Republic Orders",
+    "ru|Item|item_lou_old_orders_name|[]": "Старый приказ Республики",
+    "zh|Item|item_republic_transmitter_name|[]": "共和国发射器",
+    "en|Item|item_republic_transmitter_name|[]": "Republic Transmitter",
+    "ru|Item|item_republic_transmitter_name|[]": "Передатчик Республики",
+    "zh|Item|item_logo_checker_name|[]": "共和国标志校验卡",
+    "en|Item|item_logo_checker_name|[]": "Republic Logo Checker",
+    "ru|Item|item_logo_checker_name|[]": "Образец символа Республики",
+    "zh|Item|item_mentor_contract_name|[]": "租赁协议",
+    "en|Item|item_mentor_contract_name|[]": "Lease Agreement",
+    "ru|Item|item_mentor_contract_name|[]": "Договор аренды",
+    "zh|Item|item_business_permit_name|[]": "营业许可证",
+    "en|Item|item_business_permit_name|[]": "Business Permit",
+    "ru|Item|item_business_permit_name|[]": "Разрешение на ведение бизнеса",
+    "zh|Item|item_procurement_slip_name|[]": "采购凭单",
+    "en|Item|item_procurement_slip_name|[]": "Procurement Slip",
+    "ru|Item|item_procurement_slip_name|[]": "Записка с заказом",
+    "zh|Item|item_slip_name|[]": "凭单",
+    "en|Item|item_slip_name|[]": "Slip",
+    "ru|Item|item_slip_name|[]": "Талон",
+    "zh|Item|item_handnote_name|[]": "手写便签",
+    "en|Item|item_handnote_name|[]": "Handnote",
+    "ru|Item|item_handnote_name|[]": "Заметка",
+    "zh|Item|item_scav_token_name|[]": "拾荒者信物",
+    "en|Item|item_scav_token_name|[]": "Scavenger's Token",
+    "ru|Item|item_scav_token_name|[]": "Значок мусорщика",
+    "zh|Item|item_black_lamp_name|[]": "暗灯",
+    "en|Item|item_black_lamp_name|[]": "Black Lamp",
+    "ru|Item|item_black_lamp_name|[]": "Чёрная лампа",
+    "zh|Item|item_dossier_name|[]": "档案箱",
+    "en|Item|item_dossier_name|[]": "Dossier",
+    "ru|Item|item_dossier_name|[]": "Папка",
+    "zh|Item|item_trashcan_name|[]": "垃圾桶",
+    "en|Item|item_trashcan_name|[]": "Trash Can",
+    "ru|Item|item_trashcan_name|[]": "Мусорка",
+    "zh|Item|item_drain_name|[]": "排水口",
+    "en|Item|item_drain_name|[]": "Water Drain",
+    "ru|Item|item_drain_name|[]": "Слив",
+    "zh|Item|item_faucet_name|[]": "水龙头",
+    "en|Item|item_faucet_name|[]": "Water Faucet",
+    "ru|Item|item_faucet_name|[]": "Водопроводный кран",
+    "zh|Item|item_cmd_keycard_name|[]": "一次性钥匙卡（指挥）",
+    "en|Item|item_cmd_keycard_name|[]": "Disposable Keycard (Command)",
+    "ru|Item|item_cmd_keycard_name|[]": "Одноразовая ключ-карта руководства станции",
+    "zh|Item|item_sec_keycard_name|[]": "一次性钥匙卡（治安）",
+    "en|Item|item_sec_keycard_name|[]": "Disposable Keycard (Security)",
+    "ru|Item|item_sec_keycard_name|[]": "Одноразовая ключ-карта Службы безопасности",
+    "zh|Item|item_sci_keycard_name|[]": "一次性钥匙卡（研发）",
+    "en|Item|item_sci_keycard_name|[]": "Disposable Keycard (Research)",
+    "ru|Item|item_sci_keycard_name|[]": "Одноразовая ключ-карта исследователя",
+    "zh|Item|item_med_keycard_name|[]": "一次性钥匙卡（医疗）",
+    "en|Item|item_med_keycard_name|[]": "Disposable Keycard (Medical)",
+    "ru|Item|item_med_keycard_name|[]": "Одноразовая ключ-карта медработника",
+    "zh|Item|item_eng_keycard_name|[]": "一次性钥匙卡（工程）",
+    "en|Item|item_eng_keycard_name|[]": "Disposable Keycard (Engineering)",
+    "ru|Item|item_eng_keycard_name|[]": "Одноразовая ключ-карта инженера",
+    "zh|Item|item_sup_keycard_name|[]": "一次性钥匙卡（补给）",
+    "en|Item|item_sup_keycard_name|[]": "Disposable Keycard (Supply)",
+    "ru|Item|item_sup_keycard_name|[]": "Одноразовая ключ-карта Отдела поставок",
+    "zh|Item|item_ser_keycard_name|[]": "一次性钥匙卡（服务）",
+    "en|Item|item_ser_keycard_name|[]": "Disposable Keycard (Service)",
+    "ru|Item|item_ser_keycard_name|[]": "Одноразовая ключ-карта Отдела обслуживания",
+    "zh|Item|item_blank_keycard_name|[]": "一次性钥匙卡（空白）",
+    "en|Item|item_blank_keycard_name|[]": "Disposable Keycard (Blank)",
+    "ru|Item|item_blank_keycard_name|[]": "Одноразовая ключ-карта (пустая)",
+    "zh|Item|item_joe_card_name|[]": "名片（乔·王尔德）",
+    "en|Item|item_joe_card_name|[]": "Business Card (Joe Wild)",
+    "ru|Item|item_joe_card_name|[]": "Визитка Джо Уайлда",
+    "zh|Item|item_card_brewer_name|[]": "名片（红魔鬼酿酒厂）",
+    "en|Item|item_card_brewer_name|[]": "Business Card (Red Imp Brewery)",
+    "ru|Item|item_card_brewer_name|[]": "Визитка пивоварни «Красный бес»",
+    "zh|Item|item_card_mining_name|[]": "名片（GP采矿合作社）",
+    "en|Item|item_card_mining_name|[]": "Business Card (GP Mining Coop)",
+    "ru|Item|item_card_mining_name|[]": "Визитка кооператива GP Mining",
+    "zh|Item|item_card_pharma_name|[]": "名片（药商）",
+    "en|Item|item_card_pharma_name|[]": "Business Card (Pharmacist)",
+    "ru|Item|item_card_pharma_name|[]": "Визитка фармацевта",
+    "zh|Item|item_card_chem_name|[]": "名片（化学家）",
+    "en|Item|item_card_chem_name|[]": "Business Card (Chemist)",
+    "ru|Item|item_card_chem_name|[]": "Визитка химика",
+    "zh|Item|item_card_rev_name|[]": "名片（绿）",
+    "en|Item|item_card_rev_name|[]": "Business Card (Green)",
+    "ru|Item|item_card_rev_name|[]": "Зелёная визитка",
+    "zh|Item|item_permit_gun_1_name|[]": "I级武器许可证",
+    "en|Item|item_permit_gun_1_name|[]": "Class I Weapon Permit",
+    "ru|Item|item_permit_gun_1_name|[]": "Разрешение на оружие 1-го класса",
+    "zh|Item|item_permit_gun_2_name|[]": "II级武器许可证",
+    "en|Item|item_permit_gun_2_name|[]": "Class II Weapon Permit",
+    "ru|Item|item_permit_gun_2_name|[]": "Разрешение на оружие 2-го класса",
+    "zh|Item|item_permit_gun_3_name|[]": "III级武器许可证",
+    "en|Item|item_permit_gun_3_name|[]": "Class III Weapon Permit",
+    "ru|Item|item_permit_gun_3_name|[]": "Разрешение на оружие 3-го класса",
+    "zh|Item|item_canister_mbs_name|[]": "MBS神经毒气",
+    "en|Item|item_canister_mbs_name|[]": "MBS Nerve Gas",
+    "ru|Item|item_canister_mbs_name|[]": "Нервно-паралитический газ МБС",
+    "zh|Item|item_sec_slip_name|[]": "事件回执单",
+    "en|Item|item_sec_slip_name|[]": "Incident Slip",
+    "ru|Item|item_sec_slip_name|[]": "Талон с данными об инциденте",
+    "zh|Item|item_wanted_paper_name|[]": "治安部通缉名单",
+    "en|Item|item_wanted_paper_name|[]": "Security Wanted List",
+    "ru|Item|item_wanted_paper_name|[]": "Список разыскиваемых Службой безопасности",
+    "zh|Item|item_food_stamp_name|[]": "食品券",
+    "en|Item|item_food_stamp_name|[]": "Food Stamp",
+    "ru|Item|item_food_stamp_name|[]": "Продуктовая карточка",
+    "zh|Item|item_debris_pile_name|[]": "杂物堆",
+    "en|Item|item_debris_pile_name|[]": "Pile of Debris",
+    "ru|Item|item_debris_pile_name|[]": "Куча мусора",
+    "zh|Item|item_hand|[]": "仿生机械手",
+    "en|Item|item_hand|[]": "Cybernetic Hand",
+    "ru|Item|item_hand|[]": "Кибернетическая рука",
+    "zh|Item|item_postit_name|[]": "便签",
+    "en|Item|item_postit_name|[]": "Postit",
+    "ru|Item|item_postit_name|[]": "Стикер",
+    "zh|Item|item_exchange_directive_name|[]": "地下交易所清单",
+    "en|Item|item_exchange_directive_name|[]": "Underground Exchange Directive",
+    "ru|Item|item_exchange_directive_name|[]": "Директива Подземного обменника",
+    "zh|Item|item_cassette_prefix|[]": "音乐磁带 - ",
+    "zh|Item|item_cassette_track_perseverance|[]": "毅力",
+    "zh|Item|item_cassette_pristine|[]": " （完好）",
+    "en|Item|item_cassette_prefix|[]": "Music Cassette - ",
+    "en|Item|item_cassette_track_perseverance|[]": "Perseverance",
+    "en|Item|item_cassette_pristine|[]": " (Pristine)",
+    "ru|Item|item_cassette_prefix|[]": "Кассета с музыкой — ",
+    "ru|Item|item_cassette_track_perseverance|[]": "Perseverance",
+    "ru|Item|item_cassette_pristine|[]": " (в безупречном состоянии)",
+    "zh|Item|item_cassette_track_datasphere|[]": "数据领域",
+    "en|Item|item_cassette_track_datasphere|[]": "Datasphere",
+    "ru|Item|item_cassette_track_datasphere|[]": "Datasphere",
+    "zh|Item|item_cassette_track_high_stakes|[]": "高风险",
+    "en|Item|item_cassette_track_high_stakes|[]": "High Stakes",
+    "ru|Item|item_cassette_track_high_stakes|[]": "High Stakes",
+    "zh|Item|item_cassette_track_stardust|[]": "星尘",
+    "en|Item|item_cassette_track_stardust|[]": "Stardust",
+    "ru|Item|item_cassette_track_stardust|[]": "Stardust",
+    "zh|Item|item_cassette_track_afterglow|[]": "余晖",
+    "en|Item|item_cassette_track_afterglow|[]": "Afterglow",
+    "ru|Item|item_cassette_track_afterglow|[]": "Afterglow",
+    "zh|Item|item_cassette_track_spaceflight|[]": "太空飞行",
+    "en|Item|item_cassette_track_spaceflight|[]": "Spaceflight",
+    "ru|Item|item_cassette_track_spaceflight|[]": "Spaceflight",
+    "zh|Item|item_cassette_track_dark_matter|[]": "暗物质",
+    "en|Item|item_cassette_track_dark_matter|[]": "Dark Matter",
+    "ru|Item|item_cassette_track_dark_matter|[]": "Dark Matter",
+    "zh|Item|item_cassette_damaged|[]": " （受损）",
+    "en|Item|item_cassette_damaged|[]": " (Damaged)",
+    "ru|Item|item_cassette_damaged|[]": " (повреждённая)",
+    "zh|Item|item_cassette_corrupted|[]": " （损坏）",
+    "en|Item|item_cassette_corrupted|[]": " (Corrupted)",
+    "ru|Item|item_cassette_corrupted|[]": " (испорченная)",
+    "zh|Item|item_cassette_track_a_bao_a_qu|[]": "A Bao A Qu",
+    "en|Item|item_cassette_track_a_bao_a_qu|[]": "A Bao A Qu",
+    "ru|Item|item_cassette_track_a_bao_a_qu|[]": "A Bao A Qu",
+    "zh|Item|item_cassette_track_the_wailing|[]": "The Wailing",
+    "en|Item|item_cassette_track_the_wailing|[]": "The Wailing",
+    "ru|Item|item_cassette_track_the_wailing|[]": "The Wailing",
+    "zh|Item|item_cassette_track_long_star_river|[]": "Long Star River",
+    "en|Item|item_cassette_track_long_star_river|[]": "Long Star River",
+    "ru|Item|item_cassette_track_long_star_river|[]": "Long Star River",
+    "zh|Item|item_cassette_track_deluge|[]": "Deluge",
+    "en|Item|item_cassette_track_deluge|[]": "Deluge",
+    "ru|Item|item_cassette_track_deluge|[]": "Deluge",
+    "zh|Item|item_cassette_track_spellsinger|[]": "Spellsinger Radio Edition",
+    "en|Item|item_cassette_track_spellsinger|[]": "Spellsinger Radio Edition",
+    "ru|Item|item_cassette_track_spellsinger|[]": "Spellsinger Radio Edition",
+    "zh|Item|item_cassette_track_golden_lotus|[]": "Golden Lotus",
+    "en|Item|item_cassette_track_golden_lotus|[]": "Golden Lotus",
+    "ru|Item|item_cassette_track_golden_lotus|[]": "Golden Lotus",
+    "zh|Item|item_cassette_track_junkyard_jockey|[]": "Junkyard Jockey",
+    "en|Item|item_cassette_track_junkyard_jockey|[]": "Junkyard Jockey",
+    "ru|Item|item_cassette_track_junkyard_jockey|[]": "Junkyard Jockey",
+    "zh|Item|item_expedition_log_name|[]": "探险日志",
+    "en|Item|item_expedition_log_name|[]": "Expedition Log",
+    "ru|Item|item_expedition_log_name|[]": "Экспедиционный журнал",
+    "zh|Item|item_ribwich_name|[]": "袋装肋排三明治",
+    "en|Item|item_ribwich_name|[]": "Packaged Rib Sandwich",
+    "ru|Item|item_ribwich_name|[]": "Сэндвич RIBWICH в упаковке",
+    "zh|Item|item_scratcher_name|[]": "刮刮乐彩票",
+    "en|Item|item_scratcher_name|[]": "Scratcher Ticket",
+    "ru|Item|item_scratcher_name|[]": "Лотерейный билет",
+    "zh|Item|item_gamblers_coin_name|[]": "赌徒硬币",
+    "en|Item|item_gamblers_coin_name|[]": "Gambler's Coin",
+    "ru|Item|item_gamblers_coin_name|[]": "Монета игрока",
+    "zh|Item|item_scratcher_stack_name|[]": "一叠刮刮乐彩票（5张）",
+    "en|Item|item_scratcher_stack_name|[]": "Stack of Scratcher Tickets (5)",
+    "ru|Item|item_scratcher_stack_name|[]": "Стопка лотерейных билетов (5 шт.)",
+    "zh|Item|item_plasma_fuel_name|[]": "等离子燃料匣",
+    "en|Item|item_plasma_fuel_name|[]": "Plasma Cartridge",
+    "ru|Item|item_plasma_fuel_name|[]": "Плазменный картридж",
+    "zh|Item|item_aug_scanner_name|[]": "改造体扫描仪",
+    "en|Item|item_aug_scanner_name|[]": "Aug Scanner",
+    "ru|Item|item_aug_scanner_name|[]": "Сканер аугментики",
+    "zh|Item|item_blank_module_name|[]": "空白模组",
+    "en|Item|item_blank_module_name|[]": "Blank Module",
+    "ru|Item|item_blank_module_name|[]": "Пустой модуль",
+    "zh|Item|item_system_module_performance_name|[]": "性能模组",
+    "en|Item|item_system_module_performance_name|[]": "Performance Module",
+    "ru|Item|item_system_module_performance_name|[]": "Модуль показателей",
+    "zh|Item|item_system_module_efficiancy_name|[]": "效率模组",
+    "en|Item|item_system_module_efficiancy_name|[]": "Efficiency Module",
+    "ru|Item|item_system_module_efficiancy_name|[]": "Модуль эффективности",
+    "zh|Item|item_system_module_quality_name|[]": "质量模组",
+    "en|Item|item_system_module_quality_name|[]": "Quality Module",
+    "ru|Item|item_system_module_quality_name|[]": "Модуль качества",
+    "zh|Item|item_system_module_overclock_name|[]": "超频模组",
+    "en|Item|item_system_module_overclock_name|[]": "Overclock Module",
+    "ru|Item|item_system_module_overclock_name|[]": "Модуль разгона",
+    "zh|Item|item_system_module_eco_name|[]": "环保模组",
+    "en|Item|item_system_module_eco_name|[]": "Eco Module",
+    "ru|Item|item_system_module_eco_name|[]": "Модуль экологичности",
+    "zh|Item|item_system_module_fineness_name|[]": "精炼模组",
+    "en|Item|item_system_module_fineness_name|[]": "Refinement Module",
+    "ru|Item|item_system_module_fineness_name|[]": "Модуль усовершенствования",
+    "zh|Item|item_system_module_streamlining_name|[]": "优化模组",
+    "en|Item|item_system_module_streamlining_name|[]": "Streamlining Module",
+    "ru|Item|item_system_module_streamlining_name|[]": "Модуль упрощения",
+    "zh|Item|item_system_module_ruined_name|[]": "报废模组",
+    "en|Item|item_system_module_ruined_name|[]": "Ruined Module",
+    "ru|Item|item_system_module_ruined_name|[]": "Сломанный модуль",
+    "zh|Item|item_system_module_corrupt_name|[]": "损坏模组",
+    "en|Item|item_system_module_corrupt_name|[]": "Corrupted Module",
+    "ru|Item|item_system_module_corrupt_name|[]": "Повреждённый модуль",
+    "zh|Item|item_farm_module_nutrifruit_name|[]": "营养果水培模组",
+    "en|Item|item_farm_module_nutrifruit_name|[]": "Nutrifruit Hydroponic Module",
+    "ru|Item|item_farm_module_nutrifruit_name|[]": "Модуль для выращивания нутрифруктов",
+    "zh|Item|item_farm_module_dream_cap_name|[]": "梦帽菇中和水培模组",
+    "en|Item|item_farm_module_dream_cap_name|[]": "Dream Cap Neutralizer Hydroponic Module",
+    "ru|Item|item_farm_module_dream_cap_name|[]": "Модуль нейтрализации сонников",
+    "zh|Item|item_farm_module_kotton_loom_name|[]": "韧棉自动织造水培模组",
+    "en|Item|item_farm_module_kotton_loom_name|[]": "Kotton Auto Loom Hydroponic Module",
+    "ru|Item|item_farm_module_kotton_loom_name|[]": "Автоматический ткацкий станок для коттона",
+    "zh|Item|item_farm_module_nightmare_cap_name|[]": "梦帽菇梦魇化水培模组",
+    "en|Item|item_farm_module_nightmare_cap_name|[]": "Dream Cap Nightmare Hydroponic Module",
+    "ru|Item|item_farm_module_nightmare_cap_name|[]": "Модуль кошмаризации сонников",
+    "zh|Item|item_farm_module_fillerweed_production_name|[]": "填料草增产水培模组",
+    "en|Item|item_farm_module_fillerweed_production_name|[]": "Fillerweed Production Hydroponic Module",
+    "ru|Item|item_farm_module_fillerweed_production_name|[]": "Модуль для производства набей-травы",
+    "zh|Item|item_farm_module_hydroreed_filter_name|[]": "水培芦苇滤芯模组",
+    "en|Item|item_farm_module_hydroreed_filter_name|[]": "Hydroreed Filter Hydroponic Module",
+    "ru|Item|item_farm_module_hydroreed_filter_name|[]": "Модуль с фильтром из гидротростника",
+    "zh|Item|item_farm_module_smuggler_name|[]": "水培走私模组",
+    "en|Item|item_farm_module_smuggler_name|[]": "Hydroponic Smuggler Module",
+    "ru|Item|item_farm_module_smuggler_name|[]": "Модуль контрабандиста-гидропонщика",
+    "zh|Item|item_evaporator_module_solvent_recovery_name|[]": "蒸发器溶剂回收模组",
+    "en|Item|item_evaporator_module_solvent_recovery_name|[]": "Evaporator Solvent Recovery Module",
+    "ru|Item|item_evaporator_module_solvent_recovery_name|[]": "Модуль восстановления растворителя для испарителя",
+    "zh|Item|item_printer_module_metal_name|[]": "金属打印模组",
+    "en|Item|item_printer_module_metal_name|[]": "Metal Printer Module",
+    "ru|Item|item_printer_module_metal_name|[]": "Модуль печати из металла",
+    "zh|Item|item_system_uncapped_neural_core_name|[]": "神经核心模组（无限制）",
+    "en|Item|item_system_uncapped_neural_core_name|[]": "Neural Core Module (Uncapped)",
+    "ru|Item|item_system_uncapped_neural_core_name|[]": "Модуль с нейронным ядром (неограниченный)",
+    "zh|Item|item_alarm_module_transmitter_name|[]": "警报传输模组",
+    "en|Item|item_alarm_module_transmitter_name|[]": "Alarm Transmitter Module",
+    "ru|Item|item_alarm_module_transmitter_name|[]": "Модуль оповещения о тревоге",
+    "zh|Item|item_furnace_module_blast_name|[]": "熔炉模组（高炉）",
+    "en|Item|item_furnace_module_blast_name|[]": "Furnace Module (Blast)",
+    "ru|Item|item_furnace_module_blast_name|[]": "Модуль для горна (поддув)",
+    "zh|Item|item_furnace_module_junk_name|[]": "熔炉模组（垃圾处理）",
+    "en|Item|item_furnace_module_junk_name|[]": "Furnace Module (Junk Processing)",
+    "ru|Item|item_furnace_module_junk_name|[]": "Модуль для горна (переработка хлама)",
+    "zh|Item|item_system_capped_neural_core_name|[]": "神经核心模组（受限）",
+    "en|Item|item_system_capped_neural_core_name|[]": "Neural Core Module (Capped)",
+    "ru|Item|item_system_capped_neural_core_name|[]": "Модуль с нейронным ядром (ограниченный)",
+    "zh|Item|item_crypto_module_sec_name|[]": "密码解序器芯片（治安）",
+    "en|Item|item_crypto_module_sec_name|[]": "Cryptographic Desequencer Chip (Security)",
+    "ru|Item|item_crypto_module_sec_name|[]": "Чип для криптографического десеквенсора (Служба безопасности)",
+    "zh|Item|item_crypto_module_cmd_name|[]": "密码解序器芯片（指挥）",
+    "en|Item|item_crypto_module_cmd_name|[]": "Cryptographic Desequencer Chip (Command)",
+    "ru|Item|item_crypto_module_cmd_name|[]": "Чип для криптографического десеквенсора (руководство станции)",
+    "zh|Item|item_crypto_module_med_name|[]": "密码解序器芯片（医疗）",
+    "en|Item|item_crypto_module_med_name|[]": "Cryptographic Desequencer Chip (Medical)",
+    "ru|Item|item_crypto_module_med_name|[]": "Чип для криптографического десеквенсора (Медицинский отдел)",
+    "zh|Item|item_crypto_module_eng_name|[]": "密码解序器芯片（工程）",
+    "en|Item|item_crypto_module_eng_name|[]": "Cryptographic Desequencer Chip (Engineering)",
+    "ru|Item|item_crypto_module_eng_name|[]": "Чип для криптографического десеквенсора (Инженерный отдел)",
+    "zh|Item|item_crypto_module_sup_name|[]": "密码解序器芯片（补给）",
+    "en|Item|item_crypto_module_sup_name|[]": "Cryptographic Desequencer Chip (Supply)",
+    "ru|Item|item_crypto_module_sup_name|[]": "Чип для криптографического десеквенсора (Отдел поставок)",
+    "zh|Item|item_crypto_module_ser_name|[]": "密码解序器芯片（服务）",
+    "en|Item|item_crypto_module_ser_name|[]": "Cryptographic Desequencer Chip (Service)",
+    "ru|Item|item_crypto_module_ser_name|[]": "Чип для криптографического десеквенсора (Отдел обслуживания)",
+    "zh|Item|item_printer_chip_pistol_name|[]": ".22手枪3D打印机芯片",
+    "en|Item|item_printer_chip_pistol_name|[]": ".22 Pistol 3D Printer Chip",
+    "ru|Item|item_printer_chip_pistol_name|[]": "Чип для 3D-принтера (пистолет калибра .22)",
+    "zh|Item|item_printer_chip_pistol_double_name|[2]": "3D打印机芯片（.22手枪×2）",
+    "en|Item|item_printer_chip_pistol_double_name|[2]": "3D Printer Chip (x2 .22 Pistol)",
+    "ru|Item|item_printer_chip_pistol_double_name|[2]": "Чип для 3D-принтера. (2пистолета калибра .22)",
+    "zh|Item|item_printer_chip_makeshift_rds_name|[4]": "3D打印机芯片（x4 简易红点瞄准镜）",
+    "en|Item|item_printer_chip_makeshift_rds_name|[4]": "3D Printer Chip (x4 Makeshift RDS)",
+    "ru|Item|item_printer_chip_makeshift_rds_name|[4]": "Чип для 3D-принтера (4 самодельных коллиматорных прицела)",
+    "zh|Item|item_printer_chip_makeshift_toy_laser_name|[4]": "3D打印机芯片（x4 玩具激光笔）",
+    "en|Item|item_printer_chip_makeshift_toy_laser_name|[4]": "3D Printer Chip (x4 Toy Laser Pointer)",
+    "ru|Item|item_printer_chip_makeshift_toy_laser_name|[4]": "Чип для 3D-принтера (4 игрушечные лазерные указки)",
+    "zh|Item|item_printer_chip_small_bottle_name|[6]": "3D打印机芯片（x6 小塑料瓶）",
+    "en|Item|item_printer_chip_small_bottle_name|[6]": "3D Printer Chip (x6 Small Plastic Bottle)",
+    "ru|Item|item_printer_chip_small_bottle_name|[6]": "Чип для 3D-принтера (6 маленьких пластиковых бутылок)",
+    "zh|Item|item_printer_chip_internal_springs_improved_name|[4]": "3D打印机芯片（改良内部弹簧组×4）",
+    "en|Item|item_printer_chip_internal_springs_improved_name|[4]": "3D Printer Chip (x4 Improved Internal Springs)",
+    "ru|Item|item_printer_chip_internal_springs_improved_name|[4]": "Чип для 3D-принтера (4 комплекта улучшенных внутренних пружин)",
+    "zh|Item|item_printer_chip_rds_name|[2]": "3D打印机芯片（x2 红点瞄准镜）",
+    "en|Item|item_printer_chip_rds_name|[2]": "3D Printer Chip (x2 RDS)",
+    "ru|Item|item_printer_chip_rds_name|[2]": "Чип для 3D-принтера (2 коллиматорных прицела)",
+    "zh|Item|item_printer_chip_laser_sight_name|[2]": "3D打印机芯片（x2 激光瞄准器）",
+    "en|Item|item_printer_chip_laser_sight_name|[2]": "3D Printer Chip (x2 Laser Sight)",
+    "ru|Item|item_printer_chip_laser_sight_name|[2]": "Чип для 3D-принтера (2 лазерных прицела)",
+    "zh|Item|item_printer_chip_silencer_name|[2]": "3D打印机芯片（x2 消音器）",
+    "en|Item|item_printer_chip_silencer_name|[2]": "3D Printer Chip (x2 Silencer)",
+    "ru|Item|item_printer_chip_silencer_name|[2]": "Чип для 3D-принтера (2 глушителя)",
+    "zh|Item|item_printer_chip_22_mag_name|[2]": "3D打印机芯片（x2 .22弹匣）",
+    "en|Item|item_printer_chip_22_mag_name|[2]": "3D Printer Chip (x2 .22 Magazine)",
+    "ru|Item|item_printer_chip_22_mag_name|[2]": "Чип для 3D-принтера (2 магазина .22)",
+    "zh|Item|item_printer_chip_22_mag_ext_name|[2]": "3D打印机芯片（x2 加长.22弹匣）",
+    "en|Item|item_printer_chip_22_mag_ext_name|[2]": "3D Printer Chip (x2 Ext. .22 Mag.)",
+    "ru|Item|item_printer_chip_22_mag_ext_name|[2]": "Чип для 3D-принтера (2 увеличенных магазина .22)",
+    "zh|Item|item_printer_chip_22_mag_high_name|[2]": "3D打印机芯片（x2 大容量.22弹匣）",
+    "en|Item|item_printer_chip_22_mag_high_name|[2]": "3D Printer Chip (x2 High Cap. .22 Mag.)",
+    "ru|Item|item_printer_chip_22_mag_high_name|[2]": "Чип для 3D-принтера (2 магазина .22 большой ёмкости)",
+    "zh|Item|item_printer_chip_10_mag_name|[2]": "3D打印机芯片（x2 10毫米弹匣）",
+    "en|Item|item_printer_chip_10_mag_name|[2]": "3D Printer Chip (x2 10MM Magazine)",
+    "ru|Item|item_printer_chip_10_mag_name|[2]": "Чип для 3D-принтера (2 магазина 10 мм)",
+    "zh|Item|item_printer_chip_10_mag_ext_name|[1]": "3D打印机芯片（x1 加长10毫米弹匣）",
+    "en|Item|item_printer_chip_10_mag_ext_name|[1]": "3D Printer Chip (x1 Ext. 10MM Mag.)",
+    "ru|Item|item_printer_chip_10_mag_ext_name|[1]": "Чип для 3D-принтера (1 увеличенный магазин 10 мм)",
+    "zh|Item|item_printer_chip_10_mag_high_name|[1]": "3D打印机芯片（x1 大容量10毫米弹匣）",
+    "en|Item|item_printer_chip_10_mag_high_name|[1]": "3D Printer Chip (x1 High Cap. 10MM Mag.)",
+    "ru|Item|item_printer_chip_10_mag_high_name|[1]": "Чип для 3D-принтера (1 магазин 10 мм большой ёмкости)",
+    "zh|Item|item_printer_chip_handmade_pistol_frame_name|[1]": "3D打印机芯片（“巢火”紧凑型手枪框架）",
+    "en|Item|item_printer_chip_handmade_pistol_frame_name|[1]": "Nestfire Compact Frame 3D Printer Chip",
+    "ru|Item|item_printer_chip_handmade_pistol_frame_name|[1]": "Чип для 3D-принтера (рама Nestfire Compact)",
+    "zh|Item|item_printer_chip_heavy_handmade_pistol_frame_name|[1]": "3D打印机芯片（“铁铸10”手枪框架）",
+    "en|Item|item_printer_chip_heavy_handmade_pistol_frame_name|[1]": "Ironcraft 10 Frame 3D Printer Chip",
+    "ru|Item|item_printer_chip_heavy_handmade_pistol_frame_name|[1]": "Чип для 3D-принтера (рама Айронкрафт 10)",
+    "zh|Item|item_printer_chip_gun_part_name|[3]": "3D打印机芯片（枪械零件）",
+    "en|Item|item_printer_chip_gun_part_name|[3]": "Gun Part 3D Printer Chip",
+    "ru|Item|item_printer_chip_gun_part_name|[3]": "Чип для 3D-принтера (детали оружия)",
+    "zh|Item|item_printer_module_cnc_name|[]": "计算机数控模组",
+    "en|Item|item_printer_module_cnc_name|[]": "Computer Numerical Control Module",
+    "ru|Item|item_printer_module_cnc_name|[]": "Модуль числового программного управления",
+    "zh|Item|item_printer_chip_kitchen_knife_name|[4]": "3D打印机芯片（厨刀×4）",
+    "en|Item|item_printer_chip_kitchen_knife_name|[4]": "3D Printer Chip (x4 Kitchen Knife)",
+    "ru|Item|item_printer_chip_kitchen_knife_name|[4]": "Чип для 3D-принтера (4 кухонных ножа)",
+    "zh|Item|item_printer_chip_hatchet_name|[4]": "3D打印机芯片（短柄斧×4）",
+    "en|Item|item_printer_chip_hatchet_name|[4]": "3D Printer Chip (x4 Hatchet)",
+    "ru|Item|item_printer_chip_hatchet_name|[4]": "Чип для 3D-принтера (4 топорика)",
+    "zh|Item|item_printer_chip_kitchen_cleaver_name|[4]": "3D打印机芯片（切肉刀×4）",
+    "en|Item|item_printer_chip_kitchen_cleaver_name|[4]": "3D Printer Chip (x4 Meat Cleaver)",
+    "ru|Item|item_printer_chip_kitchen_cleaver_name|[4]": "Чип для 3D-принтера (4 топорика для мяса)",
+    "zh|Item|item_printer_module_melee_batch_name|[]": "近战武器批量打印模组",
+    "en|Item|item_printer_module_melee_batch_name|[]": "Melee Batch Module",
+    "ru|Item|item_printer_module_melee_batch_name|[]": "Модуль увеличения партии холодного оружия",
+    "zh|Item|item_module_extractor_name|[]": "模组提取器（基础）",
+    "en|Item|item_module_extractor_name|[]": "Module Extractor (Basic)",
+    "ru|Item|item_module_extractor_name|[]": "Извлекатель модулей (обычный)",
+    "zh|Item|item_module_extractor_advanced_name|[]": "模组提取器（高级）",
+    "en|Item|item_module_extractor_advanced_name|[]": "Module Extractor (Advanced)",
+    "ru|Item|item_module_extractor_advanced_name|[]": "Извлекатель модулей (улучшенный)",
+    "zh|Item|item_module_bay_expansion_kit_name|[]": "模组舱扩建套件",
+    "en|Item|item_module_bay_expansion_kit_name|[]": "Module Bay Expansion Kit",
+    "ru|Item|item_module_bay_expansion_kit_name|[]": "Набор расширения отсека для модулей",
+    "zh|Item|item_chem_module_name|[]": "化学设备模组",
+    "en|Item|item_chem_module_name|[]": "Chemical Equipment Module",
+    "ru|Item|item_chem_module_name|[]": "Модуль для химического оборудования",
+    "zh|Item|item_node_small_name|[]": "节点（小）",
+    "en|Item|item_node_small_name|[]": "Node (Small)",
+    "ru|Item|item_node_small_name|[]": "Узел (малый)",
+    "zh|Item|item_node_medium_name|[]": "节点（中）",
+    "en|Item|item_node_medium_name|[]": "Node (Medium)",
+    "ru|Item|item_node_medium_name|[]": "Узел (средний)",
+    "zh|Item|item_makeshift_storage_bay_name|[]": "简易储藏区",
+    "en|Item|item_makeshift_storage_bay_name|[]": "Makeshift Storage Bay",
+    "ru|Item|item_makeshift_storage_bay_name|[]": "Самодельный шкаф",
+    "zh|Item|item_storage_bay_name|[]": "储藏区",
+    "en|Item|item_storage_bay_name|[]": "Storage Bay",
+    "ru|Item|item_storage_bay_name|[]": "Шкаф",
+    "zh|Item|item_storage_bay_large_name|[]": "储藏区（扩建）",
+    "en|Item|item_storage_bay_large_name|[]": "Storage Bay (Extended)",
+    "ru|Item|item_storage_bay_large_name|[]": "Шкаф (увеличенный)",
+    "zh|Item|item_storage_bay_expansion_kit_name|[]": "储藏区扩建套件",
+    "en|Item|item_storage_bay_expansion_kit_name|[]": "Storage Bay Expansion Kit",
+    "ru|Item|item_storage_bay_expansion_kit_name|[]": "Набор расширения шкафа",
+    "zh|Item|item_machine_bay_name|[]": "机器区",
+    "en|Item|item_machine_bay_name|[]": "Machine Bay",
+    "ru|Item|item_machine_bay_name|[]": "Хранилище для устройств",
+    "zh|Item|item_machine_bay_ext_name|[]": "机器区（扩建）",
+    "en|Item|item_machine_bay_ext_name|[]": "Machine Bay (Expanded)",
+    "ru|Item|item_machine_bay_ext_name|[]": "Хранилище для устройств (увеличенное)",
+    "zh|Item|item_storage_bay_gun_name|[]": "枪械师储藏区",
+    "en|Item|item_storage_bay_gun_name|[]": "Gunsmith Storage Bay",
+    "ru|Item|item_storage_bay_gun_name|[]": "Шкаф оружейника",
+    "zh|Item|item_storage_bay_chem_name|[]": "化学师储藏区",
+    "en|Item|item_storage_bay_chem_name|[]": "Chemist Storage Bay",
+    "ru|Item|item_storage_bay_chem_name|[]": "Шкаф химика",
+    "zh|Item|item_smuggler_bay_mini_name|[]": "迷你走私储藏区",
+    "en|Item|item_smuggler_bay_mini_name|[]": "Mini Smuggler's Bay",
+    "ru|Item|item_smuggler_bay_mini_name|[]": "Миниатюрный тайник",
+    "zh|Item|item_smuggler_bay_name|[]": "走私者暗格",
+    "en|Item|item_smuggler_bay_name|[]": "Smuggler's Bay",
+    "ru|Item|item_smuggler_bay_name|[]": "Тайник",
+    "zh|Item|item_smuggler_bay_mod_name|[]": "走私者暗格（改进）",
+    "en|Item|item_smuggler_bay_mod_name|[]": "Smuggler's Bay (Modified)",
+    "ru|Item|item_smuggler_bay_mod_name|[]": "Тайник (улучшенный)",
+    "zh|Item|item_hypertech_bay_name|[]": "超科技储藏区",
+    "en|Item|item_hypertech_bay_name|[]": "Hypertech Storage Bay",
+    "ru|Item|item_hypertech_bay_name|[]": "Гипертех-шкаф",
+    "zh|Item|item_screwdriver_name|[]": "螺丝刀",
+    "en|Item|item_screwdriver_name|[]": "Screwdriver",
+    "ru|Item|item_screwdriver_name|[]": "Отвёртка",
+    "zh|Item|item_welder_name|[]": "等离子切割机",
+    "en|Item|item_welder_name|[]": "Plasma Cutter",
+    "ru|Item|item_welder_name|[]": "Плазменный резак",
+    "zh|Item|item_wire_cutter_name|[]": "剪线钳",
+    "en|Item|item_wire_cutter_name|[]": "Wire Cutter",
+    "ru|Item|item_wire_cutter_name|[]": "Кусачки для проводов",
+    "zh|Item|item_toolbox_name|[]": "工具箱",
+    "en|Item|item_toolbox_name|[]": "Toolbox",
+    "ru|Item|item_toolbox_name|[]": "Ящик для инструментов",
+    "zh|Item|item_labeler_name|[]": "标签打印机",
+    "en|Item|item_labeler_name|[]": "Labeler",
+    "ru|Item|item_labeler_name|[]": "Принтер этикеток",
+    "zh|Item|item_labeler_blue_name|[]": "蓝色标签打印机",
+    "en|Item|item_labeler_blue_name|[]": "Blue Labeler",
+    "ru|Item|item_labeler_blue_name|[]": "Синий принтер этикеток",
+    "zh|Item|item_intake_hopper_name|[]": "进料斗",
+    "en|Item|item_intake_hopper_name|[]": "Intake Hopper",
+    "ru|Item|item_intake_hopper_name|[]": "Приёмный бункер",
+    "zh|Item|item_outlet_hopper_name|[]": "出料斗",
+    "en|Item|item_outlet_hopper_name|[]": "Outlet Hopper",
+    "ru|Item|item_outlet_hopper_name|[]": "Выпускной бункер",
+    "zh|Item|item_magnifier_name|[]": "放大镜",
+    "en|Item|item_magnifier_name|[]": "Magnifying Glass",
+    "ru|Item|item_magnifier_name|[]": "Увеличительное стекло",
+    "zh|Item|item_turbo_booster_name|[]": "一次性涡轮增压器",
+    "en|Item|item_turbo_booster_name|[]": "Disposable Turbo Booster",
+    "ru|Item|item_turbo_booster_name|[]": "Одноразовый турбоусилитель",
+    "zh|Item|item_turbo_booster_adv_name|[]": "高级涡轮增压器",
+    "en|Item|item_turbo_booster_adv_name|[]": "Advanced Turbo Booster",
+    "ru|Item|item_turbo_booster_adv_name|[]": "Продвинутый турбоусилитель",
+    "zh|Item|item_turbo_booster_hypertech_name|[]": "超科技涡轮增压器",
+    "en|Item|item_turbo_booster_hypertech_name|[]": "Hypertech Turbo Booster",
+    "ru|Item|item_turbo_booster_hypertech_name|[]": "Гипертех-турбоусилитель",
+    "zh|Item|item_mind_reprogrammer_name|[]": "心智重编程器",
+    "en|Item|item_mind_reprogrammer_name|[]": "Mind Reprogrammer",
+    "ru|Item|item_mind_reprogrammer_name|[]": "Перепрограмматор разума",
+    "zh|Item|item_sign_water_name|[]": "水霓虹灯牌",
+    "en|Item|item_sign_water_name|[]": "Water Neon Sign",
+    "ru|Item|item_sign_water_name|[]": "Неоновая вывеска «Вода»",
+    "zh|Item|item_sign_food_name|[]": "食品霓虹灯牌",
+    "en|Item|item_sign_food_name|[]": "Food Neon Sign",
+    "ru|Item|item_sign_food_name|[]": "Неоновая вывеска «Продукты»",
+    "zh|Item|item_sign_medical_name|[]": "医疗霓虹灯牌",
+    "en|Item|item_sign_medical_name|[]": "Medical Neon Sign",
+    "ru|Item|item_sign_medical_name|[]": "Неоновая вывеска «Медицина»",
+    "zh|Item|item_sign_household_name|[]": "日用品霓虹灯牌",
+    "en|Item|item_sign_household_name|[]": "Household Item Neon Sign",
+    "ru|Item|item_sign_household_name|[]": "Неоновая вывеска «Товары для дома»",
+    "zh|Item|item_sign_material_name|[]": "材料霓虹灯牌",
+    "en|Item|item_sign_material_name|[]": "Material Neon Sign",
+    "ru|Item|item_sign_material_name|[]": "Неоновая вывеска «Материалы»",
+    "zh|Item|item_sign_firearm_name|[]": "枪械霓虹灯牌",
+    "en|Item|item_sign_firearm_name|[]": "Firearm Neon Sign",
+    "ru|Item|item_sign_firearm_name|[]": "Неоновая вывеска «Огнестрельное оружие»",
+    "zh|Item|item_sign_firearm_heavy_name|[]": "重型枪械霓虹灯牌",
+    "en|Item|item_sign_firearm_heavy_name|[]": "Heavy Firearm Neon Sign",
+    "ru|Item|item_sign_firearm_heavy_name|[]": "Неоновая вывеска «Тяжёлое оружие»",
+    "zh|Item|item_xray_scanner_name|[]": "便携式X射线扫描仪",
+    "en|Item|item_xray_scanner_name|[]": "Portable XRay Scanner",
+    "ru|Item|item_xray_scanner_name|[]": "Портативный рентген",
+    "zh|Item|item_sign_expedition_name|[]": "探险招募牌",
+    "en|Item|item_sign_expedition_name|[]": "Expedition Sign",
+    "ru|Item|item_sign_expedition_name|[]": "Знак «Экспедиция»",
+    "zh|Item|item_wine_yeast_name|[]": "酵母",
+    "en|Item|item_wine_yeast_name|[]": "Yeast",
+    "ru|Item|item_wine_yeast_name|[]": "Дрожжи",
+    "zh|Item|item_wine_superyeast_name|[]": "超级酵母",
+    "en|Item|item_wine_superyeast_name|[]": "Super Yeast",
+    "ru|Item|item_wine_superyeast_name|[]": "Супер-дрожжи",
+    "zh|Item|item_wine_yeast_red_name|[]": "合成酵母",
+    "en|Item|item_wine_yeast_red_name|[]": "Synthetic Yeast",
+    "ru|Item|item_wine_yeast_red_name|[]": "Синтетические дрожжи",
+    "zh|Item|item_wine_yeast_infinite_name|[]": "酵母生物反应器",
+    "en|Item|item_wine_yeast_infinite_name|[]": "Yeast Bioreactor",
+    "ru|Item|item_wine_yeast_infinite_name|[]": "Биореактор для дрожжей",
+    "zh|Item|item_wine_bottle_name|[]": "酒瓶",
+    "en|Item|item_wine_bottle_name|[]": "Wine Bottle",
+    "ru|Item|item_wine_bottle_name|[]": "Винная бутылка",
+    "zh|Item|item_wine_berry_name|[]": "荧光莓",
+    "en|Item|item_wine_berry_name|[]": "BloomBerry",
+    "ru|Item|item_wine_berry_name|[]": "Цветоягода",
+    "zh|Hint|negotiation_counter|[]": "谈判柜台",
+    "zh|Hint|display_case|[]": "展示柜",
+    "zh|UI|ui_afterhour_ground_title|[]": "地面",
+    "zh|Item|item_expedition_box_label_backpack|[]": "背包",
+    "en|Hint|negotiation_counter|[]": "Negotiation Counter",
+    "en|Hint|display_case|[]": "Display Case",
+    "en|UI|ui_afterhour_ground_title|[]": "Ground",
+    "en|Item|item_expedition_box_label_backpack|[]": "Backpack",
+    "ru|Hint|negotiation_counter|[]": "Торговый стол",
+    "ru|Hint|display_case|[]": "Витрина",
+    "ru|UI|ui_afterhour_ground_title|[]": "На земле",
+    "ru|Item|item_expedition_box_label_backpack|[]": "Рюкзак"
+  }
+}

@@ -60,9 +60,33 @@ public static class PostInsertArrangeChecks
                 RenderHandler.RaycastItem=null;RenderHandler.RaycastInventory=null;
             }
 
-            Check(!SettingsRuntime.ArrangeAfterInsert,"default off");
+            Check(!SettingsRuntime.ArrangeAfterInsert&&SettingsRuntime.AfterInsertContainers&&SettingsRuntime.AfterInsertInventory,"fresh defaults: master off, both scopes on");
             var off=Scenario();Drop(off.incoming,()=>Transfer(off.target,off.incoming));Pump();
             Check(ReferenceEquals(off.incoming.parentInventory,off.target)&&Requests()==0&&PostInsertArrange.PendingCount==0,"default off is native-only");
+
+            var config=ModHelper.GetConfig(MonoDiagnostics.ModId);
+            config.Saved["ArrangeAfterSuccessfulInsert"]="True";
+            config.Saved.Remove("ArrangeAfterInsertContainers");config.Saved.Remove("ArrangeAfterInsertInventory");
+            SettingsRuntime.Initialize(config);
+            Check(SettingsRuntime.ArrangeAfterInsert&&SettingsRuntime.AfterInsertContainers&&SettingsRuntime.AfterInsertInventory,"older enabled profile keeps both scopes");
+            foreach(bool containers in new[]{false,true})
+            foreach(bool inventory in new[]{false,true})
+            foreach(bool isMain in new[]{false,true})
+            {
+                Reset();var scope=Scenario();
+                EmporiumEntry.Instance=new(){invElement=isMain?scope.target:new GameGridInventory(9,6)};
+                if(!isMain)scope.target.Owner=Item("page_owner");
+                SettingsRuntime.SetAfterInsertContainers(containers);SettingsRuntime.SetAfterInsertInventory(inventory);
+                bool expected=isMain?inventory:containers;
+                Drop(scope.incoming,()=>Transfer(scope.target,scope.incoming));
+                Check(ReferenceEquals(scope.incoming.parentInventory,scope.target)&&PostInsertArrange.PendingCount==(expected?1:0),"scope controls queue only");
+                Pump();Check(Requests()==(expected?1:0),"scope controls sorting only");
+            }
+            Reset();var queued=Scenario();EmporiumEntry.Instance=new(){invElement=queued.target};
+            Drop(queued.incoming,()=>Transfer(queued.target,queued.incoming));
+            SettingsRuntime.SetAfterInsertInventory(false);Pump();
+            Check(Requests()==0&&ReferenceEquals(queued.incoming.parentInventory,queued.target),"disabling a queued scope keeps the native deposit");
+            SettingsRuntime.SetAfterInsertInventory(true);EmporiumEntry.Instance=null;
 
             foreach(bool open in new[]{false,true})
             {

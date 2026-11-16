@@ -46,7 +46,7 @@ internal static class SmartInsertController
         foreach(var (item,amount) in items)
         {
             if(item==null||!seen.Add(item)||item.parentInventory is not GameGridInventory source||ReferenceEquals(source,target)||
-                !item.MayRemove()||!target.MayHaveValidInventorySlot(item))continue;
+                ExpandedStorageHost.Is(item)||!item.MayRemove()||!target.MayHaveValidInventorySlot(item))continue;
             var sourceId=NativeIdentity.Of(source);
             if(!sourceWindows.TryGetValue(sourceId,out var sourceWindow))
             {
@@ -93,6 +93,7 @@ internal static class SmartInsertController
         =>EligibilityFailure(r,committing)==null;
     private static string? EligibilityFailure(SmartInsertRequest r,bool committing=false)
     {
+        if(!StartupCompatibility.Available(CompatFeature.MakeRoom))return "compatibility-disabled";
         if(r.Epoch!=Volatile.Read(ref _epoch))return "request-invalidated: "+_cancelReason;
         if(!SmartArrangeMod.Lifecycle.IsCurrent(r.Lifecycle))return "lifecycle-changed";
         if(!SettingsRuntime.AutoInsert)return "option-disabled";
@@ -271,6 +272,12 @@ internal static class SmartInsertController
 [HarmonyPatch(typeof(ItemMouseDragHandler),"EndDrag")]
 internal static class SmartInsertSingleDrop
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.MakeRoom,typeof(SmartInsertSingleDrop));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.MakeRoom,__exception,__originalMethod);
+
     private static readonly System.Reflection.FieldInfo Item=AccessTools.Field(typeof(ItemMouseDragHandler),"currentItem");
     private static readonly System.Reflection.FieldInfo Target=AccessTools.Field(typeof(ItemMouseDragHandler),"lastInventory");
     private static readonly System.Reflection.FieldInfo TargetItem=AccessTools.Field(typeof(ItemMouseDragHandler),"lastItem");
@@ -305,6 +312,12 @@ internal static class SmartInsertSingleDrop
 [HarmonyPatch(typeof(ItemMultiSelectHandler),"EndGroupDrag")]
 internal static class SmartInsertGroupDrop
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.MakeRoom,typeof(SmartInsertGroupDrop));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.MakeRoom,__exception,__originalMethod);
+
     private static readonly System.Reflection.FieldInfo Selected=AccessTools.Field(typeof(ItemMultiSelectHandler),"selectedItems");
     private static readonly System.Reflection.MethodInfo Precise=AccessTools.Method(typeof(ItemMultiSelectHandler),"IsPreciseModifierHeld");
     private static void Prefix(ItemMultiSelectHandler __instance,out SmartInsertRequest? __state)
@@ -339,6 +352,12 @@ internal static class SmartInsertGroupDrop
 [HarmonyPatch]
 internal static class SmartInsertDragStart
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.DragLifetime,typeof(SmartInsertDragStart));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.DragLifetime,__exception,__originalMethod);
+
     private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
     {
         yield return AccessTools.Method(typeof(ItemMouseDragHandler),"StartDrag");

@@ -9,15 +9,28 @@ namespace SmartInventoryArrange;
 [HarmonyPatch(typeof(ItemContextHandler),"OnEventPress")]
 internal static class DisabledSortRightClickPatch
 {
-    internal static bool BlockRightClickSortMenu()=>!SmartArrangeMod.Lifecycle.Enabled&&EmporiumOption.SortMenuDisabled;
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.DisabledMenu,typeof(DisabledSortRightClickPatch));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.DisabledMenu,__exception,__originalMethod);
 
+    internal static bool BlockRightClickSortMenu()=>(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.DisabledMenu))&&EmporiumOption.SortMenuDisabled;
+
+    // Inspect the body after ordinary third-party transpilers have run.
+    [HarmonyPriority(Priority.Last)]
     internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
         MethodInfo option=AccessTools.PropertyGetter(typeof(EmporiumOption),nameof(EmporiumOption.SortMenuDisabled))??throw new MissingMethodException("EmporiumOption.SortMenuDisabled");
         MethodInfo replacement=AccessTools.Method(typeof(DisabledSortRightClickPatch),nameof(BlockRightClickSortMenu));
         var code=instructions.Select(i=>new CodeInstruction(i)).ToList();
         var matches=code.Where(i=>i.Calls(option)).ToArray();
-        if(matches.Length!=1)throw new InvalidOperationException($"Native right-click option gate changed: expected one exact call, found {matches.Length}.");
+        if(matches.Length!=1)
+        {
+            StartupCompatibility.Disable(CompatFeature.DisabledMenu,$"Native right-click option gate changed: expected one exact call, found {matches.Length}. Native menu preference unchanged.",AccessTools.Method(typeof(ItemContextHandler),"OnEventPress"));
+            return code;
+        }
+        if(!StartupCompatibility.Available(CompatFeature.DisabledMenu))return code;
         // Same zero-argument bool signature/opcode, with all labels/blocks kept.
         matches[0].operand=replacement;
         return code;
@@ -29,9 +42,15 @@ internal static class DisabledSortRightClickPatch
 [HarmonyPatch(typeof(ItemContextHandler),"TryOpenSortMenu")]
 internal static class ContextSortOpenPatch
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.Menu,typeof(ContextSortOpenPatch));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.Menu,__exception,__originalMethod);
+
     private static bool Prefix(ItemContextHandler __instance,ref bool __result)
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled)return true;
+        if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu))return true;
         if(SettingsRuntime.Gui?.BlocksPointer??false){__result=false;return false;}
         bool ready=NativeSmartMenu.TryOpen(__instance);
         // Never expose native rows against the player's disabled preference if

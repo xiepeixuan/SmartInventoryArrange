@@ -47,9 +47,20 @@ public static class InstanceOrder
     }
     private static double? Finite(double? n)=>n.HasValue&&double.IsFinite(n.Value)?n:null;
     private static int? WineRank(int? value)=>value switch{2=>0,1=>1,0=>2,_=>null};
+    // These native packages contain separate consumables, not a use-count tag.
+    internal static string? SupplyBoxContentId(string id)=>id switch
+    {
+        "water_tablet_container"=>"water_tablet",
+        "water_test_container"=>"water_test_strip",
+        "nutrient_tablet_container"=>"nutrient_tablet",
+        _=>null
+    };
     public static int Compare(InstanceOrderInfo a,InstanceOrderInfo b)
     {
         int c=StringComparer.Ordinal.Compare(a.ItemId,b.ItemId);if(c!=0)return c;
+        // Only the three native supply boxes rank their observed contents before
+        // names/conditions. Unknown is never inferred to be an empty package.
+        if(SupplyBoxContentId(a.ItemId)!=null){c=Number(a.RemainingUses,b.RemainingUses,true);if(c!=0)return c;}
         c=Number(a.BrewingFruitQuality,b.BrewingFruitQuality,true);if(c!=0)return c;
         c=StringComparer.Ordinal.Compare(a.CurrentName,b.CurrentName);if(c!=0)return c;
         // Empty is an explicit observed zero/state, never an invented null->0.

@@ -11,6 +11,12 @@ internal static class GameWork
 
     internal static Task<T> Run<T>(Func<CancellationToken,T> work)
     {
+        if(!StartupCompatibility.Available(CompatFeature.Scheduling))return Task.FromException<T>(new InvalidOperationException("Required game scheduler API is unavailable; see SIA_COMPAT_DISABLED."));
+        return RunHosted(work);
+    }
+
+    private static Task<T> RunHosted<T>(Func<CancellationToken,T> work)
+    {
         var token = _generation.Token;
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         // The game may cancel its queued delegate before invoking it. Complete a
@@ -64,6 +70,12 @@ internal static class GameWork
     }
 
     internal static void StartCoroutine(IEnumerator routine)
+    {
+        if(!StartupCompatibility.Available(CompatFeature.Scheduling))throw new InvalidOperationException("Required game scheduler API is unavailable; see SIA_COMPAT_DISABLED.");
+        StartHosted(routine);
+    }
+
+    private static void StartHosted(IEnumerator routine)
     {
         var owned=new OwnedRoutine(routine);
         Coroutines.Add(owned);

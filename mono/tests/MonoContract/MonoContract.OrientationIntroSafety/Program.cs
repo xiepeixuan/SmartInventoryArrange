@@ -55,7 +55,7 @@ ItemMouseDragHandler.current=new(){IsDraggingItem=true};Check(Text(0)==""&&!Mark
 var running=ArrangeFeedback.Begin();SettingsRuntime.SetNotifications(true);ArrangeFeedback.Finish(running,ArrangeOutcome.Applied);Draw();
 Check(!Marked()&&GUI.Texts.Any(t=>t.Contains("已完成")),"normal result has priority and does not consume intro");
 SettingsRuntime.SetNotifications(false);Draw();
-var expected="你知道吗：除枪械外，所有物品（比如肉块、针剂）都可以按原版方向摆放，不会被转成竖放。这次更新还大幅优化了这种排列方式的效果。按 F6 打开设置，勾选\"整理时物品不旋转\"即可开启。这条提示只出现一次。这个功能还在完善中，欢迎试用并留言反馈，谢谢！";
+var expected="你知道吗：除枪械外，所有物品（比如肉块、针剂）都可以按原版方向摆放，不会被转成竖放。这次更新还大幅优化了这种排列方式的效果。按 F6 打开设置，勾选\"物品不旋转，保持原版方向\"即可开启。这条提示只出现一次。这个功能还在完善中，欢迎试用并留言反馈，谢谢！";
 Check(string.Concat(GUI.Texts.Where(t=>t!="×").Select(t=>System.Text.RegularExpressions.Regex.Replace(t,"<[^>]*>|\\s", "")))==System.Text.RegularExpressions.Regex.Replace(expected,"\\s", ""),"full exact approved Chinese copy");Check(Marked(),"marker saved before first paint");
 Check(!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications,"tip changes no option");
 var paints=JsonDocument.Parse(JsonSerializer.Serialize(GUI.Operations));

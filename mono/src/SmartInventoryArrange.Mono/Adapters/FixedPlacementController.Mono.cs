@@ -18,7 +18,7 @@ internal static partial class FixedPlacementController
     internal static bool Enabled=>SettingsRuntime.FixedPlacement&&SmartArrangeMod.Lifecycle.Enabled;
     internal static void Cancel(){Interlocked.Increment(ref _epoch);_requestCancellation?.Cancel();}
 
-    internal static bool EligibleItem(GameItem item)=>item.unitCount>0&&item.MayRemove()&&item.MaxNumRemove()>=item.unitCount&&!NativeRules.IsAnchored(item);
+    internal static bool EligibleItem(GameItem item)=>!ExpandedStorageHost.Is(item)&&item.unitCount>0&&item.MayRemove()&&item.MaxNumRemove()>=item.unitCount&&!NativeRules.IsAnchored(item);
 
     internal static Request Capture(GameGridInventory inventory,GameItem item,GridShape target,int amount,HashSet<GameItem> pressed)
         =>new((item.parentInventory as GameGridInventory??throw new OperationCanceledException()),inventory,item,target.Clone(),UndoInventory.Geometry(item.modifiedShape),SmartArrangeMod.Lifecycle.Generation,
@@ -147,6 +147,15 @@ internal static partial class FixedPlacementController
 [HarmonyPatch(typeof(ItemMouseDragHandler),"EndDrag",new[]{typeof(bool)})]
 internal static class FixedPlacementDrop
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.AltPlacement,typeof(FixedPlacementDrop));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.AltPlacement,__exception,__originalMethod);
+
+    // Harmony invokes Prepare before resolving the declared target. Older builds
+    // only expose EndDrag(); leave their native drag and other patches alone.
+
     private static readonly System.Reflection.FieldInfo Dragged=AccessTools.Field(typeof(ItemMouseDragHandler),"currentItem");
     [HarmonyPriority(Priority.First)]
     private static void Prefix(ItemMouseDragHandler __instance,ref bool __0,int ___currentRemove,

@@ -5,8 +5,8 @@ namespace SmartInventoryArrange;
 internal static class SettingsIntro
 {
     internal const string MarkerFile="settings-intro-seen.txt";
-    internal const string EnglishText="Did you know?\nPress {0} to open this mod's settings.\nBesides Smart Arrange in the right-click menu, you can bind shortcuts for one-key arranging and undo, keep items in their vanilla orientation, and keep containers and machines in place.\nThis tip appears only once.";
-    private const string ChineseText="你知道吗\n按 {0} 打开本模组设置。\n除了右键智能排列，还可以绑定一键整理和撤销快捷键、让物品按原版方向摆放、固定容器和机器的位置。\n这条提示只出现一次。";
+    internal const string EnglishText="Did you know?\nPress {0} to open this mod's settings.\nBesides Smart Arrange in the right-click menu, you can bind shortcuts for one-key arranging and undo, keep items in their vanilla orientation, and use Keep-in-Place Arrange.\nThis tip appears only once.";
+    private const string ChineseText="你知道吗\n按 {0} 打开本模组设置。\n除了右键智能排列，还可以绑定一键整理和撤销快捷键、让物品按原版方向摆放、使用“保留原位排列”。\n这条提示只出现一次。";
     private const double Duration=8;
     private static bool _initialized,_seen,_pending,_active,_painted,_pressed;
     private static double _remaining,_lastNow=-1;

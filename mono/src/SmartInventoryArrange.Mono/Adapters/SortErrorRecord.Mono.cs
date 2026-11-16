@@ -21,7 +21,7 @@ internal sealed class SortErrorRecord
         {
             var b=new StringBuilder();
             b.Append(SearchToken).Append(" BEGIN id=").AppendLine(Id);
-            b.AppendLine("version=3.17.54-mono.1");
+            b.AppendLine("version=3.17.63-mono.1");
             b.AppendLine("defaultOrientation="+SettingsRuntime.DefaultOrientation);
             b.Append("category=").Append(category).Append(" stage=").AppendLine(Stage);
             b.Append("source=").Append(_source).Append(" mode=").Append(_mode).Append(" batch=").Append(_index).Append('/').AppendLine(_total.ToString(CultureInfo.InvariantCulture));

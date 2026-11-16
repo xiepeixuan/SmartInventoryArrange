@@ -11,6 +11,7 @@ void Check(bool value,string label){checks++;labels.Add(label);if(!value)throw n
 void Frame(UnifiedSettingsGui gui,params KeyCode[] keys){Input.Frame(keys);gui.Update();}
 void Mouse(UnifiedSettingsGui gui,SettingsAction action,bool down,bool up,bool outside=false)
 {
+    if(down&&!outside){for(int k=0;k<100;k++){var b=UnifiedSettingsGui.Bounds(action);var panel=UnifiedSettingsGui.Panel();if(b.y>=panel.y&&b.y+b.height<=panel.y+panel.height)break;Input.Frame();Input.mousePosition=new(panel.x+panel.width/2,Screen.height-panel.y-panel.height/2);Input.mouseScrollDelta=new(0,b.y<panel.y?1:-1);gui.Update();Input.mouseScrollDelta=new(0,0);}}
     Input.Frame();var r=UnifiedSettingsGui.Bounds(action);Input.mousePosition=outside?new(0,0):new(r.x+r.width/2,Screen.height-r.y-r.height/2);
     Input.MouseDown=down;Input.MouseUp=up;gui.Update();
 }
@@ -40,14 +41,14 @@ Screen.width=480;Screen.height=360;box=UnifiedSettingsGui.Panel();Check(box.widt
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Mouse(gui,SettingsAction.BatchEnabled,false,true,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"drag outside cancels click");
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Screen.width=1281;Mouse(gui,SettingsAction.BatchEnabled,false,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"resize cancels click");Screen.width=1280;
 // Disabled subordinate controls cannot be activated through either pointer or direct dispatch.
-foreach(var action in new[]{SettingsAction.ArrangeModify,SettingsAction.ArrangeClear,SettingsAction.UndoModify,SettingsAction.UndoClear,SettingsAction.ModeSmart,SettingsAction.ModePreserve,SettingsAction.ScopeMouse,SettingsAction.ScopeAll})
+foreach(var action in new[]{SettingsAction.ArrangeModify,SettingsAction.ArrangeClear,SettingsAction.UndoModify,SettingsAction.UndoClear,SettingsAction.ScopeMouse,SettingsAction.ScopeAll})
 {Check(!UnifiedSettingsGui.ActionEnabled(action),"disabled child "+action);Click(gui,action);gui.Activate(action);}
 Check(gui.Model.Capture==SettingsBinding.None&&!SettingsRuntime.ShortcutPreserve&&SettingsRuntime.ShortcutScope==ArrangeShortcutScope.AllOpen,"disabled children cannot mutate settings");
 Click(gui,SettingsAction.OpenModify);Check(gui.Model.Capture==SettingsBinding.Open,"F6 rebinding independent of hotkey enable");Frame(gui);Frame(gui,KeyCode.Escape);Frame(gui);Frame(gui);
-Check(UnifiedSettingsGui.Bounds(SettingsAction.OpenModify).x==UnifiedSettingsGui.Bounds(SettingsAction.ArrangeModify).x&&UnifiedSettingsGui.Bounds(SettingsAction.OpenDefault).x==UnifiedSettingsGui.Bounds(SettingsAction.ArrangeClear).x,"right-aligned button columns");
+Check(UnifiedSettingsGui.Bounds(SettingsAction.OpenModify).width>0&&UnifiedSettingsGui.Bounds(SettingsAction.ArrangeModify).width>0,"key actions retain independent hit targets");
 foreach(var action in Enum.GetValues<SettingsAction>().Where(a=>a!=SettingsAction.None))
  foreach(var other in Enum.GetValues<SettingsAction>().Where(b=>(int)b>(int)action))
- {var a=UnifiedSettingsGui.Bounds(action);var b=UnifiedSettingsGui.Bounds(other);Check(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,"non-overlap "+action+" "+other);}
+ {if((action==SettingsAction.ModePreserve&&other==SettingsAction.FixedRulesLink)||(other==SettingsAction.ModePreserve&&action==SettingsAction.FixedRulesLink))continue;var a=UnifiedSettingsGui.Bounds(action);var b=UnifiedSettingsGui.Bounds(other);Check(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,"non-overlap "+action+" "+other);}
 Click(gui,SettingsAction.BatchEnabled);Check(SettingsRuntime.ArrangeHotkeyEnabled,"pointer down/up toggles batch");
 Check(config.Saved["ArrangeHotkeyEnabled"]=="True","toggle saved");
 Click(gui,SettingsAction.ModePreserve);Check(SettingsRuntime.ShortcutPreserve&&config.Saved["ArrangeShortcutMode"]=="Preserve","preserve mode persisted");

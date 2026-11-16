@@ -36,7 +36,7 @@ internal static class IntroNoticeVisual
             _height=10+_headingHeight+8+_leadHeight+8+_footHeight+12+(release?0:_actionHeight+10);
             if(_height<=available&&_keyX+_keyWidth<=inner)break;
         }
-        string setting=GameLanguage.Text("整理时物品不旋转","Do not rotate items when arranging");
+        string setting=GameLanguage.Text("物品不旋转，保持原版方向","Do not rotate items; keep vanilla orientation");
         if(!settings&&!release)_action=_action.Replace(setting,"<color=#8AD5EB>"+setting+"</color>");
         _title.normal.textColor=new(242/255f,179/255f,97/255f,1);
         _body.normal.textColor=new(.9f,.94f,.96f,1);

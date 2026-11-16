@@ -1,15 +1,28 @@
-# 可复用AI交接提示
+# 维护交接 · 3.17.63-mono.1
 
-把下面提示交给维护AI，并附明确修改需求：
+## 第一轮工作
+确认 VERSION.json → 读 START_HERE、BUILD_TEST、ARCHITECTURE → 跑check_handoff与current → 再改代码。当前入口mono，不是根src。不要使用开发者电脑绝对路径；SDK和游戏路径取环境变量。远端目前沿用main发布分支，仓库可见性保持私有。
 
-```text
-你维护SmartInventoryArrange当前原生Mono版。先读README、AGENTS、docs/mono/START_HERE、BUILD_TEST、ARCHITECTURE、CONFIGURATION、VALIDATION和VERSION.json。只改mono当前代码，根src是历史IL2CPP，不混编。先复现基线，再说明需求涉及哪层和不变量，增加测试，最小修改后跑公开完整回归。保留完整算法和所有原生/事务校验；不修改存档或鉴定状态，不后台访问Unity。新配置的 ExperimentalDefaultOrientation 默认 true；已有用户设置不迁移；开启时普通可移动物品只接受原版0朝向，FIREARM枪械例外沿用原竖向互锁候选，无符合候选就原样不提交；原快照例外是回滚用途。不要上传玩家数据、凭据、游戏DLL。报告精确命令、输入集来源、exit与观察结果，区分自动化/原生离线/用户实机反馈。未经明确要求不安装/工坊发布。改动说明先给用户确认，用plain text。交付差异、候选包及副本回滚验证，更新版本入口。
-```
+## 当前状态
+- 工坊3.17.63正式DLL SHA256：F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106。
+- 用户确认统一F6视觉开发版游戏内正常；发布副本相对该候选只变版本字符串。不要把此反馈扩张为所有第三方模组/所有分辨率的游戏内验收。
+- 旧配置主开关×旧两范围开关8组合已验证，展示柜/等待关闭默认false，主开关不变，迁移仅一次。
+- 3.17.63只统一视觉，不改排列算法。SettingsVisualStyle集中字体/颜色/尺寸/间距，两个页面和搜索/标签共用。GUI.BeginGroup内绘制坐标要转屏幕坐标再判断悬停。
 
-当前 3.17.54-mono.1 已发布工坊。最近验证范围见 VALIDATION.md；离线回放不等于 Unity 实机验收。
+## 文件地图
+- 生命周期及补丁：SmartArrangeMonoMod、StartupCompatibility、NativeSmartMenu。
+- 配置：SettingsRuntime、SettingsHotkeys、FixedRules、PostInsertScopes。
+- 显示：UnifiedSettingsGui、MainSettingsView、FixedRulesGui、FixedRulesSearchGui、PostInsertScopesGui、SettingsVisualStyle。
+- 名称：ItemNameResolver、ItemNameSources.json、FixedRuleCatalog.json；按实际语言键/原生名称，不猜翻译键或硬塞中文。
+- 自动放入：PostInsertArrange；腾位：SmartInsert*；强放：FixedPlacementController/Transaction + PortedShared/Core/FixedPlacementSearch。
+- 快照/事务：InventoryCapture/Transaction、ArrangeUndo及所有guard。
+- 三盒剩余用量特例：InstanceOrderNative.Mono + PortedShared/InstanceOrder；只匹配water_tablet_container、water_test_container、nutrient_tablet_container，多到少、满盒在前。
+- 默认方向：Native34Solver*及视觉布局层；v7perf11在开不旋转时使用，原竖向分支不动。算法源与审美目标分开看，文档不是跳过校验的授权。
 
-公开金标仍为原仓库GeneratedInputs201..408的208个合成布局和2项附加记录，初始oracle来自22版发布DLL；本次保持oracle文件逐字节不变，不以新结果覆盖预期。私有真实快照和个人日志不随库分发。
+## 硬边界
+物品实例身份/原始占格偏移/朝向/翻转/数量/状态、碰撞、固定规则、循环嵌套、原生MayInsert/MayRemove、提交重读、完整失败回滚都保留。后台只用纯托管快照。未知零占格仍拒绝，扩展仓库只有自身规则匹配的expanded_storage_save_bag或其下划线前缀且确实零占格才按受保护宿主处理，整理/撤销不能移动移除它。
 
-## 3.17.41 新维护入口
+不要改配置键或覆盖已保存值，不把原生实例固定扩散到整个物品类型。不要强制开实验功能。不得修改别的模组的Harmony补丁。兼容故障仅关受影响的自身功能；接口缺失不能以删检查解决。
 
-见 [SMART_INSERT](SMART_INSERT.md)（拖放续处理、联合布局、跨库存事务、取消）及 [NOTIFICATIONS](NOTIFICATIONS.md)（共享通知与自适应说明）。默认朝向的FIREARM例外必须保留；其余物品仍严格默认朝向。不包含未发布的3.17.28预计算。
+## 提交要求
+先备份原源码与发布包；最小修改、对应契约回归、公开208回放；需改审美时交A/B图给作者，不擅自改金标。不把离线耗时当FPS。更新入口文档/配置说明/验证记录；公告先给作者确认、纯文本。默认不安装/不发布；当前用户单独授权才执行。不要上传私人捕获、日志、存档、游戏DLL或账号信息。

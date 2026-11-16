@@ -35,8 +35,29 @@ public static class FixedPlacementChecks
         MelonCoroutines.Drain();
         return native;
     }
+    public static int RunLegacy()
+    {
+        var h=new Harmony("codex.sia.fixed-placement.legacy");
+        try
+        {
+            var original=AccessTools.DeclaredMethod(typeof(ItemMouseDragHandler),"EndDrag",Type.EmptyTypes);
+            Check(original!=null,"legacy EndDrag fixture");
+            foreach(var t in new[]{typeof(FixedPlacementDrop),typeof(SmartInsertSingleDrop),typeof(PostInsertSingleGesture)})
+                h.CreateClassProcessor(t).Patch();
+            var patches=Harmony.GetPatchInfo(original!);
+            Check(patches.Prefixes.All(p=>p.PatchMethod.DeclaringType!=typeof(FixedPlacementDrop)),"Alt patch skipped");
+            Check(patches.Prefixes.Any(p=>p.PatchMethod.DeclaringType==typeof(SmartInsertSingleDrop))&&
+                patches.Prefixes.Any(p=>p.PatchMethod.DeclaringType==typeof(PostInsertSingleGesture)),"other drag patches registered");
+            Console.WriteLine("LEGACY_DRAG PASS EndDrag() AltSkipped=True OtherDragHooks=True");
+            return 0;
+        }
+        finally{h.UnpatchAll(h.Id);}
+    }
     public static int Run()
     {
+#if SIA_LEGACY_DRAG
+        return RunLegacy();
+#else
         var h=new Harmony("codex.sia.fixed-placement");
         var mod=new SmartArrangeMonoMod();
         try
@@ -220,11 +241,70 @@ public static class FixedPlacementChecks
                 UndoInventory.Geometry(sideMachine.modifiedShape)!=sidePose,"smart mode moves unpressed machine to solve within target");
             Check(ArrangeUndo.StartLatest(),"smart relocation undo");MelonCoroutines.Drain();
             Check(slab.parentInventory==from&&roadblock.parentInventory==to&&UndoInventory.Geometry(sideMachine.modifiedShape)==sidePose,"smart undo exact");
+            var compat=new GameGridInventory(5,3);
+            var host=Item(GridShape.Rect(0,0,4,2));host.identifier="expanded_storage_save_bag_24x10";
+            var compatDrag=Machine(GridShape.Rect(2,1),false);
+            var compatBlock=Item(GridShape.Rect(1,1,2,1));
+            compat.Add(host);compat.Add(compatDrag);compat.Add(compatBlock);View(compat);
+            var originalHostShape=host.modifiedShape;
+            bool HostUntouched()=>ReferenceEquals(host.modifiedShape,originalHostShape)&&
+                ReferenceEquals(host.parentInventory,compat)&&compat.childItems.Count(i=>ReferenceEquals(i,host))==1;
+            var normal=InventoryTransaction.Capture(compat);
+            Console.WriteLine("EXPANDED_STORAGE capture accepted expanded_storage_save_bag_24x10");
+            bool SnapshotRejects()
+            {
+                try{normal.AssertSnapshotCurrent("expanded-host-regression");return false;}
+                catch(Exception ex) when(ex is InvalidOperationException or OperationCanceledException){return true;}
+            }
+            host.modifiedShape=GridShape.Rect(0,0,3,2);
+            Check(SnapshotRejects(),"snapshot rejects zero-cell host pose change");
+            host.modifiedShape=originalHostShape;
+            compat.childItems.Remove(host);
+            Check(SnapshotRejects(),"snapshot rejects missing host");
+            compat.childItems.Insert(0,host);
+            normal.AssertSnapshotCurrent("expanded-host-restored");
+            Check(normal.Problem.Items.Count+normal.Problem.Fixed.Count==2,"known zero-cell host excluded only from layout");
+            var compatId=normal.Problem.Items.Single(i=>i.ItemId==compatBlock.identifier).StableId;
+            normal.Apply(normal.OriginalPlacements.Select(p=>p.StableId==compatId?p with{X=3}:p).ToArray());
+            Check(compatBlock.modifiedShape.minX==3&&HostUntouched(),"ordinary commit leaves host untouched");
+            var compatUndo=normal.CreateUndo()!;
+            host.modifiedShape=GridShape.Rect(0,0,3,2);
+            bool undoRejected=false;
+            try{compatUndo.AssertCurrent();}
+            catch(InvalidOperationException){undoRejected=true;}
+            Check(undoRejected,"undo refuses altered host pose");
+            host.modifiedShape=originalHostShape;
+            ArrangeUndo.Remember(compatUndo);
+            Check(ArrangeUndo.StartLatest(),"ordinary undo with host");MelonCoroutines.Drain();
+            Check(compatBlock.modifiedShape.minX==2&&HostUntouched(),"ordinary undo restores only visible layout");
+            Check(Drop(compat,compatDrag,GridShape.Rect(2,1,2,1),compatBlock)==0&&compatDrag.modifiedShape.minX==2,"layout works with host");
+            Check(ArrangeUndo.StartLatest(),"undo with host");MelonCoroutines.Drain();
+            Check(compatDrag.modifiedShape.minX==0&&ReferenceEquals(host.modifiedShape,originalHostShape)&&
+                ReferenceEquals(host.parentInventory,compat)&&compat.childItems.Contains(host),"undo keeps host identity, shape and membership");
+            foreach(var id in new[]{"unknown_empty_item","expanded_storage_save_bagged","Expanded_storage_save_bag_24x10"})
+            {
+                host.identifier=id;
+                bool rejected=false;
+                try{InventoryTransaction.Capture(compat);}
+                catch(InvalidOperationException ex){rejected=ex.Message.Contains("empty collision mask");}
+                Check(rejected,"unknown empty shape retains original exception: "+id);
+            }
+            foreach(var id in new[]{"expanded_storage_save_bag","expanded_storage_save_bag_future_format"})
+            {
+                host.identifier=id;
+                normal=InventoryTransaction.Capture(compat);
+                Check(normal.Problem.Items.Count+normal.Problem.Fixed.Count==2,"base or bounded prefix has no dimension parsing: "+id);
+            }
+            host.identifier="expanded_storage_save_bag_24x10";host.modifiedShape=GridShape.Rect(1,1,4,2);
+            normal=InventoryTransaction.Capture(compat);
+            Check(normal.Problem.Items.Count+normal.Problem.Fixed.Count==3,"nonempty matching ID follows normal rules");
+            Console.WriteLine("EXPANDED_STORAGE PASS capture=True guard=True arrange=True undo=True unknownEmptyRejected=True");
             mod.OnDisable();
             Console.WriteLine($"FIXED_PLACEMENT PASS checks={_checks} exactPose=True global=True rejectedUnchanged=True undo=True API_doubles=True");
             return 0;
         }
         catch(Exception ex){Console.WriteLine(ex);foreach(var line in MelonLogger.Lines.TakeLast(12))Console.WriteLine(line);return 1;}
         finally{h.UnpatchAll(h.Id);}
+#endif
     }
 }

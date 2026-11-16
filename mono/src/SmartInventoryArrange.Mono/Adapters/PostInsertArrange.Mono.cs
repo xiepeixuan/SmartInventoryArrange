@@ -22,8 +22,10 @@ internal static class PostInsertArrange
     internal static bool Applying {get;set;}
     internal static int PendingCount=>Queue.Count;
     internal static bool Active=>_active!=null;
-    internal static bool Observing=>SettingsRuntime.ArrangeAfterInsert&&SmartArrangeMod.Lifecycle.Enabled&&SettingsRuntime.Gui?.Model.IsOpen!=true;
-    private sealed record Pending(GameGridInventory Grid,GameItem? Owner,long Generation,double Ready,double Expires);
+    private static bool HasScope=>PostInsertScopes.Any;
+    private static bool AllowsScope(GameGridInventory grid)=>PostInsertScopes.Allows(grid);
+    internal static bool Observing=>SettingsRuntime.ArrangeAfterInsert&&HasScope&&SmartArrangeMod.Lifecycle.Enabled&&SettingsRuntime.Gui?.Model.IsOpen!=true;
+    private sealed record Pending(GameGridInventory Grid,GameItem? Owner,long Generation,double Ready,double Expires,bool WaitingForClose=false);
     internal sealed class Gesture
     {
         internal readonly HashSet<IntPtr> Items=new();
@@ -40,7 +42,7 @@ internal static class PostInsertArrange
         internal readonly bool Keep=SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve);
         internal readonly GlobalArrangeController Search=new();
         internal Task? Worker;
-        internal bool Cancelled,Finished;
+        internal bool Cancelled,Finished,WaitRequested;
         internal ArrangeOutcome Outcome;
         internal Job(GameGridInventory grid,GameItem? owner,long generation){Grid=grid;Owner=owner;Generation=generation;}
     }
@@ -71,10 +73,11 @@ internal static class PostInsertArrange
         double now=SmartInsertFeedback.Now;
         foreach(var entry in gesture.Accepted)
         {
-            if(Queue.Count>=MaxPending&&!Queue.ContainsKey(entry.Key))break;
             var grid=entry.Value;
+            if(!AllowsScope(grid))continue;
+            if(Queue.Count>=MaxPending&&!Queue.ContainsKey(entry.Key))break;
             if(ReferenceEquals(_active?.Grid,grid))_active!.Cancelled=true;
-            Queue[entry.Key]=new(grid,grid.GetParentItem(),gesture.Generation,now+QuietSeconds,now+MaxWaitSeconds);
+            Queue[entry.Key]=new(grid,grid.GetParentItem(),gesture.Generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(grid));
             _lastDeposit=now;
         }
     }
@@ -119,10 +122,15 @@ internal static class PostInsertArrange
         ItemMouseDragHandler.current?.IsDraggingItem!=true&&ItemMultiSelectHandler.current?.IsGroupDragging!=true&&
         !SmartArrangeMod.Busy&&!ArrangeUndo.Running&&!ArrangeUndo.NativeSorting&&SmartInsertController.PendingCount==0&&OpenInventoryBatch.PendingCount==0;
     private static bool Ready(GameGridInventory grid)=>grid.handler!=null&&ReferenceEquals(grid.handler.element,grid);
-    internal static bool Eligible(Job job)=>SettingsRuntime.ArrangeAfterInsert&&!job.Cancelled&&
-        SmartArrangeMod.Lifecycle.IsCurrent(job.Generation)&&Idle&&Ready(job.Grid)&&
-        ReferenceEquals(job.Grid.GetParentItem(),job.Owner)&&job.Preserve==SettingsRuntime.ShortcutPreserve&&
-        job.Keep==SmartArrangeMod.ShouldKeepContainers(job.Preserve);
+    internal static bool Eligible(Job job)
+    {
+        bool eligible=SettingsRuntime.ArrangeAfterInsert&&!job.Cancelled&&AllowsScope(job.Grid)&&
+            SmartArrangeMod.Lifecycle.IsCurrent(job.Generation)&&Idle&&Ready(job.Grid)&&
+            ReferenceEquals(job.Grid.GetParentItem(),job.Owner)&&job.Preserve==SettingsRuntime.ShortcutPreserve&&
+            job.Keep==SmartArrangeMod.ShouldKeepContainers(job.Preserve);
+        if(eligible&&PostInsertScopes.ShouldWait(job.Grid)){job.WaitRequested=true;return false;}
+        return eligible;
+    }
     internal static void PrioritizePlayer(GameGridInventory? target=null)
     {
         if(_active!=null)_active.Cancelled=true;
@@ -140,6 +148,11 @@ internal static class PostInsertArrange
             if((!job.Finished&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))||job.Worker is {IsCompleted:false})return;
             if(job.Worker?.IsFaulted==true)_=job.Worker.Exception;
             job.Search.Dispose();_active=null;
+            // Reopening a container during search cancels the stale plan, not
+            // its pending deposit. Re-capture once the container closes again.
+            if(job.WaitRequested&&!job.Cancelled&&SettingsRuntime.ArrangeAfterInsert&&AllowsScope(job.Grid)&&
+                SmartArrangeMod.Lifecycle.IsCurrent(job.Generation)&&ReferenceEquals(job.Grid.GetParentItem(),job.Owner))
+                Queue[NativeIdentity.Of(job.Grid)]=new(job.Grid,job.Owner,job.Generation,now+QuietSeconds,now+MaxWaitSeconds,true);
             if(job.Outcome==ArrangeOutcome.Applied&&!job.Cancelled&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))_applied++;
         }
         if(!SettingsRuntime.ArrangeAfterInsert){if(Queue.Count>0)Clear();return;}
@@ -150,14 +163,24 @@ internal static class PostInsertArrange
             foreach(var pair in Queue.ToArray())
             {
                 var p=pair.Value;
-                if(now>=p.Expires||!SmartArrangeMod.Lifecycle.IsCurrent(p.Generation)||!ReferenceEquals(p.Grid.GetParentItem(),p.Owner))
+                if(!AllowsScope(p.Grid)||!SmartArrangeMod.Lifecycle.IsCurrent(p.Generation)||!ReferenceEquals(p.Grid.GetParentItem(),p.Owner))
                 {Queue.Remove(pair.Key);continue;}
+                if(PostInsertScopes.ShouldWait(p.Grid))
+                {
+                    if(!p.WaitingForClose)Queue[pair.Key]=p with{WaitingForClose=true};
+                    continue;
+                }
+                if(p.WaitingForClose)
+                {
+                    p=p with{WaitingForClose=false,Ready=now+QuietSeconds,Expires=now+MaxWaitSeconds};Queue[pair.Key]=p;
+                }
+                if(now>=p.Expires){Queue.Remove(pair.Key);continue;}
                 if(now<p.Ready)continue;
                 // Native Validate touches initialized render parts, even when
                 // the window is hidden. Visibility/activeInHierarchy is not required.
                 if(!Ready(p.Grid)){Queue[pair.Key]=p with{Ready=now+.5};continue;}
                 Queue.Remove(pair.Key);
-                if(!BatchInventoryPolicy.Allows(p.Grid))continue;
+                if(!AllowsScope(p.Grid))continue;
                 if(_undoGroup?.Contains(p.Grid)==true)_undoGroup=null;
                 var next=new Job(p.Grid,p.Owner,p.Generation);_active=next;
                 SmartArrangeMod.RunAfterInsert(next,_undoGroup??=new());
@@ -174,6 +197,12 @@ internal static class PostInsertArrange
 [HarmonyPatch(typeof(SlotMarker),nameof(SlotMarker.TryAcceptOnce))]
 internal static class PostInsertNativeAccept
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.AfterInsert,typeof(PostInsertNativeAccept));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.AfterInsert,__exception,__originalMethod);
+
     private static void Prefix(SlotMarker __instance,out PostInsertArrange.Acceptance? __state)
     {
         __state=null;
@@ -190,6 +219,12 @@ internal static class PostInsertNativeAccept
 [HarmonyPatch(typeof(ItemMouseDragHandler),"EndDrag")]
 internal static class PostInsertSingleGesture
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.AfterInsert,typeof(PostInsertSingleGesture));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.AfterInsert,__exception,__originalMethod);
+
     private static void Prefix(GameItem? ___currentItem,out PostInsertArrange.Gesture? __state)
         =>__state=PostInsertArrange.Begin(___currentItem);
     private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
@@ -199,6 +234,12 @@ internal static class PostInsertSingleGesture
 [HarmonyPatch(typeof(ItemMultiSelectHandler),"EndGroupDrag")]
 internal static class PostInsertGroupGesture
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.AfterInsert,typeof(PostInsertGroupGesture));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.AfterInsert,__exception,__originalMethod);
+
     private static void Prefix(IEnumerable ___selectedItems,out PostInsertArrange.Gesture? __state)
         =>__state=PostInsertArrange.BeginGroup(___selectedItems);
     private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
@@ -208,6 +249,12 @@ internal static class PostInsertGroupGesture
 [HarmonyPatch]
 internal static class PostInsertQuickGesture
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.AfterInsert,typeof(PostInsertQuickGesture));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.AfterInsert,__exception,__originalMethod);
+
     private static IEnumerable<MethodBase> TargetMethods()
     {
         yield return AccessTools.Method(typeof(ItemQuickTransferHandler),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});

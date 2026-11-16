@@ -19,9 +19,10 @@ namespace UnityEngine
     public static partial class GUIUtility {public static int Rotations;public static void RotateAroundPivot(float angle,Vector2 pivot){Rotations++;}}
     public sealed partial class GUIStyle
     {
+        public static Func<string,int,float>? MeasureText;
         private string Plain(GUIContent text)=>richText?System.Text.RegularExpressions.Regex.Replace(text.Text,"<[^>]*>",""):text.Text;
         public float CalcHeight(GUIContent text,float width)=>Plain(text).Split('\n').Sum(line=>Math.Max(1,(float)Math.Ceiling(CalcSize(new GUIContent(line)).x/Math.Max(1,width)))*(fontSize+4))+(padding==null?4:padding.top+padding.bottom);
-        public Vector2 CalcSize(GUIContent text)=>new(Plain(text).Sum(c=>c>='\u2E80'?fontSize:fontSize*.55f)+(padding==null?0:padding.left+padding.right),fontSize+4+(padding==null?0:padding.top+padding.bottom));
+        public Vector2 CalcSize(GUIContent text)=>new((MeasureText?.Invoke(Plain(text),fontSize)??Plain(text).Sum(c=>c>='\u2E80'?fontSize:fontSize*.55f))+(padding==null?0:padding.left+padding.right),fontSize+4+(padding==null?0:padding.top+padding.bottom));
     }
 }
 namespace UnityEngine.UI {public sealed class Image {public bool enabled=true;}}

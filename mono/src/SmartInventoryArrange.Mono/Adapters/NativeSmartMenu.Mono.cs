@@ -48,7 +48,7 @@ internal static class NativeSmartMenu
     internal static bool IsCurrent(ItemContextHandler owner)=>_grid!=null && ReferenceEquals(MenuAccess.Window(owner),_window) && ReferenceEquals(_window?.childElement,_grid);
     internal static bool TryOpen(ItemContextHandler owner)
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled)return false;
+        if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu))return false;
         try {if(MenuAccess.Window(owner)==null || MenuAccess.Source(owner)==null)return false;Open(owner);return IsCurrent(owner); } catch(Exception ex) { SortErrorRecord.External("menu-injection",ex);return false; }
     }
     internal static void Open(ItemContextHandler owner)
@@ -75,7 +75,7 @@ internal static class NativeSmartMenu
             return b;
         }
         var smart=Make(GameLanguage.Text("\u667A\u80FD\u6392\u5217","Smart Arrange"));
-        var preserve=SettingsRuntime.PreserveMenuEnabled?Make(GameLanguage.Text("保留容器和机器排列","Keep Containers & Machines")):null;
+        var preserve=SettingsRuntime.PreserveMenuEnabled?Make(GameLanguage.Text("保留原位排列","Keep-in-Place Arrange")):null;
         int addedRows=preserve!=null?2:1;
         int nativeRows=modsOnly?1:original.gridHeight;
         width=Math.Max(width,Math.Max(smart.widthPixels,preserve?.widthPixels??0));
@@ -127,14 +127,26 @@ internal static class NativeSmartMenu
 [HarmonyPatch(typeof(ItemContextHandler),"OnEventInit")]
 internal static class ContextInitPatch
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.Menu,typeof(ContextInitPatch));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.Menu,__exception,__originalMethod);
+
     private static void Postfix(ItemContextHandler __instance,bool __result) { if(__result)NativeSmartMenu.TryOpen(__instance); }
 }
 [HarmonyPatch(typeof(ItemContextHandler),"TriggerButton")]
 internal static class ContextTriggerPatch
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.Menu,typeof(ContextTriggerPatch));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.Menu,__exception,__originalMethod);
+
     private static bool Prefix(ItemContextHandler __instance,RichTextElement button)
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled||!NativeSmartMenu.IsCurrent(__instance))return true;
+        if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu)||!NativeSmartMenu.IsCurrent(__instance))return true;
         if(SettingsRuntime.Gui?.BlocksPointer??false)return false;
         bool preserve=ReferenceEquals(button,NativeSmartMenu.PreserveButton);
         if(!preserve&&!ReferenceEquals(button,NativeSmartMenu.Button))return true;

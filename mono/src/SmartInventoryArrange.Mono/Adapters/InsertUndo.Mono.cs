@@ -94,6 +94,7 @@ internal sealed class InsertUndo
             foreach(var c in changes)
             {
                 var item=c.Item;
+                if(ExpandedStorageHost.Is(item))throw Changed(c.Identifier);
                 if(c.AfterContent!=null)
                 {
                     var current=InstanceOrderNative.CaptureRaw(item);
@@ -234,6 +235,12 @@ internal sealed class InsertUndo
 [HarmonyPatch(typeof(SlotMarker),nameof(SlotMarker.TryAcceptOnce))]
 internal static class NativeInsertUndoCapture
 {
+    [HarmonyPrepare]
+    private static bool Prepare()=>StartupCompatibility.Prepare(CompatFeature.MakeRoom,typeof(NativeInsertUndoCapture));
+    [HarmonyCleanup]
+    private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
+        =>StartupCompatibility.Cleanup(CompatFeature.MakeRoom,__exception,__originalMethod);
+
     internal static SmartInsertRequest? Active;
     private sealed record Observation(SmartInsertRequest Request,GameItem Item,InsertUndo.Pose Source,GameItem? Receiver,InsertUndo.Pose ReceiverPose);
     private static void Prefix(SlotMarker __instance,out Observation? __state)

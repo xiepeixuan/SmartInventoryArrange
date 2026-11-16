@@ -27,7 +27,7 @@ public static class InsertFeedbackChecks
             foreach(string locale in new[]{"zh-Hans","en","ru"})
             {
                 LocHelper.Code=locale;GameLanguage.Refresh();gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();
-                Check(GUI.Texts.Count(t=>t==GameLanguage.Text("实验","Experimental"))==2,"same orange experimental badge for BOTH features "+locale);
+                Check(GUI.Texts.Count(t=>t==GameLanguage.Text("实验","Experimental"))==4,"same orange experimental badge for all four features "+locale);
                 Check(GUI.Texts.Contains(GameLanguage.Text("腾位时显示提示","Show prompts when making room")),"localized new checkbox "+locale);
                 Check(!GUI.Texts.Any(t=>t.StartsWith("实验性：",StringComparison.Ordinal)||t.StartsWith("Experimental:",StringComparison.Ordinal)),"no old plain experimental prefix "+locale);
                 gui.Close();

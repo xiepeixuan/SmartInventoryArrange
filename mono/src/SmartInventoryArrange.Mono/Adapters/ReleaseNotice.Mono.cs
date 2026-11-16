@@ -5,7 +5,7 @@ namespace SmartInventoryArrange;
 // a new ID; a rebuild or copy edit must not reset the player's seen marker.
 internal static class ReleaseNotice
 {
-    internal const string MarkerFile="release-notice-alt-placement-v1.txt";
+    internal const string MarkerFile="release-notice-keep-in-place-v1.txt";
     private const double Duration=8;
     private static bool _loaded,_checked,_pending,_active,_painted,_pressed;
     private static double _remaining,_lastNow=-1;
@@ -20,7 +20,8 @@ internal static class ReleaseNotice
     internal static void SceneChanged(){_loaded=false;Cancel();}
     internal static void Initialize(){_checked=false;SceneChanged();}
 
-    internal static void SmartArrangementFinished(ArrangeOutcome outcome)
+    // All version notices share this trigger for either manual mod arrange mode.
+    internal static void ManualArrangementFinished(ArrangeOutcome outcome)
     {
         if(_loaded&&SettingsRuntime.ShowReleaseNotices&&!_checked&&outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged)_pending=true;
     }
@@ -41,9 +42,9 @@ internal static class ReleaseNotice
             catch(Exception ex){MonoLog.Warning("Release notice suppressed: "+ex.GetType().Name);return "";}
             _active=true;_remaining=Duration;_lastNow=now;
         }
-        return GameLanguage.Text("新功能：按住 Alt 强制放置","New: Hold Alt to force placement")+"\n"+
-            GameLanguage.Text("想把物品放到指定位置？拖动时按住 Alt 再松手，挡路的物品会自动让开；实在放不下，东西就保持原样。","Want to place an item exactly where you want it? Hold Alt while dropping it to move blocking items out of the way. If it still does not fit, nothing moves.")+"\n"+
-            GameLanguage.Text("按 F6 打开设置，勾选「按住 Alt 强制放置」即可试用。","Press F6 to open the settings and enable “Hold Alt to force placement” to try it.");
+        return GameLanguage.Text("新功能：整理时，哪些东西不动由你决定","New: Choose what stays in place")+"\n"+
+            GameLanguage.Text("机器、箱子，或者任意一种物品，都可以设成整理时留在原位。按 F6 →「选择保留原位的物品」即可设置。","Keep machines, boxes, or any item type in place when arranging. Press F6 → “Choose items to keep in place” to set your rules.")+"\n"+
+            GameLanguage.Text("（「保留容器和机器排列」已更名为「保留原位排列」）","(“Keep Containers and Machines in Place” is now “Keep-in-Place Arrange”.)");
     }
 
     internal static void Painted(Rect close){_painted=true;_close=close;_width=Screen.width;_height=Screen.height;}

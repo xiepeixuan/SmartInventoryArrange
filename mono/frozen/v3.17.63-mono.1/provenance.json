@@ -1,0 +1,842 @@
+{
+  "version": "3.17.63-mono.1",
+  "dllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106",
+  "source": "actual Workshop-published package; JSON evaluated independently against original release binary; layouts from release validation",
+  "privatePlayerData": false,
+  "historicalBaselinesUnmodified": true,
+  "historicalReplayDifferences": [
+    {
+      "name": "generated-202",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-204",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-205",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-206",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-208",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-210",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-211",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-212",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-214",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-216",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-217",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-218",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-220",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-222",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-223",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-224",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-226",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-228",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-229",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-230",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-232",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-234",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-235",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-236",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-238",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-240",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-241",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-242",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-244",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-246",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-247",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-248",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-250",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-252",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-253",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-254",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-256",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-258",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-259",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-260",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-262",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-264",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-265",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-266",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-268",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-270",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-271",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-272",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-274",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-276",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-277",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-278",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-280",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-282",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-283",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-284",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-286",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-288",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-289",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-290",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-292",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-294",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-295",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-296",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-298",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-300",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-301",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-302",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-304",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-306",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-307",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-308",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-310",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-312",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-313",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-314",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-316",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-318",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-319",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-320",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-322",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-324",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-325",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-326",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-328",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-330",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-331",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-332",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-334",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-336",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-337",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-338",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-340",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-342",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-343",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-344",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-346",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-348",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-349",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-350",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-352",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-354",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-355",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-356",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-358",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-360",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-361",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-362",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-364",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-366",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-367",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-368",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-370",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-372",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-373",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-374",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-376",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-378",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-379",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-380",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-382",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-384",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-385",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-386",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-388",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-390",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-391",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-392",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-394",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-396",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-397",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-398",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "generated-400",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "public-402",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "public-403",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "public-404",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "public-406",
+      "fields": [
+        "key"
+      ]
+    },
+    {
+      "name": "public-408",
+      "fields": [
+        "key"
+      ]
+    }
+  ],
+  "jsonDifference": "record adds BrewingFruitQuality:null; other8204 entries exact",
+  "files": {
+    "golden-json.json": "8c38f35c12441102aebc5bfacfbf45cefc7c8b1ef811d60ce07f6d83830fabb8",
+    "replay.json": "4bd9a4fc488e2031b039afdab5d7e8b38978506791bd1ff97ab0c66c0e1cddb8"
+  }
+}

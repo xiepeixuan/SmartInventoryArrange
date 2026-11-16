@@ -12,12 +12,12 @@ var config=ModHelper.GetConfig(MonoDiagnostics.ModId);var gui=SettingsRuntime.Gu
 Check(SettingsRuntime.PreserveMenuEnabled,"menu already defaults on");
 Check(!SettingsRuntime.AutoInsert&&!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications,"unrelated opt-ins remain off");
 SettingsRuntime.SetBatch(true);
-var modeLabels=new[]{"保留容器和机器排列","Keep Containers & Machines","Сохранять контейнеры и машины"};
-var menuLabels=new[]{"显示“保留容器和机器排列”","Show “Keep Containers & Machines”","Показывать «Сохранять контейнеры и машины»"};
+var modeLabels=new[]{"保留原位排列","Keep-in-Place Arrange","Сортировка с сохранением мест"};
+var menuLabels=new[]{"显示“保留原位排列”","Show “Keep-in-Place Arrange”","Показывать «Сортировка с сохранением мест»"};
 var hints=new[]{
-    "选\"保留容器和机器排列\"时，有储物窗口的容器、机器、充能器、电池和能量阵列保持原位，其他物品绕开它们整理。",
-    "With \"Keep Containers & Machines\" selected, containers with storage windows, machines, chargers, batteries and energy arrays stay in place; other items are arranged around them.",
-    "При выборе «Сохранять контейнеры и машины» контейнеры с окном хранения, машины, зарядные устройства, батареи и энергетические массивы остаются на месте; остальные предметы сортируются вокруг них."
+    "选\"保留原位排列\"时，有储物窗口的容器、机器、充能器、电池和能量阵列保持原位，其他物品绕开它们整理。",
+    "With \"Keep-in-Place Arrange\" selected, containers with storage windows, machines, chargers, batteries and energy arrays stay in place; other items are arranged around them.",
+    "При выборе «Сортировка с сохранением мест» контейнеры с окном хранения, машины, зарядные устройства, батареи и энергетические массивы остаются на месте; остальные предметы сортируются вокруг них."
 };
 var openLabels=new[]{"打开本窗口的按键","Open this window","Клавиша открытия окна"};
 var promptLabels=new[]{"整理时显示提示","Show arrange prompts","Показывать подсказки при сортировке"};

@@ -1,3 +1,5 @@
+> 当前3.17.63以 README、AI_HANDOFF、CONFIGURATION及POST_INSERT为准；下文保留历史设计细节，版本/旧默认值不是当前验收结论。
+
 # 统一通知与F6布局
 
 SmartSettingsDriver.OnGUI只调用一次SmartInsertStatusGui.Draw（除设置窗口自身）；ArrangeFeedback维护整理状态，SmartInsertFeedback维护腾位token。展示器共享样式、固定顶部位置、CalcHeight自适应高度和跨渠道操作顺序。两个原配置开关独立，不改变默认值。活动新任务优先，旧完成结果不能覆盖或重新出现；短暂busy通知沿用活动任务顺序。场景/禁用清理瞬时状态。
