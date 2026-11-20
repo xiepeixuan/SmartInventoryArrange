@@ -8,6 +8,7 @@ public sealed class SmartArrangeMonoMod : IMod
     public void Init(ModManifest manifest)
     {
         NativeIdentity.Initialize(); MonoLog.Logger=new ModLog(manifest);
+        _=global::SmartInventoryArrange.Core.StartupPrewarm.Start();
         StartupCompatibility.Start();
         var config=ModHelper.GetConfig(manifest.ID);
         MonoDiagnostics.Initialize(config);
@@ -26,6 +27,7 @@ public sealed class SmartArrangeMonoMod : IMod
         _driver=new GameObject("SmartInventoryArrange.SettingsDriver");
         UnityEngine.Object.DontDestroyOnLoad(_driver);
         _driver.AddComponent<SmartSettingsDriver>();
+        if(StartupCompatibility.Use(CompatFeature.Scheduling))GameWork.StartCoroutine(SmartArrangeMod.LogLayeredPrewarmWhenReady());
         ModHook.OnGameLoadedInit += OnGameLoaded;
         SceneManager.activeSceneChanged += OnSceneChanged;
         // Loader owns Harmony PatchAll/unpatch. Never patch twice here.
@@ -35,7 +37,7 @@ public sealed class SmartArrangeMonoMod : IMod
     {
         NativeIdentity.AssertMainThread();
         if(!SmartArrangeMod.Lifecycle.Enabled)return;
-        SmartArrangeMod.Lifecycle.Disable(); SmartArrangeMod.Invalidate();
+        SmartArrangeMod.Lifecycle.Disable(); SmartArrangeMod.ClearLayeredFinalResults(); SmartArrangeMod.Invalidate();
         GameWork.DisposeCoroutines();
         SettingsRuntime.Disable();
         if(_driver!=null){_driver.SetActive(false);UnityEngine.Object.Destroy(_driver);_driver=null;}
@@ -43,6 +45,6 @@ public sealed class SmartArrangeMonoMod : IMod
         SceneManager.activeSceneChanged -= OnSceneChanged;
         try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Native menu restoration failed during disable: "+ex.Message); NativeSmartMenu.Forget(); }
     }
-    private static void OnGameLoaded() { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate();ReleaseNotice.GameLoaded(); }
+    private static void OnGameLoaded() { SettingsRuntime.SceneChanged();SmartArrangeMod.ClearLayeredFinalResults();SmartArrangeMod.Invalidate();ReleaseNotice.GameLoaded(); }
     private static void OnSceneChanged(Scene oldScene,Scene nextScene) { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate(); try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Scene menu reset: "+ex.Message); NativeSmartMenu.Forget(); } }
 }

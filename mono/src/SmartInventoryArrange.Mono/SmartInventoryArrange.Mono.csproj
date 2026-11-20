@@ -30,6 +30,8 @@
     <EmbeddedResource Include="Adapters/ItemNameSources.json" LogicalName="SmartInventoryArrange.ItemNameSources.json" />
     <Compile Include="../Serialization/**/*.cs" Link="Serialization/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="../PortedShared/Models/directional21.json" LogicalName="SmartInventoryArrange.directional21.json" />
+    <EmbeddedResource Include="../PortedShared/BlockSegmentRC/Isolated63/PortedShared/Models/directional21.json" LogicalName="SiaCanon63.directional21.json" />
+    <EmbeddedResource Include="../PortedShared/BlockSegmentRC/IsolatedTemplate63/PortedShared/Models/directional21.json" LogicalName="SiaTemplate63.directional21.json" />
     <None Include="Templates/**/*" />
   </ItemGroup>
   <ItemGroup>
