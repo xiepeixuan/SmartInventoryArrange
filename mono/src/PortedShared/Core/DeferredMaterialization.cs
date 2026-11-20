@@ -50,7 +50,7 @@ public sealed partial class Native34Solver
             if(_v7ShelfCache.TryGetValue(reuseKey,out var saved))
             {
                 string source=$"global:{layout}:{order}:{style}";
-                _runs.Add($"{source}:complete={saved.Failed==null}:placed={saved.Placed}:failed={saved.Failed??"none"}");
+                if(!_gameTelemetryOff)_runs.Add($"{source}:complete={saved.Failed==null}:placed={saved.Placed}:failed={saved.Failed??"none"}");
                 if(saved.Failed==null)Add(saved.Q,source);
                 return;
             }
@@ -80,7 +80,7 @@ public sealed partial class Native34Solver
             placed.AddRange(selected);if(probe!=null)MarkProbeItems(probe,selected); floor = Math.Max(floor, best.Y + best.T.Height); if (!anchor) { bandTop = best.Y; bandHeight = best.T.Height; }
         }
         if(reuseKey!=null)_v7ShelfCache![reuseKey]=new(placed.Where(q=>_docs.ContainsKey(q.StableId)).ToArray(),placed.Count-_p.Fixed.Count,failed);
-        string gid = $"global:{layout}:{order}:{style}"; _runs.Add($"{gid}:complete={failed == null}:placed={placed.Count - _p.Fixed.Count}:failed={failed ?? "none"}");
+        string gid = $"global:{layout}:{order}:{style}"; if(!_gameTelemetryOff)_runs.Add($"{gid}:complete={failed == null}:placed={placed.Count - _p.Fixed.Count}:failed={failed ?? "none"}");
         if (failed == null) Add(placed.Where(q => _docs.ContainsKey(q.StableId)), gid);
     }
 }

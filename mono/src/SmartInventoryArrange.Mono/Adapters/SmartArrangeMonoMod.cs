@@ -15,7 +15,7 @@ public sealed class SmartArrangeMonoMod : IMod
         bool firstProfile=SettingsRuntime.FirstProfile(config);
         SmartArrangeMod.KeepContainers=config.Define("KeepContainers",true,"Arrangement",()=>GameLanguage.Text("保留原位排列时保留原位","Keep selected items in place in Keep-in-Place Arrange"),()=>GameLanguage.Text("有储物窗口的容器、机器、充能器、电池和能量阵列保持原位。","Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."),false);
         SettingsRuntime.Initialize(config,firstProfile);
-        MonoLog.Msg("SmartInventoryArrange 3.17.63-mono.1 initialized; automatic insertion defaults off with one-time opt-in migration; all arrangement notifications default off; all-open batch skips native showcase; SIA_SORT_ERROR unified full error records; detailed exports disabled by default; packing/state/transaction validation retained; runtime acceptance pending.");
+        MonoLog.Msg($"SmartInventoryArrange {PlayerTestBuild.Version} initialized (local test build).");
     }
     public void OnEnable()
     {
@@ -27,7 +27,6 @@ public sealed class SmartArrangeMonoMod : IMod
         _driver=new GameObject("SmartInventoryArrange.SettingsDriver");
         UnityEngine.Object.DontDestroyOnLoad(_driver);
         _driver.AddComponent<SmartSettingsDriver>();
-        if(StartupCompatibility.Use(CompatFeature.Scheduling))GameWork.StartCoroutine(SmartArrangeMod.LogLayeredPrewarmWhenReady());
         ModHook.OnGameLoadedInit += OnGameLoaded;
         SceneManager.activeSceneChanged += OnSceneChanged;
         // Loader owns Harmony PatchAll/unpatch. Never patch twice here.

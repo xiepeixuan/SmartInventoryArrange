@@ -16,7 +16,8 @@ public sealed partial class Native34Solver
         // proposals and primary values still exist. Sort every primary-value
         // tie block intersecting that prefix IN FULL, including its losers.
         // Never split a tie at 256, and never approximate its preference.
-        if(!CanRankPrefix())return RankAndRetainFull();
+        if((_activeSession?.FreshOnly!=true&&_defaultVisualActive&&_p.Fixed.Count==0)||!CanRankPrefix())
+            return RankAndRetainFull();
         var ranks=_pool.Keys.Select(Rank).ToList();
         ranks.Sort(static (a,b)=>a.Value.CompareTo(b.Value));
         var comparer=Comparer<Ranked>.Create(CompareRank);
@@ -111,8 +112,8 @@ public sealed partial class Native34Solver
         if(best==null)return new(false,Array.Empty<Placement>(),default,false,false,watch.Elapsed,0,0);
         var output=best.Q.ToArray();
         if(!ValidateLayout(_p,output))throw new InvalidOperationException("Final immutable geometry validation failed.");
-        if(!_childSummaryOnly)TraceRetained(ranks,best);
-        var score=_childSummaryOnly?ValidatePrivateChildProblem(_p):DeterministicSolver.Evaluate(_p,output);var space=DeterministicSolver.EvaluateSpaceMetrics(_p,output);
+        if(!_childSummaryOnly&&!_gameTelemetryOff)TraceRetained(ranks,best);
+        var score=_childSummaryOnly||_gameTelemetryOff?ValidatePrivateChildProblem(_p):DeterministicSolver.Evaluate(_p,output);var space=DeterministicSolver.EvaluateSpaceMetrics(_p,output);
         return new(true,output,score,false,false,watch.Elapsed,space.holes,space.narrow);
     }
 }

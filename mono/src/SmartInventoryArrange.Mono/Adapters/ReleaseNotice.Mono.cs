@@ -5,7 +5,7 @@ namespace SmartInventoryArrange;
 // a new ID; a rebuild or copy edit must not reset the player's seen marker.
 internal static class ReleaseNotice
 {
-    internal const string MarkerFile="release-notice-keep-in-place-v1.txt";
+    internal const string MarkerFile="release-notice-compact-layout-v1.txt";
     private const double Duration=8;
     private static bool _loaded,_checked,_pending,_active,_painted,_pressed;
     private static double _remaining,_lastNow=-1;
@@ -42,9 +42,9 @@ internal static class ReleaseNotice
             catch(Exception ex){MonoLog.Warning("Release notice suppressed: "+ex.GetType().Name);return "";}
             _active=true;_remaining=Duration;_lastNow=now;
         }
-        return GameLanguage.Text("新功能：整理时，哪些东西不动由你决定","New: Choose what stays in place")+"\n"+
-            GameLanguage.Text("机器、箱子，或者任意一种物品，都可以设成整理时留在原位。按 F6 →「选择保留原位的物品」即可设置。","Keep machines, boxes, or any item type in place when arranging. Press F6 → “Choose items to keep in place” to set your rules.")+"\n"+
-            GameLanguage.Text("（「保留容器和机器排列」已更名为「保留原位排列」）","(“Keep Containers and Machines in Place” is now “Keep-in-Place Arrange”.)");
+        return GameLanguage.Text("全新紧凑排法上线！","New: Compact layouts are here!")+"\n"+
+            GameLanguage.Text("「物品不旋转」的排法重新写了一遍，空隙更少，同样的空间能塞下更多东西。按 F6，在「物品不旋转」下面选「紧凑」就能试试。","The no-rotation layout has been redesigned to leave fewer gaps, so more items can fit in the same space. Press F6 and choose Compact under Do not rotate items to try it.")+"\n"+
+            GameLanguage.Text("如果大家觉得好用，以后会把它设为默认，欢迎留言告诉我效果！","If players like it, I'll make it the default in a future update. Please leave a comment and tell me how it works for you!");
     }
 
     internal static void Painted(Rect close){_painted=true;_close=close;_width=Screen.width;_height=Screen.height;}

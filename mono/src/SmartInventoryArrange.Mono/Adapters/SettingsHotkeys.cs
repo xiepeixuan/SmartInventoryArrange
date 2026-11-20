@@ -4,6 +4,7 @@ namespace SmartInventoryArrange;
 internal readonly record struct SettingsHotkey(KeyCode Key, bool Ctrl=false, bool Alt=false, bool Shift=false)
 {
     internal static SettingsHotkey DefaultOpen => new(KeyCode.F6);
+    internal static SettingsHotkey DefaultSaveInventory => new(KeyCode.F8,Ctrl:true,Shift:true);
     internal static SettingsHotkey None => new(KeyCode.None);
     internal bool Bound => Key != KeyCode.None;
     internal static bool Modifier(KeyCode k) => k is KeyCode.LeftControl or KeyCode.RightControl or KeyCode.LeftAlt or KeyCode.RightAlt or KeyCode.LeftShift or KeyCode.RightShift or KeyCode.LeftCommand or KeyCode.RightCommand or KeyCode.AltGr;
@@ -27,23 +28,24 @@ internal readonly record struct SettingsHotkey(KeyCode Key, bool Ctrl=false, boo
     }
 }
 
-internal enum SettingsBinding { None, Open, Arrange, Undo }
+internal enum SettingsBinding { None, Open, Arrange, Undo, SaveInventory }
 internal sealed class SettingsHotkeys
 {
     internal SettingsHotkey Open {get;private set;}=SettingsHotkey.DefaultOpen;
     internal SettingsHotkey Arrange {get;private set;}=SettingsHotkey.None;
     internal SettingsHotkey Undo {get;private set;}=SettingsHotkey.None;
+    internal SettingsHotkey SaveInventory {get;private set;}=SettingsHotkey.None;
     internal SettingsBinding Capture;
     internal bool IsOpen;
     internal bool TrySet(SettingsBinding target,SettingsHotkey key,out string error)
     {
         error="";
-        if(target is not (SettingsBinding.Open or SettingsBinding.Arrange or SettingsBinding.Undo)){error="请选择快捷键。";return false;}
+        if(target is not (SettingsBinding.Open or SettingsBinding.Arrange or SettingsBinding.Undo or SettingsBinding.SaveInventory)){error="请选择快捷键。";return false;}
         if(target==SettingsBinding.Open&&!key.Bound){error="设置窗口必须保留一个快捷键。";return false;}
         if(key.Bound&&!SettingsHotkey.Valid(key.Key)){error="请选择键盘按键，Esc 用于取消。";return false;}
-        if(key.Bound&&((target!=SettingsBinding.Open&&key==Open)||(target!=SettingsBinding.Arrange&&key==Arrange)||(target!=SettingsBinding.Undo&&key==Undo))){error="快捷键重复，请选择其他按键或组合。";return false;}
-        if(target==SettingsBinding.Open)Open=key;else if(target==SettingsBinding.Arrange)Arrange=key;else Undo=key;
+        if(key.Bound&&((target!=SettingsBinding.Open&&key==Open)||(target!=SettingsBinding.Arrange&&key==Arrange)||(target!=SettingsBinding.Undo&&key==Undo)||(target!=SettingsBinding.SaveInventory&&key==SaveInventory))){error="快捷键重复，请选择其他按键或组合。";return false;}
+        if(target==SettingsBinding.Open)Open=key;else if(target==SettingsBinding.Arrange)Arrange=key;else if(target==SettingsBinding.Undo)Undo=key;else SaveInventory=key;
         Capture=SettingsBinding.None;return true;
     }
-    internal void Reset(){Open=SettingsHotkey.DefaultOpen;Arrange=SettingsHotkey.None;Undo=SettingsHotkey.None;Capture=SettingsBinding.None;}
+    internal void Reset(){Open=SettingsHotkey.DefaultOpen;Arrange=SettingsHotkey.None;Undo=SettingsHotkey.None;SaveInventory=SettingsHotkey.DefaultSaveInventory;Capture=SettingsBinding.None;}
 }

@@ -9,6 +9,7 @@ public sealed partial class Native34Solver
     private string PoolKey(IEnumerable<Placement> q)
     {
         if(!_wordRefill&&!_defaultVisualActive)return Key(q);
+        if(UseBoundedCopyFastPaths&&q is Placement[] array&&TryExactArrayKey(array,out var exact))return exact;
         var text=_keyText??new StringBuilder();_keyText=null;
         try
         {

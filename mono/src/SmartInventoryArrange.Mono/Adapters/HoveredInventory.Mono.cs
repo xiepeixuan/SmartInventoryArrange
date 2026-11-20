@@ -8,7 +8,7 @@ internal static class HoveredInventory
 {
     // Trigger-time only. The FIRST sorted UI hit is authoritative: do not scan
     // lower hits for an inventory behind a modal, window header or unrelated UI.
-    internal static OpenInventories.Target? Capture()
+    internal static OpenInventories.Target? Capture(bool requireSortable=true)
     {
         NativeIdentity.AssertMainThread();
         if(EventSystem.current==null||(ItemMouseDragHandler.current?.IsDraggingItem??false))return null;
@@ -32,6 +32,6 @@ internal static class HoveredInventory
         }
         if(window==null||inventory==null)return null;
         // Prove membership in this exact visible window, not just in any window.
-        return OpenInventories.Snapshot(window).FirstOrDefault(t=>ReferenceEquals(t.Inventory,inventory));
+        return OpenInventories.Snapshot(window,requireSortable,reportErrors:requireSortable).FirstOrDefault(t=>ReferenceEquals(t.Inventory,inventory));
     }
 }

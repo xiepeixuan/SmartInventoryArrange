@@ -51,7 +51,7 @@ public sealed partial class Native34Solver
         int H=_p.Height;var board=ScoreBoard(q);var geometry=board.FreeGeometry();
         double obstacle=_obstacleVisualActive?ObstaclePreference(board,geometry,m.Middle):0;
         int freeCount=geometry.Free,maxSquare=geometry.Square,wideArea=geometry.Wide;
-        var guns=q.Where(a=>_docs[a.StableId].Categories.Contains("FIREARM",StringComparer.Ordinal)).ToArray();
+        var guns=FilterKnownGuns(q);
         int locked=CountDefaultInterlocked(guns);
         int n=Math.Max(1,q.Length),groups=Math.Max(1,m.Groups.Length);
         double room=freeCount==0?0:(double)wideArea/freeCount;
@@ -213,7 +213,7 @@ public sealed partial class Native34Solver
         {
             var a=current.Q.Where(i=>Type(i)==type).ToArray();var mask=a[0].Mask;int top=a.Min(i=>i.Y);
             if(a.Length<2||mask.Area>2||mask.Area!=mask.Width*mask.Height||top<mask.Height||a.Any(i=>i.Mask.Signature!=mask.Signature))continue;
-            var rest=current.Q.Where(i=>Type(i)!=type).ToArray();var used=Cells(_p.Fixed.Concat(rest));
+            var rest=current.Q.Where(i=>Type(i)!=type).ToArray();var used=CellsIncludingFixed(rest);
             int left=a.Min(i=>i.X),right=a.Max(i=>i.X+i.Mask.Width);Ranked best=current;
             for(int y=0;y<top;y++)for(int x=0;x+right-left<=_p.Width;x++)
             {
@@ -241,7 +241,7 @@ public sealed partial class Native34Solver
             var a=current.Q.Where(i=>Type(i)==row.Item1&&i.Y==row.Y).OrderBy(i=>i.X).ToArray();var mask=a[0].Mask;
             if(a.Length<2||mask.Area!=mask.Width*mask.Height||a.Any(i=>i.Mask.Signature!=mask.Signature))continue;
             if(a.Where((i,k)=>i.X!=a[0].X+k*mask.Width).Any())continue;
-            var ids=a.Select(i=>i.StableId).ToHashSet(StringComparer.Ordinal);var rest=current.Q.Where(i=>!ids.Contains(i.StableId)).ToArray();var used=Cells(_p.Fixed.Concat(rest));
+            var ids=a.Select(i=>i.StableId).ToHashSet(StringComparer.Ordinal);var rest=current.Q.Where(i=>!ids.Contains(i.StableId)).ToArray();var used=CellsIncludingFixed(rest);
             var family=current.Q.Where(i=>Type(i)==row.Item1).ToArray();int regions=InstanceComponents(family);
             for(int x=0;x<a[0].X;x++)
             {
@@ -357,7 +357,7 @@ public sealed partial class Native34Solver
                 var members=group.OrderBy(i=>i.ItemId,StringComparer.Ordinal).ThenBy(i=>i.StableId,StringComparer.Ordinal).ToArray();
                 if(members.Length<2||members.Length>12)continue;
                 var ids=members.Select(i=>i.StableId).ToHashSet(StringComparer.Ordinal);
-                var rest=current.Q.Where(q=>!ids.Contains(q.StableId)).ToArray();var used=Cells(_p.Fixed.Concat(rest));
+                var rest=current.Q.Where(q=>!ids.Contains(q.StableId)).ToArray();var used=CellsIncludingFixed(rest);
                 foreach(var template in Templates(members,"portrait"))
                 {
                     for(int y=0;y+template.Height<=_p.Height;y++)for(int x=0;x+template.Width<=_p.Width;x++)
@@ -408,7 +408,7 @@ public sealed partial class Native34Solver
         if(tail.Any(q=>_docs[q.StableId].Categories.Contains("FIREARM",StringComparer.Ordinal)))return;
         int left=tail.Min(q=>q.X);
         var ids=tail.Select(q=>q.StableId).ToHashSet(StringComparer.Ordinal);
-        var rest=current.Q.Where(q=>!ids.Contains(q.StableId)).ToArray();var used=Cells(_p.Fixed.Concat(rest));
+        var rest=current.Q.Where(q=>!ids.Contains(q.StableId)).ToArray();var used=CellsIncludingFixed(rest);
         for(int x=0;x<=left;x++)
         {
             if(!DefaultFits(tail,x-left,0,used))continue;
@@ -428,7 +428,7 @@ public sealed partial class Native34Solver
         var current=BestValueThenKey();
         foreach(var type in current.Q.Select(Type).Distinct(StringComparer.Ordinal).OrderBy(t=>t,StringComparer.Ordinal))
         {
-            var members=current.Q.Where(i=>Type(i)==type).ToArray();var rest=current.Q.Where(i=>Type(i)!=type).ToArray();var used=Cells(_p.Fixed.Concat(rest));int left=members.Min(i=>i.X);
+            var members=current.Q.Where(i=>Type(i)==type).ToArray();var rest=current.Q.Where(i=>Type(i)!=type).ToArray();var used=CellsIncludingFixed(rest);int left=members.Min(i=>i.X);
             for(int x=0;x<left;x++)
             {
                 if(!DefaultFits(members,x-left,0,used))continue;
@@ -536,7 +536,7 @@ public sealed partial class Native34Solver
             if(!refills.TryGetValue(refillKey,out var result))
             {
                 var fill=new LayoutProblem{Width=_p.Width,Height=_p.Height,Usable=_p.Usable,Fixed=_p.Fixed.Concat(placed).ToArray(),Items=others,CategoryOrder=_p.CategoryOrder};
-                var child=new Native34Solver{_wordRefill=true,_borrowOwnedSnapshot=_reuseOwnedChildSnapshots,_deferMaterializationEnabled=_deferMaterializationEnabled,_resultOnlyChild=_resultOnlyRefillsEnabled,_reuseWordComparer=_reuseWordComparer};
+                var child=new Native34Solver{_runtimeTarget=_runtimeTarget,_wordRefill=true,_borrowOwnedSnapshot=_reuseOwnedChildSnapshots,_deferMaterializationEnabled=_deferMaterializationEnabled,_resultOnlyChild=_resultOnlyRefillsEnabled,_reuseWordComparer=_reuseWordComparer};
                 using var session=child.CreateInsertionSession(fill,Array.Empty<Placement>(),incomingIds);
                 child.ReuseRefillTemplates(previous);
                 var cells=new byte[(_p.Width*_p.Height+7)/8];
@@ -576,7 +576,7 @@ public sealed partial class Native34Solver
                     if(!DefaultFits(anchors,0,0,Cells(_p.Fixed)))continue;
                     if(others.Length==0){Add(anchors,"default:vertical-anchors");continue;}
                     var fill=new LayoutProblem{Width=_p.Width,Height=_p.Height,Usable=_p.Usable,Fixed=_p.Fixed.Concat(anchors).ToArray(),Items=others,CategoryOrder=_p.CategoryOrder};
-                    using var session=new Native34Solver{_wordRefill=true,_borrowOwnedSnapshot=_reuseOwnedChildSnapshots,_deferMaterializationEnabled=_deferMaterializationEnabled,_resultOnlyChild=_resultOnlyRefillsEnabled,_reuseWordComparer=_reuseWordComparer}.CreateInsertionSession(fill,Array.Empty<Placement>(),others.Select(i=>i.StableId).ToArray());
+                    using var session=new Native34Solver{_runtimeTarget=_runtimeTarget,_wordRefill=true,_borrowOwnedSnapshot=_reuseOwnedChildSnapshots,_deferMaterializationEnabled=_deferMaterializationEnabled,_resultOnlyChild=_resultOnlyRefillsEnabled,_reuseWordComparer=_reuseWordComparer}.CreateInsertionSession(fill,Array.Empty<Placement>(),others.Select(i=>i.StableId).ToArray());
                     var progress=session.Advance(250000,64);_lastNodes+=(int)progress.NewNodes;var result=progress.Result;
                     if(result.Complete)Add(anchors.Concat(result.Placements),"default:vertical-anchors-refill:"+per+":"+left);
                 }

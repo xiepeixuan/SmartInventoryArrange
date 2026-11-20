@@ -1,6 +1,13 @@
 # SmartInventoryArrange · 智能仓库排列
 
-当前正式版：**3.17.63-mono.1**。游戏原生 Mono / IMod，netstandard2.1；不是 MelonLoader 模组。
+本地游戏内测试版：**3.17.64-test.1**；正式版仍为 **3.17.63-mono.1**。游戏原生 Mono / IMod，netstandard2.1；不是 MelonLoader 模组。该测试分支不发布。
+
+## 成块拼段测试
+
+- 手动整理（含批量中的单库存）在启用默认朝向且没有固定物时，可用格 **>300** 走成块拼段；无合格布局时自动退回规范 **3.17.63**。**≤300** 不进生成器，直接使用同一 3.17.63 引擎（新会话 + 规范贪心起点），不沿用原生续排会话。可用格是宽×高减禁用格。
+- 有固定物、非默认朝向或放入后自动整理沿用此前本机 3.17.63 的行为及适用的「规整／紧凑」选择。原有应用、快照校验、事务回滚和撤销保留。
+- 两条测试路径共用游戏会话内 **FIFO 32** 最终布局缓存；加载存档、停用模组时清空。模组加载时在后台预热小型内置库存，不读取玩家数据、不占缓存。
+- `SavedInventories` 手动导出保留：F6 可调整「保存当前库存」，默认 `Ctrl+Shift+F8`；不自动导出。`Timing/clicks-*.csv` 单独保存尺寸、路线编码和整理耗时，不含库存或存档内容，不写进游戏原始日志。见 [CSV 字段说明](docs/mono/PLAYER_TEST.md)。
 
 - [Steam工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829206666)
 - 当前源码、测试、打包入口只在 `mono/`；根 `src/`、`tests/`、`scripts/` 是历史 IL2CPP，不要混用。
@@ -10,7 +17,7 @@
 ## 功能与默认值
 右键智能排列／保留原位排列；F6自定义IMGUI窗口；中英俄跟随游戏语言。可绑定整理与撤销快捷键，选择鼠标下／所有打开容器，批量快捷键仍跳过展示柜。
 
-新配置默认使用原版默认朝向的 v7 perf11 分支，普通物品保持原版方向、枪械互锁；已有配置原值不变。关闭不旋转选项走既有竖向 V1。安全快照、原生槽位规则、提交前检查和失败回滚均保留；无合适方案不强行移动。
+新配置默认开启原版默认朝向；普通物品保持原版方向、枪械互锁。已有配置原值不变，关闭不旋转选项走既有竖向 V1。安全快照、原生槽位规则、提交前检查和失败回滚均保留；无合适方案不强行移动。
 
 保留原位规则支持原生类别及物品类型单独设置；实例原生固定仍按该实例保护，不会把同种其他实例误判成游戏锁定。搜索使用游戏当前语言的真实名称，兼容模组注册名称。
 
@@ -21,13 +28,15 @@ Alt强制放置默认关闭，指定姿态优先，支持让位/跨容器交换�
 ## 安装与开发
 发布包仅主DLL、manifest.xml、README.txt、LICENSE。退出游戏后放入 `<游戏>/Mods/SmartInventoryArrange.Mono/`；备份放Mods外，同ID本地副本可能覆盖工坊版本。不要混装旧IL2CPP。
 
-Windows x64、Python3.10+、.NET SDK6.0.428及匹配游戏安装。首次restore需要NuGet。
+Windows x64、Python 3.10+、.NET SDK 8.0.425 和匹配游戏安装。历史离线契约测试还用到 .NET 6 运行时；模组 DLL 仍是 `netstandard2.1`。
 ```powershell
 $env:PROBABLY_STOLEN_MONO_DIR='C:/Games/Steam/steamapps/common/Probably Stolen'
 # 可选：$env:DOTNET_EXE='C:/path/to/dotnet.exe'
+$env:CheckEolTargetFramework='false' # 只为已有 net6.0 离线夹具的 SDK 生命周期提示
 python -X utf8 mono/tools/current.py
-python -X utf8 mono/tools/check_handoff.py
 ```
+
+`check_handoff.py` 校验正式版源文件的原始哈希，应在冻结的 `5134e88` 基底上运行；它不是对测试分支重新生成正式金标的工具。
 构建/测试不安装、不发布、不改玩家数据。游戏DLL、Unity/Harmony/Newtonsoft DLL、字体文件、玩家存档、私人日志、凭据均不包含在源码仓库。权限声明为空。
 
 3.17.63统一两页字号/颜色/间距/悬停/禁用/缩放；功能和设置不变。[更新说明](CHANGELOG.txt)采用纯文本。发布二进制原始哈希见 VERSION.json；跨路径重编译不承诺位级相同。

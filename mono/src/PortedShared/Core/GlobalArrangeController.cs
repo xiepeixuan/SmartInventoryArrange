@@ -14,21 +14,25 @@ public sealed class GlobalArrangeController : IDisposable
     private string? _problem,_expectedPose,_context;
     private long _generation;
     private bool _pending;
-    private bool _defaultVisuals;
+    private bool _defaultVisuals,_compactLayout;
     public sealed record Request(Native34Solver.SearchSession Session,bool Restarted,long Generation,string InputSignature,int NodeBudget,int SolutionBatch);
     // Preserve the existing three-argument public contract as the V1 path.
     public Request Begin(LayoutProblem p,IReadOnlyList<Placement> original,string context)=>Begin(p,original,context,false);
     public Request Begin(LayoutProblem p,IReadOnlyList<Placement> original,string context,bool defaultOrientationVisuals)
+        =>Begin(p,original,context,defaultOrientationVisuals,true);
+    internal Request Begin(LayoutProblem p,IReadOnlyList<Placement> original,string context,bool defaultOrientationVisuals,bool compactLayout)
     {
+        compactLayout=compactLayout&&defaultOrientationVisuals&&p.Fixed.Count==0;
         if(_pending)throw new InvalidOperationException("Previous request still pending.");
         string problem=ProblemSignature(p),pose=Native34Solver.Key(original);
-        bool restart=_session==null||problem!=_problem||pose!=_expectedPose||context!=_context||defaultOrientationVisuals!=_defaultVisuals;
+        bool restart=_session==null||problem!=_problem||pose!=_expectedPose||context!=_context||defaultOrientationVisuals!=_defaultVisuals||compactLayout!=_compactLayout;
         if(restart)
         {
-            _session?.Dispose();_session=new Native34Solver{DefaultOrientationVisuals=defaultOrientationVisuals}.CreateSession(p,original);
-            _defaultVisuals=defaultOrientationVisuals;
+            _session?.Dispose();_session=new Native34Solver{DefaultOrientationVisuals=defaultOrientationVisuals,UseCompactDefaultLayout=compactLayout}.CreateSession(p,original);
+            _defaultVisuals=defaultOrientationVisuals;_compactLayout=compactLayout;
             _problem=problem;_context=context;_expectedPose=pose;_generation++;
         }
+        _session!.SetCompactContinuationInput(restart?null:original);
         _pending=true;
         return new(_session!,restart,_generation,problem,restart?InitialNodeBudget:ContinueNodeBudget,SolutionBatch);
     }

@@ -227,8 +227,8 @@ internal sealed partial class InventoryTransaction
     internal void ValidateOrientationPolicy(IReadOnlyList<Placement> placements)
         => DefaultOrientationPolicy.Validate(_defaultOrientation, placements, Problem.Items);
 
-    public LayoutResult OrderInstances(LayoutResult result)=>OrderInstances(result,Problem);
-    private LayoutResult OrderInstances(LayoutResult result,LayoutProblem problem)
+    public LayoutResult OrderInstances(LayoutResult result,bool collectDiagnostics=true)=>OrderInstances(result,Problem,collectDiagnostics);
+    private LayoutResult OrderInstances(LayoutResult result,LayoutProblem problem,bool collectDiagnostics=true)
     {
         if(!result.Complete||result.UsedFallback||_instanceOrder.Length<2)return result;
         var watch=System.Diagnostics.Stopwatch.StartNew();
@@ -245,7 +245,7 @@ internal sealed partial class InventoryTransaction
         var grouped=_moduleSeries==null?result.Placements:ModuleVisualOrder.Apply(problem,result.Placements,_moduleSeries);
         var sorted=InstanceOrder.Apply(problem,grouped,order);
         DefaultOrientationPolicy.Validate(_defaultOrientation,sorted,problem.Items);
-        var score=ReferenceEquals(sorted,result.Placements)?result.Score:DeterministicSolver.Evaluate(problem,sorted);
+        var score=!collectDiagnostics||ReferenceEquals(sorted,result.Placements)?result.Score:DeterministicSolver.Evaluate(problem,sorted);
         watch.Stop();_instanceOrderingMs=watch.Elapsed.TotalMilliseconds;
         return result with{Placements=sorted,Score=score,Elapsed=result.Elapsed+watch.Elapsed};
     }
@@ -264,7 +264,7 @@ internal sealed partial class InventoryTransaction
     {
         var state=_movable.ToDictionary(s=>s.StableId,s=>SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.Sha256(System.Text.Encoding.UTF8.GetBytes(_stateBaseline[NativeIdentity.Of(s.Item)].Snapshot.Fingerprint))),StringComparer.Ordinal);
         var disabled=new List<int[]>();for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)if(!Problem.Usable[x,y])disabled.Add(new[]{x,y});
-        var data=new{schemaVersion=2,version="3.17.63-mono.1",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
+        var data=new{schemaVersion=2,version=PlayerTestBuild.Version,defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
             wineOrder=_instanceOrder.Where(i=>i.ItemId==WineBottleOrder.TargetItemId).Select(i=>new WineBottleInfo(i.StableId,i.CurrentName,i.WineState,i.AgeDays)),
             provenance=new{nativeMasks=true,nativeStableIds=true,nativeStateVerified=false},
             @case=new{input=new{width=Width,height=Height,disabled,items=_capturedModels.Select(s=>new{

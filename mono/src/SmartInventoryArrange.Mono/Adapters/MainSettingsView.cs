@@ -21,6 +21,11 @@ internal sealed partial class UnifiedSettingsGui
     private static string InsertHint=>R("把东西拖到已打开容器的任意位置，放不下会自动重排腾出位置。可以撤销。","Drop items anywhere in an open container. If they do not fit, it rearranges to make room. Can be undone.","Отпустите предметы в любом месте открытого контейнера. Если места не хватит, вещи перестроятся. Действие можно отменить.");
     private static string AfterInsertHint=>R("放入物品后，自动整理放入的地方，不会跨页移动。容器关着也有效。","After placing items, arranges the receiving area without moving items between pages. Also works with closed containers.","После помещения предметов сортируется место, куда они попали, без переноса между вкладками. Работает и с закрытыми контейнерами.");
     private static string FixedPlacementHint=>R("按住 Alt 松手，物品放在你指定的位置，挡路的东西自动让开。","Hold Alt when releasing an item to place it at your chosen position; blocking items move aside.","Удерживайте Alt при отпускании: предмет займёт выбранное место, а мешающие вещи сдвинутся.");
+    private static string SaveInventoryCaption=>R("保存当前库存","Save current inventory","Сохранить текущий инвентарь");
+    private static string LayoutCaption=>R("排法","Layout","Раскладка");
+    private static string TidyCaption=>R("整齐","Tidy","Аккуратная");
+    private static string CompactCaption=>R("紧凑，空隙更少","Compact, fewer gaps","Компактная, меньше пустот");
+    private static string NewBadge=>R("新","New","Новое");
     private static string OrientationCaption=>R("物品不旋转，保持原版方向","Do not rotate items; keep vanilla orientation","Не вращать предметы: исходная ориентация");
     private static string InsertCaption=>T("拖入放不下时自动腾位","Make room if dropped items don't fit");
     private static string AfterInsertCaption=>T("放入后自动整理","Arrange after putting items in");
@@ -57,7 +62,20 @@ internal sealed partial class UnifiedSettingsGui
         y=descriptionY+H(PreserveDescription,textWidth)+CardPaddingY;A(SettingsAction.ModePreserve,Padding,start,ContentWidth,y-start);y+=FunctionGap;
         void Feature(SettingsAction a,string hint,string name)
         {A(a,Padding,y,ContentWidth);y+=RowHeight+HintGap;V(name,ChildX,y,ChildWidth,H(hint,ChildWidth));y+=H(hint,ChildWidth);}
-        Feature(SettingsAction.DefaultOrientation,OrientationHint,"orientation-hint");G("auto-group");
+        Feature(SettingsAction.DefaultOrientation,OrientationHint,"orientation-hint");
+        y+=ChildGap;
+        float layoutCaptionWidth=W(LayoutCaption)+HintGap;
+        float tidyX=ChildX+layoutCaptionWidth+LinkGap;
+        float tidyWidth=MarkerGutter+W(TidyCaption,SettingsTextRole.Child)+HintGap;
+        float compactWidth=MarkerGutter+W(CompactCaption,SettingsTextRole.Child)+HintGap,badgeWidth=W(NewBadge,SettingsTextRole.Experiment)+BadgePadding*2;
+        V("layout-caption",ChildX,y,layoutCaptionWidth);
+        A(SettingsAction.DefaultLayoutTidy,tidyX,y,tidyWidth);
+        float compactX=tidyX+tidyWidth+LinkGap;
+        if(compactX+compactWidth+InlineGap+badgeWidth>Right){compactX=tidyX;y+=RowHeight+OptionGap;}
+        A(SettingsAction.DefaultLayoutCompact,compactX,y,compactWidth+InlineGap+badgeWidth);
+        V("layout-new",compactX+compactWidth+InlineGap,y+(RowHeight-BadgeHeight)/2,badgeWidth,BadgeHeight);
+        y+=RowHeight;
+        G("auto-group");
         Feature(SettingsAction.AutoInsert,InsertHint,"insert-hint");y+=FunctionGap;
         Feature(SettingsAction.AfterInsert,AfterInsertHint,"after-hint");y+=ChildGap;
         y=LayoutAfterScopes(y,s=>W(s));y+=FunctionGap;
@@ -84,7 +102,9 @@ internal sealed partial class UnifiedSettingsGui
         string scope=R("范围","Scope","Область");V("scope-label",ChildX,y,W(scope,SettingsTextRole.Child));x=ChildX+W(scope,SettingsTextRole.Child)+LinkGap;
         float firstWidth=MarkerGutter+W(T("鼠标所在容器","Container under cursor"),SettingsTextRole.Child),secondWidth=MarkerGutter+W(T("所有打开的容器","All open containers"),SettingsTextRole.Child);
         bool scopeInline=x+firstWidth+LinkGap+secondWidth<=Right;A(SettingsAction.ScopeMouse,x,y,firstWidth);A(SettingsAction.ScopeAll,scopeInline?x+firstWidth+LinkGap:x,scopeInline?y:y+RowHeight+OptionGap,secondWidth);
-        y+=RowHeight+(scopeInline?0:RowHeight+OptionGap);G("menu-group");
+        y+=RowHeight+(scopeInline?0:RowHeight+OptionGap)+OptionGap;
+        Shortcut("inventory-save",SaveInventoryCaption,keys?.SaveInventory??SettingsHotkey.DefaultSaveInventory,SettingsBinding.SaveInventory,SettingsAction.SaveInventoryModify,SettingsAction.SaveInventoryClear,Padding,y);
+        y+=RowHeight;G("menu-group");
         float menuWidth=MarkerGutter+W(KeepMenuCaption,SettingsTextRole.Parent),topWidth=MarkerGutter+W(MenuTopCaption,SettingsTextRole.Parent);
         bool menuInline=menuWidth+InlineGap+topWidth<=ContentWidth;A(SettingsAction.PreserveEnabled,Padding,y,menuInline?menuWidth:ContentWidth);A(SettingsAction.MenuTop,menuInline?Padding+menuWidth+InlineGap:Padding,menuInline?y:y+RowHeight+OptionGap,menuInline?topWidth:ContentWidth);
         y+=RowHeight+(menuInline?0:RowHeight+OptionGap);G("prompts-group");
@@ -121,7 +141,7 @@ internal sealed partial class UnifiedSettingsGui
     private void TextLink(SettingsAction action,string text)=>DrawLink(Bounds(action),text,ActionEnabled(action),false,MainScale);
     private void SmallKey(string name,SettingsHotkey key,SettingsBinding binding,Color foreground)
     {
-        var v=_view[name];var r=Local(v.x,v.y,v.width,v.height);bool active=binding==SettingsBinding.Open||SettingsRuntime.ArrangeHotkeyEnabled;
+        var v=_view[name];var r=Local(v.x,v.y,v.width,v.height);bool active=binding is SettingsBinding.Open or SettingsBinding.SaveInventory||SettingsRuntime.ArrangeHotkeyEnabled;
         Frame(r,!active?Disabled:Model.Capture==binding?Accent:Edge,KeyBackground);
         FitLabel(new Rect(r.x+KeyPadding*MainScale,r.y,r.width-2*KeyPadding*MainScale,r.height),Model.Capture==binding?(Chinese?"按键…":T("按键…","Press key…")):Display(key),!active?Disabled:Model.Capture==binding?Accent:foreground,_button!);
     }
@@ -151,6 +171,13 @@ internal sealed partial class UnifiedSettingsGui
         FitLabel(Local(Right-VersionWidth(),TopPadding,VersionWidth(),TitleHeight),"v"+_displayVersion,Muted,_heading!);
         Group(_view["mode-group"].y,"整理方式","Arrange mode");ModeCard(SettingsAction.ModeSmart,!SettingsRuntime.ShortcutPreserve);ModeCard(SettingsAction.ModePreserve,SettingsRuntime.ShortcutPreserve);
         Experiment(SettingsAction.DefaultOrientation,OrientationCaption,SettingsRuntime.DefaultOrientation);Hint("orientation-hint",OrientationHint);
+        bool layoutEnabled=SettingsRuntime.DefaultOrientation;
+        ViewLabel("layout-caption",LayoutCaption,layoutEnabled?Muted:Disabled,_heading);
+        Control(SettingsAction.DefaultLayoutTidy,TidyCaption,!SettingsRuntime.CompactDefaultLayout,true);
+        Control(SettingsAction.DefaultLayoutCompact,CompactCaption,SettingsRuntime.CompactDefaultLayout,true);
+        var badge=_view["layout-new"];var badgeRect=Local(badge.x,badge.y,badge.width,badge.height);
+        var newColor=layoutEnabled?Accent:Disabled;
+        Frame(badgeRect,newColor,Background);FitLabel(Inset(badgeRect,BadgePadding*MainScale,0),NewBadge,newColor,_experiment!);
         Group(_view["auto-group"].y,"自动功能","Automatic features");
         Experiment(SettingsAction.AutoInsert,InsertCaption,SettingsRuntime.AutoInsert);Hint("insert-hint",InsertHint);
         Experiment(SettingsAction.AfterInsert,AfterInsertCaption,SettingsRuntime.ArrangeAfterInsert);Hint("after-hint",AfterInsertHint);
@@ -161,6 +188,7 @@ internal sealed partial class UnifiedSettingsGui
         ViewLabel("arrange-label",R("整理","Arrange","Сортировка"),child,_child);SmallKey("arrange-key",Model.Arrange,SettingsBinding.Arrange,child);TextLink(SettingsAction.ArrangeModify,T("修改","Change"));TextLink(SettingsAction.ArrangeClear,T("清除","Clear"));
         ViewLabel("undo-label",R("撤销","Undo","Отмена"),child,_child);SmallKey("undo-key",Model.Undo,SettingsBinding.Undo,child);TextLink(SettingsAction.UndoModify,T("修改","Change"));TextLink(SettingsAction.UndoClear,T("清除","Clear"));
         ViewLabel("scope-label",R("范围","Scope","Область"),child,_child);bool mouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;Control(SettingsAction.ScopeMouse,T("鼠标所在容器","Container under cursor"),mouse,true);Control(SettingsAction.ScopeAll,T("所有打开的容器","All open containers"),!mouse,true);
+        ViewLabel("inventory-save-label",SaveInventoryCaption,TextColor,_child);SmallKey("inventory-save-key",Model.SaveInventory,SettingsBinding.SaveInventory,TextColor);TextLink(SettingsAction.SaveInventoryModify,T("修改","Change"));TextLink(SettingsAction.SaveInventoryClear,T("清除","Clear"));
         Group(_view["menu-group"].y,"右键菜单","Right-click Menu");Control(SettingsAction.PreserveEnabled,KeepMenuCaption,SettingsRuntime.PreserveMenuEnabled);Control(SettingsAction.MenuTop,MenuTopCaption,SettingsRuntime.MenuOnTop);
         Group(_view["prompts-group"].y,"提示","Prompts");Control(SettingsAction.Notifications,T("整理时显示提示","Show arrange prompts"),SettingsRuntime.ShowArrangeNotifications);Control(SettingsAction.AutoInsertStatus,R("自动腾位时显示提示","Show make-room prompts","Подсказки при освобождении места"),SettingsRuntime.ShowSmartInsertStatus);
         Control(SettingsAction.ReleaseNotices,R("有新功能时显示提示","Show new-feature notices","Подсказки о новых возможностях"),SettingsRuntime.ShowReleaseNotices);var once=_view["once"];FitLabel(Local(once.x,once.y,once.width,once.height),R("每条只显示一次","Each appears only once","Каждая — только один раз"),Muted,_heading!);
