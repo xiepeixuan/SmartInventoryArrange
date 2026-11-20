@@ -142,7 +142,7 @@ internal static class RussianText
         ["Detailed arrangement exports"]="Подробный экспорт диагностики",
         ["Troubleshooting only. Eight bounded input/log slots; default off; does not control screen notifications."]="Только для диагностики: восемь наборов входных данных и журналов с ограничением размера. По умолчанию выключено; не управляет уведомлениями на экране.",
         ["Measure arrangement phases"]="Записывать время этапов сортировки",
-        ["Add capture, solve, export and commit timings to the test build's dedicated CSV. Default off; independent of screen notifications."]="Добавляет время сбора, поиска, экспорта и применения в CSV тестовой версии. По умолчанию выключено; не влияет на уведомления.",
+        ["The test build always records phases in its dedicated CSV; this legacy value is not changed."]="Тестовая версия всегда записывает время этапов в CSV, не изменяя сохранённое старое значение.",
         ["An arrangement is already running."]="Сортировка уже выполняется.",
         ["No sortable container under the mouse; nothing arranged."]="Под курсором нет подходящего контейнера. Сортировка не выполнена.",
         ["No open sortable grid inventories."]="Нет открытых сеточных контейнеров, доступных для сортировки.",

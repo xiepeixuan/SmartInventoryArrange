@@ -18,13 +18,23 @@ internal sealed partial class InventoryTransaction
         return new(cells.ToArray(),ox,oy,cells.Max(c=>c[0])+1,cells.Max(c=>c[1])+1);
     }
 
-    internal static string SaveCurrentInventory(GameGridInventory inventory,string title,DateTimeOffset now)
+    internal static string SaveCurrentInventory(GameGridInventory inventory,string title,DateTimeOffset now)=>
+        SaveInventoryData(inventory,title,now,SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve),SettingsRuntime.DefaultOrientation,null);
+
+    internal void WriteFallbackInventory(string runId,long sequence)
+    {
+        if(!Guid.TryParseExact(runId,"N",out _)||sequence<1)throw new ArgumentException("Invalid click identifier.");
+        string id=FormattableString.Invariant($"{runId}-seq-{sequence:D6}");
+        string title=_inventory.GetParentItem()?.GetDisplayName(true)??"Inventory";
+        SaveInventoryData(_inventory,title,DateTimeOffset.Now,_keepContainers,_defaultOrientation,id);
+    }
+
+    private static string SaveInventoryData(GameGridInventory inventory,string title,DateTimeOffset now,bool keep,bool defaultOrientation,string? fallbackId)
     {
         NativeIdentity.AssertMainThread();
         var grid=inventory.inventoryShape??throw new InvalidOperationException("No inventory grid.");
         int width=grid.width,height=grid.height;
         if(width<=0||height<=0)throw new InvalidOperationException("Invalid inventory dimensions.");
-        bool keep=SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve),defaultOrientation=SettingsRuntime.DefaultOrientation;
         var disabled=new List<int[]>();
         for(int y=0;y<height;y++)
         for(int x=0;x<width;x++)
@@ -62,11 +72,11 @@ internal sealed partial class InventoryTransaction
             else items.Add(entry);
         }
         string filename=new string(title.Take(50).Select(c=>char.IsLetterOrDigit(c)||c is '-' or '_'?c:'_').ToArray());
-        string sampleId=$"{now:yyyyMMdd-HHmmss-fff}_{filename}_{Guid.NewGuid():N}";
-        string path="SavedInventories/"+sampleId+".json";
+        string sampleId=fallbackId??$"{now:yyyyMMdd-HHmmss-fff}_{filename}_{Guid.NewGuid():N}";
+        string path=(fallbackId==null?"SavedInventories/":"SavedInventories/fallback/")+sampleId+".json";
         MonoDiagnostics.Write(path,GameJson.Serialize(new{schemaVersion=1,sampleId,version=PlayerTestBuild.Version,savedAt=now,containerName=title,
             width,height,disabled,fixedPlacements,defaultOrientation,keepContainers=keep,items,nonGridItems,
-            instanceOrder=Array.Empty<object>(),categoryOrder=categories,provenance=new{nativeMasks=true,nativeStableIds=true,manualSnapshot=true}}));
+            instanceOrder=Array.Empty<object>(),categoryOrder=categories,provenance=new{nativeMasks=true,nativeStableIds=true,manualSnapshot=fallbackId==null}}));
         if(!ModHelper.ModDataFileExists(MonoDiagnostics.ModId,path))throw new InvalidOperationException("ModData did not confirm the file.");
         return path;
     }

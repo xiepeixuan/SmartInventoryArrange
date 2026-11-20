@@ -8,6 +8,24 @@ internal static class SettingsRuntime
     internal static ModConfig? Config {get;private set;}
     private static ConfigEntry<bool>? _batch,_preserve,_menuTop,_notifications,_defaultOrientation,_autoInsert,_insertStatus,_afterInsert,_afterInsertContainers,_afterInsertInventory,_releaseNotices,_fixedPlacement,_compactDefaultLayout;
     private static ConfigEntry<string>? _scope,_mode;
+    private static ConfigEntry<bool>? _compareNative63;
+    internal static bool CompareNative63=>_compareNative63?.Value??false;
+    internal static void ToggleComparisonEngine()
+    {
+        if(_compareNative63==null||Config==null)return;
+        if(SmartArrangeMod.Busy||ArrangeUndo.Running||ArrangeUndo.NativeSorting||OpenInventoryBatch.PendingCount>0||PostInsertArrange.Active||
+            ItemMouseDragHandler.current?.IsDraggingItem==true||ItemMultiSelectHandler.current?.IsGroupDragging==true)
+        {ArrangeFeedback.PlacementNotice("请等当前操作结束，再切换排列引擎。","Finish the current operation before switching arrangement engines.");return;}
+        bool before=_compareNative63.Value;
+        try{_compareNative63.Set(!before);Config.Save();SmartArrangeMod.ResetNativeComparison();}
+        catch
+        {
+            try{_compareNative63.Set(before);}catch{/* Keep the previous persisted selection. */}
+            ArrangeFeedback.PlacementNotice("排列引擎切换未保存。","The arrangement engine switch was not saved.");return;
+        }
+        ArrangeFeedback.PlacementNotice(!before?"排列引擎：3.17.63 原生":"排列引擎：测试版",
+            !before?"Arrangement engine: native 3.17.63":"Arrangement engine: test build");
+    }
     internal static bool ShortcutPreserve=>_mode?.Value=="Preserve";
     internal static ArrangeShortcutScope ShortcutScope=>_scope?.Value=="UnderMouse"?ArrangeShortcutScope.UnderMouse:ArrangeShortcutScope.AllOpen;
     internal static bool ShowSmartInsertStatus=>_insertStatus?.Value??true;
@@ -50,6 +68,7 @@ internal static class SettingsRuntime
     internal static void Initialize(ModConfig config,bool firstProfile=false)
     {
         Config=config;
+        _compareNative63=config.Define("CompareNative63",false,"Diagnostics",()=>GameLanguage.Text("排列引擎：3.17.63 原生","Arrangement engine: native 3.17.63"),null,false);
         FixedRules.Initialize(config);
         _releaseNotices=config.Define("ShowReleaseNotices",true,"Arrangement",()=>GameLanguage.Text("接收版本更新提示","Show version update notices"),()=>GameLanguage.Text("有新功能或重大更新时，会在屏幕顶部短暂提示，每条只显示一次。","New features or major updates are briefly shown at the top of the screen. Each notice appears only once."),false);
         _fixedPlacement=config.Define("ExperimentalAltPlacement",false,"Arrangement",()=>GameLanguage.Text("按住 Alt 强制放置","Hold Alt to force placement"),null,false);

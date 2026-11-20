@@ -88,7 +88,7 @@ public static partial class BlockSegmentChecks
         int h=occupied.Count==0?0:occupied.Max(c=>c.Y)+1,top=occupied.Count==0?0:occupied.Min(c=>c.Y);
         int cap=0,hmin=0;while(hmin<p.Height&&cap<occupied.Count){for(int x=0;x<p.Width;x++)if(p.Usable[x,hmin])cap++;hmin++;}
         if(p.Fixed.Count>0)hmin=Math.Max(hmin,p.Fixed.Max(a=>a.Y+a.Mask.Height));
-        var guns=q.Where(a=>docs[a.StableId].Categories.Contains("FIREARM",StringComparer.Ordinal)).ToArray();
+        var guns=q.Where(a=>GunUnlockBound.IsGun(docs[a.StableId])).ToArray();
         var gunbox=new HashSet<Cell>();
         foreach(var a in guns)for(int y=a.Y;y<a.Y+a.Mask.Height;y++)for(int x=a.X;x<a.X+a.Mask.Width;x++)gunbox.Add(new(x,y));
         var locked=new HashSet<string>(StringComparer.Ordinal);

@@ -8,14 +8,19 @@ public static class GunUnlockBound
     private sealed record Neighbor(int Class, int Dx, ShapeMask Pose);
     private const int ProbeLimit = 250000;
 
+    // Single predicate shared by the proof, layout metric and Player routing.
+    // This is the existing ordinal FIREARM classification, not a mask heuristic.
+    public static bool IsGun(LayoutItem item)=>item.Categories.Contains("FIREARM",StringComparer.Ordinal);
+    public static bool HasMovableGun(LayoutProblem p)=>p.Items.Any(IsGun);
+
     public static Proof Analyze(LayoutProblem p)=>Analyze(p,null);
     internal static Proof Analyze(LayoutProblem p,GenerationWork? work)
     {
         work?.Debit(WorkStage.Proof,25_000+350L*p.Items.Count);
         if(work!=null)foreach(var i in p.Items)
-            if(i.Categories.Contains("FIREARM",StringComparer.Ordinal))
+            if(IsGun(i))
                 foreach(var o in i.Orientations)work.Debit(WorkStage.Proof,700L+120L*o.Mask.Area);
-        var types = p.Items.Where(i => i.Categories.Contains("FIREARM", StringComparer.Ordinal))
+        var types = p.Items.Where(IsGun)
             .Select(i => i.Orientations.Select(o=>o.Mask)
                 .Where(m => m.Width <= m.Height && m.Width <= p.Width && m.Height <= p.Height)
                 .GroupBy(m => m.Signature, StringComparer.Ordinal).Select(g => g.First())

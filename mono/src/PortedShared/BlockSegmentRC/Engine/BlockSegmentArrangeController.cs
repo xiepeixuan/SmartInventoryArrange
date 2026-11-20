@@ -34,14 +34,15 @@ public sealed class BlockSegmentArrangeController : IDisposable
         return p.Fixed.Count==0?h:Math.Max(h,p.Fixed.Max(a=>a.Y+a.Mask.Height));
     }
     public Outcome Arrange(LayoutProblem input,IReadOnlyList<Placement> original,string context,bool defaultOrientation,
-        BudgetPlan? work=null,CancellationToken cancel=default,bool cache=true)
+        BudgetPlan? work=null,CancellationToken cancel=default,bool cache=true,bool routeGunsToCanonical63=false)
     {
+        bool directGun=defaultOrientation&&routeGunsToCanonical63&&GunUnlockBound.HasMovableGun(input);
         // Non-default, startup JIT, and explicit laboratory budgets never fill or read the game FIFO.
         if(!defaultOrientation||!cache||work!=null||_sessionResults==null)
-            return ArrangeCore(input,original,context,defaultOrientation,work,cancel);
+            return ArrangeCore(input,original,context,defaultOrientation,work,cancel,directGun);
         cancel.ThrowIfCancellationRequested();
         var watch=Stopwatch.StartNew();
-        string key=FinalLayoutCache.Key(input,defaultOrientation);
+        string key=FinalLayoutCache.Key(input,defaultOrientation,directGun?FinalLayoutCache.AlgorithmVersion+"/direct-gun-63":FinalLayoutCache.AlgorithmVersion);
         bool hit=_sessionResults.TryGet(key,out long epoch,out var entry);
         double lookup=watch.Elapsed.TotalMilliseconds;
         if(hit)
@@ -53,13 +54,13 @@ public sealed class BlockSegmentArrangeController : IDisposable
             {UsableCells=usable,SafetyNetVisualIssue=entry.SafetyNetVisualIssue,Legacy63SeedKind=entry.SeedKind,
              AttemptedLayer=entry.AttemptedLayer,CacheLookupMs=lookup};
         }
-        var result=ArrangeCore(input,original,context,true,null,cancel);
+        var result=ArrangeCore(input,original,context,true,null,cancel,directGun);
         cancel.ThrowIfCancellationRequested();
         _sessionResults.Publish(key,epoch,result);
         return result with{TotalMs=watch.Elapsed.TotalMilliseconds,CacheLookupMs=lookup};
     }
     private Outcome ArrangeCore(LayoutProblem input,IReadOnlyList<Placement> original,string context,bool defaultOrientation,
-        BudgetPlan? work,CancellationToken cancel)
+        BudgetPlan? work,CancellationToken cancel,bool directGun)
     {
         var clock=Stopwatch.StartNew();
         var budget=work??BudgetPlan.Research(input);
@@ -81,7 +82,7 @@ public sealed class BlockSegmentArrangeController : IDisposable
         }
         cancel.ThrowIfCancellationRequested();
         int cells=UsableCells(input);
-        if(cells<=Direct63UsableCellLimit)
+        if(directGun||cells<=Direct63UsableCellLimit)
         {
             var a=Canonical63Bridge.Run(input,cancel);
             string invalid=BlockSegmentChecks.Validate(input,a.Placements,false);

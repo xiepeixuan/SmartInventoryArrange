@@ -12,7 +12,7 @@ public static partial class BlockSegmentChecks
         {
             GroupIds=p.Items.Select(i=>i.ItemId).Distinct(StringComparer.Ordinal).ToArray();
             var ids=GroupIds.Select((id,n)=>(id,n)).ToDictionary(z=>z.id,z=>z.n,StringComparer.Ordinal);
-            foreach(var i in p.Items)Docs.Add(i.StableId,new(i.ItemId,i.Categories.ToArray(),ids[i.ItemId],i.Categories.Contains("FIREARM",StringComparer.Ordinal)));
+            foreach(var i in p.Items)Docs.Add(i.StableId,new(i.ItemId,i.Categories.ToArray(),ids[i.ItemId],GunUnlockBound.IsGun(i)));
         }
     }
     private static readonly ConditionalWeakTable<LayoutProblem,Context> Contexts=new();

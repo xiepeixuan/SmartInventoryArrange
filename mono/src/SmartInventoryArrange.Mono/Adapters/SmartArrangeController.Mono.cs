@@ -35,6 +35,7 @@ internal static class SmartArrangeMod
     private static readonly GlobalArrangeController Search = new();
     private static readonly FinalLayoutCache LayeredFinalResults = new();
     internal static void ClearLayeredFinalResults()=>LayeredFinalResults.Clear();
+    internal static void ResetNativeComparison()=>Search.Reset();
 
     internal static void Run(GameGridInventory inventory, bool preserveContainers = false, Func<bool>? stillEligible = null, int batchIndex = 0, int batchTotal = 0, ArrangeUndo.Group? undoGroup=null)
     {
@@ -46,7 +47,7 @@ internal static class SmartArrangeMod
         catch(Exception ex){SortErrorRecord.External("target-eligibility",ex);var rejected=ArrangeFeedback.Begin(batchIndex,batchTotal);ArrangeFeedback.Finish(rejected,ArrangeOutcome.Failed);return;}
         if (Busy || ArrangeUndo.Running || ArrangeUndo.NativeSorting || (batchTotal==0&&OpenInventoryBatch.PendingCount>0)) { ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running."); MonoLog.Warning("Smart arrange ignored: an arrangement is already running."); return; }
         bool defaultOrientation=SettingsRuntime.DefaultOrientation;
-        var click=new PlayerClickTiming(defaultOrientation,false);
+        var click=new PlayerClickTiming(defaultOrientation,false,SettingsRuntime.CompareNative63);
         PostInsertArrange.PrioritizePlayer(inventory);
         Busy = true;
         OrientationIntro.Preempt();SettingsIntro.Preempt();
@@ -69,7 +70,7 @@ internal static class SmartArrangeMod
         {
             if(!PostInsertArrange.Eligible(job)){job.Finished=true;return;}
             bool defaultOrientation=SettingsRuntime.DefaultOrientation;
-            click=new PlayerClickTiming(defaultOrientation,true);
+            click=new PlayerClickTiming(defaultOrientation,true,SettingsRuntime.CompareNative63);
             timing=ArrangeTiming.Begin();
             var error=new SortErrorRecord(job.Preserve,source:"post-insert-arrange");
             GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,timing,error,null,defaultOrientation,undoGroup,click,job));
@@ -89,6 +90,8 @@ internal static class SmartArrangeMod
         // Disposal releases Busy even if the host stops the coroutine mid-capture.
         try
         {
+            using(timing?.Measure(ArrangePhase.CaptureWall))
+            {
             while(!done)
             {
                 Exception? failure=null;
@@ -119,7 +122,8 @@ internal static class SmartArrangeMod
                     else MonoLog.Warning("Smart arrange capture stopped: "+failure.Message);
                     yield break;
                 }
-                if(!done)yield return null;
+                if(!done){click.CaptureWaitFrames++;yield return null;}
+            }
             }
             Exception? preparationFailure=null;
             try
@@ -166,7 +170,7 @@ internal static class SmartArrangeMod
 
     private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, ArrangeTiming? timing, SortErrorRecord error, ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic,bool compactLayout,PlayerClickTiming click)
     {
-        bool layered=PlayerTestBuild.UseBlockSegment(tx.DefaultOrientation,automatic!=null,tx.FixedCount);
+        bool layered=PlayerTestBuild.UseBlockSegment(tx.DefaultOrientation,automatic!=null,tx.FixedCount,click.HasGun,click.NativeEngine);
         if(!layered)click.LegacyPath=automatic==null?ClickPath.LegacyManual:ClickPath.LegacyAutomatic;
         void Track(Task? worker){if(automatic==null)_worker=worker;else automatic.Worker=worker;}
         bool applied=false;
@@ -177,12 +181,17 @@ internal static class SmartArrangeMod
         // Begin uses only detached immutable data. Await completion before Reset,
         // cancellation or the main-thread request log can touch this controller.
         Task<GlobalArrangeController.Request?> preparation;
+        using(timing?.Measure(ArrangePhase.PrepareWall))
+        {
         try{preparation=GameWork.Run(token=>{using var measure=timing?.Measure(ArrangePhase.Solve);tx.PrepareManaged();token.ThrowIfCancellationRequested();return layered?(GlobalArrangeController.Request?)null:search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation,compactLayout);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request?>(ex);}
         Track(preparation);
-        while(!preparation.IsCompleted)yield return null;
+        while(!preparation.IsCompleted){click.PrepareWaitFrames++;yield return null;}
         Track(null);
+        }
         GlobalArrangeController.Request? request=null;
         Task<(LayoutResult result,LayoutScore? baseline,string Diagnostic,Native34Solver.SearchProgress progress)> task;
+        using(timing?.Measure(ArrangePhase.SolveWall))
+        {
         try{
             if(preparation.IsFaulted)throw preparation.Exception!;
             if(preparation.IsCanceled)throw new OperationCanceledException("Detached preparation cancelled.");
@@ -198,7 +207,7 @@ internal static class SmartArrangeMod
             if(layered)
             {
                 using var chooser=new BlockSegmentArrangeController(LayeredFinalResults);
-                var pick=chooser.Arrange(tx.Problem,tx.OriginalPlacements,tx.SessionContext,true,cancel:token);
+                var pick=chooser.Arrange(tx.Problem,tx.OriginalPlacements,tx.SessionContext,true,cancel:token,routeGunsToCanonical63:true);
                 click.Pick=pick;
                 if(!pick.Applicable)throw new InvalidOperationException("Detached layout rejected: "+pick.Path+": "+pick.Reason);
                 // Legal .63 fallback is an actual final layout, not the native engine's no-op sentinel.
@@ -217,8 +226,9 @@ internal static class SmartArrangeMod
         catch(Exception ex){task=Task.FromException<(LayoutResult,LayoutScore?,string,Native34Solver.SearchProgress)>(ex);}
 
         Track(task);
-        while (!task.IsCompleted) yield return null;
+        while (!task.IsCompleted){click.SolveWaitFrames++;yield return null;}
         Track(null);
+        }
 
         try
         {
@@ -238,10 +248,17 @@ internal static class SmartArrangeMod
             using(timing?.Measure(ArrangePhase.Commit))tx.AssertSnapshotCurrent();
             validatingSnapshot=false;
             MonoLog.Msg($"Smart arrange search complete: batch={solved.progress.Batch}, newNodes={solved.progress.NewNodes}, totalNodes={solved.progress.TotalNodes}, newCandidates={solved.progress.NewCandidates}, uniqueCandidates={solved.progress.TotalCandidates}, canContinue={solved.progress.CanContinue}, reason={solved.progress.Reason}");
-            if(!result.UsedFallback)tx.ValidateOrientationPolicy(result.Placements);
-            int comparison = Native34Solver.SameLayout(result.Placements, tx.OriginalPlacements) ? 0 : 1;
-            if (!Native34Solver.ValidateLayout(tx.Problem, result.Placements))
-                throw new InvalidOperationException("Native34 final immutable geometry validation failed.");
+            int comparison;
+            using(timing?.Measure(ArrangePhase.Commit))
+            {
+                if(!result.UsedFallback)tx.ValidateOrientationPolicy(result.Placements);
+                comparison = Native34Solver.SameLayout(result.Placements, tx.OriginalPlacements) ? 0 : 1;
+                if (!Native34Solver.ValidateLayout(tx.Problem, result.Placements))
+                    throw new InvalidOperationException("Native34 final immutable geometry validation failed.");
+            }
+            // Still in the same main-thread step, after the snapshot guard and
+            // before any Apply. The user opted into this specific data export.
+            if(layered)click.SnapshotFallback(tx,timing);
             if (!result.Complete || result.UsedFallback || comparison <= 0)
             {
                 if(layered)
@@ -250,7 +267,7 @@ internal static class SmartArrangeMod
                     ArrangeFeedback.Finish(notice,ArrangeOutcome.Unchanged);
                     yield break;
                 }
-                search.Complete(request!,tx.Problem,tx.OriginalPlacements);
+                using(timing?.Measure(ArrangePhase.Commit))search.Complete(request!,tx.Problem,tx.OriginalPlacements);
                 WriteResult(tx,tx.OriginalPlacements,"kept-original",timing);
                 string reason = result.UsedFallback ? "no-fresh-complete-candidate-original-preserved" : solved.progress.Reason;
                 string detail=", diagnostics=not-collected";
@@ -270,7 +287,7 @@ internal static class SmartArrangeMod
             using(timing?.Measure(ArrangePhase.Commit))tx.Apply(result.Placements);
             applied=true;error.Stage="post-commit";
             WriteResult(tx,result.Placements,"applied",timing);
-            if(!layered)search.Complete(request!,tx.Problem,result.Placements);
+            if(!layered)using(timing?.Measure(ArrangePhase.Commit))search.Complete(request!,tx.Problem,result.Placements);
             int rotations = result.Placements.Count(p => p.Rotated);
             if(!layered)
             {
@@ -278,7 +295,7 @@ internal static class SmartArrangeMod
                 MonoLog.Msg($"Smart arrange success: mode={DeterministicSolver.DensityMode(tx.Problem)}, occupancy={DeterministicSolver.OccupancyRatio(tx.Problem):P1}, placed={result.Placements.Count}, horizontalExceptions={rotations}, holes={result.Holes}, narrowFragments={result.NarrowFragments}, fallback={result.UsedFallback}{visual}");
             }
             ArrangeFeedback.Finish(notice,ArrangeOutcome.Applied);
-            try{if(Lifecycle.IsCurrent(generation))ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);else ArrangeUndo.Discard(tx.UndoTarget);}
+            try{using(timing?.Measure(ArrangePhase.Commit)){if(Lifecycle.IsCurrent(generation))ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);else ArrangeUndo.Discard(tx.UndoTarget);}}
             catch(Exception recordError){ArrangeUndo.Discard(tx.UndoTarget);SortErrorRecord.External("mod-undo-record",recordError);}
         }
         catch (Exception ex)

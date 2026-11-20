@@ -26,7 +26,7 @@ internal static class MonoDiagnostics
     internal static void Initialize(ModConfig config)
     {
         _detailed=config.Define("DetailedDiagnostics",false,"Diagnostics",()=>GameLanguage.Text("详细整理诊断导出","Detailed arrangement exports"),()=>GameLanguage.Text("仅供排障，保存八组有容量限制的输入和日志；默认关闭，不控制屏幕通知。","Troubleshooting only. Eight bounded input/log slots; default off; does not control screen notifications."),false);
-        _timings=config.Define("MeasureArrangeTimings",false,"Diagnostics",()=>GameLanguage.Text("记录整理阶段耗时","Measure arrangement phases"),()=>GameLanguage.Text("在测试版的专用计时表中加记采集、求解、导出、提交阶段；默认关闭，不控制屏幕通知。","Add capture, solve, export and commit timings to the test build's dedicated CSV. Default off; independent of screen notifications."),false);
+        _timings=config.Define("MeasureArrangeTimings",false,"Diagnostics",()=>GameLanguage.Text("记录整理阶段耗时（旧设置）","Measure arrangement phases (legacy)"),()=>GameLanguage.Text("测试版始终在专用 CSV 记录阶段耗时，不改变该旧配置的保存值。","The test build always records phases in its dedicated CSV; this legacy value is not changed."),false);
         _nextSlot=0;_warned=false;
     }
     internal static DetailedExport? CreateExport()
