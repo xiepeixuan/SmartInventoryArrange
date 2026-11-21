@@ -126,6 +126,9 @@ internal sealed partial class UnifiedSettingsGui
             MonoLog.Msg("Settings window "+(Model.IsOpen?"opened":"closed")+".");return;
         }
         if(!Model.IsOpen&&settingsReady&&Down(Model.SaveInventory)){SavedInventoryHotkey.Run();return;}
+        var selfCheck=new SettingsHotkey(KeyCode.F9,true,true,true);
+        if(!Model.IsOpen&&settingsReady&&selfCheck!=Model.Open&&selfCheck!=Model.SaveInventory&&
+            selfCheck!=Model.Arrange&&selfCheck!=Model.Undo&&Down(selfCheck)){ArrangeSelfCheck.Start();return;}
         // Hidden per-profile comparison switch. Existing user bindings take priority.
         var comparison=new SettingsHotkey(KeyCode.F10,true,true,true);
         if(!Model.IsOpen&&settingsReady&&comparison!=Model.SaveInventory&&comparison!=Model.Arrange&&comparison!=Model.Undo&&

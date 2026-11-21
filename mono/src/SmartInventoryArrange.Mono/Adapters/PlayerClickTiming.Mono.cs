@@ -6,7 +6,7 @@ namespace SmartInventoryArrange;
 
 internal static class PlayerTestBuild
 {
-    internal const string Version="3.17.64-test.2";
+    internal const string Version="3.17.64-test.6";
     internal static bool UseBlockSegment(bool defaultOrientation,bool automatic,int fixedCount,bool hasGun=false,bool native=false)=>
         defaultOrientation&&!automatic&&!native&&(fixedCount==0||hasGun);
 }
@@ -17,7 +17,7 @@ internal static class PlayerTestBuild
 internal sealed class ClickTimingCsv
 {
     internal const int RowsPerFile=32;
-    internal const string Header="seq,trigger,default_orientation,width,height,usable,path,layer,cache,prewarm_done,outcome,cache_lookup_ms,generation_ms,canonical63_ms,fallback_ms,detached_ms,end_to_end_ms,phase_capture_ms,phase_solve_ms,phase_export_ms,phase_commit_ms,has_gun,has_fixed,has_disabled,item_count,group_count,engine,engine_setting,fallback_snapshot,capture_wall_ms,prepare_wall_ms,solve_wall_ms,capture_wait_frames,prepare_wait_frames,solve_wait_frames,gc_gen0_delta,gc_gen1_delta,gc_gen2_delta";
+    internal const string Header="seq,trigger,default_orientation,width,height,usable,path,layer,cache,prewarm_done,outcome,cache_lookup_ms,generation_ms,canonical63_ms,fallback_ms,detached_ms,end_to_end_ms,phase_capture_ms,phase_solve_ms,phase_export_ms,phase_commit_ms,has_gun,has_fixed,has_disabled,item_count,group_count,engine,engine_setting,fallback_snapshot,capture_wall_ms,prepare_wall_ms,solve_wall_ms,capture_wait_frames,prepare_wait_frames,solve_wait_frames,gc_gen0_delta,gc_gen1_delta,gc_gen2_delta,baseline_frame_ms,frame_ms_median,frame_ms_max,frame_samples";
     private readonly string _id=Guid.NewGuid().ToString("N");
     private readonly StringBuilder _body=new();
     private int _rows,_part=1;
@@ -38,9 +38,9 @@ internal readonly record struct ClickTimingRow(long Sequence,int Trigger,int Def
     double Canonical,double Fallback,double Detached,double Total,double Capture,double Solve,double Export,double Commit,
     int HasGun=0,int HasFixed=0,int HasDisabled=0,int ItemCount=0,int GroupCount=0,int Engine=-1,int EngineSetting=0,int FallbackSnapshot=0,
     double CaptureWall=0,double PrepareWall=0,double SolveWall=0,int CaptureWaitFrames=0,int PrepareWaitFrames=0,int SolveWaitFrames=0,
-    int Gc0=0,int Gc1=0,int Gc2=0)
+    int Gc0=0,int Gc1=0,int Gc2=0,double FrameBaseline=0,double FrameMedian=0,double FramePeak=0,int FrameSamples=0)
 {
-    internal string Csv()=>FormattableString.Invariant($"{Sequence},{Trigger},{DefaultOrientation},{Width},{Height},{Usable},{(int)Path},{Layer},{Cache},{Prewarm},{Outcome},{CacheLookup:F3},{Generation:F3},{Canonical:F3},{Fallback:F3},{Detached:F3},{Total:F3},{Capture:F3},{Solve:F3},{Export:F3},{Commit:F3},{HasGun},{HasFixed},{HasDisabled},{ItemCount},{GroupCount},{Engine},{EngineSetting},{FallbackSnapshot},{CaptureWall:F3},{PrepareWall:F3},{SolveWall:F3},{CaptureWaitFrames},{PrepareWaitFrames},{SolveWaitFrames},{Gc0},{Gc1},{Gc2}");
+    internal string Csv()=>FormattableString.Invariant($"{Sequence},{Trigger},{DefaultOrientation},{Width},{Height},{Usable},{(int)Path},{Layer},{Cache},{Prewarm},{Outcome},{CacheLookup:F3},{Generation:F3},{Canonical:F3},{Fallback:F3},{Detached:F3},{Total:F3},{Capture:F3},{Solve:F3},{Export:F3},{Commit:F3},{HasGun},{HasFixed},{HasDisabled},{ItemCount},{GroupCount},{Engine},{EngineSetting},{FallbackSnapshot},{CaptureWall:F3},{PrepareWall:F3},{SolveWall:F3},{CaptureWaitFrames},{PrepareWaitFrames},{SolveWaitFrames},{Gc0},{Gc1},{Gc2},{FrameBaseline:F3},{FrameMedian:F3},{FramePeak:F3},{FrameSamples}");
 }
 
 internal sealed class PlayerClickTiming
@@ -51,6 +51,9 @@ internal sealed class PlayerClickTiming
     private readonly bool _ready,_automatic,_defaultOrientation;
     private readonly int _gc0=Gc(0),_gc1=Gc(1),_gc2=Gc(2);
     private bool _done;
+    private readonly PlayerFrameSamples _frames=new();
+    internal double BaselineFrameMs {get;}=PlayerFrameClock.Baseline();
+    internal void SampleFrame()=>_frames.Observe();
     internal int Width,Height,Usable;
     internal int ItemCount,GroupCount,CaptureWaitFrames,PrepareWaitFrames,SolveWaitFrames;
     internal bool HasGun,HasFixed,HasDisabled;
@@ -87,6 +90,7 @@ internal sealed class PlayerClickTiming
     {
         if(_done)return;
         _done=true;
+        SampleFrame();
         double ms=(Stopwatch.GetTimestamp()-_start)*1000.0/Stopwatch.Frequency;
         var x=Pick;
         ClickPath path=x?.Path switch
@@ -105,7 +109,8 @@ internal sealed class PlayerClickTiming
             Phase(ArrangePhase.Capture),Phase(ArrangePhase.Solve),Phase(ArrangePhase.Export),Phase(ArrangePhase.Commit),
             HasGun?1:0,HasFixed?1:0,HasDisabled?1:0,ItemCount,GroupCount,x!=null?0:LegacyPath==ClickPath.NotReached?-1:1,
             NativeEngine?1:0,_fallbackSnapshot,Phase(ArrangePhase.CaptureWall),Phase(ArrangePhase.PrepareWall),Phase(ArrangePhase.SolveWall),
-            CaptureWaitFrames,PrepareWaitFrames,SolveWaitFrames,Gc(0)-_gc0,Gc(1)-_gc1,Gc(2)-_gc2);
+            CaptureWaitFrames,PrepareWaitFrames,SolveWaitFrames,Gc(0)-_gc0,Gc(1)-_gc1,Gc(2)-_gc2,
+            BaselineFrameMs,_frames.Median(),_frames.Max,_frames.Count);
         try{Csv.Append(row,MonoDiagnostics.Write);}
         catch{/* An unavailable ModData folder must not change sorting feedback or transactions. */}
     }

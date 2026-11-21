@@ -28,7 +28,7 @@ EventSystem.current.Hits.Add(new(){gameObject=gunGrid.handler.gameObject});
 PressDefault();
 Check(Files().Length==1&&Files()[0].Key.Contains("Fixture_gun_grid"),"hover only + filename title");
 var i=Sample("Fixture gun grid").GetProperty("items")[0];
-Check(Sample("Fixture gun grid").GetProperty("version").GetString()=="3.17.64-test.2","export uses test version with unchanged schema");
+Check(Sample("Fixture gun grid").GetProperty("version").GetString()=="3.17.64-test.6","export uses test version with unchanged schema");
 Check(i.GetProperty("defaultCells").GetRawText()=="[[0,0],[1,0],[2,0],[0,1]]","true unflipped gun mask with padding removed");
 Check(i.GetProperty("defaultOffsetX").GetInt32()==1&&i.GetProperty("width").GetInt32()==3&&i.GetProperty("height").GetInt32()==2,"default width and height");
 Check(i.GetProperty("flipped").GetBoolean()&&i.GetProperty("orientation").GetInt32()==1&&i.GetProperty("stableId").GetString()!.StartsWith("test_gun"),"current pose and stable identity");

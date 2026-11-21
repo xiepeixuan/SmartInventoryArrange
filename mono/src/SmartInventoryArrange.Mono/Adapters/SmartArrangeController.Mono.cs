@@ -25,7 +25,7 @@ internal static class SmartArrangeMod
                 if(_worker?.IsFaulted==true)_ = _worker.Exception;
                 Search.Reset();_worker=null;_orphanedWorker=false;_busy=false;
             }
-            return _busy||SmartInsertController.Busy||PostInsertArrange.Applying||FixedPlacementController.Busy;
+            return _busy||ArrangeSelfCheck.Running||SmartInsertController.Busy||PostInsertArrange.Applying||FixedPlacementController.Busy;
         }
         set=>_busy=value;
     }
@@ -85,7 +85,7 @@ internal static class SmartArrangeMod
         // Preserve the installed .63 setting on paths outside the test dispatch.
         bool compactLayout=defaultOrientation&&SettingsRuntime.CompactDefaultLayout;
         using var steps=InventoryTransaction.CaptureSteps(inventory,keepContainers,value=>tx=value,export).GetEnumerator();
-        var budget=new CaptureFrameBudget();
+        var budget=new CaptureFrameBudget(click.BaselineFrameMs);
         bool done=false;
         // Disposal releases Busy even if the host stops the coroutine mid-capture.
         try
@@ -101,12 +101,13 @@ internal static class SmartArrangeMod
                     if(!Lifecycle.IsCurrent(generation))throw new OperationCanceledException("Mono lifecycle changed during capture.");
                     if(defaultOrientation!=SettingsRuntime.DefaultOrientation)throw new OperationCanceledException("Orientation setting changed during capture.");
                     if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Capture target closed/rebound or batch disabled.");
-                    if(budget.BeginFrame(UnityEngine.Time.unscaledDeltaTime*1000d,
+                    click.SampleFrame();
+                    if(budget.BeginFrame(PlayerFrameClock.Delta(),
                         ItemMouseDragHandler.current?.IsDraggingItem??false,
-                        UnityEngine.Input.mouseScrollDelta.y!=0))
+                        false))
                     {
                         using(timing?.Measure(ArrangePhase.Capture))
-                            do{done=!steps.MoveNext();}while(!done&&steps.Current!=1&&budget.CanContinue());
+                            done=budget.RunSlice(steps);
                         budget.EndFrame();
                     }
                 }
@@ -185,7 +186,7 @@ internal static class SmartArrangeMod
         {
         try{preparation=GameWork.Run(token=>{using var measure=timing?.Measure(ArrangePhase.Solve);tx.PrepareManaged();token.ThrowIfCancellationRequested();return layered?(GlobalArrangeController.Request?)null:search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation,compactLayout);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request?>(ex);}
         Track(preparation);
-        while(!preparation.IsCompleted){click.PrepareWaitFrames++;yield return null;}
+        while(!preparation.IsCompleted){click.PrepareWaitFrames++;yield return null;click.SampleFrame();}
         Track(null);
         }
         GlobalArrangeController.Request? request=null;
@@ -226,7 +227,7 @@ internal static class SmartArrangeMod
         catch(Exception ex){task=Task.FromException<(LayoutResult,LayoutScore?,string,Native34Solver.SearchProgress)>(ex);}
 
         Track(task);
-        while (!task.IsCompleted){click.SolveWaitFrames++;yield return null;}
+        while (!task.IsCompleted){click.SolveWaitFrames++;yield return null;click.SampleFrame();}
         Track(null);
         }
 
