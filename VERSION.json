@@ -1,10 +1,10 @@
 {
-  "version": "3.17.64",
+  "version": "3.17.64-mono.1",
   "assemblyVersion": "3.17.64.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "Local release candidate from accepted test.6; not uploaded.",
+  "userRuntimeFeedback": "User confirmed the 3.17.64 game build with the test.6 capture scheduler; release adds author-approved text and version metadata only.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 502,
@@ -16,7 +16,9 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "localCandidateDllSha256": "1D4C2093CFAF67C72CB154982F77C586B5AAA1BAE385E425F1302BF6C2F9ACCD",
-  "publishedVersion": "3.17.63-mono.1",
-  "publishedDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
+  "localCandidateDllSha256": "80C667AC328F638CF61A514F902F1114625A7572390530378B114B54649E85E8",
+  "publishedVersion": "3.17.64-mono.1",
+  "publishedDllSha256": "80C667AC328F638CF61A514F902F1114625A7572390530378B114B54649E85E8",
+  "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106",
+  "packageSha256": "E50AE4C8B2E05E4B40E6EB197A10A04D80FF5897103F81C16D0F272241CB6000"
 }

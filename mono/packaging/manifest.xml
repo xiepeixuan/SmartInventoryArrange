@@ -3,7 +3,7 @@
   <ID>smart_inventory_arrange</ID>
   <Name>Smart Inventory Arrange</Name>
   <Author>xiepeixuan</Author>
-  <ModVersion>3.17.64</ModVersion>
+  <ModVersion>3.17.64-mono.1</ModVersion>
   <Description>Smarter, more compact arrangement for large inventories in vanilla-orientation mode. Keep-in-Place rules, shortcuts and undo are unchanged. Native Mono.</Description>
   <GameVersions>
     <Version>0.46D</Version>
