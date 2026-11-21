@@ -46,6 +46,7 @@ internal static class SmartArrangeMod
         catch(Exception ex){SortErrorRecord.External("target-eligibility",ex);var rejected=ArrangeFeedback.Begin(batchIndex,batchTotal);ArrangeFeedback.Finish(rejected,ArrangeOutcome.Failed);return;}
         if (Busy || ArrangeUndo.Running || ArrangeUndo.NativeSorting || (batchTotal==0&&OpenInventoryBatch.PendingCount>0)) { ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running."); MonoLog.Warning("Smart arrange ignored: an arrangement is already running."); return; }
         bool defaultOrientation=SettingsRuntime.DefaultOrientation;
+        double baselineFrameMs=CaptureFrameClock.Baseline();
         PostInsertArrange.PrioritizePlayer(inventory);
         Busy = true;
         OrientationIntro.Preempt();SettingsIntro.Preempt();
@@ -54,7 +55,7 @@ internal static class SmartArrangeMod
         long generation=Lifecycle.Generation;
         var export=MonoDiagnostics.CreateExport();
         bool keepContainers=ShouldKeepContainers(preserveContainers);
-        try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,error,export,defaultOrientation,undoGroup));}
+        try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,error,export,defaultOrientation,undoGroup,baselineFrameMs));}
         catch(Exception ex){Busy=false;Search.Reset();error.Write(ex);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);}
     }
 
@@ -65,18 +66,19 @@ internal static class SmartArrangeMod
         {
             if(!PostInsertArrange.Eligible(job)){job.Finished=true;return;}
             bool defaultOrientation=SettingsRuntime.DefaultOrientation;
+            double baselineFrameMs=CaptureFrameClock.Baseline();
             var error=new SortErrorRecord(job.Preserve,source:"post-insert-arrange");
-            GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,error,null,defaultOrientation,undoGroup,job));
+            GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,error,null,defaultOrientation,undoGroup,baselineFrameMs,job));
         }
         catch(Exception ex){job.Finished=true;SortErrorRecord.External("post-insert-start",ex);}
     }
 
-    private static IEnumerator CaptureAndApply(GameGridInventory inventory,bool keepContainers,bool preserveContainers,long generation,Func<bool>? stillEligible,ArrangeNotice notice,SortErrorRecord error,DetailedExport? export,bool defaultOrientation,ArrangeUndo.Group? undoGroup,PostInsertArrange.Job? automatic=null)
+    private static IEnumerator CaptureAndApply(GameGridInventory inventory,bool keepContainers,bool preserveContainers,long generation,Func<bool>? stillEligible,ArrangeNotice notice,SortErrorRecord error,DetailedExport? export,bool defaultOrientation,ArrangeUndo.Group? undoGroup,double baselineFrameMs,PostInsertArrange.Job? automatic=null)
     {
         var search=automatic?.Search??Search;
         InventoryTransaction? tx=null;
         using var steps=InventoryTransaction.CaptureSteps(inventory,keepContainers,value=>tx=value,export).GetEnumerator();
-        var budget=new CaptureFrameBudget(adaptive:true);
+        var budget=new CaptureFrameBudget(baselineFrameMs);
         bool done=false;
         // Disposal releases Busy even if the host stops the coroutine mid-capture.
         try
@@ -91,7 +93,7 @@ internal static class SmartArrangeMod
                     if(!Lifecycle.IsCurrent(generation))throw new OperationCanceledException("Mono lifecycle changed during capture.");
                     if(defaultOrientation!=SettingsRuntime.DefaultOrientation)throw new OperationCanceledException("Orientation setting changed during capture.");
                     if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Capture target closed/rebound or batch disabled.");
-                    if(budget.BeginFrame(UnityEngine.Time.unscaledDeltaTime*1000d,
+                    if(budget.BeginFrame(CaptureFrameClock.Delta(),
                         ItemMouseDragHandler.current?.IsDraggingItem??false,
                         false))
                     {

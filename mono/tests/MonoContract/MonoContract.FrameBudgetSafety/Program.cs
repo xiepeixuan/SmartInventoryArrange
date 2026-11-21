@@ -7,13 +7,34 @@ int checks=0;
 void Check(bool value,string label){checks++;if(!value)throw new Exception(label);}
 NativeIdentity.Initialize();MonoLog.Logger=new ModLog();
 var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();
-var adaptive=new CaptureFrameBudget(adaptive:true);
-foreach(var row in new[]{(16d,4d),(23d,2d),(31d,1d),(16d,4d)})
+CaptureFrameClock.Reset();
+Application.isFocused=true;
+for(int i=0;i<21;i++)
 {
-    Check(adaptive.BeginFrame(row.Item1,false,false)&&adaptive.BudgetMs==row.Item2,"adaptive capture follows current frame without history");
+    Input.Frame(); Time.unscaledDeltaTime=.02f;
+    CaptureFrameClock.SampleIdle();
+    Time.unscaledDeltaTime=.12f; CaptureFrameClock.SampleIdle();
+}
+double baseline=CaptureFrameClock.Baseline();
+Check(Math.Abs(baseline-20)<.001,"baseline is a one-entry-per-frame idle median");
+SmartArrangeMod.Busy=true;
+for(int i=0;i<21;i++){Input.Frame(); Time.unscaledDeltaTime=.1f; CaptureFrameClock.SampleIdle();}
+SmartArrangeMod.Busy=false;
+Check(CaptureFrameClock.Baseline()==baseline,"busy frames do not enter idle baseline");
+var adaptive=new CaptureFrameBudget(baseline);
+void Observe(double delta,double expected,bool scrolling=false)
+{
+    Check(adaptive.BeginFrame(delta,false,scrolling)&&adaptive.BudgetMs==expected,"test.6 nine-sample budget sequence");
     adaptive.EndFrame();
 }
-Check(!adaptive.BeginFrame(16,true,false),"adaptive capture yields during a drag");
+for(int i=0;i<8;i++)Observe(30,4,true);
+Check(!adaptive.BeginFrame(30,true,false),"drag neither captures nor contributes a sample");
+Observe(double.NaN,4);
+Observe(30,2);
+for(int i=0;i<8;i++)Observe(30,2);
+Observe(30,1);
+for(int i=0;i<12;i++)Observe(10,1);
+CaptureFrameClock.Reset(); Check(CaptureFrameClock.Baseline()==0,"scene reset clears idle baseline");
 var budget=new CaptureFrameBudget();
 Check(budget.BeginFrame(8,false,false)&&budget.BudgetMs==3,"fast frame gets 3ms");budget.EndFrame();
 Check(budget.BeginFrame(16.667,false,false)&&budget.BudgetMs==2,"60Hz gets 2ms");budget.EndFrame();
