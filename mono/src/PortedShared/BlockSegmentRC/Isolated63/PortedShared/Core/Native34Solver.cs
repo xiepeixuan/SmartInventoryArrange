@@ -39,10 +39,8 @@ public sealed partial class Native34Solver
     public IReadOnlyList<StageTiming> Performance => _performance;
     private void RunStage(string name, Action action)
     {
-        long ticks = _gameTelemetryOff?0:Stopwatch.GetTimestamp(), bytes = _gameTelemetryOff?0:GC.GetAllocatedBytesForCurrentThread(); _lastNodes = 0;
+        _lastNodes = 0;
         action();
-        if(!_gameTelemetryOff)_performance.Add(new(_pass, name, (Stopwatch.GetTimestamp() - ticks) * 1000.0 / Stopwatch.Frequency,
-            GC.GetAllocatedBytesForCurrentThread() - bytes, _lastNodes));
     }
     private sealed record PackedTemplate(Template T, BigInteger Bits, Cell First);
     private readonly record struct SearchState(BigInteger Occupied, BigInteger Remaining);

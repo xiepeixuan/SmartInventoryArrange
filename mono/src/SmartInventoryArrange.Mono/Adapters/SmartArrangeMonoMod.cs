@@ -15,7 +15,7 @@ public sealed class SmartArrangeMonoMod : IMod
         bool firstProfile=SettingsRuntime.FirstProfile(config);
         SmartArrangeMod.KeepContainers=config.Define("KeepContainers",true,"Arrangement",()=>GameLanguage.Text("保留原位排列时保留原位","Keep selected items in place in Keep-in-Place Arrange"),()=>GameLanguage.Text("有储物窗口的容器、机器、充能器、电池和能量阵列保持原位。","Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."),false);
         SettingsRuntime.Initialize(config,firstProfile);
-        MonoLog.Msg($"SmartInventoryArrange {PlayerTestBuild.Version} initialized (local test build).");
+        MonoLog.Msg("SmartInventoryArrange 3.17.64 initialized.");
     }
     public void OnEnable()
     {

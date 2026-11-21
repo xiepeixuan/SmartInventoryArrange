@@ -18,7 +18,7 @@ foreach(string locale in new[]{"en","en-US","zh-Hans","zh-CN","zh-Hant","ZH_tw",
  gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Contains(cn?"智能仓库排列设置":ru?"Настройки умной сортировки":"Smart Inventory Arrange Settings"),"F6 title follows public API");gui.Close();
  Check(config.Labels["DetailedDiagnostics"]()==(cn?"详细整理诊断导出":ru?"Подробный экспорт диагностики":"Detailed arrangement exports"),"diagnostic config follows public API");
  var owner=new Il2Cpp.ItemContextHandler();NativeSmartMenu.Open(owner);Check(NativeSmartMenu.Button!.Text==(cn?"智能排列":ru?"Умная сортировка":"Smart Arrange"),"menu follows public API");NativeSmartMenu.Restore();
- Check(!SettingsRuntime.ShowArrangeNotifications&&!MonoDiagnostics.DetailedEnabled&&!MonoDiagnostics.TimingsEnabled,"language reads leave settings unchanged");
+ Check(!SettingsRuntime.ShowArrangeNotifications&&!MonoDiagnostics.DetailedEnabled,"language reads leave settings unchanged");
 }
 LS.Set("ru");GameLanguage.Refresh();int reads=Handle.ResultReads;
 foreach(var state in new[]{(false,true,"Succeeded"),(true,false,"Succeeded"),(true,true,"Failed"),(true,true,"None")})

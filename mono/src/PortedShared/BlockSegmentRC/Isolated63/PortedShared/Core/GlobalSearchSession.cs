@@ -160,7 +160,7 @@ public sealed partial class Native34Solver
         {
             if(nodeBudget<1||solutionBatch<1)throw new ArgumentException("Positive work and solution batches required.");
             if(_disposed)throw new ObjectDisposedException(nameof(SearchSession));
-            var watch=Stopwatch.StartNew();long allocated=_owner._gameTelemetryOff?0:GC.GetAllocatedBytesForCurrentThread();long nodesBefore=TotalNodes;int uniqueBefore=_seen.Count,rawBefore=_raw;
+            long nodesBefore=TotalNodes;int uniqueBefore=_seen.Count,rawBefore=_raw;
             cancellation.ThrowIfCancellationRequested();
             Seeds(cancellation);
             while(TotalNodes-nodesBefore<nodeBudget && _raw-rawBefore<solutionBatch && !_candidateCap && _unfinishedRoutes>0)
@@ -256,8 +256,8 @@ public sealed partial class Native34Solver
             // rollback layout containing items still in another inventory.
             if(best==null&&_requireFresh)
             {
-                watch.Stop();
-                var missing=new LayoutResult(false,Array.Empty<Placement>(),default,false,false,watch.Elapsed,0,0);
+
+                var missing=new LayoutResult(false,Array.Empty<Placement>(),default,false,false,TimeSpan.Zero,0,0);
                 return new(missing,_batch++,TotalNodes-nodesBefore,TotalNodes,_seen.Count-uniqueBefore,_seen.Count,_raw-rawBefore,false,Exhausted,CanContinue,_owner._obstacleVisualActive?"no-complete-fixed-placement-layout":"no-complete-insertion-layout");
             }
             var output=(polished??_rollback).ToArray();
@@ -271,9 +271,9 @@ public sealed partial class Native34Solver
             var space=DeterministicSolver.EvaluateSpaceMetrics(_owner._p,output);
             bool noNewResult=heldReference&&!adoptedBands;
             string reason=noNewResult?"n7-held-reference":adoptedBands?"n7-row-bands-selected":best==null?"no-fresh-complete-layout":_candidateCap?"candidate-memory-cap":Exhausted?"generated-search-space-exhausted":improved?"fresh-best-selected":"no-better-candidate-this-batch";
-            watch.Stop();if(!_owner._gameTelemetryOff)_owner._performance.Add(new(_batch,"session-advance",watch.Elapsed.TotalMilliseconds,GC.GetAllocatedBytesForCurrentThread()-allocated,(int)(TotalNodes-nodesBefore)));
+
             if(!_owner._childSummaryOnly&&!_owner._gameTelemetryOff)_owner.Diagnostic=$"engine=global313-session, batch={_batch}, newNodes={TotalNodes-nodesBefore}, totalNodes={TotalNodes}, unique={_seen.Count}, retained={_owner._pool.Count}, rawSolutions={_raw}, source=fresh-only, reason={reason}, after=[{Summary(m)}], routes=[{string.Join(';',_routes.Select(r=>$"{r.Id}:nodes={r.Nodes}:done={r.Done}"))}]";
-            var result=new LayoutResult(true,output,score,best==null||noNewResult,false,watch.Elapsed,space.holes,space.narrow);
+            var result=new LayoutResult(true,output,score,best==null||noNewResult,false,TimeSpan.Zero,space.holes,space.narrow);
             return new(result,_batch++,TotalNodes-nodesBefore,TotalNodes,_seen.Count-uniqueBefore,_seen.Count,_raw-rawBefore,improved,Exhausted,CanContinue,reason);
         }
         public void Dispose()

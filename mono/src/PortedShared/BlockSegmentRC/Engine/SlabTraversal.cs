@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
@@ -254,7 +253,6 @@ public sealed partial class DefaultBlockSegmentGenerator
                 if((bits&used)==0)voids.Add((bits,2*(width+rows),width));
             }
         }
-        long tick=Stopwatch.GetTimestamp();
         foreach(var v in voids.OrderBy(a=>a.Perimeter).ThenBy(a=>a.Width))
         {
             if(_hit)break;
@@ -262,7 +260,6 @@ public sealed partial class DefaultBlockSegmentGenerator
             MiniExact(groups,available.Minus(new Board(v.Bits)),occupied,gun,0);
         }
         if(!_hit)MiniExact(groups,available,occupied,gun,air);
-        _exactTicks+=Stopwatch.GetTimestamp()-tick;
     }
     private bool MiniExact(BigInteger groups,in Board free,in Board occupied,in Board gun,int air)
     {

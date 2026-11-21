@@ -40,10 +40,8 @@ public sealed partial class Native34Solver
     private void RunStage(string name, Action action)
     {
         TemplateAccounting.Step(14000+75L*_p.Usable.Length+280L*_p.Items.Count);
-        long ticks = _gameTelemetryOff?0:Stopwatch.GetTimestamp(), bytes = _gameTelemetryOff?0:GC.GetAllocatedBytesForCurrentThread(); _lastNodes = 0;
+        _lastNodes = 0;
         action();
-        if(!_gameTelemetryOff)_performance.Add(new(_pass, name, (Stopwatch.GetTimestamp() - ticks) * 1000.0 / Stopwatch.Frequency,
-            GC.GetAllocatedBytesForCurrentThread() - bytes, _lastNodes));
     }
     private sealed record PackedTemplate(Template T, BigInteger Bits, Cell First);
     private readonly record struct SearchState(BigInteger Occupied, BigInteger Remaining);

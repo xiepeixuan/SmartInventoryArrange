@@ -28,25 +28,11 @@ bool FillAt(Rect r,Color color)=>Ops().Any(o=>(string?)o["kind"]=="fill"&&Math.A
 foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(float targetScale in new[]{1f,.8f})
 {
  gui.Close();Input.mouseScrollDelta=new(0,0);scale=targetScale;Screen.width=scale==1?1920:476;Screen.height=scale==1?2000:1000;LocHelper.Code=lang;GameLanguage.Refresh();Time.frameCount++;
- GUIStyle.MeasureText=(text,size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var width)?width:lang=="zh-Hans"&&c>=0x2E80?size:size*.55f);
+ GUIStyle.MeasureText=(text,size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var width)?width:size*.55f);
  gui.Model.IsOpen=true;SettingsRuntime.SetBatch(true);SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetArrangeAfterInsert(true);PostInsertScopes.Reset();
  gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.Z,false,false,false),out _);gui.Model.TrySet(SettingsBinding.Undo,new(KeyCode.Z,true,false,false),out _);
  string tag=lang+"-"+(scale==1?"1":"08");Input.mousePosition=new(0,0);Draw();Draw("main-"+tag+"-normal");
  Check(Math.Abs(UnifiedSettingsGui.Panel().width/570-scale)<.001,"scale exact");
- SettingsRuntime.SetDefaultOrientation(true);SettingsRuntime.SetCompactDefaultLayout(false);Draw();
- Check(UnifiedSettingsGui.ActionEnabled(SettingsAction.DefaultLayoutTidy)&&UnifiedSettingsGui.ActionEnabled(SettingsAction.DefaultLayoutCompact),"styles enabled with vanilla orientation");
- if(scale==1)Draw("main-layout-"+tag+"-tidy");
- Click(UnifiedSettingsGui.Bounds(SettingsAction.DefaultLayoutCompact));Check(SettingsRuntime.CompactDefaultLayout&&SettingsRuntime.Config!.Saved["CompactDefaultLayout"]=="True","compact is saved");
- if(scale==1)Draw("main-layout-"+tag+"-compact");
- SettingsRuntime.SetDefaultOrientation(false);Draw();
- Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.DefaultLayoutTidy)&&!UnifiedSettingsGui.ActionEnabled(SettingsAction.DefaultLayoutCompact),"styles disabled without vanilla orientation");
- Click(UnifiedSettingsGui.Bounds(SettingsAction.DefaultLayoutTidy));Check(SettingsRuntime.CompactDefaultLayout,"disabled style retains selection");
- if(scale==1)Draw("main-layout-"+tag+"-disabled");
- SettingsRuntime.SetDefaultOrientation(true);Draw();Click(UnifiedSettingsGui.Bounds(SettingsAction.DefaultLayoutTidy));Check(!SettingsRuntime.CompactDefaultLayout,"tidy is selectable");
- SettingsRuntime.SetCompactDefaultLayout(true);gui.Activate(SettingsAction.Defaults);Check(!SettingsRuntime.CompactDefaultLayout,"reset returns to tidy");
- SettingsRuntime.SetDefaultOrientation(true);SettingsRuntime.SetBatch(true);SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetArrangeAfterInsert(true);PostInsertScopes.Reset();
- gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.Z,false,false,false),out _);gui.Model.TrySet(SettingsBinding.Undo,new(KeyCode.Z,true,false,false),out _);Draw();
-
  var rows=PostInsertScopes.Definitions.Select(d=>(d.Container,R:UnifiedSettingsGui.AfterScopeBounds(d.Key))).ToArray();
  foreach(var group in rows.GroupBy(x=>x.Container))foreach(var row in group.GroupBy(x=>x.R.y))Check(Math.Abs(row.First().R.x-group.First().R.x)<.1,"scope wrap alignment");
  foreach(var row in rows)Check(Math.Abs(row.R.height-24*scale)<.1,"scope height24");

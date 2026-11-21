@@ -6,7 +6,7 @@ namespace SmartInventoryArrange;
 internal static class OpenInventories
 {
     internal sealed record Target(GameGridInventory Inventory,string WindowTitle,PixelWindow? Window=null,PixelElement? Root=null);
-    internal static IReadOnlyList<Target> Snapshot(PixelWindow? onlyWindow=null,bool requireSortable=true,bool reportErrors=true)
+    internal static IReadOnlyList<Target> Snapshot(PixelWindow? onlyWindow=null,bool requireSortable=true)
     {
         NativeIdentity.AssertMainThread();
         var result=new List<Target>();var ids=new HashSet<IntPtr>();
@@ -48,7 +48,7 @@ internal static class OpenInventories
                         result.Add(new(grid,window.titleString??"",window,window.childElement));
                 }
             }
-            catch(Exception ex){if(!reportErrors)throw;SortErrorRecord.External("enumeration-window-skipped",ex,true);}
+            catch(Exception ex){SortErrorRecord.External("enumeration-window-skipped",ex,true);}
         }
         return result;
     }

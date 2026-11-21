@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 namespace SmartInventoryArrange;
@@ -47,21 +46,4 @@ internal sealed class DetailedExport
         if(tail<text.Length&&char.IsLowSurrogate(text[tail]))tail++;
         return text.Substring(0,head)+marker+text.Substring(tail);
     }
-}
-
-internal enum ArrangePhase { Capture,Solve,Export,Commit,CaptureWall,PrepareWall,SolveWall }
-// The test build always records phase timings. Worker write / main read is atomic
-// even if a coroutine is cancelled while a detached worker is still running.
-internal sealed class ArrangeTiming
-{
-    private readonly long[] _ticks=new long[7];
-    internal static ArrangeTiming Begin()=>new();
-    internal PhaseScope Measure(ArrangePhase phase)=>new(this,phase);
-    internal readonly struct PhaseScope:IDisposable
-    {
-        private readonly ArrangeTiming _owner;private readonly ArrangePhase _phase;private readonly long _start;
-        internal PhaseScope(ArrangeTiming owner,ArrangePhase phase){_owner=owner;_phase=phase;_start=Stopwatch.GetTimestamp();}
-        public void Dispose()=>System.Threading.Interlocked.Add(ref _owner._ticks[(int)_phase],Stopwatch.GetTimestamp()-_start);
-    }
-    internal double TimeMs(ArrangePhase phase)=>System.Threading.Interlocked.Read(ref _ticks[(int)phase])*1000d/Stopwatch.Frequency;
 }

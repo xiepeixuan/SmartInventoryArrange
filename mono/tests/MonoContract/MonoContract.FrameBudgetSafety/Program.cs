@@ -7,6 +7,13 @@ int checks=0;
 void Check(bool value,string label){checks++;if(!value)throw new Exception(label);}
 NativeIdentity.Initialize();MonoLog.Logger=new ModLog();
 var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();
+var adaptive=new CaptureFrameBudget(adaptive:true);
+foreach(var row in new[]{(16d,4d),(23d,2d),(31d,1d),(16d,4d)})
+{
+    Check(adaptive.BeginFrame(row.Item1,false,false)&&adaptive.BudgetMs==row.Item2,"adaptive capture follows current frame without history");
+    adaptive.EndFrame();
+}
+Check(!adaptive.BeginFrame(16,true,false),"adaptive capture yields during a drag");
 var budget=new CaptureFrameBudget();
 Check(budget.BeginFrame(8,false,false)&&budget.BudgetMs==3,"fast frame gets 3ms");budget.EndFrame();
 Check(budget.BeginFrame(16.667,false,false)&&budget.BudgetMs==2,"60Hz gets 2ms");budget.EndFrame();

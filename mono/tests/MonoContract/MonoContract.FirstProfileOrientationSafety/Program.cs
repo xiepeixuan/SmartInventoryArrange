@@ -96,8 +96,7 @@ SmartArrangeMod.Run(inv);MelonLoader.MelonCoroutines.Drain();
 Check(inv.Validations==1&&ArrangeFeedback.CurrentNotice!.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged,"new default executes existing complete checked sort");
 var controller=(GlobalArrangeController)typeof(SmartArrangeMod).GetField("Search",BindingFlags.NonPublic|BindingFlags.Static)!.GetValue(null)!;
 var session=typeof(GlobalArrangeController).GetField("_session",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(controller)!;
-var kernel=(Native34Solver)typeof(Native34Solver.SearchSession).GetField("_owner",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(session)!;
-Check(kernel.DefaultOrientationVisuals,"new user routes to existing V7perf11 without algorithm modification");
+Check(session==null,"small vanilla-orientation manual sort uses the canonical dispatcher instead of a legacy continuation");
 Check(inv.childItems[0].modifiedShape.orientation==0,"new user ordinary item retains vanilla direction");
 int exists=ModHelper.DataExistsChecks,reads=ModHelper.DataReads,writes=ModHelper.DataWrites;
 for(int i=0;i<1000;i++){OrientationIntro.Update(i);OrientationIntro.TryGetText(i);}

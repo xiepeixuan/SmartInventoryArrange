@@ -36,11 +36,11 @@ public static class InsertPlanner
     {
         if(!Native34Solver.ValidateLayout(residents,originals))throw new ArgumentException("Resident snapshot must be complete and legal.");
         if(nodeBudget<1||incoming.Count==0)throw new ArgumentException("Incoming items and positive shared budget required.");
-        var watch=Stopwatch.StartNew();long nodes=0;int attempts=0;
+        long nodes=0;int attempts=0;
         var categoryOrder=new Dictionary<string,int>(residents.CategoryOrder,StringComparer.Ordinal);
         foreach(var c in incoming.Select(i=>i.PrimaryCategory).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal))if(!categoryOrder.ContainsKey(c))categoryOrder[c]=categoryOrder.Count;
         LayoutProblem Union(LayoutItem[] extra)=>new(){Width=residents.Width,Height=residents.Height,Usable=residents.Usable,Fixed=residents.Fixed,Items=residents.Items.Concat(extra).ToArray(),CategoryOrder=categoryOrder};
-        InsertPlan Done(LayoutProblem p,IReadOnlyList<Placement> q,LayoutItem[] extra,bool direct)=>new(p,q,extra.Select(i=>i.StableId).ToArray(),true,direct,nodes,attempts,watch.Elapsed.TotalMilliseconds);
+        InsertPlan Done(LayoutProblem p,IReadOnlyList<Placement> q,LayoutItem[] extra,bool direct)=>new(p,q,extra.Select(i=>i.StableId).ToArray(),true,direct,nodes,attempts,0);
         void Check(){if(cancelled())throw new OperationCanceledException("Insertion request superseded or cancelled.");}
         // Direct-space search preserves EVERY original position, even if it
         // does not match a currently enabled fresh-layout orientation policy.
@@ -118,7 +118,7 @@ public static class InsertPlanner
             if(nodes>=nodeBudget)break;
         }
         if(localCandidate!=null)return LocalResult();
-        return new(residents,Array.Empty<Placement>(),Array.Empty<string>(),false,false,nodes,attempts,watch.Elapsed.TotalMilliseconds)
+        return new(residents,Array.Empty<Placement>(),Array.Empty<string>(),false,false,nodes,attempts,0)
         {LocalProbes=localProbes,LocalBudgetLimited=localBudgetLimited,SearchStop=subsets.Length==0?"insufficient-area":globalBudgetLimited?"global-budget":"routes-exhausted"};
     }
 }

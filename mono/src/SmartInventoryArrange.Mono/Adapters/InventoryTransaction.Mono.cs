@@ -27,7 +27,6 @@ internal sealed partial class InventoryTransaction
     private readonly IReadOnlyDictionary<string,ModuleSeries>? _moduleSeries;
     private readonly Lazy<string> _sessionContext;
     private readonly CapturedNativeState[] _initialStates;
-    private double _instanceOrderingMs;
     private string _instanceOrderingNotes="";
     private readonly List<Snap> _movable;
     private readonly List<(GameItem item, GridShape shape)> _allOriginal;
@@ -231,7 +230,6 @@ internal sealed partial class InventoryTransaction
     private LayoutResult OrderInstances(LayoutResult result,LayoutProblem problem,bool collectDiagnostics=true)
     {
         if(!result.Complete||result.UsedFallback||_instanceOrder.Length<2)return result;
-        var watch=System.Diagnostics.Stopwatch.StartNew();
         var order=_instanceOrder;
         if(problem.Items.Count!=order.Length)
         {
@@ -246,8 +244,7 @@ internal sealed partial class InventoryTransaction
         var sorted=InstanceOrder.Apply(problem,grouped,order);
         DefaultOrientationPolicy.Validate(_defaultOrientation,sorted,problem.Items);
         var score=!collectDiagnostics||ReferenceEquals(sorted,result.Placements)?result.Score:DeterministicSolver.Evaluate(problem,sorted);
-        watch.Stop();_instanceOrderingMs=watch.Elapsed.TotalMilliseconds;
-        return result with{Placements=sorted,Score=score,Elapsed=result.Elapsed+watch.Elapsed};
+        return result with{Placements=sorted,Score=score};
     }
     private IReadOnlyList<DiagnosticItem> DiagnosticItems => _diagnostics ??= _capturedModels.Select(x =>
     {
@@ -264,7 +261,7 @@ internal sealed partial class InventoryTransaction
     {
         var state=_movable.ToDictionary(s=>s.StableId,s=>SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.Sha256(System.Text.Encoding.UTF8.GetBytes(_stateBaseline[NativeIdentity.Of(s.Item)].Snapshot.Fingerprint))),StringComparer.Ordinal);
         var disabled=new List<int[]>();for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)if(!Problem.Usable[x,y])disabled.Add(new[]{x,y});
-        var data=new{schemaVersion=2,version=PlayerTestBuild.Version,defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
+        var data=new{schemaVersion=2,version="3.17.64",defaultOrientation=_defaultOrientation,diagnosticSessionId=_export!.SessionId,capturedAt=DateTimeOffset.Now,keepContainers=_keepContainers,preservedContainers=PreservedContainerCount,instanceOrderPolicy=InstanceOrder.Policy,instanceOrder=_instanceOrder,
             wineOrder=_instanceOrder.Where(i=>i.ItemId==WineBottleOrder.TargetItemId).Select(i=>new WineBottleInfo(i.StableId,i.CurrentName,i.WineState,i.AgeDays)),
             provenance=new{nativeMasks=true,nativeStableIds=true,nativeStateVerified=false},
             @case=new{input=new{width=Width,height=Height,disabled,items=_capturedModels.Select(s=>new{
@@ -353,7 +350,6 @@ internal sealed partial class InventoryTransaction
             b.AppendLine("---------- Instance slot order ----------");
             b.Append("Policy: ").AppendLine(InstanceOrder.Policy);
             b.Append("InstanceOrderingNotes: ").AppendLine(_instanceOrderingNotes);
-            b.Append("InstanceOrderingMs: ").AppendLine(_instanceOrderingMs.ToString("F3",System.Globalization.CultureInfo.InvariantCulture));
             foreach(var info in _instanceOrder.OrderBy(i=>positions.TryGetValue(i.StableId,out var q)?q.Y:int.MaxValue).ThenBy(i=>positions.TryGetValue(i.StableId,out var q)?q.X:int.MaxValue).ThenBy(i=>i.StableId,StringComparer.Ordinal))
                 b.Append("InstanceOrder: ").AppendLine(SmartInventoryArrange.Serialization.GameJson.Serialize(info));
         }

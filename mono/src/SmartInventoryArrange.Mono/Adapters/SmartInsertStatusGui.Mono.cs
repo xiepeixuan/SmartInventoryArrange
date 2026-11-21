@@ -12,7 +12,6 @@ internal static class SmartInsertStatusGui
     internal static string SelectText(double now)
     {
         if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||SettingsRuntime.Gui?.Model.IsOpen==true)return "";
-        string saved=SavedInventoryHotkey.Text(now);if(saved.Length!=0){_selectedInsert=false;return saved;}
         var insert=SmartInsertFeedback.Current??SmartInsertFeedback.Completed;
         bool hasInsert=SettingsRuntime.ShowSmartInsertStatus&&insert!=null&&SmartInsertFeedback.Visible(insert);
         bool hasArrange=SettingsRuntime.ShowArrangeNotifications||ArrangeFeedback.ExplicitUndoNotice||ArrangeFeedback.ExplicitPlacementNotice;
@@ -78,5 +77,5 @@ internal static class SmartInsertStatusGui
         catch(Exception ex){if(release)ReleaseNotice.Preempt();else if(settingsIntroduction)SettingsIntro.Preempt();else if(introduction)OrientationIntro.Preempt();if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Automatic insertion status: "+ex.GetType().Name);}}
         finally{GUI.enabled=enabled;GUI.matrix=matrix;GUI.depth=depth;GUI.color=color;GUI.contentColor=content;}
     }
-    internal static void Reset(){SavedInventoryHotkey.Clear();_label=_closeLabel=null;IntroNoticeVisual.Reset();LastBounds=default;_drawErrorLogged=false;_watermark=0;}
+    internal static void Reset(){_label=_closeLabel=null;IntroNoticeVisual.Reset();LastBounds=default;_drawErrorLogged=false;_watermark=0;}
 }

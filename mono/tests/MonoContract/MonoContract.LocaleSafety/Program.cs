@@ -8,11 +8,10 @@ foreach(var code in new[]{"zh-Hans","zh-CN","zh-Hant","zh-TW","ZH_hans","en","en
  Application.systemLanguage=os;LocHelper.Code=code;GameLanguage.Refresh();bool cn=code.StartsWith("zh",StringComparison.OrdinalIgnoreCase);Check(GameLanguage.Chinese==cn,"game overrides OS "+os+code);
  gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(t=>t.Contains(cn?"整理时显示提示":"Show arrange prompts")),"F6 uses live game locale");gui.Close();
  Check(config.Labels["DetailedDiagnostics"]()==(cn?"详细整理诊断导出":"Detailed arrangement exports"),"export delegate live localized");
- Check(config.Labels["MeasureArrangeTimings"]()==(cn?"记录整理阶段耗时":"Measure arrangement phases"),"timing delegate live localized");
  Check(config.Tips["DetailedDiagnostics"]().Contains(cn?"不控制屏幕通知":"does not control screen notifications"),"tip explains independent scope");
  var owner=new Il2Cpp.ItemContextHandler();NativeSmartMenu.Open(owner);Check(NativeSmartMenu.Button!.Text==(cn?"智能排列":"Smart Arrange"),"menu language");
  LocHelper.Code=cn?"en":"zh-Hans";GameLanguage.Refresh();NativeSmartMenu.Open(owner);Check(NativeSmartMenu.Button!.Text==(cn?"Smart Arrange":"智能排列"),"same owner menu rebuilt after language change");NativeSmartMenu.Restore();
- Check(!SettingsRuntime.ShowArrangeNotifications&&!MonoDiagnostics.DetailedEnabled&&!MonoDiagnostics.TimingsEnabled,"locale does not enable flags");
+ Check(!SettingsRuntime.ShowArrangeNotifications&&!MonoDiagnostics.DetailedEnabled,"locale does not enable flags");
 }
 foreach(bool fail in new[]{false,true})foreach(var os in new[]{SystemLanguage.English,SystemLanguage.ChineseSimplified})
 {GameLanguage.Reset();LocHelper.Code="";GameLanguage.Refresh();LocHelper.Fail=fail;Application.systemLanguage=os;Check(GameLanguage.Chinese==(os==SystemLanguage.ChineseSimplified),"early-init fallback");}LocHelper.Fail=false;

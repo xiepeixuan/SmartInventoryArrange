@@ -1,4 +1,3 @@
-using System.Diagnostics;
 namespace SmartInventoryArrange.Core;
 
 /// <summary>A cold legacy call with no movable pose or continuation state in its input.</summary>
@@ -60,23 +59,22 @@ public static class CanonicalLegacy
         DeterministicSolver.ValidateProblem(p);
         var key=GlobalArrangeController.ProblemSignature(p);
         cancel.ThrowIfCancellationRequested();
-        var watch=Stopwatch.StartNew();
         var seed=generated?.OrderBy(q=>q.StableId,StringComparer.Ordinal).ToArray() ?? CanonicalSeedPacking.TryPack(p);
         if(seed==null)
         {
             // Tight or fragmented boards can defeat a greedy seed. One detached
             // fresh-only 3.17.58 run is then the result, not a costly bootstrap
             // followed by another 3.17.58 run. Never borrow the caller pose.
-            double packMs=watch.Elapsed.TotalMilliseconds;watch.Restart();
+
             using var fresh=new Native34Solver{DefaultOrientationVisuals=true}.CreateFixedPlacementSession(p);
             var z=fresh.Advance(NodeBudget,SolutionBatch,cancel);
             if(!z.Result.Complete||BlockSegmentChecks.Validate(p,z.Result.Placements,false)!="")
                 throw new InvalidOperationException("CANONICAL_58_NO_LEGAL_RESULT: "+z.Reason);
-            return new(p,z.Result.Placements.OrderBy(q=>q.StableId,StringComparer.Ordinal).ToArray(),key,true,0,z.TotalNodes,packMs,
-                watch.Elapsed.TotalMilliseconds,z.Result.UsedFallback,z.Reason){SeedKind="fresh-only-after-greedy-miss"};
+            return new(p,z.Result.Placements.OrderBy(q=>q.StableId,StringComparer.Ordinal).ToArray(),key,true,0,z.TotalNodes,0,
+                0,z.Result.UsedFallback,z.Reason){SeedKind="fresh-only-after-greedy-miss"};
         }
         if(BlockSegmentChecks.Validate(p,seed,false)!="")throw new InvalidOperationException("Invalid canonical 3.17.58 seed");
-        double seedMs=watch.Elapsed.TotalMilliseconds;watch.Restart();
+
         using var controller=new GlobalArrangeController();
         var request=controller.Begin(p,seed,"block-segment-canonical-31758",true);
         if(!request.Restarted)throw new InvalidOperationException("Canonical 3.17.58 reused its session");
@@ -89,7 +87,7 @@ public static class CanonicalLegacy
             controller.Complete(request,p,output);
             string seedHash=SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(
                 SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.Sha256(System.Text.Encoding.UTF8.GetBytes(Native34Solver.Key(seed))));
-            return new(p,output,key,true,0,z.TotalNodes,seedMs,watch.Elapsed.TotalMilliseconds,z.Result.UsedFallback,z.Reason)
+            return new(p,output,key,true,0,z.TotalNodes,0,0,z.Result.UsedFallback,z.Reason)
             {CanonicalSeedHash=seedHash,SeedKind=generated==null?"greedy":"generated"};
         }
         catch{controller.Reset();throw;}

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 namespace SmartInventoryArrange.Core;
 
@@ -16,7 +15,6 @@ public sealed partial class DefaultBlockSegmentGenerator
     private long _firstSolutionWork=-1,_bestSolutionWork=-1;
     private Candidate? _bestSeen;
     private int _graphCacheHits,_graphBuilds,_coverCalls,_columnBands;
-    private double _graphBuildMs;
     private long _matrixWords;
     private readonly Dictionary<int,(int Area,int Aspect)> _blockPrimary=new();
     private Dictionary<string,string>? _primaryDocs;
@@ -339,13 +337,11 @@ public sealed partial class DefaultBlockSegmentGenerator
             var prepared=PrepareResidual(key,groups,free,optional,spaces,air);
             if(prepared==null){_columnResidualsCompleted++;_coverDead.Add(residualKey);return;}
             sortedVoids=spaces.OrderBy(b=>VoidPerimeter(b)).ThenBy(b=>b).ToArray();
-            var sw=Stopwatch.StartNew();
             graph=new BitsetCoverGraph(this,groups,occupied,optional,prepared);
             Forget(key);
-            _graphBuildMs+=sw.Elapsed.TotalMilliseconds;_graphBuilds++;
+            _graphBuilds++;
             _lastGraph=(key,graph,sortedVoids);
         }
-        long ticks=Stopwatch.GetTimestamp();
         bool witnessed=false;
         foreach(var space in sortedVoids)
         {
@@ -356,7 +352,6 @@ public sealed partial class DefaultBlockSegmentGenerator
         // Preserve the corner-first stream, then permit the same arbitrary
         // air as slab residual search. Capture still checks the original rule.
         if(!_hit&&air>0&&!witnessed)witnessed=graph.Solve(this,0,true);
-        _exactTicks+=Stopwatch.GetTimestamp()-ticks;
         if(!_hit)_columnResidualsCompleted++;
         if(witnessed)_columnResidualWitnessed++;
         if(!witnessed&&!_hit){_coverDead.Add(residualKey);_lastGraph=null;}

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace SmartInventoryArrange.Core;
@@ -15,11 +14,9 @@ public sealed class GenerationWork
     private readonly int[] _scale;
     private readonly int[] _activation;
     private long _sliceEnd=AllowanceNs;
-    private readonly long[] _charged=new long[12], _elapsed=new long[12];
+    private readonly long[] _charged=new long[12];
     private readonly long[] _raw=new long[12];
     private readonly int[] _operations=new int[12];
-    private int _stage=-1;
-    private long _start;
     internal long Used {get;private set;}
     internal string ExhaustedAt {get;private set;}="";
     internal long Denied {get;private set;}
@@ -38,14 +35,12 @@ public sealed class GenerationWork
     internal void Debit(WorkStage stage,long ns)
     {
         int i=(int)stage;
-        if(i!=_stage) Begin(i);
         Spend(stage,i,ns,ns*_scale[i]/100);
     }
     // An exact cold tariff is replayed on a completed template cache hit.
     internal void DebitCalibrated(WorkStage stage,long ns,long rawNs)
     {
         int i=(int)stage;
-        if(i!=_stage)Begin(i);
         Spend(stage,i,rawNs,ns);
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -62,19 +57,11 @@ public sealed class GenerationWork
         _raw[i]+=raw;
         _operations[i]++;
     }
-    private void Begin(int i)
-    {
-        long now=Stopwatch.GetTimestamp();
-        if(_stage>=0)_elapsed[_stage]+=now-_start;
-        _stage=i;_start=now;
-    }
     private void Deny(WorkStage stage,long ns)
     {
         ExhaustedAt=stage.ToString();Denied=ns;
         throw new Exhaustion();
     }
-    internal void Pause()=>Begin(-1);
-    internal void Mark(WorkStage stage){if(_stage!=(int)stage)Begin((int)stage);}
     internal long SetSlice(long allowance)
     {
         long previous=_sliceEnd;
@@ -89,8 +76,7 @@ public sealed class GenerationWork
     public sealed record Trace(long AllowanceNs,long ChargedNs,string ExhaustedAt,long DeniedNs,Phase[] Phases);
     internal Trace GetTrace()
     {
-        Pause();double scale=1000.0/Stopwatch.Frequency;
         return new(AllowanceNs,Used,ExhaustedAt,Denied,Enumerable.Range(0,_charged.Length)
-            .Select(i=>new Phase(((WorkStage)i).ToString(),_charged[i],_operations[i],_elapsed[i]*scale,_raw[i])).ToArray());
+            .Select(i=>new Phase(((WorkStage)i).ToString(),_charged[i],_operations[i],0,_raw[i])).ToArray());
     }
 }

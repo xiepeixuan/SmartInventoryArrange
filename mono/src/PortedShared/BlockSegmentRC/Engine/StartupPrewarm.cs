@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Threading.Tasks;
 
 namespace SmartInventoryArrange.Core;
@@ -8,22 +7,15 @@ public static class StartupPrewarm
 {
     public sealed record Result(double QueueMs,double GenerationMs,double LegacyMs,double TotalMs,string Error)
     {public double Legacy63Ms {get;init;}}
-    private static readonly Lazy<Task<Result>> RunOnce=new(()=>
-    {
-        long queued=Stopwatch.GetTimestamp();
-        return Task.Run(()=>Run(queued));
-    });
+    private static readonly Lazy<Task<Result>> RunOnce=new(()=>Task.Run(Run));
     public static Task<Result> Start()=>RunOnce.Value;
-    private static Result Run(long queued)
+    private static Result Run()
     {
-        var watch=Stopwatch.StartNew();
-        double queue=(Stopwatch.GetTimestamp()-queued)*1000.0/Stopwatch.Frequency;
-        double gen=0,legacy=0;
         try
         {
             var p=BuiltIn();
             using var controller=new BlockSegmentArrangeController();
-            var result=controller.Arrange(p,Array.Empty<Placement>(),"startup-jit",true,cache:false);
+            _=controller.Arrange(p,Array.Empty<Placement>(),"startup-jit",true,cache:false);
             // Exercise both traversal kernels on the same little data set; do
             // not retain any selected result or seed for the player's inventory.
             var norm=CanonicalLegacy.Normalize(p);
@@ -33,10 +25,9 @@ public static class StartupPrewarm
             var columns=new DefaultBlockSegmentGenerator(norm,budget,default,ledger);
             columns.Search(6,budget.Slab,false,_=>false);columns.Retain(_=>false);columns.Expand();
             columns.Search(6,budget.Columns,true,_=>false);
-            gen=watch.Elapsed.TotalMilliseconds-result.Legacy63Ms;
-            return new(queue,gen,legacy,watch.Elapsed.TotalMilliseconds,""){Legacy63Ms=result.Legacy63Ms};
+            return new(0,0,0,0,"");
         }
-        catch(Exception ex){return new(queue,gen,legacy,watch.Elapsed.TotalMilliseconds,ex.GetType().Name+": "+ex.Message);}
+        catch(Exception ex){return new(0,0,0,0,ex.GetType().Name+": "+ex.Message);}
     }
     private static LayoutProblem BuiltIn()
     {

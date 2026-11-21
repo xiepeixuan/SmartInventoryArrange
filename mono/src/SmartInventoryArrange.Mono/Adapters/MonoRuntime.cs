@@ -18,15 +18,13 @@ internal static class MonoLog
 internal static class MonoDiagnostics
 {
     internal const string ModId="smart_inventory_arrange";
-    private static ConfigEntry<bool>? _detailed,_timings;
+    private static ConfigEntry<bool>? _detailed;
     private static int _nextSlot;
     private static bool _warned;
     internal static bool DetailedEnabled=>_detailed?.Value??false;
-    internal static bool TimingsEnabled=>_timings?.Value??false;
     internal static void Initialize(ModConfig config)
     {
         _detailed=config.Define("DetailedDiagnostics",false,"Diagnostics",()=>GameLanguage.Text("详细整理诊断导出","Detailed arrangement exports"),()=>GameLanguage.Text("仅供排障，保存八组有容量限制的输入和日志；默认关闭，不控制屏幕通知。","Troubleshooting only. Eight bounded input/log slots; default off; does not control screen notifications."),false);
-        _timings=config.Define("MeasureArrangeTimings",false,"Diagnostics",()=>GameLanguage.Text("记录整理阶段耗时（旧设置）","Measure arrangement phases (legacy)"),()=>GameLanguage.Text("测试版始终在专用 CSV 记录阶段耗时，不改变该旧配置的保存值。","The test build always records phases in its dedicated CSV; this legacy value is not changed."),false);
         _nextSlot=0;_warned=false;
     }
     internal static DetailedExport? CreateExport()

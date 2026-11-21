@@ -1,11 +1,10 @@
 {
-  "version": "3.17.63-mono.1",
-  "assemblyVersion": "3.17.63.0",
+  "version": "3.17.64",
+  "assemblyVersion": "3.17.64.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "publishedDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106",
-  "userRuntimeFeedback": "User confirmed unified F6 visual developer build in game; release changes version metadata only.",
+  "userRuntimeFeedback": "Local release candidate from accepted test.6; not uploaded.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 502,
@@ -16,5 +15,8 @@
     "names": 1688,
     "supplyBoxes": 1910
   },
-  "referenceBaseline": "frozen/v3.17.63-mono.1"
+  "referenceBaseline": "frozen/v3.17.63-mono.1",
+  "localCandidateDllSha256": "B23199C12068C238F1FA0CAFA0028013C3AE40AF51F93E8B3C1505B761B06254",
+  "publishedVersion": "3.17.63-mono.1",
+  "publishedDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }

@@ -25,7 +25,7 @@ internal static class SmartArrangeMod
                 if(_worker?.IsFaulted==true)_ = _worker.Exception;
                 Search.Reset();_worker=null;_orphanedWorker=false;_busy=false;
             }
-            return _busy||ArrangeSelfCheck.Running||SmartInsertController.Busy||PostInsertArrange.Applying||FixedPlacementController.Busy;
+            return _busy||SmartInsertController.Busy||PostInsertArrange.Applying||FixedPlacementController.Busy;
         }
         set=>_busy=value;
     }
@@ -35,7 +35,6 @@ internal static class SmartArrangeMod
     private static readonly GlobalArrangeController Search = new();
     private static readonly FinalLayoutCache LayeredFinalResults = new();
     internal static void ClearLayeredFinalResults()=>LayeredFinalResults.Clear();
-    internal static void ResetNativeComparison()=>Search.Reset();
 
     internal static void Run(GameGridInventory inventory, bool preserveContainers = false, Func<bool>? stillEligible = null, int batchIndex = 0, int batchTotal = 0, ArrangeUndo.Group? undoGroup=null)
     {
@@ -47,51 +46,42 @@ internal static class SmartArrangeMod
         catch(Exception ex){SortErrorRecord.External("target-eligibility",ex);var rejected=ArrangeFeedback.Begin(batchIndex,batchTotal);ArrangeFeedback.Finish(rejected,ArrangeOutcome.Failed);return;}
         if (Busy || ArrangeUndo.Running || ArrangeUndo.NativeSorting || (batchTotal==0&&OpenInventoryBatch.PendingCount>0)) { ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running."); MonoLog.Warning("Smart arrange ignored: an arrangement is already running."); return; }
         bool defaultOrientation=SettingsRuntime.DefaultOrientation;
-        var click=new PlayerClickTiming(defaultOrientation,false,SettingsRuntime.CompareNative63);
         PostInsertArrange.PrioritizePlayer(inventory);
         Busy = true;
         OrientationIntro.Preempt();SettingsIntro.Preempt();
         var notice=ArrangeFeedback.Begin(batchIndex,batchTotal);
-        var timing=ArrangeTiming.Begin();
         var error=new SortErrorRecord(preserveContainers,batchIndex,batchTotal,batchTotal>0?"shortcut":"context-menu");
         long generation=Lifecycle.Generation;
         var export=MonoDiagnostics.CreateExport();
         bool keepContainers=ShouldKeepContainers(preserveContainers);
-        try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,timing,error,export,defaultOrientation,undoGroup,click));}
-        catch(Exception ex){Busy=false;Search.Reset();error.Write(ex);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);click.Finish(notice.Outcome,timing);}
+        try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,error,export,defaultOrientation,undoGroup));}
+        catch(Exception ex){Busy=false;Search.Reset();error.Write(ex);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);}
     }
 
     internal static void RunAfterInsert(PostInsertArrange.Job job,ArrangeUndo.Group undoGroup)
     {
         var notice=ArrangeFeedback.Begin(silent:true);
-        PlayerClickTiming? click=null;
-        ArrangeTiming? timing=null;
         try
         {
             if(!PostInsertArrange.Eligible(job)){job.Finished=true;return;}
             bool defaultOrientation=SettingsRuntime.DefaultOrientation;
-            click=new PlayerClickTiming(defaultOrientation,true,SettingsRuntime.CompareNative63);
-            timing=ArrangeTiming.Begin();
             var error=new SortErrorRecord(job.Preserve,source:"post-insert-arrange");
-            GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,timing,error,null,defaultOrientation,undoGroup,click,job));
+            GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,error,null,defaultOrientation,undoGroup,job));
         }
-        catch(Exception ex){job.Finished=true;SortErrorRecord.External("post-insert-start",ex);click?.Finish(ArrangeOutcome.Failed,timing);}
+        catch(Exception ex){job.Finished=true;SortErrorRecord.External("post-insert-start",ex);}
     }
 
-    private static IEnumerator CaptureAndApply(GameGridInventory inventory,bool keepContainers,bool preserveContainers,long generation,Func<bool>? stillEligible,ArrangeNotice notice,ArrangeTiming? timing,SortErrorRecord error,DetailedExport? export,bool defaultOrientation,ArrangeUndo.Group? undoGroup,PlayerClickTiming click,PostInsertArrange.Job? automatic=null)
+    private static IEnumerator CaptureAndApply(GameGridInventory inventory,bool keepContainers,bool preserveContainers,long generation,Func<bool>? stillEligible,ArrangeNotice notice,SortErrorRecord error,DetailedExport? export,bool defaultOrientation,ArrangeUndo.Group? undoGroup,PostInsertArrange.Job? automatic=null)
     {
         var search=automatic?.Search??Search;
         InventoryTransaction? tx=null;
-        // Preserve the installed .63 setting on paths outside the test dispatch.
-        bool compactLayout=defaultOrientation&&SettingsRuntime.CompactDefaultLayout;
         using var steps=InventoryTransaction.CaptureSteps(inventory,keepContainers,value=>tx=value,export).GetEnumerator();
-        var budget=new CaptureFrameBudget(click.BaselineFrameMs);
+        var budget=new CaptureFrameBudget(adaptive:true);
         bool done=false;
         // Disposal releases Busy even if the host stops the coroutine mid-capture.
         try
         {
-            using(timing?.Measure(ArrangePhase.CaptureWall))
-            {
+
             while(!done)
             {
                 Exception? failure=null;
@@ -101,12 +91,11 @@ internal static class SmartArrangeMod
                     if(!Lifecycle.IsCurrent(generation))throw new OperationCanceledException("Mono lifecycle changed during capture.");
                     if(defaultOrientation!=SettingsRuntime.DefaultOrientation)throw new OperationCanceledException("Orientation setting changed during capture.");
                     if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Capture target closed/rebound or batch disabled.");
-                    click.SampleFrame();
-                    if(budget.BeginFrame(PlayerFrameClock.Delta(),
+                    if(budget.BeginFrame(UnityEngine.Time.unscaledDeltaTime*1000d,
                         ItemMouseDragHandler.current?.IsDraggingItem??false,
                         false))
                     {
-                        using(timing?.Measure(ArrangePhase.Capture))
+
                             done=budget.RunSlice(steps);
                         budget.EndFrame();
                     }
@@ -123,22 +112,20 @@ internal static class SmartArrangeMod
                     else MonoLog.Warning("Smart arrange capture stopped: "+failure.Message);
                     yield break;
                 }
-                if(!done){click.CaptureWaitFrames++;yield return null;}
+                if(!done)yield return null;
             }
-            }
+
             Exception? preparationFailure=null;
             try
             {
                 error.Stage="prepare";
-                click.ReadDimensions(tx!.Problem);
-                MonoLog.Msg($"Smart arrange capture scheduling: slices={budget.Slices}, pausedFrames={budget.PausedFrames}; atomic capture-complete guard included; soft budget, not a hard frame limit.");
                 MonoLog.Msg("Smart arrange direction: defaultOrientation="+SettingsRuntime.DefaultOrientation);
                 MonoLog.Msg($"Smart arrange mode: requested={(preserveContainers ? "preserve-containers" : "smart")}, keepContainers={keepContainers}, preservedContainers={tx!.PreservedContainerCount}");
-                WriteInputs(tx,timing);
+                WriteInputs(tx);
                 MonoLog.Msg($"Smart arrange snapshot: {tx.Width}x{tx.Height}, occupancy={DeterministicSolver.OccupancyRatio(tx.Problem):P1}, mode={DeterministicSolver.DensityMode(tx.Problem)}, movable={tx.MovableCount}, fixed={tx.FixedCount}, categories={tx.CategoryCount}, multi-category={tx.MultiCategoryCount}, unknown={tx.UnknownCategoryCount}, detailedExport={tx.DetailedEnabled}");
                 if(tx.MovableCount==0)
                 {
-                    WriteResult(tx,tx.OriginalPlacements,"empty",timing);
+                    WriteResult(tx,tx.OriginalPlacements,"empty");
                     MonoLog.Msg("Smart arrange: warehouse is empty or contains only fixed items.");
                     ArrangeFeedback.Finish(notice,ArrangeOutcome.Empty);
                 }
@@ -146,7 +133,7 @@ internal static class SmartArrangeMod
             catch(Exception ex){preparationFailure=ex;}
             if(preparationFailure!=null){search.Reset();error.Write(preparationFailure,tx);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);yield break;}
             if(tx!.MovableCount==0)yield break;
-            var routine=SolveAndApply(tx,generation,stillEligible,notice,timing,error,undoGroup,search,automatic,compactLayout,click);
+            var routine=SolveAndApply(tx,generation,stillEligible,notice,error,undoGroup,search,automatic);
             using var solve=routine as IDisposable;
             while(routine.MoveNext())yield return routine.Current;
         }
@@ -165,14 +152,12 @@ internal static class SmartArrangeMod
                     ReleaseNotice.ManualArrangementFinished(notice.Outcome);
                 }
             }
-            click.Finish(notice.Outcome,timing);
         }
     }
 
-    private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, ArrangeTiming? timing, SortErrorRecord error, ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic,bool compactLayout,PlayerClickTiming click)
+    private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, SortErrorRecord error, ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic)
     {
-        bool layered=PlayerTestBuild.UseBlockSegment(tx.DefaultOrientation,automatic!=null,tx.FixedCount,click.HasGun,click.NativeEngine);
-        if(!layered)click.LegacyPath=automatic==null?ClickPath.LegacyManual:ClickPath.LegacyAutomatic;
+        bool layered=tx.DefaultOrientation&&automatic==null&&(tx.FixedCount==0||GunUnlockBound.HasMovableGun(tx.Problem));
         void Track(Task? worker){if(automatic==null)_worker=worker;else automatic.Worker=worker;}
         bool applied=false;
         bool applicationStarted=false;
@@ -182,17 +167,15 @@ internal static class SmartArrangeMod
         // Begin uses only detached immutable data. Await completion before Reset,
         // cancellation or the main-thread request log can touch this controller.
         Task<GlobalArrangeController.Request?> preparation;
-        using(timing?.Measure(ArrangePhase.PrepareWall))
-        {
-        try{preparation=GameWork.Run(token=>{using var measure=timing?.Measure(ArrangePhase.Solve);tx.PrepareManaged();token.ThrowIfCancellationRequested();return layered?(GlobalArrangeController.Request?)null:search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation,compactLayout);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request?>(ex);}
+
+        try{preparation=GameWork.Run(token=>{tx.PrepareManaged();token.ThrowIfCancellationRequested();return layered?(GlobalArrangeController.Request?)null:search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation,false);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request?>(ex);}
         Track(preparation);
-        while(!preparation.IsCompleted){click.PrepareWaitFrames++;yield return null;click.SampleFrame();}
+        while(!preparation.IsCompleted)yield return null;
         Track(null);
-        }
+
         GlobalArrangeController.Request? request=null;
         Task<(LayoutResult result,LayoutScore? baseline,string Diagnostic,Native34Solver.SearchProgress progress)> task;
-        using(timing?.Measure(ArrangePhase.SolveWall))
-        {
+
         try{
             if(preparation.IsFaulted)throw preparation.Exception!;
             if(preparation.IsCanceled)throw new OperationCanceledException("Detached preparation cancelled.");
@@ -204,19 +187,18 @@ internal static class SmartArrangeMod
             error.Stage="solve";
             task=GameWork.Run(token=>
         {
-            using var measure=timing?.Measure(ArrangePhase.Solve);
+
             if(layered)
             {
                 using var chooser=new BlockSegmentArrangeController(LayeredFinalResults);
                 var pick=chooser.Arrange(tx.Problem,tx.OriginalPlacements,tx.SessionContext,true,cancel:token,routeGunsToCanonical63:true);
-                click.Pick=pick;
                 if(!pick.Applicable)throw new InvalidOperationException("Detached layout rejected: "+pick.Path+": "+pick.Reason);
                 // Legal .63 fallback is an actual final layout, not the native engine's no-op sentinel.
-                var detached=new LayoutResult(true,pick.Placements,default,false,false,TimeSpan.FromMilliseconds(pick.TotalMs),pick.Counts.E,0);
+                var detached=new LayoutResult(true,pick.Placements,default,false,false,TimeSpan.Zero,pick.Counts.E,0);
                 long nodes=pick.Search?.Work??0;
                 var layerProgress=new Native34Solver.SearchProgress(detached,1,nodes,nodes,pick.CandidateCount,pick.CandidateCount,
                     pick.CandidateCount,true,true,false,pick.Reason);
-                return (result:detached,baseline:(LayoutScore?)null,Diagnostic:"block-segment-rc/"+pick.Path,progress:layerProgress);
+                return (result:detached,baseline:(LayoutScore?)null,Diagnostic:"block-segment/"+pick.Path,progress:layerProgress);
             }
             var progress=request!.Session.Advance(request.NodeBudget,request.SolutionBatch,token);
             bool collect=request.Session.CollectsDiagnostics;
@@ -227,9 +209,9 @@ internal static class SmartArrangeMod
         catch(Exception ex){task=Task.FromException<(LayoutResult,LayoutScore?,string,Native34Solver.SearchProgress)>(ex);}
 
         Track(task);
-        while (!task.IsCompleted){click.SolveWaitFrames++;yield return null;click.SampleFrame();}
+        while (!task.IsCompleted)yield return null;
         Track(null);
-        }
+
 
         try
         {
@@ -243,33 +225,29 @@ internal static class SmartArrangeMod
             if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Batch target closed/rebound or batch disabled; candidate discarded.");
             var solved = task.Result;
             var result = solved.result;
-            if(!layered)click.LegacySolveMs=solved.progress.Result.Elapsed.TotalMilliseconds;
             notice.CanContinue=solved.progress.CanContinue;
             validatingSnapshot=true;
-            using(timing?.Measure(ArrangePhase.Commit))tx.AssertSnapshotCurrent();
+            tx.AssertSnapshotCurrent();
             validatingSnapshot=false;
             MonoLog.Msg($"Smart arrange search complete: batch={solved.progress.Batch}, newNodes={solved.progress.NewNodes}, totalNodes={solved.progress.TotalNodes}, newCandidates={solved.progress.NewCandidates}, uniqueCandidates={solved.progress.TotalCandidates}, canContinue={solved.progress.CanContinue}, reason={solved.progress.Reason}");
             int comparison;
-            using(timing?.Measure(ArrangePhase.Commit))
+
             {
                 if(!result.UsedFallback)tx.ValidateOrientationPolicy(result.Placements);
                 comparison = Native34Solver.SameLayout(result.Placements, tx.OriginalPlacements) ? 0 : 1;
                 if (!Native34Solver.ValidateLayout(tx.Problem, result.Placements))
                     throw new InvalidOperationException("Native34 final immutable geometry validation failed.");
             }
-            // Still in the same main-thread step, after the snapshot guard and
-            // before any Apply. The user opted into this specific data export.
-            if(layered)click.SnapshotFallback(tx,timing);
             if (!result.Complete || result.UsedFallback || comparison <= 0)
             {
                 if(layered)
                 {
-                    WriteResult(tx,tx.OriginalPlacements,"kept-original",timing);
+                    WriteResult(tx,tx.OriginalPlacements,"kept-original");
                     ArrangeFeedback.Finish(notice,ArrangeOutcome.Unchanged);
                     yield break;
                 }
-                using(timing?.Measure(ArrangePhase.Commit))search.Complete(request!,tx.Problem,tx.OriginalPlacements);
-                WriteResult(tx,tx.OriginalPlacements,"kept-original",timing);
+                search.Complete(request!,tx.Problem,tx.OriginalPlacements);
+                WriteResult(tx,tx.OriginalPlacements,"kept-original");
                 string reason = result.UsedFallback ? "no-fresh-complete-candidate-original-preserved" : solved.progress.Reason;
                 string detail=", diagnostics=not-collected";
                 if(solved.baseline is LayoutScore baseline)
@@ -285,10 +263,10 @@ internal static class SmartArrangeMod
             applicationStarted=true;error.Stage="commit";
             if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Batch target no longer eligible at commit.");
             if(automatic!=null)PostInsertArrange.Applying=true;
-            using(timing?.Measure(ArrangePhase.Commit))tx.Apply(result.Placements);
+            tx.Apply(result.Placements);
             applied=true;error.Stage="post-commit";
-            WriteResult(tx,result.Placements,"applied",timing);
-            if(!layered)using(timing?.Measure(ArrangePhase.Commit))search.Complete(request!,tx.Problem,result.Placements);
+            WriteResult(tx,result.Placements,"applied");
+            if(!layered)search.Complete(request!,tx.Problem,result.Placements);
             int rotations = result.Placements.Count(p => p.Rotated);
             if(!layered)
             {
@@ -296,16 +274,16 @@ internal static class SmartArrangeMod
                 MonoLog.Msg($"Smart arrange success: mode={DeterministicSolver.DensityMode(tx.Problem)}, occupancy={DeterministicSolver.OccupancyRatio(tx.Problem):P1}, placed={result.Placements.Count}, horizontalExceptions={rotations}, holes={result.Holes}, narrowFragments={result.NarrowFragments}, fallback={result.UsedFallback}{visual}");
             }
             ArrangeFeedback.Finish(notice,ArrangeOutcome.Applied);
-            try{using(timing?.Measure(ArrangePhase.Commit)){if(Lifecycle.IsCurrent(generation))ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);else ArrangeUndo.Discard(tx.UndoTarget);}}
+            try{{if(Lifecycle.IsCurrent(generation))ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);else ArrangeUndo.Discard(tx.UndoTarget);}}
             catch(Exception recordError){ArrangeUndo.Discard(tx.UndoTarget);SortErrorRecord.External("mod-undo-record",recordError);}
         }
         catch (Exception ex)
         {
             search.Reset();
             Exception? recovery=null;
-            try {if(applied){using(timing?.Measure(ArrangePhase.Commit))tx.RestoreCapturedSnapshot();}}
+            try {if(applied){tx.RestoreCapturedSnapshot();}}
             catch(Exception recoveryError){recovery=recoveryError;}
-            WriteResult(tx,tx.OriginalPlacements,applied?"cancelled-restored":applicationStarted?"application-failed":"cancelled-before-apply",timing);
+            WriteResult(tx,tx.OriginalPlacements,applied?"cancelled-restored":applicationStarted?"application-failed":"cancelled-before-apply");
             bool changed=ex is InvalidOperationException&&ex.Message.StartsWith("Snapshot guard",StringComparison.Ordinal);
             var outcome=recovery!=null||tx.RollbackException!=null?ArrangeOutcome.Failed:ex is OperationCanceledException?ArrangeOutcome.Cancelled:validatingSnapshot&&changed?ArrangeOutcome.InventoryChanged:ArrangeOutcome.Failed;
             ArrangeFeedback.Finish(notice,outcome);
@@ -320,27 +298,27 @@ internal static class SmartArrangeMod
         }
     }
 
-    private static void WriteInputs(InventoryTransaction tx,ArrangeTiming? timing)
+    private static void WriteInputs(InventoryTransaction tx)
     {
         if(!tx.DetailedEnabled)return;
-        WriteInputsCore(tx,timing);
+        WriteInputsCore(tx);
     }
-    private static void WriteInputsCore(InventoryTransaction tx,ArrangeTiming? timing)
+    private static void WriteInputsCore(InventoryTransaction tx)
     {
-        using(timing?.Measure(ArrangePhase.Export))
+
         {
             MonoDiagnostics.TryExport(()=>MonoLog.Msg($"Smart arrange detail: {tx.WriteDiagnosticSnapshot()}"));
             MonoDiagnostics.TryExport(()=>MonoLog.Msg($"Smart arrange exact input: {tx.WriteExactInput()}"));
         }
     }
-    private static void WriteResult(InventoryTransaction tx,IReadOnlyList<Placement> placements,string outcome,ArrangeTiming? timing)
+    private static void WriteResult(InventoryTransaction tx,IReadOnlyList<Placement> placements,string outcome)
     {
         if(!tx.DetailedEnabled)return;
-        WriteResultCore(tx,placements,outcome,timing);
+        WriteResultCore(tx,placements,outcome);
     }
-    private static void WriteResultCore(InventoryTransaction tx,IReadOnlyList<Placement> placements,string outcome,ArrangeTiming? timing)
+    private static void WriteResultCore(InventoryTransaction tx,IReadOnlyList<Placement> placements,string outcome)
     {
-        using(timing?.Measure(ArrangePhase.Export))MonoDiagnostics.TryExport(()=>tx.WriteResultSnapshot(placements,outcome));
+        MonoDiagnostics.TryExport(()=>tx.WriteResultSnapshot(placements,outcome));
     }
 
     internal static void Invalidate() { Lifecycle.Invalidate(); GameWork.CancelPendingAndRunning(); if (!Busy) Search.Reset(); }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 
 namespace SmartInventoryArrange.Core;
 
@@ -41,28 +40,25 @@ public sealed class BlockSegmentArrangeController : IDisposable
         if(!defaultOrientation||!cache||work!=null||_sessionResults==null)
             return ArrangeCore(input,original,context,defaultOrientation,work,cancel,directGun);
         cancel.ThrowIfCancellationRequested();
-        var watch=Stopwatch.StartNew();
         string key=FinalLayoutCache.Key(input,defaultOrientation,directGun?FinalLayoutCache.AlgorithmVersion+"/direct-gun-63":FinalLayoutCache.AlgorithmVersion);
         bool hit=_sessionResults.TryGet(key,out long epoch,out var entry);
-        double lookup=watch.Elapsed.TotalMilliseconds;
         if(hit)
         {
             var q=FinalLayoutCache.Detach(entry.Placements);
             int usable=UsableCells(input);
             return new(q,entry.Counts,entry.Path,entry.Accepted,false,true,entry.Reason,entry.Layer,
-                entry.Candidates,entry.GunBound,null,entry.RankOnlyKey,0,0,0,0,watch.Elapsed.TotalMilliseconds,null,true,BudgetPlan.Zero)
+                entry.Candidates,entry.GunBound,null,entry.RankOnlyKey,0,0,0,0,0,null,true,BudgetPlan.Zero)
             {UsableCells=usable,SafetyNetVisualIssue=entry.SafetyNetVisualIssue,Legacy63SeedKind=entry.SeedKind,
-             AttemptedLayer=entry.AttemptedLayer,CacheLookupMs=lookup};
+             AttemptedLayer=entry.AttemptedLayer,CacheLookupMs=0};
         }
         var result=ArrangeCore(input,original,context,true,null,cancel,directGun);
         cancel.ThrowIfCancellationRequested();
         _sessionResults.Publish(key,epoch,result);
-        return result with{TotalMs=watch.Elapsed.TotalMilliseconds,CacheLookupMs=lookup};
+        return result;
     }
     private Outcome ArrangeCore(LayoutProblem input,IReadOnlyList<Placement> original,string context,bool defaultOrientation,
         BudgetPlan? work,CancellationToken cancel,bool directGun)
     {
-        var clock=Stopwatch.StartNew();
         var budget=work??BudgetPlan.Research(input);
         if(budget.RootSlice<1||budget.MaxRootSlice<budget.RootSlice||budget.Slab<0||budget.Columns<0||
             budget.Compatibility<0||budget.CompatibilityExtension<0||budget.CertifiedColumns<0)
@@ -76,7 +72,7 @@ public sealed class BlockSegmentArrangeController : IDisposable
                 if(!progress.Result.Complete)throw new InvalidOperationException("Incomplete non-default result");
                 var q=progress.Result.Placements.ToArray();_nonDefault.Complete(request,input,q);
                 return new(q,BlockSegmentChecks.Measure(input,q),"legacy-non-default",false,request.Restarted,false,
-                    progress.Reason,0,0,new(0,0,0,"off",false),null,"",0,0,0,0,clock.Elapsed.TotalMilliseconds,null,true,budget);
+                    progress.Reason,0,0,new(0,0,0,"off",false),null,"",0,0,0,0,0,null,true,budget);
             }
             catch{_nonDefault.Reset();throw;}
         }
@@ -87,11 +83,10 @@ public sealed class BlockSegmentArrangeController : IDisposable
             var a=Canonical63Bridge.Run(input,cancel);
             string invalid=BlockSegmentChecks.Validate(input,a.Placements,false);
             var counts=BlockSegmentChecks.Measure(input,a.Placements);
-            double total=clock.Elapsed.TotalMilliseconds;
             return new(a.Placements,counts,"direct-31763",false,a.Restarted,false,
                 invalid.Length==0?a.Reason:"invalid-direct-31763:"+invalid,0,0,new(0,0,0,"not-run",false),
-                null,"",0,0,0,0,total,null,invalid.Length==0,budget)
-            {UsableCells=cells,Legacy63Ms=total,Legacy63SeedMs=a.SeedMs,Legacy63SolveMs=a.SolveMs,Legacy63SeedKind=a.SeedKind};
+                null,"",0,0,0,0,0,null,invalid.Length==0,budget)
+            {UsableCells=cells,Legacy63SeedKind=a.SeedKind};
         }
 
         var ledger=new GenerationWork(input.Usable.Length);
@@ -101,7 +96,6 @@ public sealed class BlockSegmentArrangeController : IDisposable
         int hmin=0,heightLimit=input.Height,attemptedLayer=0;
         Canonical63Bridge.Result? reference=null;
         BlockSegmentChecks.Counts? oldCounts=null;
-        double refMs=0,tier1Ms=0,tier2Ms=0;
         DefaultBlockSegmentGenerator.SearchResult? search=null;
         int count=0;
         bool Certificate(DefaultBlockSegmentGenerator.Candidate c)=>GunUnlockBound.Certifies(c.Counts,hmin,gun.Value);
@@ -109,10 +103,9 @@ public sealed class BlockSegmentArrangeController : IDisposable
         void GetReference()
         {
             if(reference!=null)return;
-            ledger.Pause();
-            var watch=Stopwatch.StartNew();reference=Canonical63Bridge.Run(input,cancel);
+            reference=Canonical63Bridge.Run(input,cancel);
             oldCounts=BlockSegmentChecks.Measure(Problem(),reference.Placements);
-            heightLimit=Math.Min(heightLimit,oldCounts.H);refMs=watch.Elapsed.TotalMilliseconds;
+            heightLimit=Math.Min(heightLimit,oldCounts.H);
         }
         Outcome Save(Placement[] q,BlockSegmentChecks.Counts c,string path,bool accepted,string reason,int layer,string rankOnlyKey)
         {
@@ -130,18 +123,16 @@ public sealed class BlockSegmentArrangeController : IDisposable
             }
             if(!applicable)reason+=";invalid-safety-net:"+rejection;
             var trace=ledger.GetTrace();
-            double ms=clock.Elapsed.TotalMilliseconds;
             var result=new Outcome(q,c,path,accepted,true,false,reason,layer,count,gun,search,rankOnlyKey,
-                ms-refMs,tier1Ms,tier2Ms,refMs,ms,reference,applicable,budget)
+                0,0,0,0,0,reference,applicable,budget)
                 {SafetyNetVisualIssue=aesthetic,SharedWork=trace,UsableCells=cells,AttemptedLayer=attemptedLayer,
-                 Legacy63Ms=refMs,Legacy63SeedMs=reference?.SeedMs,Legacy63SolveMs=reference?.SolveMs,Legacy63SeedKind=reference?.SeedKind};
+                 Legacy63SeedKind=reference?.SeedKind};
             return result;
         }
         Outcome? Admit(DefaultBlockSegmentGenerator.Candidate[] candidates,int layer)
         {
             // Each captured witness prepaid ranking/admission; finish checking
             // fully captured candidates even if a later search step was denied.
-            ledger.Mark(WorkStage.Admission);
             count+=candidates.Length;
             var qualified=candidates.Where(Certificate).ToArray();
             string path="skip-reference",reason="all-hard-lower-bounds";
@@ -158,7 +149,6 @@ public sealed class BlockSegmentArrangeController : IDisposable
                 // A prior height/stage might already have paid for a reference.
                 path="compute-reference";reason="all-hard-lower-bounds-after-reference";
             }
-            ledger.Mark(WorkStage.Admission);
             // Search returns H-first order. Keep a parallel R2-only selection
             // from exactly the same admitted pool for the height-priority audit.
             var best=qualified[0];var rankOnly=best;
@@ -180,10 +170,8 @@ public sealed class BlockSegmentArrangeController : IDisposable
             hmin=LowerBound(p);gun=GunUnlockBound.Analyze(p,ledger);
             if(budget.MaxHeights>0&&(budget.Slab>0||budget.Columns>0))
             {
-            var stage=Stopwatch.StartNew();
             attemptedLayer=1;
             var generator=new DefaultBlockSegmentGenerator(p,budget,cancel,ledger);
-            tier1Ms=stage.Elapsed.TotalMilliseconds;
             long irregular=p.Items.Where(i=>i.Orientations[0].Mask.Area!=i.Orientations[0].Mask.Width*i.Orientations[0].Mask.Height)
                 .Sum(i=>(long)i.Area);
             long material=Math.Max(1,p.Items.Sum(i=>(long)i.Area));
@@ -203,9 +191,8 @@ public sealed class BlockSegmentArrangeController : IDisposable
                 if(slabLeft>0)
                 {
                     attemptedLayer=1;
-                    stage.Restart();
+
                     search=generator.Search(h,slabLeft,false,Certificate,quotaNs:slabShare);
-                    tier1Ms+=stage.Elapsed.TotalMilliseconds;
                     slabLeft-=search.Work-lastWork;lastWork=search.Work;
                     var result=Admit(search.Candidates,1);if(result!=null)return result;
                     if(ledger.Exhausted)break;
@@ -214,11 +201,10 @@ public sealed class BlockSegmentArrangeController : IDisposable
                 if(columnLeft>0&&h<=heightLimit)
                 {
                     attemptedLayer=2;
-                    stage.Restart();generator.Expand();
+                    generator.Expand();
                     long spent=ledger.Used-start;
                     long left=Math.Max(0,(h>=heightLimit?ledger.Remaining:heightShare-spent));
                     search=generator.Search(h,columnLeft,true,Certificate,quotaNs:left);
-                    tier2Ms+=stage.Elapsed.TotalMilliseconds;
                     columnLeft-=search.Work-lastWork;lastWork=search.Work;
                     var result=Admit(search.Candidates,2);if(result!=null)return result;
                     if(ledger.Exhausted)break;
@@ -233,7 +219,6 @@ public sealed class BlockSegmentArrangeController : IDisposable
         }
         catch(GenerationWork.Exhaustion){/* No partially built object or witness is applied. */}
         GetReference();
-        ledger.Mark(WorkStage.Admission);
         return Save(reference!.Placements.ToArray(),oldCounts!,"fallback-31763",false,
             ledger.Exhausted?"shared-work-limit":count>0?"hard-conditions-failed":search==null?"zero-generator-allowance":
                 search.BudgetHit||search.WorkLimitHit?"search-slice-limit":"no-complete-witness",0,"");

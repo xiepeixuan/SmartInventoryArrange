@@ -5,13 +5,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, DefaultLayoutTidy, DefaultLayoutCompact, SaveInventoryModify, SaveInventoryClear }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait }
 
 internal sealed partial class UnifiedSettingsGui
 {
     internal readonly SettingsHotkeys Model=new();
     private readonly ModConfig _config;
-    private readonly ConfigEntry<string> _open,_arrange,_undo,_saveInventory;
+    private readonly ConfigEntry<string> _open,_arrange,_undo;
     private GUIStyle? _label,_button,_heading,_title,_hint;
     private Texture2D? _circle;
     private SettingsAction _pressed;
@@ -33,15 +33,13 @@ internal sealed partial class UnifiedSettingsGui
         if(!SettingsHotkey.TryParse(_arrange.Value,out var arrange)||!Model.TrySet(SettingsBinding.Arrange,arrange,out _))MonoLog.Warning("Invalid/conflicting batch shortcut; leaving unbound.");
         _undo=config.Define("UndoArrangeHotkey","None","Shortcuts",()=>T("撤销整理快捷键","Undo arrange hotkey"),null,null,false);
         if(!SettingsHotkey.TryParse(_undo.Value,out var undo)||!Model.TrySet(SettingsBinding.Undo,undo,out _))MonoLog.Warning("Invalid/conflicting undo shortcut; leaving unbound.");
-        _saveInventory=config.Define("SaveCurrentInventoryHotkey",SettingsHotkey.DefaultSaveInventory.ToString(),"Shortcuts",()=>SaveInventoryCaption,null,null,false);
-        if(SettingsHotkey.TryParse(_saveInventory.Value,out var save))Model.TrySet(SettingsBinding.SaveInventory,save,out _);
         _status=T("修改后自动保存","Changes are saved automatically");
     }
     internal void SetStatus(string text)=>_arrangeStatus=SettingsRuntime.ShowArrangeNotifications?text:"";
     internal void ClearArrangeStatus()=>_arrangeStatus="";
     private bool Save()
     {
-        try {_open.Set(Model.Open.ToString());_arrange.Set(Model.Arrange.ToString());_undo.Set(Model.Undo.ToString());_saveInventory.Set(Model.SaveInventory.ToString());_config.Save();return true;}
+        try {_open.Set(Model.Open.ToString());_arrange.Set(Model.Arrange.ToString());_undo.Set(Model.Undo.ToString());_config.Save();return true;}
         catch(Exception ex){_status=T("保存失败；本次会话仍生效。","Save failed; session settings remain active.");MonoLog.Warning("Settings save: "+ex.Message);return false;}
     }
     private static bool Ctrl=>Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl);
@@ -77,7 +75,6 @@ internal sealed partial class UnifiedSettingsGui
         return _mainBounds.TryGetValue(action,out var r)?Local(r.x,r.y,r.width,r.height):default;
     }
     internal static bool ActionEnabled(SettingsAction action)=>
-        action is SettingsAction.DefaultLayoutTidy or SettingsAction.DefaultLayoutCompact?SettingsRuntime.DefaultOrientation:
         action==SettingsAction.AutoInsertStatus?SettingsRuntime.AutoInsert:
         action==SettingsAction.AfterInsertWait?SettingsRuntime.ArrangeAfterInsert&&PostInsertScopes.AnyContainers:
         action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory?SettingsRuntime.ArrangeAfterInsert:
@@ -88,7 +85,7 @@ internal sealed partial class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen||!Panel().Contains(point))return SettingsAction.None;
-        for(int n=(int)SettingsAction.SaveInventoryClear;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.AfterInsertWait;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
             if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
@@ -125,14 +122,6 @@ internal sealed partial class UnifiedSettingsGui
             if(Model.IsOpen)Close();else {SmartInsertController.Cancel("settings-window-open");Model.IsOpen=true;_pressed=SettingsAction.None;SettingsIntro.SettingsOpened();}
             MonoLog.Msg("Settings window "+(Model.IsOpen?"opened":"closed")+".");return;
         }
-        if(!Model.IsOpen&&settingsReady&&Down(Model.SaveInventory)){SavedInventoryHotkey.Run();return;}
-        var selfCheck=new SettingsHotkey(KeyCode.F9,true,true,true);
-        if(!Model.IsOpen&&settingsReady&&selfCheck!=Model.Open&&selfCheck!=Model.SaveInventory&&
-            selfCheck!=Model.Arrange&&selfCheck!=Model.Undo&&Down(selfCheck)){ArrangeSelfCheck.Start();return;}
-        // Hidden per-profile comparison switch. Existing user bindings take priority.
-        var comparison=new SettingsHotkey(KeyCode.F10,true,true,true);
-        if(!Model.IsOpen&&settingsReady&&comparison!=Model.SaveInventory&&comparison!=Model.Arrange&&comparison!=Model.Undo&&
-            comparison!=Model.Open&&Down(comparison)){SettingsRuntime.ToggleComparisonEngine();return;}
         if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled&&Down(Model.Undo)){ArrangeUndo.StartLatest();return;}
         if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled&&Down(Model.Arrange))OpenInventoryBatch.Start();
     }
@@ -168,16 +157,12 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.MenuTop:SettingsRuntime.SetMenuTop(!SettingsRuntime.MenuOnTop);Save();break;
             case SettingsAction.FixedPlacement:SettingsRuntime.SetFixedPlacement(!SettingsRuntime.FixedPlacement);Save();break;
             case SettingsAction.AutoInsertStatus:SettingsRuntime.SetInsertStatus(!SettingsRuntime.ShowSmartInsertStatus);Save();break;
-            case SettingsAction.SaveInventoryModify:BeginCapture(SettingsBinding.SaveInventory);break;
-            case SettingsAction.SaveInventoryClear:Bind(SettingsBinding.SaveInventory,SettingsHotkey.None);break;
             case SettingsAction.ReleaseNotices:SettingsRuntime.SetReleaseNotices(!SettingsRuntime.ShowReleaseNotices);Save();break;
             case SettingsAction.AfterInsertWait:PostInsertScopes.SetWait(!PostInsertScopes.WaitForClose);Save();break;
             case SettingsAction.AfterInsertContainers:SettingsRuntime.SetAfterInsertContainers(!SettingsRuntime.AfterInsertContainers);Save();break;
             case SettingsAction.AfterInsertInventory:SettingsRuntime.SetAfterInsertInventory(!SettingsRuntime.AfterInsertInventory);Save();break;
             case SettingsAction.AfterInsert:SettingsRuntime.SetArrangeAfterInsert(!SettingsRuntime.ArrangeAfterInsert);Save();break;
             case SettingsAction.AutoInsert:SettingsRuntime.SetAutoInsert(!SettingsRuntime.AutoInsert);Save();break;
-            case SettingsAction.DefaultLayoutTidy:SettingsRuntime.SetCompactDefaultLayout(false);Save();break;
-            case SettingsAction.DefaultLayoutCompact:SettingsRuntime.SetCompactDefaultLayout(true);Save();break;
             case SettingsAction.DefaultOrientation:SettingsRuntime.SetDefaultOrientation(!SettingsRuntime.DefaultOrientation);Save();break;
             case SettingsAction.Notifications:SettingsRuntime.SetNotifications(!SettingsRuntime.ShowArrangeNotifications);Save();break;
             case SettingsAction.BatchEnabled:SettingsRuntime.SetBatch(!SettingsRuntime.ArrangeHotkeyEnabled);if(!SettingsRuntime.ArrangeHotkeyEnabled&&Model.Capture is SettingsBinding.Arrange or SettingsBinding.Undo){Model.Capture=SettingsBinding.None;_waitRelease=false;}Save();break;
@@ -188,7 +173,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetCompactDefaultLayout(false);SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }
@@ -225,7 +210,7 @@ internal sealed partial class UnifiedSettingsGui
     private void Control(SettingsAction action,string text,bool? value=null,bool radio=false)
     {
         var r=Bounds(action);bool active=ActionEnabled(action),hover=active&&Hovered(r);
-        bool child=action is SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.AfterInsertWait or SettingsAction.DefaultLayoutTidy or SettingsAction.DefaultLayoutCompact;
+        bool child=action is SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.AfterInsertWait;
         var color=!active?Disabled:child?ChildColor:TextColor;
         if(value.HasValue)
         {

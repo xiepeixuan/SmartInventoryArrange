@@ -95,7 +95,6 @@ public sealed partial class Native34Solver
     }
     private LayoutResult ReplayRefillPrefix(RefillPrefix prefix)
     {
-        var watch=Stopwatch.StartNew();
         // A fresh CreateInsertionSession has already validated this actual
         // fixed snapshot, identities and allowed orientations. Add rechecks
         // every proposal under that world before the unchanged full ranking.
@@ -109,11 +108,11 @@ public sealed partial class Native34Solver
             _rankCache[record.Key]=new(){Key=record.Key,Q=_pool[record.Key].Q,M=record.M,Value=record.Value,Signature=record.Signature};
         }
         var ranks=RankAndRetain();var best=ranks.FirstOrDefault();
-        if(best==null)return new(false,Array.Empty<Placement>(),default,false,false,watch.Elapsed,0,0);
+        if(best==null)return new(false,Array.Empty<Placement>(),default,false,false,TimeSpan.Zero,0,0);
         var output=best.Q.ToArray();
         if(!ValidateLayout(_p,output))throw new InvalidOperationException("Final immutable geometry validation failed.");
         if(!_childSummaryOnly&&!_gameTelemetryOff)TraceRetained(ranks,best);
         var score=_childSummaryOnly||_gameTelemetryOff?ValidatePrivateChildProblem(_p):DeterministicSolver.Evaluate(_p,output);var space=DeterministicSolver.EvaluateSpaceMetrics(_p,output);
-        return new(true,output,score,false,false,watch.Elapsed,space.holes,space.narrow);
+        return new(true,output,score,false,false,TimeSpan.Zero,space.holes,space.narrow);
     }
 }

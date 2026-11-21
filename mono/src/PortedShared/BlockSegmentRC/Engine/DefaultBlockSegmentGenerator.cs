@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 namespace SmartInventoryArrange.Core;
 
@@ -50,9 +49,8 @@ public sealed partial class DefaultBlockSegmentGenerator
     private long _extraCertified;
     private long _compatExtension;
     private bool _certFound;
-    private long _bandWork,_exactWork,_exactTicks,_captureTicks;
+    private long _bandWork,_exactWork;
     private int _captureCalls,_duplicates,_rejected,_legacyTemplateCalls,_legacyTemplateBudgetHits,_sidebarPlans;
-    private double _searchMs;
     private long _bandMemoHits,_subsetAreaRejects;
     private readonly Dictionary<BigInteger,BigInteger> _areaSubsets=new();
     private bool _hit;
@@ -212,9 +210,7 @@ public sealed partial class DefaultBlockSegmentGenerator
     }
     private bool Capture()
     {
-        long tick=Stopwatch.GetTimestamp();_captureCalls++;
-        try
-        {
+        _captureCalls++;
             Charge(WorkStage.Witness,3400+500L*_placed.Count);
             var q=_placed.OrderBy(a=>a.StableId,StringComparer.Ordinal).ToArray();
             string key=Native34Solver.Key(q);
@@ -235,12 +231,9 @@ public sealed partial class DefaultBlockSegmentGenerator
             if(_firstSolutionWork<0)_firstSolutionWork=_work;
             if(_bestSeen==null||new CandidateComparer(true).Compare(candidate,_bestSeen)<0){_bestSeen=candidate;_bestSolutionWork=_work;}
             return true;
-        }
-        finally{_captureTicks+=Stopwatch.GetTimestamp()-tick;}
     }
     public SearchResult Search(int height,long additionalWork,bool columns,Func<Candidate,bool> alreadyGood,bool optional=true,long quotaNs=long.MaxValue)
     {
-        var watch=Stopwatch.StartNew();
         _height=Math.Min(height,_p.Height);_limit=_work+additionalWork;_hit=false;_placed.Clear();
         long end=_limit;_certificate=alreadyGood;_compatExtension=0;_certFound=false;_extraCertified=columns&&optional?_budget.CertifiedColumns:0;
         var saved=_ledger!=null&&quotaNs<_ledger.SliceRemaining?_ledger.SetSlice(quotaNs):GenerationWork.AllowanceNs;
@@ -260,15 +253,13 @@ public sealed partial class DefaultBlockSegmentGenerator
         catch(GenerationWork.Exhaustion){_hit=true;}
         catch(GenerationWork.SliceYield){_hit=true;}
         finally{_ledger?.RestoreSlice(saved);_placed.Clear();_columnPicks.Clear();_slabPicks.Clear();}
-        _ledger?.Mark(WorkStage.Admission);
         var candidates=_candidates.Values.OrderBy(c=>c,new CandidateComparer(true)).ToArray();
-        _searchMs+=watch.Elapsed.TotalMilliseconds;
         return new(candidates,_work,_nodes,_hit,!_hit,_blocks.Count,_templateNodes)
-        {BandWork=_bandWork,ExactWork=_exactWork,SearchMs=_searchMs,ExactMs=_exactTicks*1000.0/Stopwatch.Frequency,
-            CaptureMs=_captureTicks*1000.0/Stopwatch.Frequency,CaptureCalls=_captureCalls,DuplicateWitnesses=_duplicates,RejectedWitnesses=_rejected,
+        {BandWork=_bandWork,ExactWork=_exactWork,
+            CaptureCalls=_captureCalls,DuplicateWitnesses=_duplicates,RejectedWitnesses=_rejected,
             LegacyTemplateCalls=_legacyTemplateCalls,LegacyTemplateBudgetHits=_legacyTemplateBudgetHits,SidebarPlans=_sidebarPlans,
             BandMemoHits=_bandMemoHits,SubsetAreaRejects=_subsetAreaRejects,
-            GraphCacheHits=_graphCacheHits,GraphBuilds=_graphBuilds,GraphBuildMs=_graphBuildMs,
+            GraphCacheHits=_graphCacheHits,GraphBuilds=_graphBuilds,
             MatrixWords=_matrixWords,CoverCalls=_coverCalls,CoverDeadHits=_coverDeadHits,ColumnBands=_columnBands,FirstBands=string.Join(";",_firstBands),
             GunTemplateCacheHits=_gunTemplateCacheHits,GunTemplateCacheMisses=_gunTemplateCacheMisses,FirstSolutionWork=_firstSolutionWork,BestSolutionWork=_bestSolutionWork,
             ScheduledRoots=_scheduledRoots,RootRounds=_rounds,RootHeights=string.Join(",",_rootHeights),CompatibilityWork=_compatWork,
