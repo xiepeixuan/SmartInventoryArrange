@@ -19,7 +19,7 @@ if(args.Length==2)
 {
     ModHelper.DataRoot=Path.GetFullPath(args[1]);SettingsRuntime.SetReleaseNotices(true);ModHook.Load();
     ReleaseNotice.ManualArrangementFinished(ArrangeOutcome.Applied);
-    if(args[0]=="write"){Check(!Marked(),"fresh marker");Check(Draw().Contains("新功能"),"displays");Check(Marked(),"written");}
+    if(args[0]=="write"){Check(!Marked(),"fresh marker");Check(Draw().Contains("全新紧凑排法"),"displays");Check(Marked(),"written");}
     else{Check(Marked(),"read marker in new process");Check(Draw()=="","no repeat");}
     Console.WriteLine($"RELEASE_NOTICE_DISK PASS mode={args[0]} checks={checks}");return;
 }
@@ -36,7 +36,7 @@ inv.Add(new GameItem{identifier="fruit",Name="fruit",uniqueId=88,modifiedShape=G
 SmartArrangeMod.Run(inv,preserveContainers:true);MelonLoader.MelonCoroutines.Drain();
 SettingsIntro.Preempt();OrientationIntro.Preempt();
 Check(ArrangeFeedback.CurrentNotice!.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged,"real manual keep-in-place controller succeeds");
-Check(ReleaseNotice.TryGetText(SmartInsertFeedback.Now).Contains("新功能：整理时，哪些东西不动由你决定")&&Marked(),"keep-in-place arms the release notice independently of onboarding display priority");
+Check(ReleaseNotice.TryGetText(SmartInsertFeedback.Now).Contains("全新紧凑排法上线！")&&Marked(),"keep-in-place arms the release notice independently of onboarding display priority");
 ReleaseNotice.Preempt();
 SmartArrangeMod.Run(inv);MelonLoader.MelonCoroutines.Drain();
 SettingsIntro.Preempt();OrientationIntro.Preempt();
@@ -47,12 +47,12 @@ Check(ArrangeFeedback.CurrentNotice!.Outcome is ArrangeOutcome.Applied or Arrang
 SettingsRuntime.Gui.Model.IsOpen=true;Check(Draw()==""&&!Marked(),"wait while settings open");SettingsRuntime.Gui.Close();
 Application.isFocused=false;Check(Draw()==""&&!Marked(),"background does not consume");Application.isFocused=true;
 SettingsRuntime.SetNotifications(true);var normal=ArrangeFeedback.Begin();ArrangeFeedback.Finish(normal,ArrangeOutcome.Applied);
-Check(!Draw().Contains("新功能")&&!Marked(),"regular notices win");SettingsRuntime.SetNotifications(false);
+Check(!Draw().Contains("全新紧凑排法")&&!Marked(),"regular notices win");SettingsRuntime.SetNotifications(false);
 SettingsIntro.ArrangementFinished(ArrangeOutcome.Applied);
 Check(Draw().Contains("你知道吗")&&!Marked(),"onboarding wins");
 SettingsIntro.Preempt();
 var drawn=Draw();
-Check(drawn.Contains("新功能：整理时，哪些东西不动由你决定")&&drawn.Contains("选择保留原位的物品")&&drawn.Contains("任意一种物品")&&drawn.Contains("已更名为")&&drawn.Contains("×"),"uses shared toast independent of arrange switch");
+Check(drawn.Contains("全新紧凑排法上线！")&&drawn.Contains("空隙更少")&&drawn.Contains("不满意可以撤销")&&drawn.Contains("欢迎留言")&&drawn.Contains("×"),"uses shared toast independent of arrange switch");
 var rect=SmartInsertStatusGui.LastBounds;
 Check(rect.width==570&&rect.y==24&&Marked(),"shared frame and marker before paint");
 Input.Frame();ReleaseNotice.Update(SmartInsertFeedback.Now+4);
@@ -60,7 +60,7 @@ Check(ReleaseNotice.RemainingFraction is >.45f and <.55f,"foreground progress");
 Application.isFocused=false;ReleaseNotice.FocusChanged();ReleaseNotice.Update(SmartInsertFeedback.Now+30);
 Check(Draw()==""&&ReleaseNotice.RemainingFraction>.45f,"focus pauses");
 Application.isFocused=true;ReleaseNotice.FocusChanged();ReleaseNotice.Update(SmartInsertFeedback.Now);
-Check(Draw().Contains("新功能：整理时，哪些东西不动由你决定"),"focus resumes same notice");
+Check(Draw().Contains("全新紧凑排法上线！"),"focus resumes same notice");
 ReleaseNotice.Update(SmartInsertFeedback.Now+9);
 Check(Draw()=="","expires and does not replay");
 SettingsRuntime.SetReleaseNotices(false);SettingsRuntime.SetReleaseNotices(true);Check(Draw()=="","toggle does not replay");
@@ -77,9 +77,9 @@ Check(ReleaseNotice.BlocksPointer&&Draw()=="","close release prevents click-thro
 Reset();ModHelper.BeforeWrite=(path,_)=>{if(path==ReleaseNotice.MarkerFile)throw new IOException("probe");};
 Check(Draw()==""&&!Marked(),"persistence failure does not show unrecorded notice");ModHelper.BeforeWrite=null;
 foreach(var (locale,label,hint,heading) in new[]{
-    ("zh-Hans","有新功能时显示提示","每条只显示一次","新功能：整理时，哪些东西不动由你决定"),
-    ("en","Show new-feature notices","Each appears only once","New: Choose what stays in place"),
-    ("ru","Подсказки о новых возможностях","Каждая — только один раз","Новое: выбирайте, что оставить на месте")})
+    ("zh-Hans","有新功能时显示提示","每条只显示一次","全新紧凑排法上线！"),
+    ("en","Show new-feature notices","Each appears only once","New: Compact layouts are here!"),
+    ("ru","Подсказки о новых возможностях","Каждая — только один раз","Новая компактная раскладка уже доступна!")})
 foreach(var screen in new[]{(1920,1080),(1280,720),(800,600),(480,360)})
 {
     Reset();Screen.width=screen.Item1;Screen.height=screen.Item2;LocHelper.Code=locale;GameLanguage.Refresh();

@@ -1,0 +1,8 @@
+<Project>
+  <!-- Contract executables compile the production sources directly, so give
+       their isolated canonical solvers the same frozen resources as the DLL. -->
+  <ItemGroup Condition="$([System.String]::Copy('$(MSBuildProjectName)').StartsWith('MonoContract.'))">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)src/PortedShared/BlockSegmentRC/Isolated63/PortedShared/Models/directional21.json" LogicalName="SiaCanon63.directional21.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)src/PortedShared/BlockSegmentRC/IsolatedTemplate63/PortedShared/Models/directional21.json" LogicalName="SiaTemplate63.directional21.json" />
+  </ItemGroup>
+</Project>

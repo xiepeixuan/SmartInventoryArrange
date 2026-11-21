@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -116,11 +115,9 @@ internal static class SmartInsertController
     private static string OneLine(string value)=>value.Replace('\r',' ').Replace('\n',' ').Replace('\u001f','/');
     private static IEnumerator Execute(SmartInsertRequest request)
     {
-        var whole=Stopwatch.StartNew();InventoryTransaction? tx=null;SmartInsertTransaction? transfer=null;
+        InventoryTransaction? tx=null;SmartInsertTransaction? transfer=null;
         string stage="capture";var error=new SortErrorRecord(source:"smart-insert");
-        var captureTime=new Stopwatch();var searchTime=new Stopwatch();var commitTime=new Stopwatch();var budget=new CaptureFrameBudget();
-        long captureCheck=0,stackCheck=0,modelBuild=0;
-        double Ms(long ticks)=>ticks*1000d/Stopwatch.Frequency;
+        var budget=new CaptureFrameBudget();
         SmartInventoryArrange.Core.InsertPlan? result=null;string? cancellation=null;bool reported=false;
         var snapshots=Array.Empty<InsertInventorySnapshot>();
         LayoutItem[]? models=null;
@@ -147,9 +144,9 @@ internal static class SmartInsertController
                     string? reason=EligibilityFailure(request);if(reason!=null)throw new OperationCanceledException(reason);
                     if(budget.BeginFrame(Time.unscaledDeltaTime*1000d,false,Input.mouseScrollDelta.y!=0))
                     {
-                        captureTime.Start();
+
                         try{do{done=!steps.MoveNext();}while(!done&&steps.Current!=1&&budget.CanContinue());}
-                        finally{captureTime.Stop();budget.EndFrame();}
+                        finally{budget.EndFrame();}
                     }
                 }
                 catch(Exception ex){failure=ex;}
@@ -160,14 +157,10 @@ internal static class SmartInsertController
             try
             {
                 stage="capture-validate";
-                long started=Stopwatch.GetTimestamp();
-                try{foreach(var s in snapshots)s.AssertOriginal("insert-capture-complete",true);tx!.AssertSnapshotCurrent("insert-capture-complete");}
-                finally{captureCheck=Stopwatch.GetTimestamp()-started;}
+                foreach(var s in snapshots)s.AssertOriginal("insert-capture-complete",true);tx!.AssertSnapshotCurrent("insert-capture-complete");
                 stage="native-stack";
                 SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Commit);
-                started=Stopwatch.GetTimestamp();int stacked;
-                try{stacked=SmartInsertStacks.Try(request,snapshots,()=>Eligible(request,true));}
-                finally{stackCheck=Stopwatch.GetTimestamp()-started;}
+                int stacked=SmartInsertStacks.Try(request,snapshots,()=>Eligible(request,true));
                 if(stacked>0)
                 {
                     var remaining=request.Items.Select(i=>i with{Amount=Math.Min(i.Item.unitCount,Math.Max(0,i.Amount-(i.ObservedCount-i.Item.unitCount))),
@@ -178,22 +171,16 @@ internal static class SmartInsertController
                     if(remaining.Length>0){_pending=request with{Items=remaining};SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Queued);}
                     else SmartInsertFeedback.Success(request.Feedback,false);
                     LastOutcome="stacked";
-                    MonoLog.Msg($"Smart insert: outcome=stacked, acceptedUnits={stacked}, remainingItems={remaining.Length}, nodes=0, rollback=not-needed, captureMs={captureTime.Elapsed.TotalMilliseconds:F3}, captureCheckMs={Ms(captureCheck):F3}, nativeStackMs={Ms(stackCheck):F3}, totalMs={whole.Elapsed.TotalMilliseconds:F3}.");
+                    MonoLog.Msg($"Smart insert: outcome=stacked, acceptedUnits={stacked}, remainingItems={remaining.Length}, nodes=0, rollback=not-needed.");
                     reported=true;
                     yield break;
                 }
-                started=Stopwatch.GetTimestamp();
-                CapturedOrder[] order;
-                try
-                {
-                    models=request.Items.Select(i=>InventoryTransaction.CaptureInsertModel(i.Item,i.Id,request.DefaultOrientation)).ToArray();
-                    order=request.Items.Select(i=>InstanceOrderNative.ReadRaw(i.Item,i.Id)).ToArray();
-                }
-                finally{modelBuild=Stopwatch.GetTimestamp()-started;}
+                models=request.Items.Select(i=>InventoryTransaction.CaptureInsertModel(i.Item,i.Id,request.DefaultOrientation)).ToArray();
+                var order=request.Items.Select(i=>InstanceOrderNative.ReadRaw(i.Item,i.Id)).ToArray();
                 stage="solve";
                 SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Solve);
                 var residents=tx.Problem;var originals=tx.OriginalPlacements;long epoch=request.Epoch;
-                searchTime.Start();
+
                 _worker=GameWork.Run(token=>
                 {
                     var plan=InsertPlanner.Plan(residents,originals,models,()=>token.IsCancellationRequested||epoch!=Volatile.Read(ref _epoch),250000,request.DropAnchor);
@@ -218,7 +205,7 @@ internal static class SmartInsertController
             Exception? solvedFailure=null;
             try
             {
-                result=_worker.GetAwaiter().GetResult();_worker=null;searchTime.Stop();var plan=result;
+                result=_worker.GetAwaiter().GetResult();_worker=null;var plan=result;
                 string? reason=cancellation??EligibilityFailure(request);if(reason!=null)throw new OperationCanceledException(reason);
                 if(!plan.Complete){LastOutcome="no-layout";SmartInsertFeedback.NoLayout(request.Feedback);Log("no-layout",plan);yield break;}
             }
@@ -230,8 +217,8 @@ internal static class SmartInsertController
             if(SettingsRuntime.ShowSmartInsertStatus||SettingsRuntime.ShowArrangeNotifications)yield return null;
             try
             {
-                transfer=new(tx!,request,snapshots);commitTime.Start();
-                transfer.Commit(result!,()=>EligibilityFailure(request,true) is {} reason?throw new OperationCanceledException(reason):true);commitTime.Stop();LastOutcome="inserted";
+                transfer=new(tx!,request,snapshots);
+                transfer.Commit(result!,()=>EligibilityFailure(request,true) is {} reason?throw new OperationCanceledException(reason):true);LastOutcome="inserted";
                 SmartInsertFeedback.Stacked(request.Feedback,transfer.AcceptedUnits);
                 SmartInsertFeedback.Success(request.Feedback,transfer.AcceptedItems<request.Items.Length||transfer.AcceptedUnits<request.Items.Sum(i=>(long)i.Amount));
                 Log("inserted",result);
@@ -240,7 +227,7 @@ internal static class SmartInsertController
         }
         finally
         {
-            _running=false;captureTime.Stop();searchTime.Stop();commitTime.Stop();
+            _running=false;
             if(!reported)Fail(new OperationCanceledException(request.Epoch!=Volatile.Read(ref _epoch)?"request-invalidated: "+_cancelReason:"host-coroutine-disposed"));
             // Retain an unfinished worker on host coroutine disposal; Busy reaps
             // it only after completion, never starting another concurrent search.
@@ -248,7 +235,7 @@ internal static class SmartInsertController
         }
         void Fail(Exception ex)
         {
-            captureTime.Stop();searchTime.Stop();commitTime.Stop();LastOutcome=ex is OperationCanceledException?"cancelled":"failed";
+            LastOutcome=ex is OperationCanceledException?"cancelled":"failed";
             if(ex is OperationCanceledException)cancellation??=EligibilityFailure(request);
             if(cancellation!=null&&ex is OperationCanceledException)ex=new OperationCanceledException(cancellation,ex);
             error.Stage="smart-insert-"+stage+" rollback="+(transfer?.RollbackStatus??"not-started");
@@ -260,11 +247,10 @@ internal static class SmartInsertController
         }
         void Log(string outcome,SmartInventoryArrange.Core.InsertPlan? plan)
         {
-            reported=true;whole.Stop();
-            string nodes=plan?.Nodes.ToString()??(searchTime.ElapsedTicks>0?"unknown":"0"),attempts=plan?.Attempts.ToString()??(searchTime.ElapsedTicks>0?"unknown":"0");
-            string search=plan!=null?$"{plan.SearchMs:F3}":searchTime.ElapsedTicks>0?"unknown":"0.000";
+            reported=true;
+            string nodes=plan?.Nodes.ToString()??((stage is "solve" or "commit")?"unknown":"0"),attempts=plan?.Attempts.ToString()??((stage is "solve" or "commit")?"unknown":"0");
             string poses=outcome=="no-layout"&&models!=null?string.Join("|",models.Take(4).Select(i=>string.Join("/",i.Orientations.Select(o=>$"{o.Mask.Width}x{o.Mask.Height}@{o.GameOrientation}")))):"-";
-            MonoLog.Msg($"Smart insert: outcome={outcome}, requested={request.Items.Length}, acceptedItems={transfer?.AcceptedItems??0}, acceptedUnits={transfer?.AcceptedUnits??0}, direct={plan?.Direct??false}, nodes={nodes}, attempts={attempts}, captureMs={captureTime.Elapsed.TotalMilliseconds:F3}, maxCaptureSliceMs={budget.MaxSliceMs:F3}, captureCheckMs={Ms(captureCheck):F3}, nativeStackMs={Ms(stackCheck):F3}, modelBuildMs={Ms(modelBuild):F3}, searchMs={search}, searchWallMs={searchTime.Elapsed.TotalMilliseconds:F3}, commitMs={commitTime.Elapsed.TotalMilliseconds:F3}, totalMs={whole.Elapsed.TotalMilliseconds:F3}, rollback={transfer?.RollbackStatus??"not-started"}, id={error.Id}, stage={stage}, grid={tx?.Width.ToString()??"unknown"}x{tx?.Height.ToString()??"unknown"}, residentItems={tx?.MovableCount.ToString()??"unknown"}, fixed={tx?.FixedCount.ToString()??"unknown"}, localMoves={plan?.LocalMoves??0}, localProbes={plan?.LocalProbes??0}, localBudget={plan?.LocalBudgetLimited??false}, stop={plan?.SearchStop??"-"}, defaultOrientation={request.DefaultOrientation}, preserve={request.KeepContainers}, incomingPoses={poses}.");
+            MonoLog.Msg($"Smart insert: outcome={outcome}, requested={request.Items.Length}, acceptedItems={transfer?.AcceptedItems??0}, acceptedUnits={transfer?.AcceptedUnits??0}, direct={plan?.Direct??false}, nodes={nodes}, attempts={attempts}, rollback={transfer?.RollbackStatus??"not-started"}, id={error.Id}, stage={stage}, grid={tx?.Width.ToString()??"unknown"}x{tx?.Height.ToString()??"unknown"}, residentItems={tx?.MovableCount.ToString()??"unknown"}, fixed={tx?.FixedCount.ToString()??"unknown"}, localMoves={plan?.LocalMoves??0}, localProbes={plan?.LocalProbes??0}, localBudget={plan?.LocalBudgetLimited??false}, stop={plan?.SearchStop??"-"}, defaultOrientation={request.DefaultOrientation}, preserve={request.KeepContainers}, incomingPoses={poses}.");
         }
     }
 }

@@ -13,7 +13,8 @@ public sealed partial class Native34Solver
             if(i!=0)text.Append('|');
             var item=groups[choice.Gi].Items[choice.Offset+i];
             var direction=_legalOrientations[item.StableId][qs[i].Mask.Signature];
-            AppendKey(text,item.StableId,qs[i].X+choice.X,qs[i].Y+choice.Y,direction.GameOrientation,direction.Mask.Signature);
+            if(UseBoundedCopyFastPaths)AppendPoolKey(text,item.StableId,qs[i].X+choice.X,qs[i].Y+choice.Y,direction.GameOrientation,direction.Mask.Signature);
+            else AppendKey(text,item.StableId,qs[i].X+choice.X,qs[i].Y+choice.Y,direction.GameOrientation,direction.Mask.Signature);
         }
         return text.ToString();
     }

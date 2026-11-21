@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 namespace SmartInventoryArrange;
@@ -46,27 +45,5 @@ internal sealed class DetailedExport
         if(head>0&&char.IsHighSurrogate(text[head-1]))head--;
         if(tail<text.Length&&char.IsLowSurrogate(text[tail]))tail++;
         return text.Substring(0,head)+marker+text.Substring(tail);
-    }
-}
-
-internal enum ArrangePhase { Capture,Solve,Export,Commit }
-// Opt-in only. No GUI/history, no file export; disabled path allocates no timer.
-internal sealed class ArrangeTiming
-{
-    private readonly double[] _milliseconds=new double[4];
-    internal static ArrangeTiming? Begin()=>MonoDiagnostics.TimingsEnabled?new ArrangeTiming():null;
-    internal PhaseScope Measure(ArrangePhase phase)=>new(this,phase);
-    internal readonly struct PhaseScope:IDisposable
-    {
-        private readonly ArrangeTiming _owner;private readonly ArrangePhase _phase;private readonly long _start;
-        internal PhaseScope(ArrangeTiming owner,ArrangePhase phase){_owner=owner;_phase=phase;_start=Stopwatch.GetTimestamp();}
-        public void Dispose()=>_owner._milliseconds[(int)_phase]+=(Stopwatch.GetTimestamp()-_start)*1000d/Stopwatch.Frequency;
-    }
-    internal void Finish(ArrangeOutcome outcome)
-    {
-        try{MonoLog.Msg(string.Format(CultureInfo.InvariantCulture,
-            "Smart arrange timings: capture={0:F3}ms solve={1:F3}ms export={2:F3}ms commit={3:F3}ms outcome={4}; solve is background wall-time, not main-thread time",
-            _milliseconds[0],_milliseconds[1],_milliseconds[2],_milliseconds[3],outcome));}
-        catch{/* Optional measurement output cannot affect arrangement. */}
     }
 }

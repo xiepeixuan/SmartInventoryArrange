@@ -1,0 +1,124 @@
+using System.Diagnostics;
+namespace SiaCanon63.Core;
+
+public sealed partial class Native34Solver
+{
+    // Separate boundary. The existing manual CreateSession still demands a
+    // complete valid rollback snapshot and follows its original path unchanged.
+    public SearchSession CreateInsertionSession(LayoutProblem union,IReadOnlyList<Placement> residentOriginals,IReadOnlyCollection<string> incomingIds)
+    {
+        var ids=new HashSet<string>(incomingIds,StringComparer.Ordinal);
+        // Only the private owned-child boundary uses the linear membership table.
+        // External insertion keeps its original validation/exception order.
+        var members=_borrowOwnedSnapshot?union.Items.Select(i=>i.StableId).ToHashSet(StringComparer.Ordinal):null;
+        if(ids.Count==0||ids.Count!=incomingIds.Count||ids.Any(id=>members!=null?!members.Contains(id):!union.Items.Any(i=>i.StableId==id)))throw new ArgumentException("Insertion identities must be unique members of the union.");
+        var residents=new LayoutProblem{Width=union.Width,Height=union.Height,Usable=union.Usable,Fixed=union.Fixed,Items=union.Items.Where(i=>!ids.Contains(i.StableId)).ToArray(),CategoryOrder=union.CategoryOrder};
+        if(!ValidateLayout(residents,residentOriginals))throw new ArgumentException("Valid complete resident snapshot required for insertion.");
+        return CreateSessionCore(union,residentOriginals,true);
+    }
+}
+
+public sealed record InsertPlan(LayoutProblem Problem,IReadOnlyList<Placement> Placements,string[] IncomingIds,bool Complete,bool Direct,long Nodes,int Attempts,double SearchMs)
+{
+    public int LocalMoves {get;internal init;}
+    public int LocalProbes {get;internal init;}
+    public bool LocalBudgetLimited {get;internal init;}
+    public string SearchStop {get;internal init;}="";
+}
+
+// Pure detached data only. No native object, Unity call or transfer is allowed.
+public static class InsertPlanner
+{
+    public static InsertPlan Plan(LayoutProblem residents,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Func<bool> cancelled,int nodeBudget=250000)
+        =>Plan(residents,originals,incoming,cancelled,nodeBudget,null);
+
+    internal static InsertPlan Plan(LayoutProblem residents,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Func<bool> cancelled,int nodeBudget,Cell? drop)
+    {
+        if(!Native34Solver.ValidateLayout(residents,originals))throw new ArgumentException("Resident snapshot must be complete and legal.");
+        if(nodeBudget<1||incoming.Count==0)throw new ArgumentException("Incoming items and positive shared budget required.");
+        long nodes=0;int attempts=0;
+        var categoryOrder=new Dictionary<string,int>(residents.CategoryOrder,StringComparer.Ordinal);
+        foreach(var c in incoming.Select(i=>i.PrimaryCategory).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal))if(!categoryOrder.ContainsKey(c))categoryOrder[c]=categoryOrder.Count;
+        LayoutProblem Union(LayoutItem[] extra)=>new(){Width=residents.Width,Height=residents.Height,Usable=residents.Usable,Fixed=residents.Fixed,Items=residents.Items.Concat(extra).ToArray(),CategoryOrder=categoryOrder};
+        InsertPlan Done(LayoutProblem p,IReadOnlyList<Placement> q,LayoutItem[] extra,bool direct)=>new(p,q,extra.Select(i=>i.StableId).ToArray(),true,direct,nodes,attempts,0);
+        void Check(){if(cancelled())throw new OperationCanceledException("Insertion request superseded or cancelled.");}
+        // Direct-space search preserves EVERY original position, even if it
+        // does not match a currently enabled fresh-layout orientation policy.
+        var used=new bool[residents.Width,residents.Height];
+        foreach(var q in residents.Fixed.Concat(originals))foreach(var c in q.Mask.Cells)used[q.X+c.X,q.Y+c.Y]=true;
+        var placed=originals.ToList();bool direct=true;
+        foreach(var item in incoming)
+        {
+            Check();Placement? found=null;
+            foreach(var o in item.Orientations)
+            {
+                for(int y=0;y+o.Mask.Height<=residents.Height&&found==null;y++)for(int x=0;x+o.Mask.Width<=residents.Width&&found==null;x++)
+                {
+                    if((x&31)==0)Check();
+                    if(o.Mask.Cells.All(c=>residents.Usable[x+c.X,y+c.Y]&&!used[x+c.X,y+c.Y]))found=new(item.StableId,x,y,o.GameOrientation,o.Mask,item.PrimaryCategory,o.Rotated);
+                }
+                if(found!=null)break;
+            }
+            if(found==null){direct=false;break;}
+            placed.Add(found);foreach(var c in found.Mask.Cells)used[found.X+c.X,found.Y+c.Y]=true;
+        }
+        if(direct){var p=Union(incoming.ToArray());if(!Native34Solver.ValidateLayout(p,placed))throw new InvalidOperationException("Direct insertion geometry invalid.");return Done(p,placed,incoming.ToArray(),true) with{SearchStop="direct"};}
+        int free=0;foreach(bool u in residents.Usable)if(u)free++;
+        free-=originals.Sum(q=>q.Mask.Area)+residents.Fixed.Sum(q=>q.Mask.Area);
+        var small=incoming.OrderBy(i=>i.Area).ThenBy(i=>i.StableId,StringComparer.Ordinal).ToArray();int area=0,fit=0;
+        foreach(var item in small){if(area+item.Area>free)break;area+=item.Area;fit++;}
+        int localProbes=0;bool localBudgetLimited=false,globalBudgetLimited=false;
+        Placement[]? localCandidate=null;LayoutItem[] localExtra=Array.Empty<LayoutItem>();int localMoves=0;
+        if(fit>0&&(originals.Count>0||incoming.Count>1))
+        {
+            Check();
+            if(placed.Count-originals.Count==fit)
+                localCandidate=placed.ToArray();
+            else
+            {
+                var local=new LocalInsertPlanner(residents,originals,incoming,drop,cancelled);
+                localCandidate=local.Find(placed,fit);localProbes=local.Probes;localBudgetLimited=local.BudgetLimited;localMoves=local.Moves;
+            }
+            if(localCandidate!=null)
+            {
+                var ids=new HashSet<string>(localCandidate.Skip(originals.Count).Select(p=>p.StableId),StringComparer.Ordinal);
+                localExtra=incoming.Where(i=>ids.Contains(i.StableId)).ToArray();
+                if(localExtra.Length==fit)return LocalResult();
+            }
+        }
+        InsertPlan LocalResult()
+        {
+            var p=Union(localExtra);
+            if(!Native34Solver.ValidateLayout(p,localCandidate!))throw new InvalidOperationException("Local insertion geometry invalid.");
+            return Done(p,localCandidate!,localExtra,localMoves==0) with
+            {LocalMoves=localMoves,LocalProbes=localProbes,LocalBudgetLimited=localBudgetLimited,SearchStop=localExtra.Length==incoming.Count?"local":"local-partial"};
+        }
+        // Bounded subset choices, not a claim of maximum-cardinality packing.
+        Check();
+        var subsets=new[]{incoming.Count,fit,Math.Max(1,fit/2),1}.Distinct().Where(n=>n>localExtra.Length&&n<=incoming.Count)
+            .Select(size=>size==incoming.Count?incoming.ToArray():small.Take(size).ToArray())
+            .Where(extra=>extra.Sum(i=>i.Area)<=free).ToArray();
+        for(int i=0;i<subsets.Length;i++)
+        {
+            Check();var extra=subsets[i];
+            var p=Union(extra);attempts++;
+            using var session=new Native34Solver().CreateInsertionSession(p,originals,extra.Select(i=>i.StableId).ToArray());
+            // Reserve nodes only for real remaining attempts; unused nodes from
+            // exhausted searches and integer remainders pass to later subsets.
+            int allowance=Math.Max(1,(nodeBudget-(int)nodes)/(subsets.Length-i));int spent=0;
+            bool canContinue=true;
+            while(spent<allowance)
+            {
+                Check();var progress=session.Advance(Math.Min(25000,allowance-spent),16);spent+=(int)progress.NewNodes;nodes+=progress.NewNodes;
+                if(progress.Result.Complete)return Done(p,progress.Result.Placements,extra,false) with{LocalProbes=localProbes,LocalBudgetLimited=localBudgetLimited,SearchStop="global"};
+                canContinue=progress.CanContinue;
+                if(!progress.CanContinue||progress.NewNodes==0)break;
+            }
+            globalBudgetLimited|=canContinue&&spent>=allowance;
+            if(nodes>=nodeBudget)break;
+        }
+        if(localCandidate!=null)return LocalResult();
+        return new(residents,Array.Empty<Placement>(),Array.Empty<string>(),false,false,nodes,attempts,0)
+        {LocalProbes=localProbes,LocalBudgetLimited=localBudgetLimited,SearchStop=subsets.Length==0?"insufficient-area":globalBudgetLimited?"global-budget":"routes-exhausted"};
+    }
+}

@@ -86,7 +86,7 @@ namespace Il2Cpp {
   public static GridShape Rect(int w,int h,int x=0,int y=0,int o=0,bool container=false)=>new(){minX=x,minY=y,orientation=o,BaseWidth=w,BaseHeight=h,Container=container,DefaultCells=Enumerable.Range(0,h).SelectMany(yy=>Enumerable.Range(0,w).Select(xx=>(xx,yy))).ToArray()};
  }
  public sealed class GridShapeBuilder {
-  GridShape shape;public GridShapeBuilder(GridShape shape){this.shape=shape.Clone();}public GridShapeBuilder SetOrientation(int o){shape.orientation=o;return this;}public GridShapeBuilder SetPosition(int x,int y){shape.minX=x;shape.minY=y;return this;}public GridShape Build()=>shape.Clone();
+  GridShape shape;public GridShapeBuilder(GridShape shape){this.shape=shape.Clone();}public GridShapeBuilder SetOrientation(int o){shape.orientation=o;return this;}public GridShapeBuilder SetFlipped(bool value){shape.flipped=value;return this;}public GridShapeBuilder SetPosition(int x,int y){shape.minX=x;shape.minY=y;return this;}public GridShape Build()=>shape.Clone();
  }
  public partial class GameItem:GraphNodeStorage {
  public GameGridInventory? ModuleGrid;public bool ModuleLookupThrows;

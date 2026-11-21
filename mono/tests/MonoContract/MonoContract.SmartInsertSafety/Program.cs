@@ -274,7 +274,7 @@ public static class SmartInsertChecks
                 src.Add(vertical);src.Add(horizontal);Windows(src,dst);string before=Pose(src)+Pose(dst);
                 Group(dst,reverse?new[]{horizontal,vertical}:new[]{vertical,horizontal});
                 Check(ReferenceEquals(horizontal.parentInventory,dst)&&ReferenceEquals(vertical.parentInventory,src),"same-area group uses feasible shape independent of request order");
-                Check(MelonLogger.Lines.Any(l=>l.Contains("local-partial")&&l.Contains("direct=True")&&l.Contains("captureCheckMs=")&&l.Contains("modelBuildMs=")),"partial placement is zero-move and has phase counters");
+                Check(MelonLogger.Lines.Any(l=>l.Contains("local-partial")&&l.Contains("direct=True")&&l.Contains("localMoves=0")&&!l.Contains("captureCheckMs=")&&!l.Contains("modelBuildMs=")),"partial placement is zero-move without phase timing telemetry");
                 Check(ArrangeUndo.StartLatest(),"new partial group undo available");MelonCoroutines.Drain();
                 Check(Pose(src)+Pose(dst)==before,"undo restores partial group without touching remainder");
             }

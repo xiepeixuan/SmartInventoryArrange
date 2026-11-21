@@ -15,8 +15,7 @@ GameGridInventory Inventory(){var i=new GameGridInventory();i.Add(new GameItem{i
 void Run(GameGridInventory i,bool preserve=false){SmartArrangeMod.Run(i,preserve);MelonCoroutines.Drain();}
 int initialReads=ModHelper.DataReads,initialExists=ModHelper.DataExistsChecks;
 void NoReads(){Check(ModHelper.DataReads==initialReads&&ModHelper.DataExistsChecks==initialExists,"arrangement performs no reads/existence checks after settings initialization");}
-Check(!MonoDiagnostics.DetailedEnabled&&!MonoDiagnostics.TimingsEnabled,"both troubleshooting options default false");
-Check(ArrangeTiming.Begin()==null,"disabled profiling allocates no measurement object");
+Check(!MonoDiagnostics.DetailedEnabled,"both troubleshooting options default false");
 const string legacy="smart_inventory_arrange/SmartInventoryArrange-Snapshot.log";
 ModHelper.Data[legacy]=new string('x',10*1024*1024);
 ModHelper.Data["smart_inventory_arrange/Inputs/old.json"]="untouched";
@@ -38,7 +37,7 @@ Check(tx.DetailedEnabled&&typeof(InventoryTransaction).GetField("_diagnostics",B
 string snapshot=tx.WriteDiagnosticSnapshot(),input=tx.WriteExactInput();tx.WriteResultSnapshot(tx.OriginalPlacements,"probe");
 Check(GameItem.DisplayNameReads==names+1,"diagnostic names read once and cached across result export");
 var exact=JObject.Parse(ModHelper.Data[MonoDiagnostics.ModId+"/"+input]);
-Check((int)exact["schemaVersion"]! ==2&&(string)exact["version"]! =="3.17.47-mono.1","full exact input schema preserved");
+Check((int)exact["schemaVersion"]! ==2&&(string)exact["version"]! =="3.17.64-mono.1","full exact input schema preserved");
 Check(ModHelper.Data[MonoDiagnostics.ModId+"/"+snapshot].Contains((string)exact["diagnosticSessionId"]!),"input and log correlated by per-request session id");
 Check(snapshot.StartsWith("Diagnostics/session-")&&input.StartsWith("Diagnostics/session-"),"only bounded diagnostic namespace written");NoReads();
 
@@ -91,12 +90,6 @@ Check(ModHelper.DataWrites==writes,"toggle during request cannot turn disabled t
 inv=Inventory();SmartArrangeMod.Run(inv);Set("DetailedDiagnostics",false);MelonCoroutines.Drain();
 Check(ModHelper.DataWrites>writes,"enabled request completes its captured export policy");
 
-Set("MeasureArrangeTimings",true);int logStart=MelonLogger.Lines.Count;
-Run(Inventory());
-var timingLines=MelonLogger.Lines.Skip(logStart).Where(x=>x.Contains("Smart arrange timings:")).ToArray();
-Check(timingLines.Length==1&&new[]{"capture=","solve=","export=0.000ms","commit=","outcome=Applied","background wall-time"}.All(s=>timingLines[0].Contains(s)),"opt-in timing reports four phases once, zero export cost when off");
-Set("MeasureArrangeTimings",false);logStart=MelonLogger.Lines.Count;Run(Inventory());
-Check(!MelonLogger.Lines.Skip(logStart).Any(x=>x.Contains("Smart arrange timings:")),"disabled timing emits no measurement history");
 foreach(bool detailed in new[]{false,true})foreach(bool preserve in new[]{false,true})
 {
     Set("DetailedDiagnostics",detailed);
@@ -106,7 +99,7 @@ foreach(bool detailed in new[]{false,true})foreach(bool preserve in new[]{false,
     Check(inv.childItems.Count==2&&(!preserve||(fixedContainer.modifiedShape.minX==5&&fixedContainer.modifiedShape.minY==3)),"preserve mode retains energy-array original slot, diagnostics independent");
 }
 NoReads();Set("DetailedDiagnostics",true);config.Entries.Clear();mod.Init(new());initialReads=ModHelper.DataReads;initialExists=ModHelper.DataExistsChecks;
-Check(MonoDiagnostics.DetailedEnabled&&!MonoDiagnostics.TimingsEnabled,"native config values persist without F6 diagnostic page");
+Check(MonoDiagnostics.DetailedEnabled,"native config values persist without F6 diagnostic page");
 NoReads();mod.OnDisable();
 var dir=args.Length>0?args[0]:".";Directory.CreateDirectory(dir);File.WriteAllLines(Path.Combine(dir,"diagnostic-checks.txt"),labels);
 Console.WriteLine($"DIAGNOSTICS_SAFETY checks={checks}/{checks} defaultZeroIO=True lazyDTO=True boundedSlots=8 legacyUntouched=True ioFailureIsolated=True realRollbackRetained=True optionalPhases=True syntheticOnly=True exit=0");

@@ -39,10 +39,8 @@ public sealed partial class Native34Solver
     public IReadOnlyList<StageTiming> Performance => _performance;
     private void RunStage(string name, Action action)
     {
-        long ticks = Stopwatch.GetTimestamp(), bytes = GC.GetAllocatedBytesForCurrentThread(); _lastNodes = 0;
+        _lastNodes = 0;
         action();
-        _performance.Add(new(_pass, name, (Stopwatch.GetTimestamp() - ticks) * 1000.0 / Stopwatch.Frequency,
-            GC.GetAllocatedBytesForCurrentThread() - bytes, _lastNodes));
     }
     private sealed record PackedTemplate(Template T, BigInteger Bits, Cell First);
     private readonly record struct SearchState(BigInteger Occupied, BigInteger Remaining);
@@ -142,7 +140,7 @@ public sealed partial class Native34Solver
         catch (Exception e) when (e is ArgumentException or IndexOutOfRangeException or NullReferenceException) { return false; }
     }
     private static Placement At(LayoutItem i, int x, int y, Orientation o) => new(i.StableId, x, y, o.GameOrientation, o.Mask, i.PrimaryCategory, o.Mask.Width > o.Mask.Height);
-    private static HashSet<Cell> Cells(IEnumerable<Placement> q) => q.SelectMany(a => a.Mask.Cells.Select(c => new Cell(a.X + c.X, a.Y + c.Y))).ToHashSet();
+    private static HashSet<Cell> CellsOriginal(IEnumerable<Placement> q) => q.SelectMany(a => a.Mask.Cells.Select(c => new Cell(a.X + c.X, a.Y + c.Y))).ToHashSet();
     private bool Fits(IEnumerable<Placement> q, int x, int y, HashSet<Cell> used) => q.All(a => a.Mask.Cells.All(c =>
     {
         int xx = x + a.X + c.X, yy = y + a.Y + c.Y;
@@ -299,7 +297,7 @@ public sealed partial class Native34Solver
             if(_v7ShelfCache.TryGetValue(reuseKey,out var saved))
             {
                 string source=$"global:{layout}:{order}:{style}";
-                _runs.Add($"{source}:complete={saved.Failed==null}:placed={saved.Placed}:failed={saved.Failed??"none"}");
+                if(!_gameTelemetryOff)_runs.Add($"{source}:complete={saved.Failed==null}:placed={saved.Placed}:failed={saved.Failed??"none"}");
                 if(saved.Failed==null)Add(saved.Q,source);
                 return;
             }
@@ -327,7 +325,7 @@ public sealed partial class Native34Solver
             placed.AddRange(best.Q);if(probe!=null)MarkProbeItems(probe,best.Q); floor = Math.Max(floor, best.Y + best.H); if (!anchor) { bandTop = best.Y; bandHeight = best.H; }
         }
         if(reuseKey!=null)_v7ShelfCache![reuseKey]=new(placed.Where(q=>_docs.ContainsKey(q.StableId)).ToArray(),placed.Count-_p.Fixed.Count,failed);
-        string gid = $"global:{layout}:{order}:{style}"; _runs.Add($"{gid}:complete={failed == null}:placed={placed.Count - _p.Fixed.Count}:failed={failed ?? "none"}");
+        string gid = $"global:{layout}:{order}:{style}"; if(!_gameTelemetryOff)_runs.Add($"{gid}:complete={failed == null}:placed={placed.Count - _p.Fixed.Count}:failed={failed ?? "none"}");
         if (failed == null) Add(placed.Where(q => _docs.ContainsKey(q.StableId)), gid);
     }
     private static Cell[] Neighbours(Cell c) => new[] { new Cell(c.X - 1, c.Y), new Cell(c.X + 1, c.Y), new Cell(c.X, c.Y - 1), new Cell(c.X, c.Y + 1) };
@@ -426,6 +424,10 @@ public sealed partial class Native34Solver
     private PackedTemplate Pack(Template t)
     {
         if (_packed.TryGetValue(t, out var cached)) return cached;
+        if(UseBoundedCopyFastPaths&&TryBoundedPack(t.Items,_p.Width,_p.Height,out var packedBits,out var packedFirst))
+        {
+            var exact=new PackedTemplate(t,packedBits,packedFirst);_packed[t]=exact;return exact;
+        }
         var cells = Cells(t.Items); var first = cells.OrderBy(c => c.Y).ThenBy(c => c.X).First();
         BigInteger bits = 0;
         foreach (var c in cells) bits |= BigInteger.One << (c.Y * _p.Width + c.X);

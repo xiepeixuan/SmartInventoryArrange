@@ -141,7 +141,8 @@ public sealed partial class Native34Solver
         int W=_p.Width,H=_p.Height;BigInteger full=(BigInteger.One<<checked(W*H))-1,initial=0;
         for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(!_p.Usable[x,y])initial|=BigInteger.One<<(y*W+x);
         foreach(var c in Cells(_p.Fixed))initial|=BigInteger.One<<(c.Y*W+c.X);
-        var groups=OrderedFamilies(order);var counts=groups.Select(g=>g.Items.Length).ToArray();var patterns=new List<(int Count,PackedTemplate P)>[groups.Length];
+        var groups=OrderedFamilies(order);
+        var counts=groups.Select(g=>g.Items.Length).ToArray();var patterns=new List<(int Count,PackedTemplate P)>[groups.Length];
         var radix=new BigInteger[groups.Length];BigInteger multiplier=1,code=0;
         for(int gi=0;gi<groups.Length;gi++)
         {
@@ -152,7 +153,7 @@ public sealed partial class Native34Solver
         }
         var anchors=groups.Select(g=>g.Items.Any(Anchor)?0:1).ToArray();var path=new List<SearchChoice>();
         bool small=code<=ulong.MaxValue;var smallRadix=small?radix.Select(n=>(ulong)n).ToArray():Array.Empty<ulong>();
-        var memo=new WordRefillMemo((W*H+63)/64,small);long solutions=0;
+        using var memo=new WordRefillMemo((W*H+63)/64,small,UseBoundedCopyFastPaths);long solutions=0;
         var occupied=RefillWords(initial,(W*H+63)/64);
         if((W*H&63)!=0)occupied[occupied.Length-1]|=ulong.MaxValue<<(W*H&63);
         var maskWords=_wordMaskCache??=new(SmartInventoryArrange.Migration.Compatibility.ManagedReferenceComparer<PackedTemplate>.Instance);
@@ -187,6 +188,24 @@ public sealed partial class Native34Solver
         {
             var qs=c.Pattern.T.Items;var q=new Placement[qs.Length];for(int i=0;i<qs.Length;i++){var item=groups![c.Gi].Items[c.Offset+i];q[i]=At(item,qs[i].X+c.X,qs[i].Y+c.Y,_legalOrientations[item.StableId][qs[i].Mask.Signature]);}return q;
         }
+        Placement[] MaterializePath()
+        {
+            int count=0;
+            foreach(var c in path)count+=c.Pattern.T.Items.Length;
+            var result=new Placement[count];int at=0;
+            foreach(var c in path)
+            {
+                var poses=c.Pattern.T.Items;
+                for(int i=0;i<poses.Length;i++)
+                {
+                    var item=groups[c.Gi].Items[c.Offset+i];
+                    var pose=poses[i];
+                    result[at++]=At(item,pose.X+c.X,pose.Y+c.Y,_legalOrientations[item.StableId][pose.Mask.Signature]);
+                }
+            }
+            return result;
+        }
+        bool singleArray=_runtimeTarget;
         int Compare(SearchChoice a,SearchChoice b)
         {
             int c=a.Continuation.CompareTo(b.Continuation);if(c!=0)return c;c=a.Anchor.CompareTo(b.Anchor);if(c!=0)return c;
@@ -209,7 +228,7 @@ public sealed partial class Native34Solver
                 ToggleCached(move.Pattern,move.Y*W+move.X);
                 path.RemoveAt(path.Count-1);counts[move.Gi]+=move.Count;
             }
-            else if(frame.HoleCell>=0)occupied[frame.HoleCell>>6]^=1UL<<(frame.HoleCell&63);
+            else if(frame.HoleCell>=0){occupied[frame.HoleCell>>6]^=1UL<<(frame.HoleCell&63);}
             frame.Undo=null;frame.Choices.Clear();depth--;
         }
         int leftArea=groups.Sum(g=>g.Items.Sum(i=>i.Area)),holes=W*H-CountBits(initial)-leftArea;
@@ -223,7 +242,12 @@ public sealed partial class Native34Solver
             if(frame.Phase==1)
             {
                 if(frame.Area==0)
-                {solutions++;frame.Phase=3;yield return new(path.SelectMany(Materialize).ToArray());continue;}
+                {
+                    solutions++;frame.Phase=3;
+                    var layout=singleArray?MaterializePath():path.SelectMany(Materialize).ToArray();
+                    yield return new(layout);
+                    continue;
+                }
                 frame.Hash=small?WordSmallHash(occupied,frame.SmallRemaining):WordStateHash(occupied,frame.Remaining);
                 if(memo.Contains(occupied,frame.SmallRemaining,frame.Remaining,frame.Hash)){Pop(frame);continue;}
                 int first=WordFirstFree(occupied);if(first<0){Pop(frame);continue;}
@@ -259,7 +283,8 @@ public sealed partial class Native34Solver
             {
                 if(frame.Next<frame.Choices.Count)
                 {
-                    var c=frame.Choices[frame.Next++];counts[c.Gi]-=c.Count;path.Add(c);ToggleCached(c.Pattern,c.Y*W+c.X);
+                    var c=frame.Choices[frame.Next++];
+                    counts[c.Gi]-=c.Count;path.Add(c);ToggleCached(c.Pattern,c.Y*W+c.X);
                     WordPush(frames,ref depth,small?default:frame.Remaining-radix[c.Gi]*c.Count,small?frame.SmallRemaining-smallRadix[c.Gi]*(ulong)c.Count:0,frame.Area-groups[c.Gi].Items[0].Area*c.Count,frame.Holes,c.Gi,c,-1);continue;
                 }
                 if(frame.Holes>0&&!frame.HoleVisited)

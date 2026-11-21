@@ -10,11 +10,11 @@ public static class WordMemoChecks
         void Check(bool value,string label){checks++;if(!value)throw new Exception(label);}
         var flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
         var type=typeof(Native34Solver).GetNestedType("WordRefillMemo",BindingFlags.NonPublic)!;
-        var ctor=type.GetConstructor(flags,null,new[]{typeof(int),typeof(bool)},null)!;
+        var ctor=type.GetConstructor(flags,null,new[]{typeof(int),typeof(bool),typeof(bool)},null)!;
         var add=type.GetMethod("Add",flags)!;var contains=type.GetMethod("Contains",flags)!;var count=type.GetProperty("Count",flags)!;
-        foreach(int words in new[]{1,2,8,13,33})foreach(bool small in new[]{true,false})
+        foreach(int words in new[]{1,2,8,13,33})foreach(bool small in new[]{true,false})foreach(bool rent in new[]{true,false})
         {
-            var table=ctor.Invoke(new object[]{words,small});
+            using var table=(IDisposable)ctor.Invoke(new object[]{words,small,rent});
             object[] Args(ulong[] board,int n,int hash)=>new object[]{board,(ulong)n,(BigInteger.One<<100)+n,hash};
             bool Has(ulong[] board,int n,int hash)=>(bool)contains.Invoke(table,Args(board,n,hash))!;
             var boards=new List<ulong[]>();
@@ -34,9 +34,9 @@ public static class WordMemoChecks
             }
             for(int n=0;n<boards.Count;n++)Check(Has(boards[n],n,n<65?0:unchecked(n*16777619)),"rehash preserves collisions and every stored word");
         }
-        foreach(bool small in new[]{true,false})
+        foreach(bool small in new[]{true,false})foreach(bool rent in new[]{true,false})
         {
-            var table=ctor.Invoke(new object[]{2,small});var board=new ulong[]{0,ulong.MaxValue};
+            using var table=(IDisposable)ctor.Invoke(new object[]{2,small,rent});var board=new ulong[]{0,ulong.MaxValue};
             object[] Args(int n)=>new object[]{board,(ulong)n,(BigInteger.One<<128)+n,unchecked(n*16777619)};
             for(int n=0;n<60005;n++)add.Invoke(table,Args(n));
             Check((int)count.GetValue(table)! == 60000,"original unique state cap exact");

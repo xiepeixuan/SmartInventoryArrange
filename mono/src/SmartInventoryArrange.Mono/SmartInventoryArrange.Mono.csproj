@@ -7,7 +7,9 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblyName>SmartInventoryArrange.Mono</AssemblyName>
     <RootNamespace>SmartInventoryArrange</RootNamespace>
-    <Version>3.17.63-mono.1</Version>
+    <Version>3.17.64-mono.1</Version>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Deterministic>true</Deterministic>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <DebugType>portable</DebugType>
@@ -30,6 +32,8 @@
     <EmbeddedResource Include="Adapters/ItemNameSources.json" LogicalName="SmartInventoryArrange.ItemNameSources.json" />
     <Compile Include="../Serialization/**/*.cs" Link="Serialization/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="../PortedShared/Models/directional21.json" LogicalName="SmartInventoryArrange.directional21.json" />
+    <EmbeddedResource Include="../PortedShared/BlockSegmentRC/Isolated63/PortedShared/Models/directional21.json" LogicalName="SiaCanon63.directional21.json" />
+    <EmbeddedResource Include="../PortedShared/BlockSegmentRC/IsolatedTemplate63/PortedShared/Models/directional21.json" LogicalName="SiaTemplate63.directional21.json" />
     <None Include="Templates/**/*" />
   </ItemGroup>
   <ItemGroup>
