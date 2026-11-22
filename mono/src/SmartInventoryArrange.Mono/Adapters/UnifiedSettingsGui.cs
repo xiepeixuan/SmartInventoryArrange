@@ -85,7 +85,7 @@ internal sealed partial class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen||!Panel().Contains(point))return SettingsAction.None;
-        for(int n=(int)SettingsAction.AfterInsertWait;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.AutoInsertHidden;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
             if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
@@ -174,7 +174,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }
@@ -211,7 +211,7 @@ internal sealed partial class UnifiedSettingsGui
     private void Control(SettingsAction action,string text,bool? value=null,bool radio=false)
     {
         var r=Bounds(action);bool active=ActionEnabled(action),hover=active&&Hovered(r);
-        bool child=action is SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.AfterInsertWait;
+        bool child=action is SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.AfterInsertWait or SettingsAction.AutoInsertHidden;
         var color=!active?Disabled:child?ChildColor:TextColor;
         if(value.HasValue)
         {

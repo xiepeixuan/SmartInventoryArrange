@@ -1,8 +1,11 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.67-test.3
+智能仓库排列 / Smart Inventory Arrange — 3.17.67
 
-本机测试版，请勿发布。自动腾位按目标页的可用格和页数分档。只对求解计预算，最低 100 等效毫秒。F6 开启「拖入放不下时自动腾位」可试；子项控制未打开的容器与标签页。
-每笔被识别的拖放写一条 Timing/insert-*.csv，无存档物品明细：后台求解、各页采集（轻量/完整分开）、提交帧和总墙钟。
-达到工作量上限时，未放下的物品留在原处。手动排列和快捷键不变。
+自动腾位更快：模组启用后会在后台预热，重复拖放仍放不下时会复用结果。
+F6 的「关着的容器也腾位」默认关闭。开启后，拖到容器图标或其他标签上放不下时，也会腾位。自动腾位总开关默认仍关闭。
+右键使用「智能排列」或「保留原位排列」，按 F6 打开设置。
 
-Local test only. Automatic room-making uses deterministic geometry tiers for open or explicitly targeted hidden storage. F6 controls the feature.
-Native Mono / IMod. Place the whole folder in Mods. Do not mix with an IL2CPP build or publish this diagnostic package.
+Making room is faster: the mod prewarms after enabling and reuses the no-room result for identical drops.
+“Also closed containers and other tabs” is off by default. Enable it in F6 to make room when dropping on a container icon or another tab. The main make-room switch still defaults to off.
+Use the right-click menu to arrange items, or F6 to open settings.
+
+Native Mono / IMod. Place the entire mod folder in the game's Mods directory. Do not mix with an IL2CPP build.

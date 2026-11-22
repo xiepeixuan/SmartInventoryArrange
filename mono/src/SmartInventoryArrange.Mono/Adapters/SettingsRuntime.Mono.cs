@@ -21,7 +21,11 @@ internal static class SettingsRuntime
     internal static bool FixedPlacement=>(_fixedPlacement?.Value??false)&&StartupCompatibility.Available(CompatFeature.AltPlacement);
     internal static void SetFixedPlacement(bool value){_fixedPlacement!.Set(value);if(!value)FixedPlacementController.Cancel();}
     private static ConfigEntry<bool>? _closedAutoInsert;
-    internal static bool IncludeHiddenPages=>_closedAutoInsert?.Value??true;
+    internal static bool IncludeHiddenPages=>_closedAutoInsert?.Value??false;
+    internal static string HiddenInsertCaption=>GameLanguage.Russian?"Также закрытые контейнеры и другие вкладки":
+        GameLanguage.Chinese?"关着的容器也腾位":"Also closed containers and other tabs";
+    internal static string HiddenInsertHint=>GameLanguage.Russian?"Освобождает место и при перетаскивании на значок контейнера или другую вкладку.":
+        GameLanguage.Chinese?"拖到容器图标或其他标签上放不下时，也会腾位。":"Also makes room when items are dropped on a container icon or another tab.";
     internal static void SetIncludeHiddenPages(bool value)
     {try{_closedAutoInsert!.Set(value);}finally{SmartInsertController.Cancel("closed-auto-insert-option-changed");}}
     internal static bool AutoInsert=>(_autoInsert?.Value??false)&&StartupCompatibility.Available(CompatFeature.MakeRoom);
@@ -71,8 +75,10 @@ internal static class SettingsRuntime
         _batch=config.Define("ArrangeHotkeyEnabled",false,"Shortcuts",()=>GameLanguage.Text("启用批量智能整理快捷键","Enable arrangement shortcut"),()=>GameLanguage.Text("整理所有当前打开且可整理的网格容器。","Arranges currently open eligible grid inventories."),false);
         _preserve=config.Define("PreserveContainersMenuEnabled",true,"Arrangement",()=>GameLanguage.Text("显示“保留原位排列”","Show “Keep-in-Place Arrange”"),()=>GameLanguage.Text("关闭后右键只增加智能排列。","Off adds only Smart Arrange to the context menu."),false);
         PostInsertScopes.Initialize(config,_afterInsertContainers.Value,_afterInsertInventory.Value);
-        _closedAutoInsert=config.Define("SmartInsertHiddenPages",true,"Arrangement",
-            ()=>GameLanguage.Text("也处理没打开的容器和标签页","Also handle closed containers and hidden tabs"),null,false);
+        // The private test build defaulted to on and could persist that value
+        // without user opt-in. The first public option has its own off default.
+        _closedAutoInsert=config.Define("SmartInsertHiddenPagesOptIn",false,"Arrangement",
+            ()=>HiddenInsertCaption,()=>HiddenInsertHint,false);
         MigrateAutoInsertOptIn(config);
     }
     // Native mod-data marker, not a visible setting. Never rerun after the user opts in.
@@ -98,8 +104,8 @@ internal static class SettingsRuntime
         catch(Exception ex){MonoLog.Warning("Auto-insert opt-in migration could not be persisted; retry on next initialization: "+ex.Message);}
     }
     internal static void Enable(){if(Config==null)throw new InvalidOperationException("Settings config missing.");GameLanguage.Reset();Gui=new UnifiedSettingsGui(Config);FixedRules.SaveInitial();OrientationIntro.Initialize();SettingsIntro.Initialize(Gui.Model);ReleaseNotice.Initialize();}
-    internal static void Disable(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("mod-disabled");InsertTiming.Flush();Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
-    internal static void SceneChanged(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("scene-changed");InsertTiming.Flush();Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
+    internal static void Disable(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("mod-disabled");InsertFailureMemo.Cache.Clear();Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
+    internal static void SceneChanged(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("scene-changed");InsertFailureMemo.Cache.Clear();Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
     internal static void SetDefaultOrientation(bool value)
     {
         bool changed=DefaultOrientation!=value;
@@ -139,7 +145,7 @@ public sealed class SmartSettingsDriver : MonoBehaviour
     {
         if(!SmartArrangeMod.Lifecycle.Enabled)return;
         var first=OnFirstUpdate;OnFirstUpdate=null;first?.Invoke();
-        try {InsertTiming.OnFrame();CaptureFrameClock.SampleIdle();GameLanguage.Tick();SettingsRuntime.Gui?.Update();SmartInsertController.Tick();OpenInventoryBatch.Tick();double now=SmartInsertFeedback.Now;PostInsertArrange.Tick(now);OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
+        try {CaptureFrameClock.SampleIdle();GameLanguage.Tick();SettingsRuntime.Gui?.Update();SmartInsertController.Tick();OpenInventoryBatch.Tick();double now=SmartInsertFeedback.Now;PostInsertArrange.Tick(now);OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
         catch(Exception ex){OpenInventoryBatch.Clear();SortErrorRecord.External("settings-batch-update",ex);}
     }
     private void OnGUI(){SettingsRuntime.Gui?.Draw();SmartInsertStatusGui.Draw();}

@@ -32,9 +32,14 @@ host.OnEnable();Frame();Frame();Need(callbacks.Count==2,"re-enable starts exactl
 using(var stopped=new CancellationTokenSource()){stopped.Cancel();Task.Run(()=>callbacks[1](stopped.Token)).GetAwaiter().GetResult();}
 host.OnDisable();
 host.OnEnable();Frame();Need(callbacks.Count==3,"third enabled lifetime queues just once");
+int windows=GameItem.WindowReads,reads=ModHelper.DataReads,writes=ModHelper.DataWrites;
+int factories=0;DirectoryMaster.Factory=_=>{factories++;throw new Exception("prewarm must not instantiate native items");};
 var ready=Task.Run(()=>callbacks[2](default));
 Need(ready.Wait(14000),"allowed host-owned prewarm completes");
 Need(ready.IsCompletedSuccessfully,"normal host callback finished");
+Need(!MelonLogger.Lines.Any(x=>x.Contains("prewarm skipped:",StringComparison.OrdinalIgnoreCase)),"make-room managed prewarm completes without a caught error");
+Need(GameItem.WindowReads==windows&&factories==0,"prewarm does not touch native inventory or native factories");
+Need(ModHelper.DataReads==reads&&ModHelper.DataWrites==writes,"prewarm does not access mod files");
 host.OnDisable();
 int refused=0;
 ModHelper.InterceptBackground=w=>{refused++;return false;};

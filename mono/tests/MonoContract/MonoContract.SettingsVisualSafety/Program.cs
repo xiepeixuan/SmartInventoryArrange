@@ -66,7 +66,50 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(float targetScale in n
  gui.LeaveFixedPage();Check(UnifiedSettingsGui.MainScroll==savedScroll,"return retains main scroll");FixedRules.Reset();
 
 }
-GUIStyle.MeasureText=null;mod.OnDisable();Console.WriteLine($"SETTINGS_VISUAL PASS checks={checks}/{checks} languages=3 scales=1,0.8 minFont=10 configUnchanged=True hover=True disabled=True controls=True exit=0");
+foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(int w in new[]{1280,476})
+{
+ string caption=lang=="zh-Hans"?"关着的容器也腾位":lang=="en"?"Also closed containers and other tabs":"Также закрытые контейнеры и другие вкладки";
+ string hint=lang=="zh-Hans"?"拖到容器图标或其他标签上放不下时，也会腾位。":lang=="en"?"Also makes room when items are dropped on a container icon or another tab.":"Освобождает место и при перетаскивании на значок контейнера или другую вкладку.";
+ gui.Close();Screen.width=w;Screen.height=720;scale=w==1280?1f:.8f;
+ LocHelper.Code=lang;GameLanguage.Refresh();Time.frameCount++;
+ float GlyphWidth(string text,int size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var glyph)?glyph:size*.55f);
+ GUIStyle.MeasureText=GlyphWidth;
+ gui.Model.IsOpen=true;SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetIncludeHiddenPages(false);
+ Draw();
+ var panel=UnifiedSettingsGui.Panel();
+ Check(Math.Abs(panel.width/Width-scale)<.001,"1280x720 & 0.8 scale");
+ var original=UnifiedSettingsGui.Bounds(SettingsAction.AutoInsertHidden);
+ Input.mousePosition=new(panel.x+panel.width/2,Screen.height-panel.y-panel.height/2);
+ Input.mouseScrollDelta=new(0,(panel.y+100-original.y)/MainWheelStep/scale);
+ gui.Update();Input.mouseScrollDelta=new(0,0);Input.Frame();Draw();
+ Rect box=View("insert-hidden-hint"),child=UnifiedSettingsGui.Bounds(SettingsAction.AutoInsertHidden);
+ Rect parent=View("insert-hint"),after=UnifiedSettingsGui.Bounds(SettingsAction.AfterInsert);
+ bool Within(Rect r,Rect region)=>r.x>=region.x-.11f&&r.y>=region.y-.11f&&r.x+r.width<=region.x+region.width+.11f&&r.y+r.height<=region.y+region.height+.11f;
+ Rect OpRect(JToken o)=>new((float)o["r"]!["x"]!,(float)o["r"]!["y"]!,(float)o["r"]!["width"]!,(float)o["r"]!["height"]!);
+ string key=lang+"-"+(w==1280?"1280x720":"0.8");
+ void Inspect(bool enabled)
+ {
+    Draw("hidden-"+key+(enabled?"-on":"-disabled"));
+    var labels=Ops().Where(o=>(string?)o["kind"]=="text").ToArray();
+    var name=labels.Single(o=>(string?)o["text"]==caption);
+    var lines=labels.Where(o=>Within(OpRect(o),box)).OrderBy(o=>OpRect(o).y).ToArray();
+    string Strip(string x)=>string.Concat(x.Where(c=>!char.IsWhiteSpace(c)));
+    Check(Strip(string.Concat(lines.Select(o=>(string?)o["text"])))==Strip(hint),"full localized explanation "+key);
+    Check(Within(box,panel)&&Within(OpRect(name),child)&&Within(child,panel),"no clipping of child or hint "+key);
+    Check(lines.Append(name).All(o=>GlyphWidth((string)o["text"]!,(int)o["size"]!)<=OpRect(o).width+.11f),"font fits inside real layout rectangle "+key);
+    Check(parent.y+parent.height<=child.y+.1f&&child.y+child.height<=box.y+.1f&&box.y+box.height<=after.y+.1f,"no overlapping controls "+key);
+    Check(lines.All(o=>!"，。；：！？、.,;:!?".Contains(((string)o["text"]!)[0])),"no dangling punctuation "+key);
+    Check(UnifiedSettingsGui.ActionEnabled(SettingsAction.AutoInsertHidden)==enabled,"child enabled follows parent "+key);
+ }
+ Inspect(false);
+ Click(child);Check(!SettingsRuntime.IncludeHiddenPages,"disabled hit does not update configuration "+key);
+ SettingsRuntime.SetAutoInsert(true);Inspect(true);
+ Click(child);Check(SettingsRuntime.IncludeHiddenPages,"actual mouse click opts in "+key);
+ Check(SettingsRuntime.Config!.Saved["SmartInsertHiddenPagesOptIn"]=="True","explicit opt-in persisted "+key);
+ gui.Activate(SettingsAction.Defaults);
+ Check(!SettingsRuntime.IncludeHiddenPages&&!SettingsRuntime.AutoInsert,"restore defaults leaves both unchecked "+key);
+}
+GUIStyle.MeasureText=null;mod.OnDisable();Console.WriteLine($"SETTINGS_VISUAL PASS checks={checks}/{checks} languages=3 scales=1,0.8 minFont=10 hiddenLocales=3 hiddenViewport=1280x720 hiddenScale=0.8 configUnchanged=True hover=True disabled=True controls=True exit=0");
 
 
 

@@ -8,6 +8,19 @@ using UnityEngine;
 public static class ClosedInsertChecks
 {
     private sealed record Storage(GameItem Owner,MachineryTabs Tabs,GameGridInventory Source,GameGridInventory[] Pages);
+    // Observe actual production calls with test-only prefixes; no counters in the mod.
+    private static readonly List<GameGridInventory> FullCaptures=new();
+    private static int expansions;
+    [HarmonyPatch(typeof(InventoryTransaction),nameof(InventoryTransaction.CaptureSteps))]
+    private static class ObserveFull
+    {
+        private static void Prefix(GameGridInventory inventory)=>FullCaptures.Add(inventory);
+    }
+    [HarmonyPatch(typeof(InventoryTransaction.LightInsertPage),nameof(InventoryTransaction.LightInsertPage.Expand))]
+    private static class ObserveExpansion
+    {
+        private static void Prefix()=>expansions++;
+    }
     public static int Run()
     {
         int checks=0,serial=99000;
@@ -17,15 +30,19 @@ public static class ClosedInsertChecks
         {
             var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();
             foreach(var patch in new[]{typeof(SmartInsertSingleDrop),typeof(SmartInsertGroupDrop),typeof(SmartInsertDragStart),
-                typeof(SmartInsertSplitBegin),typeof(SmartInsertSplitCreated),typeof(NativeInsertUndoCapture),typeof(UnifiedUndoPatch)})
+                typeof(SmartInsertSplitBegin),typeof(SmartInsertSplitCreated),typeof(NativeInsertUndoCapture),typeof(UnifiedUndoPatch),typeof(ObserveFull),typeof(ObserveExpansion)})
                 harmony.CreateClassProcessor(patch).Patch();
-            Check(!SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages,"Master defaults off, hidden suboption defaults on");
+            Check(!SettingsRuntime.AutoInsert&&!SettingsRuntime.IncludeHiddenPages,"Master and hidden child default off");
+            // Existing opt-in in a private test build is not consent to opt in after updating.
+            var old=SettingsRuntime.Config!.Define("SmartInsertHiddenPages",true,"Arrangement",()=>"",null,false);
+            old.Set(true);
+            Check(!SettingsRuntime.IncludeHiddenPages,"test.3 flag cannot implicitly opt in");
             GameItemElement Item(string id,int w=1,int h=1,int x=0,int y=0)=>new()
             {identifier=id,Name=id,uniqueId=++serial,unitCount=1,modifiedShape=GridShape.Rect(w,h,x,y),itemTypes=new(){"MATERIAL"}};
             Storage Fixture(int w,int h,int pages=2)
             {
                 Check(!SmartInsertController.Busy,"previous request finished");
-                SmartInsertController.Cancel();ArrangeUndo.Clear();MelonLogger.Lines.Clear();
+                SmartInsertController.Cancel();ArrangeUndo.Clear();MelonLogger.Lines.Clear();FullCaptures.Clear();expansions=0;
                 ItemMultiSelectHandler.current=null;ItemMouseDragHandler.current=null;
                 RenderHandler.RaycastItem=null;RenderHandler.RaycastInventory=null;MachineryTabs.DropTarget=null;
                 SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetIncludeHiddenPages(true);
@@ -56,31 +73,25 @@ public static class ClosedInsertChecks
                 ItemMultiSelectHandler.current.selectedItems.AddRange(items);
                 ItemMultiSelectHandler.current.EndGroupDrag();
             }
-            void Execute(){SmartInsertController.Tick();MelonCoroutines.Drain();Time.frameCount++;Time.unscaledDeltaTime=.016f;InsertTiming.OnFrame();}
+            void Execute(){SmartInsertController.Tick();MelonCoroutines.Drain();Time.frameCount++;Time.unscaledDeltaTime=.016f;}
             void PrepareBars(GameGridInventory grid){grid.Add(Item("bars",2,1,1,0));grid.Add(Item("bars",2,1,1,1));}
             void Block(GameGridInventory grid,bool fixedItems=false)
             {for(int y=1;y<=2;y++)for(int x=1;x<=2;x++){var i=Item("blocker",1,1,x,y);i.Pinned=fixedItems;grid.Add(i);}}
-            int Csv()=>ModHelper.Data.Keys.Count(k=>k.Contains("/Timing/insert-",StringComparison.Ordinal));
 
             var a=Fixture(4,2);PrepareBars(a.Pages[1]);var box=Item("box",2,2);a.Source.Add(box);
-            string before=PoseAll(a);int csv=Csv();
+            string before=PoseAll(a);
             Drop(a,box,1);Execute();
             Check(ReferenceEquals(box.parentInventory,a.Pages[1])&&a.Pages[0].childItems.Count==0,"A rearranges only clicked hidden page");
-            Check(Csv()==csv+1&&ModHelper.Data.Values.Any(v=>v.Contains("\nA,1,")&&v.Split('\n').Length==3),"exactly one timing row for explicit hidden insertion");
-            var csvText=ModHelper.Data.Values.Last(v=>v.Contains("\nA,1,"));
-            var csvRows=csvText.Split('\n');var csvKeys=csvRows[0].Split(',');var csvValues=csvRows[1].Split(',');
-            string Col(string key)=>csvValues[Array.IndexOf(csvKeys,key)];
-            Check(Col("usableCells")=="8"&&Col("tier")=="le100"&&Col("allocatedEqMs").Length>0,"geometry and allocated work visible");
-            Check(Col("solverKeyWallMs").Contains(':')&&Col("lightPageWallMs").StartsWith("2:",StringComparison.Ordinal),"worker key and captured page visible");
-            Check(Col("commitFrameMs")=="16.000"&&Col("totalWallMs").Length>0,"next frame provides commit frame duration, separate from total");
+            Check(FullCaptures.Count==0&&expansions==0,"local-only success performs no full page capture/expansion");
+            Check(box.modifiedShape.minX==0||box.modifiedShape.minX==2,"resident bars stay on page and validate target");
+            Check(a.Pages[1].childItems.Count==3&&a.Source.childItems.Count==1,"two residents plus one transfer, source owner untouched");
             Check(ArrangeUndo.StartLatest(),"A publishes undo");MelonCoroutines.Drain();
             Check(PoseAll(a)==before,"A undo restores both pages and source");
 
             var g=Fixture(4,4);Block(g.Pages[1]);var big=Item("big",3,3);g.Source.Add(big);
             Drop(g,big,1);Execute();
             Check(ReferenceEquals(big.parentInventory,g.Pages[1]),"A full pass succeeds after four blockers prevent local moves");
-            var fullRow=ModHelper.Data.Values.Last(v=>v.Contains("\nA,1,")).Split('\n');
-            Check(fullRow[1].Split(',')[Array.IndexOf(fullRow[0].Split(','),"fullPageWallMs")].StartsWith("2:",StringComparison.Ordinal),"full page wall clock recorded separately");
+            Check(FullCaptures.Count==1&&ReferenceEquals(FullCaptures[0],g.Pages[1]),"A full fallback captures exactly the selected page");
 
             var fail=Fixture(4,4);Block(fail.Pages[1],true);var bad=Item("big2",3,3);fail.Source.Add(bad);before=PoseAll(fail);
             Drop(fail,bad,1);Execute();
@@ -128,11 +139,8 @@ public static class ClosedInsertChecks
                 Check(ReferenceEquals(a2.parentInventory,secondary.Pages[1])&&ReferenceEquals(b2.parentInventory,secondary.Pages[1]),
                     "the second global page may beat a partial first page");
                 Check(Pose(secondary.Pages[0])==firstUnchanged,"losing first page never mutates");
-                var row=ModHelper.Data.Values.Last(v=>v.Contains("\nB,3,")).Split('\n');
-                var values=row[1].Split(',');var keys=row[0].Split(',');
-                string Value(string key)=>values[Array.IndexOf(keys,key)];
-                Check(Value("expandedGeometryWallMs").Split(';').Length==2&&Value("fullPageWallMs").StartsWith("2:",StringComparison.Ordinal)&&
-                    !Value("fullPageWallMs").Contains(';'),"two pure expansions, exactly one final full-page capture");
+                Check(expansions==2&&FullCaptures.Count==1&&ReferenceEquals(FullCaptures[0],secondary.Pages[1]),
+                    "two pure expansions, exactly one final full-page capture on the winning page");
                 Check(ArrangeUndo.StartLatest(),"secondary-page selection creates one undo");MelonCoroutines.Drain();
                 Check(PoseAll(secondary)==snapshot,"secondary-page undo restores the original geometry");
             }
@@ -208,11 +216,13 @@ public static class ClosedInsertChecks
             foreach(var language in new[]{"zh-Hans","en","ru"})
             {
                 LocHelper.Code=language;GameLanguage.Refresh();gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();
-                Check(GUI.Texts.Contains(language=="zh-Hans"?"也处理没打开的容器和标签页":language=="ru"?
-                    "Также для закрытых контейнеров и скрытых вкладок":"Also handle closed containers and hidden tabs"),"F6 child rendered in "+language);
+                Check(GUI.Texts.Contains(language=="zh-Hans"?"关着的容器也腾位":language=="ru"?
+                    "Также закрытые контейнеры и другие вкладки":"Also closed containers and other tabs"),"F6 child rendered in "+language);
             }
             gui.Activate(SettingsAction.AutoInsertHidden);
             Check(SettingsRuntime.IncludeHiddenPages,"disabled parent prevents toggling hidden child");
+            Check(!ModHelper.Data.Keys.Any(k=>k.Contains("/Timing/")||k.EndsWith(".csv",StringComparison.OrdinalIgnoreCase)),
+                "no test timing files written by any closed path");
             Console.WriteLine($"CLOSED_INSERT_CONTRACT PASS {checks}/{checks} zeroResidentCrossPage=True nativeApaDoubles=True");
             return 0;
         }

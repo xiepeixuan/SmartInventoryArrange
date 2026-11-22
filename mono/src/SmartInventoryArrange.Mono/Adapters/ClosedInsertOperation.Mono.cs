@@ -10,7 +10,7 @@ internal static class ClosedInsertDrop
         new[]{typeof(Vector2),typeof(TreeNodeRender),typeof(PixelElement)});
     // Same argument/branch order as the native EndDrag/EndGroupDrag. No tab
     // history. If the helper is absent, only explicit storage icons can qualify.
-    internal static SmartInsertRequest? Resolve(GameItem? owner,GameItemElement? dragged,IReadOnlyList<(GameItem Item,int Amount)> requests,long released)
+    internal static SmartInsertRequest? Resolve(GameItem? owner,GameItemElement? dragged,IReadOnlyList<(GameItem Item,int Amount)> requests)
     {
         if(!StartupCompatibility.Available(CompatFeature.Undo)||requests.Count==0||requests.Count>256)return null;
         GameGridInventory? exact=null;
@@ -22,7 +22,7 @@ internal static class ClosedInsertDrop
         }
         else if(requests.Any(r=>ReferenceEquals(r.Item,owner)||r.Item.identifier==owner.identifier&&owner.MayStack(r.Item)))return null;
         if(owner==null||ClosedInsertScope.Capture(owner,exact) is not {} scope)return null;
-        return SmartInsertController.Capture(scope.NativeOrder[0].Grid,requests,scope,released);
+        return SmartInsertController.Capture(scope.NativeOrder[0].Grid,requests,scope);
     }
 }
 
@@ -34,7 +34,7 @@ internal sealed class ClosedInsertOperation
         internal readonly GameItem[] Residents;
         internal readonly Dictionary<string,GameItem[]> ByType;
         internal readonly InsertWork.Page Prelude;
-        internal readonly string Signature;
+        internal readonly string Signature,FailureInputs;
         internal readonly bool[,] Free,CanMove;
         internal readonly int X,Y,W,H,Usable;
         internal InventoryTransaction.LightInsertPage? Light;
@@ -50,10 +50,12 @@ internal sealed class ClosedInsertOperation
             Free=new bool[W,H];CanMove=new bool[W,H];
             for(int y=0;y<H;y++)for(int x=0;x<W;x++)Free[x,y]=CanMove[x,y]=shape.Get(x+X,y+Y)==0;
             Usable=InsertBudgetTable.Usable(Free);
+            var cacheInputs=new InsertFailureFingerprint();
             foreach(var item in Residents)
             {
                 var pose=item.modifiedShape;
-                bool stays=NativeRules.IsAnchored(item)||!item.MayRemove()||keep&&FixedRules.PreserveGeometry(item);
+                bool stays=Stays(item,keep);
+                AddFailureInput(cacheInputs,item,stays);
                 int xx=pose.minX-X,yy=pose.minY-Y,w=pose.globalWidth,h=pose.globalHeight;
                 for(int y=0;y<h;y++)for(int x=0;x<w;x++)
                 {
@@ -64,7 +66,7 @@ internal sealed class ClosedInsertOperation
                     if(stays)CanMove[x+xx,y+yy]=false;
                 }
             }
-            Signature=Fingerprint();
+            Signature=Fingerprint();FailureInputs=cacheInputs.Finish();
         }
         private string Fingerprint()
         {
@@ -73,6 +75,18 @@ internal sealed class ClosedInsertOperation
             // checking of native callbacks is done by the transaction journal.
             return UndoInventory.Geometry(grid.inventoryShape)+"|"+string.Join("|",grid.childItems.Select(i=>
                 $"{NativeIdentity.Of(i)}:{i.unitCount}:{UndoInventory.Geometry(i.modifiedShape)}"));
+        }
+        private static bool Stays(GameItem item,bool keep)=>NativeRules.IsAnchored(item)||!item.MayRemove()||keep&&FixedRules.PreserveGeometry(item);
+        private static void AddFailureInput(InsertFailureFingerprint content,GameItem item,bool stays)
+        {
+            content.Add(NativeIdentity.Of(item).ToInt64());content.Add(stays);
+            content.AddStrings(InstanceOrderNative.ReadTypeArray(item));
+        }
+        internal string FailureGeometry(bool keep)
+        {
+            var context=new InsertFailureFingerprint();
+            foreach(var item in Target.Grid.childItems)AddFailureInput(context,item,Stays(item,keep));
+            return context.Finish();
         }
         internal void AssertCurrent()
         {if(Fingerprint()!=Signature)throw new OperationCanceledException("Closed-page fingerprint changed before commit.");Light?.AssertCurrent();}
@@ -96,14 +110,13 @@ internal sealed class ClosedInsertOperation
     private readonly ClosedInsertScope _scope;
     internal bool Success {get;private set;}
     internal InsertPlan? Plan {get;private set;}
-    private InsertTiming Timing=>_request.Timing;
     internal ClosedInsertOperation(SmartInsertRequest request)
     {_request=request;_scope=request.ClosedScope!;}
 
     internal IEnumerable<int> Run(Func<IEnumerable<int>,IEnumerable<int>> collect,Action check,Func<bool> eligible,
         Action<Task<InsertPlan>?> track)
     {
-        check();long stamp=InsertTiming.Start();
+        check();
         // Selection depends on the first eligible reflow page. Charge
         // discovery against the guaranteed floor, then extend the SAME ledger.
         _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs);
@@ -115,7 +128,7 @@ internal sealed class ClosedInsertOperation
         {
             if(_scope.Owns(tab.Grid))pageList.Add(new Page(tab,_request.KeepContainers,_request.Work,incoming.Count));
         }
-        var pages=pageList.ToArray();Timing.Phase("board-capture",stamp);stamp=InsertTiming.Start();
+        var pages=pageList.ToArray();
         var remaining=new List<Incoming>(incoming);
         if(!_scope.Specified)
         {
@@ -162,13 +175,56 @@ internal sealed class ClosedInsertOperation
         var ranked=rankable.OrderByDescending(p=>p.Same).Select(p=>(p.Page,p.Items)).ToArray();
         int usable=ranked.Length>0?ranked[0].Page.Usable:pages.FirstOrDefault()?.Usable??0;
         var rule=_request.SelectBudget(usable,_scope.NativeOrder.Length);
-        Timing.AfterFilter=ranked.Length;Timing.Phase("filter-direct",stamp);
+
+        string? failureRoute=null;
+        InsertFailureKey? failureKey=null;
+        Func<bool>? confirmFailureContent=null;
+        void MemoContent(InsertFailureKey? key,Func<bool>? confirm){failureKey=key;confirmFailureContent=confirm;}
+        var linkedGrids=pages.Select(p=>p.Target.Grid).Concat(incoming.Select(i=>i.Item.Source));
+        long prelude=_request.Work.Used;
+        bool memoizable=pages.Length==_scope.NativeOrder.Length&&pages.All(p=>p.Direct.Count==0)&&InsertFailureMemo.Applicable(_request);
+        string MakeFailureRoute()
+        {
+            var filter=ranked.ToDictionary(p=>p.Page,p=>p.Items);
+            return InsertFailureMemo.Route(_request,incoming.Select(i=>i.Model).ToArray(),pages.Select(p=>
+            {
+                var context=new InsertFailureFingerprint();
+                context.Add(p.Target.Tab);context.Add(p.Signature);context.Add(p.FailureInputs);context.Add(prelude);
+                context.AddStrings(filter.GetValueOrDefault(p,Array.Empty<Incoming>()).Select(i=>i.Item.Id));
+                return context.Finish();
+            }));
+        }
+        bool StillExact()
+        {
+            try
+            {
+                foreach(var p in pages)
+                {
+                    p.AssertCurrent();
+                    if(p.FailureGeometry(_request.KeepContainers)!=p.FailureInputs)return false;
+                }
+                return true;
+            }
+            catch(OperationCanceledException){return false;}
+        }
+        if(memoizable&&InsertFailureMemo.Cache.Count!=0)
+        {
+            failureRoute=MakeFailureRoute();
+            if(InsertFailureMemo.Cache.HasRoute(failureRoute))
+            {
+                foreach(var step in collect(InsertFailureMemo.HiddenContent(failureRoute,linkedGrids,MemoContent)))yield return step;
+                check();
+                if(failureKey is {} candidate&&InsertFailureMemo.Cache.Contains(candidate)&&StillExact()&&confirmFailureContent?.Invoke()==true)
+                {SmartInsertFeedback.NoLayout(_request.Feedback);yield break;}
+                failureKey=null;
+            }
+        }
         Choice? best=null;
         for(int rank=0;rank<Math.Min(rule.LocalPages,ranked.Length);rank++)
         {
-            var (page,items)=ranked[rank];check();stamp=InsertTiming.Start();
+            var (page,items)=ranked[rank];check();
             foreach(var step in collect(InventoryTransaction.LightInsertPage.Steps(page.Target.Grid,_request.KeepContainers,v=>page.Light=v)))yield return step;
-            page.AssertCurrent();Timing.Capture(page.Target.Tab,"light",stamp);
+            page.AssertCurrent();
             var (board,originals)=Union(page,page.Light!.Problem,page.Light.Originals,false);
             foreach(var step in Search(board,originals,items,page,rank,InsertPlanner.Pass.LocalOnly,null))yield return step;
             if(best?.Accepted.Length==remaining.Count)break;
@@ -182,12 +238,12 @@ internal sealed class ClosedInsertOperation
         }
         if(best?.ExpandedKey is {} expanded)
         {
-            var selected=best.Page;check();stamp=InsertTiming.Start();
+            var selected=best.Page;check();
             InventoryTransaction? tx=null;
             foreach(var step in collect(InventoryTransaction.CaptureSteps(selected.Target.Grid,_request.KeepContainers,v=>tx=v)))yield return step;
-            selected.AssertCurrent();Timing.Capture(selected.Target.Tab,"full",stamp);
+            selected.AssertCurrent();
             var (board,before)=Union(selected,tx!.Problem,tx.OriginalPlacements,true);
-            string fingerprint=InsertReplayKey.Of(board,before,Array.Empty<LayoutItem>(),null,InsertPlanner.Pass.GlobalOnly,0,0,0,true);
+            string fingerprint=InsertGeometryKey.Of(board,before);
             if(expanded!=fingerprint)throw new OperationCanceledException("Closed page full geometry no longer matches planned geometry.");
             best=best with{Full=tx};
         }
@@ -210,25 +266,32 @@ internal sealed class ClosedInsertOperation
                     actions[j]=actions[j] with{Pose=poses[actions[j].Incoming.Item.Id]};
             foreach(var i in choice.Accepted)actions.Add(new(choice.Page,i,i.Units,poses[i.Item.Id],null));
         }
-        if(actions.Count==0){SmartInsertFeedback.NoLayout(_request.Feedback);yield break;}
+        if(actions.Count==0)
+        {
+            if(memoizable)
+            {
+                foreach(var step in collect(InsertFailureMemo.HiddenContent(failureRoute??MakeFailureRoute(),linkedGrids,MemoContent)))yield return step;
+                check();
+                if(failureKey is {} key&&StillExact()&&confirmFailureContent?.Invoke()==true)InsertFailureMemo.Cache.RememberNoLayout(key);
+            }
+            SmartInsertFeedback.NoLayout(_request.Feedback);yield break;
+        }
         var affected=actions.Select(x=>x.Page).Distinct().ToArray();
         // Native pushes from the original gesture already accepted their
         // portion. Their receipts remain in the same undo group.
         var scopes=actions.Select(l=>l.Incoming.Item.Source).Concat(affected.Select(p=>p.Target.Grid)).Concat(_request.Undo.Inventories).Distinct()
             .Select(g=>new InsertInventorySnapshot(g)).ToArray();
-        stamp=InsertTiming.Start();
+
         foreach(var snapshot in scopes)foreach(var step in collect(snapshot.Capture()))yield return step;
-        Timing.Phase("captureTransfer",stamp);
+
         check();
         if(affected.Any(p=>!_scope.Owns(p.Target.Grid)))throw new OperationCanceledException("Closed page not ready.");
         foreach(var p in affected)p.AssertCurrent();
-        stamp=InsertTiming.Start();
+
         SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Commit);
-        try{Commit(actions,best,scopes,eligible);}
-        finally{Timing.Commit(stamp);}
+        Commit(actions,best,scopes,eligible);
         foreach(var page in affected)PostInsertArrange.RoomMakingQueued(page.Target.Grid);
-        Timing.Phase("commit-verify-undo",stamp);
-        Timing.Involved=_request.Undo.Inventories.Count(g=>_request.AcceptsNativePage(g));Timing.Moved=best?.ActualMoved??0;
+
         int units=actions.Sum(l=>l.Units);
         SmartInsertFeedback.Stacked(_request.Feedback,units);
         SmartInsertFeedback.ClosedSuccess(_request.Feedback,_scope.Owner.GetDisplayName(false)??_scope.Owner.identifier,
@@ -241,32 +304,32 @@ internal sealed class ClosedInsertOperation
             check();
             if(page.Light==null)
             {
-                stamp=InsertTiming.Start();
+
                 foreach(var step in collect(InventoryTransaction.LightInsertPage.Steps(page.Target.Grid,_request.KeepContainers,v=>page.Light=v)))yield return step;
-                page.AssertCurrent();Timing.Capture(page.Target.Tab,"light",stamp);
+                page.AssertCurrent();
             }
             var (geometry,existing)=Union(page,page.Light!.Problem,page.Light.Originals,false);
-            stamp=InsertTiming.Start();
+
             var preflight=_request.Work.For(geometry,items.Length,reserve);
             bool possible=InsertPlanner.MightImproveCore(geometry,existing,items.Select(i=>i.Model).ToArray(),0,preflight);
-            Timing.Phase("necessary",stamp);
-            if(!possible){if(!preflight.Stopped)Timing.Early++;yield break;}
-            stamp=InsertTiming.Start();
+
+            if(!possible)yield break;
+
             InventoryTransaction? full=null;LayoutProblem? residents=null;Placement[]? original=null;
             if(expand)
             {
                 foreach(var step in collect(page.Light.Expand(_request.DefaultOrientation,(p,q)=>{residents=p;original=q;})))yield return step;
-                Timing.Capture(page.Target.Tab,"expand",stamp);
+
             }
             else
             {
                 foreach(var step in collect(InventoryTransaction.CaptureSteps(page.Target.Grid,_request.KeepContainers,v=>full=v)))yield return step;
                 residents=full!.Problem;original=full.OriginalPlacements.ToArray();
-                Timing.Capture(page.Target.Tab,"full",stamp);
+
             }
             page.AssertCurrent();
             var (board,poses)=Union(page,residents!,original!,true);
-            string? fingerprint=expand?InsertReplayKey.Of(board,poses,Array.Empty<LayoutItem>(),null,InsertPlanner.Pass.GlobalOnly,0,0,0,true):null;
+            string? fingerprint=expand?InsertGeometryKey.Of(board,poses):null;
             foreach(var step in Search(board,poses,items,page,rank,InsertPlanner.Pass.GlobalOnly,full,nodes,reserve,fingerprint))yield return step;
         }
         IEnumerable<int> Search(LayoutProblem board,IReadOnlyList<Placement> original,Incoming[] items,Page page,int rank,InsertPlanner.Pass pass,
@@ -274,16 +337,14 @@ internal sealed class ClosedInsertOperation
         {
             var models=pass==InsertPlanner.Pass.GlobalOnly?items.Select(i=>InventoryTransaction.CaptureInsertModel(i.Item.Item,i.Item.Id,_request.DefaultOrientation)).ToArray():
                 items.Select(i=>i.Model).ToArray();
-            long stageStamp=InsertTiming.Start();
-            long available=Math.Max(0,_request.Work.Remaining-reserve);
             var work=_request.Work.For(board,models.Length,reserve);
             SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Solve);
-            var task=GameWork.Run(token=>Timing.Solve(board,original,models,null,pass,0,nodeLimit,work,available,
-                ()=>token.IsCancellationRequested||!SmartInsertController.RequestCurrent(_request.Epoch)));
+            var task=GameWork.Run(token=>InsertPlanner.Plan(board,original,models,
+                ()=>token.IsCancellationRequested||!SmartInsertController.RequestCurrent(_request.Epoch),nodeLimit,null,pass,work));
             track(task);
             while(!task.IsCompleted){check();yield return 0;}
             var result=task.GetAwaiter().GetResult();track(null);check();
-            Timing.Phase(pass==InsertPlanner.Pass.GlobalOnly?"global":"local",stageStamp);Timing.Nodes+=result.Nodes;Timing.Probes+=result.LocalProbes;
+
             if(!result.Complete)yield break;
             var selected=result.IncomingIds.ToHashSet(StringComparer.Ordinal);
             var candidate=new Choice(page,result,items.Where(i=>selected.Contains(i.Item.Id)).ToArray(),rank,full,fingerprint);
