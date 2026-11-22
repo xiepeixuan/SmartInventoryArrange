@@ -159,16 +159,16 @@ public sealed partial class Native34Solver
         {
             return Advance(nodeBudget,solutionBatch,CancellationToken.None);
         }
-        internal SearchProgress Advance(int nodeBudget,int solutionBatch,CancellationToken cancellation,InsertWork.Page? insertionWork=null)
+        internal SearchProgress Advance(int nodeBudget,int solutionBatch,CancellationToken cancellation,InsertWork.Page? insertionWork=null,bool cancelDetachedRefills=false)
         {
             lock(_gate)
             {
                 _owner._insertionWork=insertionWork;
-                try{return AdvanceCore(nodeBudget,solutionBatch,cancellation,insertionWork);}
+                try{return AdvanceCore(nodeBudget,solutionBatch,cancellation,insertionWork,cancelDetachedRefills);}
                 finally{_owner._insertionWork=null;}
             }
         }
-        private SearchProgress AdvanceCore(int nodeBudget,int solutionBatch,CancellationToken cancellation,InsertWork.Page? insertionWork)
+        private SearchProgress AdvanceCore(int nodeBudget,int solutionBatch,CancellationToken cancellation,InsertWork.Page? insertionWork,bool cancelDetachedRefills)
         {
             if(nodeBudget<1||solutionBatch<1)throw new ArgumentException("Positive work and solution batches required.");
             if(_disposed)throw new ObjectDisposedException(nameof(SearchSession));
@@ -213,11 +213,13 @@ public sealed partial class Native34Solver
             if(_owner._defaultVisualActive && !_candidateCap)
             {
                 cancellation.ThrowIfCancellationRequested();
-                _owner.RunStage("default-rectangle-recovery", _owner.DefaultRectangularRecovery);
+                if(cancelDetachedRefills)_owner.RunStage("default-rectangle-recovery",()=>_owner.DefaultRectangularRecovery(cancellation));
+                else _owner.RunStage("default-rectangle-recovery",_owner.DefaultRectangularRecovery);
                 _owner.RunStage("default-uniform-rows", _owner.DefaultUniformRows);
                 _owner.RunStage("default-regular-groups", _owner.DefaultRegularGroupSeeds);
                 cancellation.ThrowIfCancellationRequested();
-                _owner.RunStage("default-gun-repair", _owner.DefaultGunRepairSeeds);
+                if(cancelDetachedRefills)_owner.RunStage("default-gun-repair",()=>_owner.DefaultGunRepairSeeds(cancellation));
+                else _owner.RunStage("default-gun-repair",_owner.DefaultGunRepairSeeds);
                 cancellation.ThrowIfCancellationRequested();
                 _owner.RunStage("default-interlock-refine", _owner.RefineDefaultInterlocks);
                 _owner.RunStage("default-band-order-refine", _owner.RefineDefaultBandOrder);

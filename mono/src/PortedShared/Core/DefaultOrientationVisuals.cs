@@ -468,7 +468,8 @@ public sealed partial class Native34Solver
         }
     }
 
-    private void DefaultGunRepairSeeds()
+    private void DefaultGunRepairSeeds()=>DefaultGunRepairSeeds(default);
+    private void DefaultGunRepairSeeds(CancellationToken cancellation)
     {
         if(_pool.Count==0)return;
         var current=BestValueThenKey();
@@ -493,6 +494,7 @@ public sealed partial class Native34Solver
             for(int off=0;off<leftovers.Count;off+=2)chunks.Add(leftovers.Skip(off).Take(2).ToArray());
             foreach(var chunk in chunks)
             {
+                cancellation.ThrowIfCancellationRequested();
                 var patterns=InterlockRows(chunk);
                 if(patterns.Count==0){failed=true;break;}
                 // A key is requested only after the two original numeric fields tie.
@@ -532,6 +534,7 @@ public sealed partial class Native34Solver
         int variant=0;
         foreach(bool shortFirst in new[]{false,true})foreach(bool singlesLast in new[]{false,true})foreach(bool typeCountFirst in new[]{false,true})foreach(int reserveWidth in new[]{0,1,3})
         {
+            cancellation.ThrowIfCancellationRequested();
             if(_startupLimits is {} limits&&limits.Nodes(false)==0)return;
             variant++;
             failed=false;
@@ -564,7 +567,7 @@ public sealed partial class Native34Solver
                 if(prefixes.TryGetValue(occupied,out var prefix))result=child.ReplayRefillPrefix(prefix);
                 else
                 {
-                    var progress=AdvanceRefill(session,200000,false);_lastNodes+=(int)progress.NewNodes;result=progress.Result;
+                    var progress=AdvanceRefill(session,200000,false,cancellation);_lastNodes+=(int)progress.NewNodes;result=progress.Result;
                     var saved=child.CaptureRefillPrefix(progress,32768-references);
                     if(saved!=null){prefixes.Add(occupied,saved);references+=saved.References;}
                 }
@@ -574,7 +577,8 @@ public sealed partial class Native34Solver
         }
     }
 
-    private void DefaultRectangularRecovery()
+    private void DefaultRectangularRecovery()=>DefaultRectangularRecovery(default);
+    private void DefaultRectangularRecovery(CancellationToken cancellation)
     {
         if(_pool.Count!=0)return;
         // Odd-height large blocks aligned across the top can strand too many
@@ -591,13 +595,14 @@ public sealed partial class Native34Solver
                 var mask=items[0].Orientations[0].Mask;
                 foreach(int left in new[]{0,_p.Width-Math.Min(per,items.Length)*mask.Width}.Distinct())
                 {
+                    cancellation.ThrowIfCancellationRequested();
                     if(_startupLimits is {} limits&&limits.Nodes(true)==0)return;
                     var anchors=items.Select((i,k)=>At(i,left+k%per*mask.Width,k/per*mask.Height,i.Orientations[0])).ToArray();
                     if(!DefaultFits(anchors,0,0,Cells(_p.Fixed)))continue;
                     if(others.Length==0){Add(anchors,"default:vertical-anchors");continue;}
                     var fill=new LayoutProblem{Width=_p.Width,Height=_p.Height,Usable=_p.Usable,Fixed=_p.Fixed.Concat(anchors).ToArray(),Items=others,CategoryOrder=_p.CategoryOrder};
                     using var session=new Native34Solver{_runtimeTarget=_runtimeTarget,_wordRefill=true,_startupLimits=_startupLimits,_borrowOwnedSnapshot=_reuseOwnedChildSnapshots,_deferMaterializationEnabled=_deferMaterializationEnabled,_resultOnlyChild=_resultOnlyRefillsEnabled,_reuseWordComparer=_reuseWordComparer}.CreateInsertionSession(fill,Array.Empty<Placement>(),others.Select(i=>i.StableId).ToArray());
-                    var progress=AdvanceRefill(session,250000,true);_lastNodes+=(int)progress.NewNodes;var result=progress.Result;
+                    var progress=AdvanceRefill(session,250000,true,cancellation);_lastNodes+=(int)progress.NewNodes;var result=progress.Result;
                     if(result.Complete)Add(anchors.Concat(result.Placements),"default:vertical-anchors-refill:"+per+":"+left);
                 }
             }

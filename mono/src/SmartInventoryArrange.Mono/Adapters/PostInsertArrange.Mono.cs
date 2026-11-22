@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using HarmonyLib;
 using SmartInventoryArrange.Core;
@@ -41,10 +42,23 @@ internal static class PostInsertArrange
         internal readonly bool Preserve=SettingsRuntime.ShortcutPreserve;
         internal readonly bool Keep=SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve);
         internal readonly GlobalArrangeController Search=new();
+        private readonly CancellationTokenSource _superseded=new();
+        internal CancellationToken StopToken=>_superseded.Token;
         internal Task? Worker;
         internal bool Cancelled,Finished,WaitRequested;
         internal ArrangeOutcome Outcome;
         internal Job(GameGridInventory grid,GameItem? owner,long generation){Grid=grid;Owner=owner;Generation=generation;}
+        internal void Cancel()
+        {
+            if(Cancelled)return;
+            Cancelled=true;
+            _superseded.Cancel();
+        }
+        internal void DisposeCompleted()
+        {
+            Search.Dispose();
+            _superseded.Dispose();
+        }
     }
     internal sealed record Acceptance(Gesture Gesture,GameItem Item,GameInventory? Source,int Before,GameGridInventory Grid,GameItem? Receiver,int ReceiverBefore);
 
@@ -76,7 +90,6 @@ internal static class PostInsertArrange
             var grid=entry.Value;
             if(!AllowsScope(grid))continue;
             if(Queue.Count>=MaxPending&&!Queue.ContainsKey(entry.Key))break;
-            if(ReferenceEquals(_active?.Grid,grid))_active!.Cancelled=true;
             Queue[entry.Key]=new(grid,grid.GetParentItem(),gesture.Generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(grid));
             _lastDeposit=now;
         }
@@ -87,7 +100,7 @@ internal static class PostInsertArrange
     {
         if(_gesture!=null)_gesture.RoomMaking=true;
         if(Queue.Count>0)Queue.Remove(NativeIdentity.Of(grid));
-        if(ReferenceEquals(_active?.Grid,grid))_active!.Cancelled=true;
+        if(ReferenceEquals(_active?.Grid,grid))_active!.Cancel();
     }
     internal static Acceptance? BeforeAccept(SlotMarker slot)
     {
@@ -115,6 +128,9 @@ internal static class PostInsertArrange
             if(before.Before-before.Item.unitCount!=accepted||received.unitCount-before.ReceiverBefore!=accepted)return;
             if(before.Item.unitCount>0&&!ReferenceEquals(before.Item.parentInventory,before.Source))return;
         }
+        // A confirmed native mutation supersedes the old snapshot immediately,
+        // even before the finalizer has seen the rest of a multi-item gesture.
+        if(ReferenceEquals(_active?.Grid,before.Grid))_active!.Cancel();
         before.Gesture.Accepted[NativeIdentity.Of(before.Grid)]=before.Grid;
     }
 
@@ -135,7 +151,7 @@ internal static class PostInsertArrange
     }
     internal static void PrioritizePlayer(GameGridInventory? target=null)
     {
-        if(_active!=null)_active.Cancelled=true;
+        _active?.Cancel();
         if(Queue.Count>0)
         {
             if(target==null)Queue.Clear();else Queue.Remove(NativeIdentity.Of(target));
@@ -149,7 +165,7 @@ internal static class PostInsertArrange
         {
             if((!job.Finished&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))||job.Worker is {IsCompleted:false})return;
             if(job.Worker?.IsFaulted==true)_=job.Worker.Exception;
-            job.Search.Dispose();_active=null;
+            job.DisposeCompleted();_active=null;
             // Reopening a container during search cancels the stale plan, not
             // its pending deposit. Re-capture once the container closes again.
             if(job.WaitRequested&&!job.Cancelled&&SettingsRuntime.ArrangeAfterInsert&&AllowsScope(job.Grid)&&
@@ -159,7 +175,9 @@ internal static class PostInsertArrange
         }
         if(!SettingsRuntime.ArrangeAfterInsert){if(Queue.Count>0)Clear();return;}
         if(Queue.Count==0&&_applied==0){_undoGroup=null;return;}
-        if(!Idle||now<_lastDeposit+QuietSeconds)return;
+        // Quiet time is only a debounce gate. While the native gesture is
+        // still open there can be more accepted items on this same page.
+        if(_gesture!=null||!Idle||now<_lastDeposit+QuietSeconds)return;
         if(Queue.Count>0)
         {
             foreach(var pair in Queue.ToArray())

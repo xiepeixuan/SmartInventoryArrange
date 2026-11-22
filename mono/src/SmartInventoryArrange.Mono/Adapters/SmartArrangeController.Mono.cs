@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using HarmonyLib;
 using SmartInventoryArrange.Migration.Runtime;
@@ -142,7 +143,11 @@ internal static class SmartArrangeMod
         finally
         {
             if(notice.Outcome==ArrangeOutcome.Running)ArrangeFeedback.Finish(notice,ArrangeOutcome.Cancelled);
-            if(automatic!=null){automatic.Outcome=notice.Outcome;automatic.Finished=true;}
+            if(automatic!=null)
+            {
+                if(automatic.Worker is {IsCompleted:false})automatic.Cancel();
+                automatic.Outcome=notice.Outcome;automatic.Finished=true;
+            }
             else
             {
                 if(_worker!=null&&!_worker.IsCompleted){_orphanedWorker=true;Busy=true;}
@@ -157,9 +162,38 @@ internal static class SmartArrangeMod
         }
     }
 
+    private static Task<T> ArrangeWork<T>(PostInsertArrange.Job? automatic,Func<CancellationToken,T> work)
+    {
+        if(automatic==null)return GameWork.Run(work);
+        var request=automatic.StopToken;
+        return GameWork.Run(host=>
+        {
+            using var linked=CancellationTokenSource.CreateLinkedTokenSource(host,request);
+            linked.Token.ThrowIfCancellationRequested();
+            var result=work(linked.Token);
+            linked.Token.ThrowIfCancellationRequested();
+            return result;
+        });
+    }
+
     private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, SortErrorRecord error, ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic)
     {
-        bool layered=tx.DefaultOrientation&&(tx.FixedCount==0||GunUnlockBound.HasMovableGun(tx.Problem));
+        // BC5FDC3C's native route for after-insert gun pages. Keep the
+        // current manual route, and its no-movable-gun sibling, unchanged.
+        bool layered=tx.DefaultOrientation&&(automatic==null
+            ? tx.FixedCount==0||GunUnlockBound.HasMovableGun(tx.Problem)
+            : tx.FixedCount==0&&!GunUnlockBound.HasMovableGun(tx.Problem));
+        var watch=automatic==null?null:new InventoryTransaction.PostInsertSnapshot(tx);
+        void StopIfChanged()
+        {
+            if(automatic==null||automatic.Cancelled)return;
+            try
+            {
+                if(Lifecycle.IsCurrent(generation)&&watch!.Matches())return;
+            }
+            catch(Exception ex){SortErrorRecord.External("post-insert-watch",ex,true);}
+            automatic.Cancel();
+        }
         void Track(Task? worker){if(automatic==null)_worker=worker;else automatic.Worker=worker;}
         bool applied=false;
         bool applicationStarted=false;
@@ -170,9 +204,19 @@ internal static class SmartArrangeMod
         // cancellation or the main-thread request log can touch this controller.
         Task<GlobalArrangeController.Request?> preparation;
 
-        try{preparation=GameWork.Run(token=>{tx.PrepareManaged();token.ThrowIfCancellationRequested();return layered?(GlobalArrangeController.Request?)null:search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation,false);});}catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request?>(ex);}
+        bool afterInsert=automatic!=null;
+        try
+        {
+            preparation=ArrangeWork(automatic,token=>
+            {
+                if(!afterInsert)tx.PrepareManaged();else tx.PrepareManaged(token);
+                token.ThrowIfCancellationRequested();
+                return layered?(GlobalArrangeController.Request?)null:search.Begin(tx.Problem,tx.OriginalPlacements,tx.SessionContext,tx.DefaultOrientation,false);
+            });
+        }
+        catch(Exception ex){preparation=Task.FromException<GlobalArrangeController.Request?>(ex);}
         Track(preparation);
-        while(!preparation.IsCompleted)yield return null;
+        while(!preparation.IsCompleted){yield return null;if(automatic!=null)StopIfChanged();}
         Track(null);
 
         GlobalArrangeController.Request? request=null;
@@ -187,7 +231,7 @@ internal static class SmartArrangeMod
             request=preparation.Result;
             if(request!=null)MonoLog.Msg($"Smart arrange request: action={(request.Restarted ? "fresh-global" : "resume-frontier")}, input={request.InputSignature}, nodeBudget={request.NodeBudget}, previousNodes={request.Session.TotalNodes}");
             error.Stage="solve";
-            task=GameWork.Run(token=>
+            task=ArrangeWork(automatic,token=>
         {
 
             if(layered)
@@ -204,7 +248,7 @@ internal static class SmartArrangeMod
                     pick.CandidateCount,true,true,false,pick.Reason);
                 return (result:detached,baseline:(LayoutScore?)null,Diagnostic:"block-segment/"+pick.Path,progress:layerProgress);
             }
-            var progress=request!.Session.Advance(request.NodeBudget,request.SolutionBatch,token);
+            var progress=request!.Session.Advance(request.NodeBudget,request.SolutionBatch,token,cancelDetachedRefills:afterInsert);
             bool collect=request.Session.CollectsDiagnostics;
             LayoutScore? baseline=collect?DeterministicSolver.Evaluate(tx.Problem,tx.OriginalPlacements):null;
             return (result:tx.OrderInstances(progress.Result,collect),baseline,Diagnostic:request.Session.Diagnostic,progress);
@@ -213,7 +257,7 @@ internal static class SmartArrangeMod
         catch(Exception ex){task=Task.FromException<(LayoutResult,LayoutScore?,string,Native34Solver.SearchProgress)>(ex);}
 
         Track(task);
-        while (!task.IsCompleted)yield return null;
+        while (!task.IsCompleted){yield return null;if(automatic!=null)StopIfChanged();}
         Track(null);
 
 
