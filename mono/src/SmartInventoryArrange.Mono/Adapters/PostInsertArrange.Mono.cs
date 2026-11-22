@@ -281,10 +281,17 @@ internal static class PostInsertQuickGesture
         yield return AccessTools.Method(typeof(ItemQuickTransferAltHandler),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});
         yield return AccessTools.Method(typeof(ItemQuickTransferAltHandler1),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});
     }
-    private static void Prefix(GameItem? ___currentItem,bool ___isQuickTransfer,out PostInsertArrange.Gesture? __state)
-        =>__state=___isQuickTransfer?PostInsertArrange.Begin(___currentItem):null;
-    private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
-        =>PostInsertGestureFinish.Run(__state,__exception);
+    private sealed record Drop(PostInsertArrange.Gesture? Gesture,InsertTiming Timing);
+    private static void Prefix(GameItem? ___currentItem,bool ___isQuickTransfer,out Drop? __state)
+        =>__state=___isQuickTransfer&&___currentItem!=null&&SmartArrangeMod.Lifecycle.Enabled?
+            new(PostInsertArrange.Begin(___currentItem),new InsertTiming{SkipReason="unrecognized-target"}):null;
+    private static void Finalizer(Drop? __state,Exception? __exception)
+    {
+        if(__state==null)return;
+        PostInsertGestureFinish.Run(__state.Gesture,__exception);
+        __state.Timing.NativeFinished();
+        __state.Timing.Finish(__exception==null?"native-only":"native-exception");
+    }
 }
 
 internal static class PostInsertGestureFinish
