@@ -7,6 +7,8 @@ namespace SmartInventoryArrange;
 internal sealed class ClosedInsertScope
 {
     internal sealed record Page(GameGridInventory Grid,int Tab);
+    private static readonly System.Reflection.FieldInfo? InsideBorder=HarmonyLib.AccessTools.Field(typeof(GameGridInventory),"insideBorder");
+    private static bool Ready(GameGridInventory grid)=>grid.handler!=null&&ReferenceEquals(grid.handler.element,grid)&&InsideBorder?.GetValue(grid)!=null;
     private readonly GameInventory _ownerParent;
     private readonly string _ownerPose;
     private readonly PixelElement _root;
@@ -42,6 +44,14 @@ internal sealed class ClosedInsertScope
         return new(owner,parent,window,root,pages,selected,exact);
     }
 
+    internal bool Owns(GameGridInventory grid)
+    {
+        if(!ReferenceEquals(Owner.parentInventory,_ownerParent)||!ReferenceEquals(Owner.contentWindow,Window)||
+            !ReferenceEquals(Window.childElement,_root)||!FindPages(_root,Specified,out var now,out _)||
+            !NativeOrder.Any(p=>ReferenceEquals(p.Grid,grid))||!now.Any(p=>ReferenceEquals(p.Grid,grid)))
+            return false;
+        return Legal(Owner,grid)&&Ready(grid);
+    }
     internal bool Current(bool requireReady=false)
     {
         NativeIdentity.AssertMainThread();
@@ -52,7 +62,7 @@ internal sealed class ClosedInsertScope
         for(int i=0;i<pages.Length;i++)
             if(!ReferenceEquals(Pages[i].Grid,pages[i].Grid))return false;
         foreach(var p in NativeOrder)
-            if(!Legal(Owner,p.Grid)||requireReady&&(p.Grid.handler==null||!ReferenceEquals(p.Grid.handler.element,p.Grid)))return false;
+            if(!Legal(Owner,p.Grid)||requireReady&&!Ready(p.Grid))return false;
         return true;
     }
 

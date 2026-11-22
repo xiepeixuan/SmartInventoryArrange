@@ -81,6 +81,8 @@ internal static class PostInsertArrange
             _lastDeposit=now;
         }
     }
+    internal static void RoomMakingClaimed()
+    {if(_gesture!=null)_gesture.RoomMaking=true;}
     internal static void RoomMakingQueued(GameGridInventory grid)
     {
         if(_gesture!=null)_gesture.RoomMaking=true;

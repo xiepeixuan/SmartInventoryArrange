@@ -12,9 +12,11 @@ public static class ModHelper
  // Existing contract suites exercise saved legacy profiles. The first-profile
  // suite explicitly opts out, including fresh-process native-format disk cases.
  public static object StartCoroutine(string modId,IEnumerator job)=>MelonCoroutines.Start(job);
+ public static Func<Action<System.Threading.CancellationToken>,bool>? InterceptBackground;
  public static bool RunInBackground(string modId,Action<System.Threading.CancellationToken> work,Action? onFinished)
  {
   if(onFinished!=null)throw new NotSupportedException("Fixture manually advances main-thread coroutines.");
+  if(InterceptBackground!=null)return InterceptBackground(work);
   _=System.Threading.Tasks.Task.Run(()=>work(System.Threading.CancellationToken.None));
   return true;
  }

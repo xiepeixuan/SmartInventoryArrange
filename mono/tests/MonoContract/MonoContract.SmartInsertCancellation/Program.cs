@@ -32,8 +32,8 @@ public static class InsertCancellationProbe
                 bool injected=false;
                 MelonLogger.BeforeMsg=line=>
                 {
-                    string trigger=change.EndsWith("before-commit",StringComparison.Ordinal)?"insert-capture-complete":"capture-complete";
-                    if(injected||!line.StartsWith("Smart arrange snapshot guard passed: stage="+trigger+",",StringComparison.Ordinal))return;
+                    string trigger=change.EndsWith("before-commit",StringComparison.Ordinal)?"Smart insert transfer snapshots before commit.":"Smart insert transfer snapshots captured.";
+                    if(injected||line!=trigger)return;
                     injected=true;
                     if(change.Contains("temperature"))observed.state.dict[TemperatureDriftGuard.TemperatureTag].valueDouble=21;
                     if(change=="source-quantity")passive.unitCount=2;
@@ -121,7 +121,7 @@ public static class InsertCancellationProbe
     }
 }
 
-[HarmonyPatch(typeof(InsertPlanner),"Plan",new[]{typeof(LayoutProblem),typeof(IReadOnlyList<Placement>),typeof(IReadOnlyList<LayoutItem>),typeof(Func<bool>),typeof(int),typeof(Cell?)})]
+[HarmonyPatch(typeof(InsertPlanner),"Plan",new[]{typeof(LayoutProblem),typeof(IReadOnlyList<Placement>),typeof(IReadOnlyList<LayoutItem>),typeof(Func<bool>),typeof(int),typeof(Cell?),typeof(InsertPlanner.Pass),typeof(InsertWork.Page),typeof(int)})]
 internal static class SmartInsertWorkerBarrier
 {
     internal static System.Threading.ManualResetEventSlim? Gate;

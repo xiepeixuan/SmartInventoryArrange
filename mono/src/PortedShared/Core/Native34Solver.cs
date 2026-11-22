@@ -15,6 +15,12 @@ public sealed partial class Native34Solver
     public bool DefaultOrientationVisuals { get; init; }
     private bool _defaultVisualActive;
     private bool _obstacleVisualActive;
+    private InsertWork.Page? _insertionWork;
+    private sealed class InsertWorkExhausted : Exception { }
+    private void ChargeInsert(InsertWork.Stage stage,int units=0)
+    {
+        if(_insertionWork?.Try(stage,units)==false)throw new InsertWorkExhausted();
+    }
     private bool _wordRefill; // Only V7 detached gun-refill children enable this representation.
     public int NodeLimit { get; init; } = 250000;
     public int MaxPasses { get; init; } = 8;
@@ -187,9 +193,11 @@ public sealed partial class Native34Solver
             foreach (var state in states) foreach (var o in os)
             {
                 if (o.Mask.Height > _p.Height || o.Mask.Width > _p.Width) continue;
+                ChargeInsert(InsertWork.Stage.Template,1+state.Items.Length*o.Mask.Area);
                 var used = Cells(state.Items); int start = state.Items.Length > 0 ? state.Items[^1].X : 0;
                 for (int x = start; x <= state.Width && x + o.Mask.Width <= _p.Width; x++)
                 {
+                    if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.Template,o.Mask.Area);
                     var q = At(i, x, 0, o);
                     if (q.Mask.Cells.Any(c => used.Contains(new Cell(c.X + x, c.Y)))) continue;
                     next.Add(new(state.Items.Append(q).ToArray(), Math.Max(state.Width, x + o.Mask.Width), Math.Max(state.Height, o.Mask.Height), 1, state.Landscape + (o.Mask.Width > o.Mask.Height ? 1 : 0))); break;
@@ -202,6 +210,7 @@ public sealed partial class Native34Solver
     }
     private List<Template> TemplatesOriginal(LayoutItem[] members, string style)
     {
+        ChargeInsert(InsertWork.Stage.Template,members.Length);
         string ck = string.Join("/", members.Select(i => i.StableId)) + ":" + style;
         if (_templates.TryGetValue(ck, out var cached)) return cached;
         var result = new List<Template>();
@@ -230,6 +239,7 @@ public sealed partial class Native34Solver
                 for (int per = Math.Min(_p.Width / w, members.Length); per >= 1; per--)
                 {
                     int rows = (members.Length + per - 1) / per; if (rows * h > _p.Height) continue;
+                    ChargeInsert(InsertWork.Stage.Template,members.Length*(1+w*h));
                     var qs = members.Select((i, k) => At(i, k % per * w, k / per * h, os[k])).ToArray();
                     result.Add(new(qs, Math.Min(per, members.Length) * w, rows * h, rows, qs.Count(q => q.Mask.Width > q.Mask.Height)));
                 }
@@ -250,6 +260,7 @@ public sealed partial class Native34Solver
     }
     private void Add(IEnumerable<Placement> q, string generator, LayoutPoolKey? knownKey = null)
     {
+        ChargeInsert(InsertWork.Stage.Score);
         Placement[]? array;
         if(_wordRefill||_defaultVisualActive)
         {
@@ -312,7 +323,9 @@ public sealed partial class Native34Solver
         var probe=_wordRefill||_defaultVisualActive?PlacementProbeBoard(_p.Fixed):null;
         foreach (var group in groups)
         {
-            var ms = group.Items; bool anchor = ms.Any(Anchor);
+            var ms = group.Items;
+            ChargeInsert(InsertWork.Stage.Template,ms.Length);
+            bool anchor = ms.Any(Anchor);
             if (layout == "unit-tail" && ms[0].Area == 1 && _families.Count(g => g.Items[0].Area == 1) == 1)
             { if (!UnitTail(ms, placed)) { failed = group.Key; break; } if(probe!=null)MarkProbeItems(probe,placed);continue; }
             var choices = new List<(int Rows, int Penalty, int Y, int X, int H, int W, Placement[] Q)>(); var occ = probe==null?Cells(placed):null;
@@ -322,6 +335,7 @@ public sealed partial class Native34Solver
                 int startY = anchor || layout != "shelf" ? 0 : bandTop >= 0 && t.Height == bandHeight && t.Rows == 1 ? bandTop : floor; bool found = false;
                 for (int y = startY; y + t.Height <= _p.Height && !found; y++) for (int x = 0; x + t.Width <= _p.Width; x++)
                 {
+                    if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.ShelfProbe,t.Items.Length);
                     if (probe==null?!Fits(t.Items,x,y,occ!):!PlacementProbeFits(probe,mask!,x,y)) continue;
                     choices.Add((t.Rows, penalty, y, x, t.Height, t.Width, Move(t.Items, x, y))); found = true; break;
                 }

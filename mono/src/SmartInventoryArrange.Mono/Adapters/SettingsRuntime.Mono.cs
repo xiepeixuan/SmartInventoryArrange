@@ -20,6 +20,10 @@ internal static class SettingsRuntime
     internal static void SetArrangeAfterInsert(bool value){try{_afterInsert!.Set(value);}finally{if(!value)PostInsertArrange.Clear();}}
     internal static bool FixedPlacement=>(_fixedPlacement?.Value??false)&&StartupCompatibility.Available(CompatFeature.AltPlacement);
     internal static void SetFixedPlacement(bool value){_fixedPlacement!.Set(value);if(!value)FixedPlacementController.Cancel();}
+    private static ConfigEntry<bool>? _closedAutoInsert;
+    internal static bool IncludeHiddenPages=>_closedAutoInsert?.Value??true;
+    internal static void SetIncludeHiddenPages(bool value)
+    {try{_closedAutoInsert!.Set(value);}finally{SmartInsertController.Cancel("closed-auto-insert-option-changed");}}
     internal static bool AutoInsert=>(_autoInsert?.Value??false)&&StartupCompatibility.Available(CompatFeature.MakeRoom);
     internal static void SetAutoInsert(bool value){try{_autoInsert!.Set(value);}finally{SmartInsertController.Cancel("auto-insert-option-changed");}}
     internal static bool DefaultOrientation=>_defaultOrientation?.Value??false;
@@ -67,6 +71,8 @@ internal static class SettingsRuntime
         _batch=config.Define("ArrangeHotkeyEnabled",false,"Shortcuts",()=>GameLanguage.Text("启用批量智能整理快捷键","Enable arrangement shortcut"),()=>GameLanguage.Text("整理所有当前打开且可整理的网格容器。","Arranges currently open eligible grid inventories."),false);
         _preserve=config.Define("PreserveContainersMenuEnabled",true,"Arrangement",()=>GameLanguage.Text("显示“保留原位排列”","Show “Keep-in-Place Arrange”"),()=>GameLanguage.Text("关闭后右键只增加智能排列。","Off adds only Smart Arrange to the context menu."),false);
         PostInsertScopes.Initialize(config,_afterInsertContainers.Value,_afterInsertInventory.Value);
+        _closedAutoInsert=config.Define("SmartInsertHiddenPages",true,"Arrangement",
+            ()=>GameLanguage.Text("也处理没打开的容器和标签页","Also handle closed containers and hidden tabs"),null,false);
         MigrateAutoInsertOptIn(config);
     }
     // Native mod-data marker, not a visible setting. Never rerun after the user opts in.

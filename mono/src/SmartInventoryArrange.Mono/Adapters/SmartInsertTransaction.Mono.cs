@@ -8,6 +8,11 @@ internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,in
 internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartInsertItem[] Items,long Epoch,long Lifecycle,bool DefaultOrientation,bool KeepContainers,InsertUndo Undo,SmartInsertFeedback.Attempt? Feedback=null)
 {
     internal Cell? DropAnchor {get;init;}
+    internal InsertWork Work {get;init;}=new(100);
+    internal InsertTiming Timing {get;init;}=new();
+    internal ClosedInsertScope? ClosedScope {get;init;}
+    internal bool AcceptsNativePage(GameGridInventory? inventory)=>ClosedScope is {} scope?
+        scope.NativeOrder.Any(x=>ReferenceEquals(x.Grid,inventory)):ReferenceEquals(Target.Inventory,inventory);
 }
 
 internal sealed class InsertInventorySnapshot
@@ -101,7 +106,8 @@ internal sealed class SmartInsertTransaction
         {Request=request;OriginalShape=request.Item.modifiedShape.Clone();OriginalCount=request.Item.unitCount;}
         internal GameItem Actual=>Slot?.item!=null&&!ReferenceEquals(Slot.item,Request.Item)?Slot.item:SplitInstance??Request.Item;
     }
-    private readonly InventoryTransaction _target;
+    private readonly InventoryTransaction? _target;
+    private readonly InventoryTransaction.LightInsertPage? _light;
     private readonly SmartInsertRequest _request;
     private readonly InsertInventorySnapshot[] _snapshots;
     internal string RollbackStatus {get;private set;}="not-started";
@@ -109,7 +115,14 @@ internal sealed class SmartInsertTransaction
     internal int AcceptedUnits {get;private set;}
     internal SmartInsertTransaction(InventoryTransaction target,SmartInsertRequest request,InsertInventorySnapshot[] snapshots)
     {_target=target;_request=request;_snapshots=snapshots;}
-    internal void AssertOriginal(){foreach(var snapshot in _snapshots)snapshot.AssertOriginal("insert-before-plan",true);_target.AssertSnapshotCurrent("insert-before-plan");}
+    internal SmartInsertTransaction(InventoryTransaction.LightInsertPage target,SmartInsertRequest request,InsertInventorySnapshot[] snapshots)
+    {_light=target;_request=request;_snapshots=snapshots;}
+    internal void AssertOriginal()
+    {
+        foreach(var snapshot in _snapshots)snapshot.AssertOriginal("insert-before-plan",true);
+        _target?.AssertSnapshotCurrent("insert-before-plan");
+        _light?.AssertCurrent();
+    }
     internal void Commit(InsertPlan plan,Func<bool> eligible)
     {
         if(!StartupCompatibility.Available(CompatFeature.MakeRoom))throw new OperationCanceledException("Room-making compatibility changed before commit.");
@@ -123,7 +136,7 @@ internal sealed class SmartInsertTransaction
         var insertedModels=plan.Problem.Items.Where(i=>selected.Contains(i.StableId)).ToArray();
         DefaultOrientationPolicy.Validate(_request.DefaultOrientation,plan.Placements.Where(p=>selected.Contains(p.StableId)).ToArray(),insertedModels);
         var residents=plan.Placements.Where(p=>!selected.Contains(p.StableId)).ToArray();
-        if(!plan.Direct&&plan.LocalMoves==0)_target.ValidateOrientationPolicy(residents);
+        if(!plan.Direct&&plan.LocalMoves==0)(_target??throw new InvalidOperationException("Missing full candidate snapshot.")).ValidateOrientationPolicy(residents);
         var moves=new List<Move>();
         bool staged=false;
         try
@@ -139,8 +152,12 @@ internal sealed class SmartInsertTransaction
             if(!plan.Direct)
             {
                 staged=true;
-                if(plan.LocalMoves>0)_target.ApplyLocalInsert(residents,plan.LocalMoves);
-                else _target.Apply(residents);
+                if(plan.LocalMoves>0)
+                {
+                    if(_light!=null)_light.ApplyLocal(residents,plan.LocalMoves);
+                    else _target!.ApplyLocalInsert(residents,plan.LocalMoves);
+                }
+                else _target!.Apply(residents);
             }
             // Native callbacks during resident staging must not invalidate sources.
             foreach(var snapshot in _snapshots.Where(s=>!ReferenceEquals(s.Inventory,_request.Target.Inventory)))snapshot.AssertOriginal();
@@ -218,8 +235,10 @@ internal sealed class SmartInsertTransaction
                     throw new InvalidOperationException("Insertion final native slot/state rejected.");
         }
         // Verify resident geometry AND fixed items against the immutable plan.
-        var residents=_target.OriginalPlacements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
-        _target.AssertInsertResidents(plan.Placements.Where(p=>residents.ContainsKey(p.StableId)).ToArray(),plan.LocalMoves>0);
+        var residentIds=(_target?.OriginalPlacements??_light!.Originals).Select(p=>p.StableId).ToHashSet(StringComparer.Ordinal);
+        var residents=plan.Placements.Where(p=>residentIds.Contains(p.StableId)).ToArray();
+        if(_light!=null)_light.AssertResidents(residents);
+        else _target!.AssertInsertResidents(residents,plan.LocalMoves>0);
         foreach(var m in moves)
             if(m.Actual.unitCount!=(ReferenceEquals(m.Actual,m.Request.Item)?m.OriginalCount:m.Accepted)||
                 m.Request.Item.unitCount+(ReferenceEquals(m.Actual,m.Request.Item)?0:m.Actual.unitCount)!=m.OriginalCount)
@@ -265,7 +284,12 @@ internal sealed class SmartInsertTransaction
                 }
             }
         }
-        if(staged)_target.RestoreCapturedSnapshot();
+        if(staged)
+        {
+            if(_target!=null)_target.RestoreCapturedSnapshot();
+            else foreach(var entry in _snapshots.Single(s=>ReferenceEquals(s.Inventory,_request.Target.Inventory)).Entries)
+                if(UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)entry.Item.modifiedShape=entry.Shape.Clone();
+        }
         foreach(var snapshot in _snapshots){snapshot.Inventory.Validate();snapshot.Inventory.ForceRecomputeDynamicBackground();snapshot.AssertOriginal();}
     }
 }

@@ -539,7 +539,7 @@ public static class SmartInsertChecks
             {if(block++<26){largeTarget.Add(Item("tile",2,1,x,y));largeTarget.Add(Item("tile",2,1,x+2,y));}else largeTarget.Add(Item("tile",4,1,x,y));}
             var largeGun=Item("pistol",8,2);largeSource.Add(largeGun);var passive=Item("bottle",1,1,6,6);largeSource.Add(passive);
             passive.state.dict[TemperatureDriftGuard.TemperatureTag]=new(){identifier=TemperatureDriftGuard.TemperatureTag,valueDouble=20};Windows(largeSource,largeTarget);
-            bool injectedTemperature=false;MelonLogger.BeforeMsg=line=>{if(!injectedTemperature&&line.StartsWith("Smart arrange snapshot guard passed: stage=capture-complete",StringComparison.Ordinal)){injectedTemperature=true;passive.state.dict[TemperatureDriftGuard.TemperatureTag].valueDouble=21;}};
+            bool injectedTemperature=false;MelonLogger.BeforeMsg=line=>{if(!injectedTemperature&&line=="Smart insert transfer snapshots captured."){injectedTemperature=true;passive.state.dict[TemperatureDriftGuard.TemperatureTag].valueDouble=21;}};
             Drop(largeSource,largeTarget,largeGun);MelonLogger.BeforeMsg=null;
             Check(injectedTemperature&&ReferenceEquals(largeGun.parentInventory,largeTarget),"16x30 140-resident fragmented inventory makes room despite unrelated source cooling");
             Check(largeTarget.childItems.Count==141&&largeSource.childItems.Count==1&&passive.state.dict[TemperatureDriftGuard.TemperatureTag].valueDouble==21,"large joint transfer conserves all instances and current temperature");

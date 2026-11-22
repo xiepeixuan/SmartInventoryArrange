@@ -12,6 +12,7 @@ internal static class SmartInsertFeedback
     {
         internal readonly OpenInventories.Target Target;
         internal readonly long Lifecycle;
+        internal ClosedInsertScope? Closed;
         internal InsertPhase Phase;
         internal long AcceptedUnits;
         internal long RequestedUnits;
@@ -42,10 +43,10 @@ internal static class SmartInsertFeedback
     internal static void Painted(double now)
     {var a=Current??Completed;if(a!=null&&a.FirstPaint<0)a.FirstPaint=now;}
     internal static Attempt? Current {get;private set;}
-    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0)
+    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0,ClosedInsertScope? closed=null)
     {
         Completed=null;
-        return Current=new(target,lifecycle){RequestedUnits=requestedUnits};
+        return Current=new(target,lifecycle){RequestedUnits=requestedUnits,Closed=closed};
     }
     internal static void Advance(Attempt? attempt,InsertPhase phase)
     {if(attempt!=null&&ReferenceEquals(Current,attempt))attempt.Phase=phase;}
@@ -55,8 +56,9 @@ internal static class SmartInsertFeedback
     {
         var window=attempt.Target.Window;
         return SmartArrangeMod.Lifecycle.IsCurrent(attempt.Lifecycle)&&Application.isFocused&&SettingsRuntime.Gui?.Model.IsOpen!=true&&
-            window!=null&&window.IsVisible()&&window.handler!=null&&window.handler.gameObject.activeInHierarchy&&
-            ReferenceEquals(window.childElement,attempt.Target.Root)&&attempt.Target.Inventory.handler!=null&&attempt.Target.Inventory.handler.gameObject.activeInHierarchy;
+            (attempt.Closed?.Current()==true||
+             window!=null&&window.IsVisible()&&window.handler!=null&&window.handler.gameObject.activeInHierarchy&&
+             ReferenceEquals(window.childElement,attempt.Target.Root)&&attempt.Target.Inventory.handler!=null&&attempt.Target.Inventory.handler.gameObject.activeInHierarchy);
     }
     internal static string? RunningText(bool chinese)
     {
@@ -87,6 +89,14 @@ internal static class SmartInsertFeedback
         }
         Finish(attempt,partial?"已放入部分物品，其余留在原处。":"已自动腾位放入物品。",partial?"Some items were inserted; the rest remain at the source.":"Items inserted with automatic room-making.",partial?3:1.5);
     }
+    internal static void ClosedSuccess(Attempt? attempt,string name,string tabs,bool madeRoom,bool partial)
+    {
+        string cn=madeRoom?$"已在「{name}」第 {tabs} 页腾出位置。":$"已放入「{name}」第 {tabs} 页。";
+        string en=madeRoom?$"Made room in “{name}”, page {tabs}.":$"Inserted into “{name}”, page {tabs}.";
+        string ru=madeRoom?$"Освобождено место в «{name}», стр. {tabs}.":$"Предметы помещены в «{name}», стр. {tabs}.";
+        if(partial){cn+="其余物品留在原处。";en+=" The rest remain at the source.";ru+=" Остальные предметы остались на месте.";}
+        Finish(attempt,cn,GameLanguage.Russian?ru:en,3,true);
+    }
     internal static void NoLayout(Attempt? attempt)
     {
         if(attempt?.AcceptedUnits>0){Success(attempt,true);return;}
@@ -97,14 +107,14 @@ internal static class SmartInsertFeedback
             restored?"Insertion failed; this step was rolled back. Search the log for SIA_SORT_ERROR.":"Insertion failed; search the log for SIA_SORT_ERROR.",5);
     internal static void Cancelled(Attempt? attempt)
         =>Finish(attempt,"库存或状态发生变化，本次腾位已取消。","Inventory or state changed; automatic insertion cancelled.",3);
-    private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5)
+    private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5,bool alwaysShow=false)
     {
         if(attempt==null||!ReferenceEquals(Current,attempt))return;
         bool visible=Visible(attempt);Current=null;
         if(!visible||!SettingsRuntime.ShowSmartInsertStatus)return;
         attempt.Finished=Now;attempt.Duration=duration;
         // A quick successful operation stays silent; failures/partial results remain useful.
-        if(attempt.Finished-attempt.Started<.15&&attempt.FirstPaint<0&&attempt.RequestedUnits>0&&attempt.AcceptedUnits>=attempt.RequestedUnits)return;
+        if(!alwaysShow&&attempt.Finished-attempt.Started<.15&&attempt.FirstPaint<0&&attempt.RequestedUnits>0&&attempt.AcceptedUnits>=attempt.RequestedUnits)return;
         attempt.Result=GameLanguage.Chinese?chinese:GameLanguage.Russian?RussianText.Translate(english):english;
         Completed=attempt;
     }
