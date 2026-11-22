@@ -29,7 +29,7 @@ public static class FacilityInsertChecks
             var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();
             foreach(var t in new[]{typeof(SmartInsertSingleDrop),typeof(SmartInsertGroupDrop),typeof(SmartInsertDragStart),
                 typeof(FacilityDropPreview),typeof(NativeInsertUndoCapture),typeof(SmartInsertSplitBegin),
-                typeof(SmartInsertSplitCreated),typeof(UnifiedUndoPatch),typeof(CountFull),typeof(CountExpansion)})
+                typeof(SmartInsertSplitCreated),typeof(UnifiedUndoPatch),typeof(CountFull),typeof(CountExpansion),typeof(PostInsertQuickGesture)})
                 harmony.CreateClassProcessor(t).Patch();
 
             int checks=0,serial=33000,nativeDrops=0;
@@ -83,10 +83,19 @@ public static class FacilityInsertChecks
                 ItemMouseDragHandler.current!.EndDrag();
                 ItemMouseDragHandler.current=null;
             }
-            void RunToEnd(){SmartInsertController.Tick();MelonCoroutines.Drain();Time.frameCount++;Time.unscaledDeltaTime=.016f;}
+            void RunToEnd(){SmartInsertController.Tick();MelonCoroutines.Drain();Time.frameCount++;Time.unscaledDeltaTime=.016f;InsertTiming.OnFrame();}
+            int TraceCount()=>ModHelper.Data.Keys.Count(x=>x.Contains("/Timing/insert-",StringComparison.Ordinal));
+            Dictionary<string,string>[] Traces()=>ModHelper.Data.Where(x=>x.Key.Contains("/Timing/insert-",StringComparison.Ordinal)).Select(x=>
+            {
+                string[] lines=x.Value.Split('\n',StringSplitOptions.RemoveEmptyEntries);
+                if(lines.Length!=2)throw new InvalidOperationException("Timing must contain exactly one operation row.");
+                var keys=lines[0].Split(',');var cells=lines[1].Split(',');
+                if(keys.Length!=30||keys.Length!=cells.Length)throw new InvalidOperationException("Timing must retain all 27 columns and append 3 columns.");
+                return keys.Zip(cells,(key,value)=>(key,value)).ToDictionary(k=>k.key,k=>k.value,StringComparer.Ordinal);
+            }).ToArray();
 
             var good=Setup();Full(good.Pages[0]);FillBars(good.Pages[1]);var pistol=Pistol(good);
-            var original=All(good);var untouched=Pose(good.Pages[0]);int start=nativeDrops;
+            var original=All(good);var untouched=Pose(good.Pages[0]);int start=nativeDrops,traces=TraceCount();
             Need(Preview(good,pistol)==null&&RichTextGenerator.FailureCalls==0,"facility hides only the red native preview");
             Need(All(good)==original&&SmartInsertController.PendingCount==0,"hover neither moves nor queues any item");
             Release();
@@ -96,6 +105,10 @@ public static class FacilityInsertChecks
             Need(Pose(good.Pages[0])==untouched&&good.Pages[1].childItems.Count==3,"unselected page and all resident membership unchanged");
             Need(RichTextGenerator.FailureCalls==0&&SmartInsertFeedback.FacilityFailureText(SmartInsertFeedback.Now)==null,"success never generates the native failure");
             Need(!good.Owner.contentWindow!.Visible,"window is not opened by the mod");
+            var successful=Traces().Last();
+            Need(TraceCount()==traces+1&&successful["operationCategory"]=="facility"&&successful["result"]=="inserted"&&
+                successful["noTriggerReason"]==""&&successful["finalPrompt"]=="mod-room-made"&&successful["maxLightPages"]=="5"&&
+                successful["appendSecond"]=="0"&&successful["commitFrameMs"]!="","successful facility publishes one full-schema timing record");
             Need(ArrangeUndo.StartLatest(),"one native transfer/arrange undo");MelonCoroutines.Drain();
             Need(All(good)==original&&ReferenceEquals(pistol.parentInventory,good.Source),"one undo restores both layouts and pistol source");
 
@@ -114,6 +127,10 @@ public static class FacilityInsertChecks
                 Need(SmartInsertStatusGui.SelectText(SmartInsertFeedback.Now)=="mech_drag_cant_insert:pistol:hypertech_bay","displayed string is the native localized failure");
                 Need(InsertFailureMemo.Cache.Count==1,"stable facility failure enters the existing memo");
                 if(attempt==1)Need(dispatched==0,"cached miss needs no detached solve");
+                var miss=Traces().Last();
+                Need(miss["operationCategory"]=="facility"&&miss["result"]=="no-layout"&&miss["finalPrompt"]=="native-failure"&&
+                    double.Parse(miss["usedEqMs"],System.Globalization.CultureInfo.InvariantCulture)<=
+                    double.Parse(miss["allocatedEqMs"],System.Globalization.CultureInfo.InvariantCulture),"failure row respects the budget and records the exact prompt kind");
                 Need(!ArrangeUndo.StartLatest(),"a rejected facility attempt creates no undo");
             }
 
@@ -196,6 +213,18 @@ public static class FacilityInsertChecks
             Need(SmartInsertController.LastOutcome=="cancelled"&&All(change)==newState,"opening after release cancels the facility plan");
             Need(RichTextGenerator.FailureCalls==0,"an obsolete request does not reintroduce a stale tooltip");
 
+            var quick=Setup();var quickItem=Pistol(quick);
+            new ItemQuickTransferHandler{currentItem=quickItem,isQuickTransfer=true}.OnEventRelease(new HashSet<KeyCode>());
+            InsertTiming.Flush();
+            var rows=Traces();
+            Need(rows.Any(row=>row["operationCategory"]=="C"&&row["noTriggerReason"]=="unrecognized-target"),"generic quick transfer is diagnosed as C only");
+            Need(rows.Any(row=>row["operationCategory"]=="facility"&&row["noTriggerReason"]=="sub-option-disabled"&&row["finalPrompt"]=="native-failure-preview"),
+                "the disabled suboption is accurately diagnosed without overriding the preview");
+            Need(rows.Any(row=>row["operationCategory"]=="facility"&&row["noTriggerReason"]=="native-pre-rejection"&&row["finalPrompt"]=="native-failure"),
+                "changed original admission rules are distinguished from layout failure");
+            Need(rows.Any(row=>row["operationCategory"]=="facility"&&row["noTriggerReason"]=="unrecognized-target"),"uncertain facility topology has a no-target reason");
+            File.WriteAllText(Environment.GetEnvironmentVariable("SIA_MONO_TEST_OUTPUT")!,
+                SmartInventoryArrange.Serialization.GameJson.Serialize(new{checks,rows,synthetic=true}));
             mod.OnDisable();
             Console.WriteLine($"FACILITY_INSERT_CONTRACT PASS checks={checks}/{checks} residentCrossPage=0 UnityGameLaunched=False");
             return 0;
