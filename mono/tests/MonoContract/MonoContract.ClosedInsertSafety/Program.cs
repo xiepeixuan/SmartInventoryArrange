@@ -2,6 +2,7 @@ using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
 using SmartInventoryArrange;
+using SmartInventoryArrange.Core;
 using UnityEngine;
 
 public static class ClosedInsertChecks
@@ -55,7 +56,7 @@ public static class ClosedInsertChecks
                 ItemMultiSelectHandler.current.selectedItems.AddRange(items);
                 ItemMultiSelectHandler.current.EndGroupDrag();
             }
-            void Execute(){SmartInsertController.Tick();MelonCoroutines.Drain();}
+            void Execute(){SmartInsertController.Tick();MelonCoroutines.Drain();Time.frameCount++;Time.unscaledDeltaTime=.016f;InsertTiming.OnFrame();}
             void PrepareBars(GameGridInventory grid){grid.Add(Item("bars",2,1,1,0));grid.Add(Item("bars",2,1,1,1));}
             void Block(GameGridInventory grid,bool fixedItems=false)
             {for(int y=1;y<=2;y++)for(int x=1;x<=2;x++){var i=Item("blocker",1,1,x,y);i.Pinned=fixedItems;grid.Add(i);}}
@@ -66,13 +67,20 @@ public static class ClosedInsertChecks
             Drop(a,box,1);Execute();
             Check(ReferenceEquals(box.parentInventory,a.Pages[1])&&a.Pages[0].childItems.Count==0,"A rearranges only clicked hidden page");
             Check(Csv()==csv+1&&ModHelper.Data.Values.Any(v=>v.Contains("\nA,1,")&&v.Split('\n').Length==3),"exactly one timing row for explicit hidden insertion");
+            var csvText=ModHelper.Data.Values.Last(v=>v.Contains("\nA,1,"));
+            var csvRows=csvText.Split('\n');var csvKeys=csvRows[0].Split(',');var csvValues=csvRows[1].Split(',');
+            string Col(string key)=>csvValues[Array.IndexOf(csvKeys,key)];
+            Check(Col("usableCells")=="8"&&Col("tier")=="le100"&&Col("allocatedEqMs").Length>0,"geometry and allocated work visible");
+            Check(Col("solverKeyWallMs").Contains(':')&&Col("lightPageWallMs").StartsWith("2:",StringComparison.Ordinal),"worker key and captured page visible");
+            Check(Col("commitFrameMs")=="16.000"&&Col("totalWallMs").Length>0,"next frame provides commit frame duration, separate from total");
             Check(ArrangeUndo.StartLatest(),"A publishes undo");MelonCoroutines.Drain();
             Check(PoseAll(a)==before,"A undo restores both pages and source");
 
             var g=Fixture(4,4);Block(g.Pages[1]);var big=Item("big",3,3);g.Source.Add(big);
             Drop(g,big,1);Execute();
             Check(ReferenceEquals(big.parentInventory,g.Pages[1]),"A full pass succeeds after four blockers prevent local moves");
-            Check(ModHelper.Data.Values.Any(v=>v.StartsWith("operation,")&&v.Contains(":full:")),"Full page capture recorded");
+            var fullRow=ModHelper.Data.Values.Last(v=>v.Contains("\nA,1,")).Split('\n');
+            Check(fullRow[1].Split(',')[Array.IndexOf(fullRow[0].Split(','),"fullPageWallMs")].StartsWith("2:",StringComparison.Ordinal),"full page wall clock recorded separately");
 
             var fail=Fixture(4,4);Block(fail.Pages[1],true);var bad=Item("big2",3,3);fail.Source.Add(bad);before=PoseAll(fail);
             Drop(fail,bad,1);Execute();
@@ -90,6 +98,44 @@ public static class ClosedInsertChecks
             var untouched=Pose(partial.Pages[1]);Group(partial,new GameItem[]{one,two});Execute();
             Check(partial.Source.childItems.Contains(one)^partial.Source.childItems.Contains(two),"B batch may accept some and leave rest");
             Check(Pose(partial.Pages[1])==untouched,"B only reorders the one selected page");
+
+            if(InsertBudgetTable.Get(24,3).Extra)
+            {
+                var secondary=Fixture(6,4,3);
+                for(int r=0;r<2;r++)
+                {
+                    var page=secondary.Pages[r];Block(page);
+                    if(r==0)
+                    {
+                        for(int y=0;y<4;y++)for(int cx=4;cx<6;cx++)
+                        {
+                            var pin=Item("fixed-wall",1,1,cx,y);pin.Pinned=true;page.Add(pin);
+                        }
+                    }
+                    else foreach(int cx in new[]{3,4})foreach(int y in new[]{1,2})
+                    {
+                        if(cx==3&&y==1||cx==4&&y==2)page.Add(Item("blocker",1,1,cx,y));
+                    }
+                }
+                for(int cx=0;cx<6;cx++)for(int y=0;y<4;y++)
+                {
+                    var pin=Item("other-closed-page",1,1,cx,y);pin.Pinned=true;secondary.Pages[2].Add(pin);
+                }
+                var a2=Item("large-left",3,3);var b2=Item("large-right",3,3,4);
+                secondary.Source.Add(a2);secondary.Source.Add(b2);
+                string firstUnchanged=Pose(secondary.Pages[0]);string snapshot=PoseAll(secondary);
+                Group(secondary,new GameItem[]{a2,b2});Execute();
+                Check(ReferenceEquals(a2.parentInventory,secondary.Pages[1])&&ReferenceEquals(b2.parentInventory,secondary.Pages[1]),
+                    "the second global page may beat a partial first page");
+                Check(Pose(secondary.Pages[0])==firstUnchanged,"losing first page never mutates");
+                var row=ModHelper.Data.Values.Last(v=>v.Contains("\nB,3,")).Split('\n');
+                var values=row[1].Split(',');var keys=row[0].Split(',');
+                string Value(string key)=>values[Array.IndexOf(keys,key)];
+                Check(Value("expandedGeometryWallMs").Split(';').Length==2&&Value("fullPageWallMs").StartsWith("2:",StringComparison.Ordinal)&&
+                    !Value("fullPageWallMs").Contains(';'),"two pure expansions, exactly one final full-page capture");
+                Check(ArrangeUndo.StartLatest(),"secondary-page selection creates one undo");MelonCoroutines.Drain();
+                Check(PoseAll(secondary)==snapshot,"secondary-page undo restores the original geometry");
+            }
 
             var guard=Fixture(4,2);PrepareBars(guard.Pages[1]);var guardItem=Item("guard",2,2);guard.Source.Add(guardItem);
             guard.Pages[1].InsertAllowed=false;before=PoseAll(guard);

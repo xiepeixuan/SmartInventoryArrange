@@ -102,6 +102,62 @@ internal sealed partial class InventoryTransaction
             }
         }
 
+        // A search on either ranked page may need all legal masks. Reuse
+        // the captured true mask, before any state/sort/name capture.
+        internal IEnumerable<int> Expand(bool defaultOrientation,Action<LayoutProblem,Placement[]> complete)
+        {
+            var items=new List<LayoutItem>(Problem.Items.Count);
+            var allCategories=new HashSet<string>(StringComparer.Ordinal);
+            var rotations=new Dictionary<(string,int),IReadOnlyList<Orientation>>();
+            foreach(var p in Problem.Fixed)allCategories.UnionWith(Categories(_byId[p.StableId].Native));
+            foreach(var old in Problem.Items)
+            {
+                var item=_byId[old.StableId].Native;
+                var categories=Categories(item);
+                allCategories.UnionWith(categories);
+                string primary=categories.OrderBy(CategoryRank).ThenBy(c=>c,StringComparer.Ordinal).First();
+                var shape=old.OriginalMask!;
+                int current=old.OriginalOrientation;
+                var key=(shape.Signature,current);
+                IReadOnlyList<Orientation> masks;
+                if(current is <0 or >3)masks=BuildOrientations(item.modifiedShape);
+                else if(!rotations.TryGetValue(key,out masks!))
+                {
+                    // GridShape forward-transform first bakes mirroring into
+                    // the current mask, then (y, width-1-x) for each CW turn.
+                    var unique=new HashSet<string>(StringComparer.Ordinal);
+                    var legal=new List<Orientation>();
+                    for(int o=0;o<4;o++)
+                    {
+                        int turn=(o-current+4)%4;
+                        var rotated=turn==0?shape:new ShapeMask(shape.Cells.Select(c=>turn switch
+                        {
+                            1=>new Cell(c.Y,shape.Width-1-c.X),
+                            2=>new Cell(shape.Width-1-c.X,shape.Height-1-c.Y),
+                            _=>new Cell(shape.Height-1-c.Y,c.X)
+                        }));
+                        if(unique.Add(rotated.Signature))legal.Add(new(o,rotated,rotated.Width>rotated.Height));
+                    }
+                    masks=legal.OrderByDescending(o=>o.Mask.Height>o.Mask.Width)
+                        .ThenByDescending(o=>o.Mask.Height-o.Mask.Width).ThenBy(o=>o.GameOrientation).ToArray();
+                    rotations.Add(key,masks);
+                }
+                var allowed=DefaultOrientationPolicy.Allowed(defaultOrientation,SupplyCrateOrientationPolicy.Allowed(categories,masks),categories);
+                items.Add(new(){StableId=old.StableId,ItemId=old.ItemId,Categories=categories,PrimaryCategory=primary,
+                    OriginalMask=shape,OriginalX=old.OriginalX,OriginalY=old.OriginalY,OriginalOrientation=current,
+                    VisualPriority=VisualPriority(primary),Orientations=allowed});
+                yield return 0;
+                NativeIdentity.AssertMainThread();
+            }
+            AssertCurrent();
+            var order=allCategories.OrderBy(CategoryRank).ThenBy(x=>x,StringComparer.Ordinal).Select((c,i)=>(c,i))
+                .ToDictionary(x=>x.c,x=>x.i,StringComparer.Ordinal);
+            if(!order.ContainsKey("~unknown"))order["~unknown"]=order.Count;
+            var poses=Originals.Select((x,i)=>x with{Category=items[i].PrimaryCategory}).ToArray();
+            complete(new(){Width=Problem.Width,Height=Problem.Height,Usable=Problem.Usable,Fixed=Problem.Fixed,
+                Items=items.ToArray(),CategoryOrder=order},poses);
+        }
+
         internal void ApplyLocal(IReadOnlyList<Placement> residents,int expectedMoves)
         {
             AssertCurrent();

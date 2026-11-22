@@ -35,6 +35,27 @@ public static class InsertPlanner
 
     internal enum Pass { Combined, LocalOnly, GlobalOnly }
 
+    private static (LayoutItem[] Sorted,int Fit) AreaBound(IReadOnlyList<LayoutItem> incoming,int free)
+    {
+        var small=incoming.OrderBy(i=>i.Area).ThenBy(i=>i.StableId,StringComparer.Ordinal).ToArray();
+        int area=0,fit=0;
+        foreach(var item in small){if(area+item.Area>free)break;area+=item.Area;fit++;}
+        return (small,fit);
+    }
+    private static LayoutItem[][] CandidateSubsets(IReadOnlyList<LayoutItem> incoming,LayoutItem[] small,int fit,int free,int betterThan)
+        =>new[]{incoming.Count,fit,Math.Max(1,fit/2),1}.Distinct().Where(n=>n>betterThan&&n<=incoming.Count)
+            .Select(size=>size==incoming.Count?incoming.ToArray():small.Take(size).ToArray())
+            .Where(extra=>extra.Sum(i=>i.Area)<=free).ToArray();
+
+    // The adapter uses this BEFORE paying for full capture. Resident allowed
+    // poses are not known here: test the incoming subset restriction only.
+    internal static bool MightImprove(LayoutProblem page,IReadOnlyList<Placement> before,IReadOnlyList<LayoutItem> incoming,int betterThan)
+    {
+        var proof=new InsertFeasibility(page,before);
+        var (small,fit)=AreaBound(incoming,proof.FreeAfterResidents);
+        return CandidateSubsets(incoming,small,fit,proof.FreeAfterResidents,betterThan).Any(proof.CouldPlace);
+    }
+
     internal static InsertPlan Plan(LayoutProblem residents,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Func<bool> cancelled,int nodeBudget,Cell? drop,Pass pass=Pass.Combined,InsertWork.Page? work=null,int betterThan=0)
     {
         if(!Native34Solver.ValidateLayout(residents,originals))throw new ArgumentException("Resident snapshot must be complete and legal.");
@@ -71,8 +92,18 @@ public static class InsertPlanner
         if(direct){var p=Union(incoming.ToArray());if(!Native34Solver.ValidateLayout(p,placed))throw new InvalidOperationException("Direct insertion geometry invalid.");return Done(p,placed,incoming.ToArray(),true) with{SearchStop="direct",MaxByArea=incoming.Count};}
         int free=0;foreach(bool u in residents.Usable)if(u)free++;
         free-=originals.Sum(q=>q.Mask.Area)+residents.Fixed.Sum(q=>q.Mask.Area);
-        var small=incoming.OrderBy(i=>i.Area).ThenBy(i=>i.StableId,StringComparer.Ordinal).ToArray();int area=0,fit=0;
-        foreach(var item in small){if(area+item.Area>free)break;area+=item.Area;fit++;}
+        var (small,fit)=AreaBound(incoming,free);
+        InsertFeasibility? proof=null;
+        if(work?.Proof==true&&placed.Count==originals.Count&&pass!=Pass.GlobalOnly)
+        {
+            Check();proof=new InsertFeasibility(residents,originals);
+            if(!proof.AnyIncoming(incoming))
+            {
+                work.NoteEarlyStop();
+                return new(residents,Array.Empty<Placement>(),Array.Empty<string>(),false,false,0,0,0)
+                    {SearchStop="necessary-local",MaxByArea=0};
+            }
+        }
         int localProbes=0;bool localBudgetLimited=localCapped,globalBudgetLimited=false;
         Placement[]? localCandidate=null;LayoutItem[] localExtra=Array.Empty<LayoutItem>();int localMoves=0;
         if(pass!=Pass.GlobalOnly&&fit>0&&(originals.Count>0||incoming.Count>1))
@@ -112,9 +143,21 @@ public static class InsertPlanner
 
         // Bounded subset choices, not a claim of maximum-cardinality packing.
         Check();
-        var subsets=new[]{incoming.Count,fit,Math.Max(1,fit/2),1}.Distinct().Where(n=>n>Math.Max(localExtra.Length,betterThan)&&n<=incoming.Count)
-            .Select(size=>size==incoming.Count?incoming.ToArray():small.Take(size).ToArray())
-            .Where(extra=>extra.Sum(i=>i.Area)<=free).ToArray();
+        var subsets=CandidateSubsets(incoming,small,fit,free,Math.Max(localExtra.Length,betterThan));
+        // Retain the ENTIRE old subset list if there is any candidate.
+        // Skipping single failed subsets would change the per-subset budget
+        // slices and could change the outcome even with a sound geometry test.
+        if(subsets.Length>0&&work?.Proof==true)
+        {
+            proof??=new InsertFeasibility(residents,originals);
+            if(!subsets.Any(extra=>proof.CouldPlace(residents.Items.Concat(extra).ToArray())))
+            {
+                work.NoteEarlyStop();
+                if(localCandidate!=null)return LocalResult();
+                return new(residents,Array.Empty<Placement>(),Array.Empty<string>(),false,false,0,0,0)
+                    {SearchStop="necessary-global",MaxByArea=fit};
+            }
+        }
         for(int i=0;i<subsets.Length;i++)
         {
             Check();var extra=subsets[i];

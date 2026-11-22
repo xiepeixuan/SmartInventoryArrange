@@ -9,13 +9,21 @@ internal sealed class InsertWork
     private readonly long[] _debits=new long[(int)Stage.RouteChoices+1];
     internal long Limit {get;}
     internal long Used {get;private set;}
+    internal bool Proof {get;}
+    internal bool BudgetStopped {get;private set;}
+    internal long FirstUnpaidNs {get;private set;}=long.MaxValue;
+    internal int EarlyStops {get;private set;}
+    internal void NoteEarlyStop()=>EarlyStops++;
     internal long Remaining=>Limit-Used;
     internal IReadOnlyList<long> Debits=>_debits;
 
-    internal InsertWork(int equivalentMs)
+    internal InsertWork(int equivalentMs):this(equivalentMs,true){}
+    internal InsertWork(int equivalentMs,bool proof):this(equivalentMs*1_000_000L,proof){}
+    internal InsertWork(long exactNs,bool proof)
     {
-        if(equivalentMs<1)throw new ArgumentOutOfRangeException(nameof(equivalentMs));
-        Limit=equivalentMs*1_000_000L;
+        Proof=proof;
+        if(exactNs<0)throw new ArgumentOutOfRangeException(nameof(exactNs));
+        Limit=exactNs;
     }
     internal Page For(LayoutProblem board,int incoming,long reserveNs=0)
         =>new(this,(long)board.Width*board.Height,board.Items.Count+board.Fixed.Count+incoming,
@@ -26,6 +34,8 @@ internal sealed class InsertWork
         private readonly InsertWork _owner;
         private readonly long _ceiling,_cells,_items;
         internal bool Stopped {get;private set;}
+        internal bool Proof=>_owner.Proof;
+        internal void NoteEarlyStop()=>_owner.NoteEarlyStop();
         internal Page(InsertWork owner,long cells,long items,long ceiling)
         {_owner=owner;_ceiling=ceiling;_cells=cells;_items=items;}
 
@@ -50,7 +60,13 @@ internal sealed class InsertWork
                 Stage.RouteChoices=>280+units*100L,
                 _=>throw new ArgumentOutOfRangeException(nameof(stage))
             };
-            if(Stopped||ns>_ceiling-_owner.Used){Stopped=true;return false;}
+            if(Stopped)return false;
+            if(ns>_ceiling-_owner.Used)
+            {
+                Stopped=true;_owner.BudgetStopped=true;
+                _owner.FirstUnpaidNs=Math.Min(_owner.FirstUnpaidNs,_owner.Used+ns);
+                return false;
+            }
             _owner.Used+=ns;_owner._debits[(int)stage]+=ns;
             return true;
         }
