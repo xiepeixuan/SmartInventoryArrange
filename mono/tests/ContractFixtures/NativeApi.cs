@@ -20,7 +20,7 @@ namespace UnityEngine {public enum SystemLanguage {English,Chinese,ChineseSimpli
 namespace Il2CppSystem.Collections.Generic {public class List<T>:System.Collections.Generic.List<T>{}}
 namespace Il2Cpp {
  public interface GraphNodeStorage {List<GraphNodeStorage> children{get;}}
- public class GameInventory:PixelElement {public GameItem? Owner;public GameItem? GetParentItem()=>Owner;}
+ public class GameInventory:PixelElement {public GameItem? Owner;public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;public GameItem? GetParentItem()=>Owner;}
  public class PixelElement:GraphNodeStorage {
  public virtual List<GraphNodeStorage> children{get;}=new();
   static long next=100;public IntPtr Pointer=new(Interlocked.Increment(ref next));public int widthPixels,heightPixels; public Handler handler=new();
@@ -130,6 +130,10 @@ namespace Il2Cpp {
  {
   public bool searchUsingPriority;
   public Dictionary<string,MachineryPanel> Panels=new();
+  public override List<GraphNodeStorage> children=>Panels.Values.SelectMany(p=>p.content switch{
+   MachineryTabs tabs=>tabs.Tabs.Select(t=>(GraphNodeStorage)t),
+   GameInventory grid=>new GraphNodeStorage[]{grid},
+   _=>Array.Empty<GraphNodeStorage>()}).ToList();
   public MachineryPanel? GetPanel(string role)=>Panels.TryGetValue(role,out var panel)?panel:null;
  }
  public sealed class MachineryTabs:PixelElement

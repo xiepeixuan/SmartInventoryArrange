@@ -10,7 +10,7 @@ internal static class ClosedInsertDrop
         new[]{typeof(Vector2),typeof(TreeNodeRender),typeof(PixelElement)});
     // Same argument/branch order as the native EndDrag/EndGroupDrag. No tab
     // history. If the helper is absent, only explicit storage icons can qualify.
-    internal static SmartInsertRequest? Resolve(GameItem? owner,GameItemElement? dragged,IReadOnlyList<(GameItem Item,int Amount)> requests)
+    internal static SmartInsertRequest? Resolve(GameItem? owner,GameItemElement? dragged,IReadOnlyList<(GameItem Item,int Amount)> requests,FacilityDropNotice? facilityNotice=null)
     {
         if(!StartupCompatibility.Available(CompatFeature.Undo)||requests.Count==0||requests.Count>256)return null;
         GameGridInventory? exact=null;
@@ -21,8 +21,13 @@ internal static class ClosedInsertDrop
             owner=exact?.GetParentItem();
         }
         else if(requests.Any(r=>ReferenceEquals(r.Item,owner)||r.Item.identifier==owner.identifier&&owner.MayStack(r.Item)))return null;
-        if(owner==null||ClosedInsertScope.Capture(owner,exact) is not {} scope)return null;
-        return SmartInsertController.Capture(scope.NativeOrder[0].Grid,requests,scope);
+        bool facility=exact==null&&owner!=null&&ClosedInsertScope.IsFacilityCandidate(owner);
+        if(facility&&(!StartupCompatibility.Available(CompatFeature.FacilityDrop)||requests.Any(r=>
+            r.Item.slotPriorityFunc!=null||r.Item.MayTarget(owner!))||
+            !requests.Any(r=>owner!.MayHaveValidInventorySlot(r.Item))))return null;
+        if(owner==null||ClosedInsertScope.Capture(owner,exact,facility) is not {} scope||
+            SmartInsertController.Capture(scope.NativeOrder[0].Grid,requests,scope) is not {} request)return null;
+        return facility?request with{FacilityNotice=facilityNotice??FacilityDropNotice.For(request.Items[0].Item,owner)}:request;
     }
 }
 
@@ -175,6 +180,9 @@ internal sealed class ClosedInsertOperation
         var ranked=rankable.OrderByDescending(p=>p.Same).Select(p=>(p.Page,p.Items)).ToArray();
         int usable=ranked.Length>0?ranked[0].Page.Usable:pages.FirstOrDefault()?.Usable??0;
         var rule=_request.SelectBudget(usable,_scope.NativeOrder.Length);
+        // Facility B uses the same tier/work pool, but at most five local pages
+        // and one full reflow. Do not alter the established A/B runtime table.
+        if(_scope.Facility)rule=rule with{LocalPages=ClosedInsertSelection.LocalPages,Extra=false};
 
         string? failureRoute=null;
         InsertFailureKey? failureKey=null;

@@ -4,7 +4,7 @@ using SmartInventoryArrange.Migration.Compatibility;
 
 namespace SmartInventoryArrange.Core;
 
-internal enum InsertFailureScope { Open, SpecifiedTab, ContainerIcon }
+internal enum InsertFailureScope { Open, SpecifiedTab, ContainerIcon, StorageFacility }
 
 internal readonly record struct InsertFailureKey(string Route,string Content);
 

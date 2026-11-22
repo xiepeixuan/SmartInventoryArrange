@@ -28,6 +28,13 @@ namespace Il2Cpp
     public partial class GameItem
     {
         public TagSystem modifiedState=>state;
+        public PixelWindow? examineWindow;
+        public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;
+        public bool TargetsItems;
+        public bool MayTarget(GameItem item)=>TargetsItems;
+        public bool MayHaveValidInventorySlot(GameItem item)
+            =>contentWindow?.childElement is GameGridInventory grid?grid.MayHaveValidInventorySlot(item):
+                contentWindow?.childElement is MachineryPanelRow row&&row.children.OfType<GameGridInventory>().Any(g=>g.MayHaveValidInventorySlot(item));
         public int StackLimit; public object? mayStackItemFunc=>StackLimit>1?this:null;
         public bool MayStack(GameItem other)=>!ReferenceEquals(this,other)&&identifier==other.identifier&&StackLimit>unitCount;
         public SlotMarker GetStackSlot(GameItem other)=>new(){item=other,targetItem=this,numTransfer=Math.Max(0,StackLimit-unitCount)};
@@ -118,6 +125,7 @@ namespace Il2Cpp
         public SlotMarker? lastSlot;
         public int currentRemove;
         public Action? NativeDropAction;
+        public GameItem? GetCurrentItem()=>currentItem;
         [MethodImpl(MethodImplOptions.NoInlining)]
         public void StartDrag(){IsDraggingItem=true;}
         [MethodImpl(MethodImplOptions.NoInlining)]
