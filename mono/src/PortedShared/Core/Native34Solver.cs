@@ -175,10 +175,14 @@ public sealed partial class Native34Solver
         if (portrait.Length > 0) opts = portrait;
         foreach (var a in opts) foreach (var b in opts)
         {
+            ChargeInsert(InsertWork.Stage.InterlockProbe,a.Mask.Area);
             var ac = a.Mask.Cells.ToHashSet();
             for (int dx = 0; dx < a.Mask.Width; dx++)
+            {
+                ChargeInsert(InsertWork.Stage.InterlockProbe,b.Mask.Area);
                 if (!b.Mask.Cells.Any(c => ac.Contains(new Cell(c.X + dx, c.Y))) &&
                     Math.Max(a.Mask.Width, dx + b.Mask.Width) < a.Mask.Width + b.Mask.Width) return true;
+            }
         }
         return false;
     }
@@ -203,6 +207,7 @@ public sealed partial class Native34Solver
                     next.Add(new(state.Items.Append(q).ToArray(), Math.Max(state.Width, x + o.Mask.Width), Math.Max(state.Height, o.Mask.Height), 1, state.Landscape + (o.Mask.Width > o.Mask.Height ? 1 : 0))); break;
                 }
             }
+            if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.TemplateOrder,next.Sum(t=>t.Items.Length));
             states = _deferMaterializationEnabled&&(_wordRefill||_defaultVisualActive)?TakeInterlockRowsDeferred(next,beam):next.OrderBy(t => t.Width).ThenBy(t => t.Height).ThenBy(t => PoolKey(t.Items), StringComparer.Ordinal).Take(beam).ToList();
             if (states.Count == 0) break;
         }
@@ -245,6 +250,7 @@ public sealed partial class Native34Solver
                 }
             }
         }
+        if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.TemplateOrder,result.Sum(t=>t.Items.Length));
         if(UsePackedLayoutKeys)
             result=result.Select(t=>(Template:t,Key:MakeLayoutKey(t.Items)))
                 .GroupBy(t=>t.Key).Select(g=>g.First()).OrderBy(t=>t.Template.Rows)
@@ -278,6 +284,7 @@ public sealed partial class Native34Solver
         var key = knownKey ?? MakeLayoutKey(array);
         if (!_pool.TryGetValue(key, out var record))
         {
+            ChargeInsert(InsertWork.Stage.RankCandidate);
             record = (array, new SortedSet<string>(StringComparer.Ordinal));
             if(_defaultVisualActive&&_incrementalBestEnabled&&!_bestValuePruned&&_bestValuePending!=null)_bestValuePending.Add(key);
         }
@@ -300,6 +307,24 @@ public sealed partial class Native34Solver
     }
     private sealed record ReusedShelf(Placement[] Q,int Placed,string? Failed);
     private Dictionary<string,ReusedShelf>? _v7ShelfCache;
+
+    // Identical origin traversal, mask-cell order and tie-breaks. Only the
+    // membership predicate changes for budgeted automatic insertion.
+    private sealed class InsertShelfOccupancy
+    {
+        private readonly bool[,] _available;
+        internal InsertShelfOccupancy(LayoutProblem p)
+        {_available=(bool[,])p.Usable.Clone();Mark(p.Fixed);}
+        internal void Mark(IEnumerable<Placement> placed)
+        {foreach(var q in placed)foreach(var c in q.Mask.RawCells)_available[q.X+c.X,q.Y+c.Y]=false;}
+        internal bool Fits(Template t,int x,int y)
+        {
+            foreach(var q in t.Items)
+                foreach(var c in q.Mask.RawCells)
+                    if(!_available[x+q.X+c.X,y+q.Y+c.Y])return false;
+            return true;
+        }
+    }
     private void Shelf(string order, string style, string layout)
     {
         if(_deferMaterializationEnabled&&(_wordRefill||_defaultVisualActive)){ShelfDeferred(order,style,layout);return;}
@@ -321,28 +346,40 @@ public sealed partial class Native34Solver
         }
         var placed = _p.Fixed.ToList(); int floor = 0, bandTop = -1, bandHeight = 0; string? failed = null;
         var probe=_wordRefill||_defaultVisualActive?PlacementProbeBoard(_p.Fixed):null;
+        var insertProbe=probe==null&&_insertionWork?.FastShelf==true?new InsertShelfOccupancy(_p):null;
         foreach (var group in groups)
         {
             var ms = group.Items;
             ChargeInsert(InsertWork.Stage.Template,ms.Length);
             bool anchor = ms.Any(Anchor);
             if (layout == "unit-tail" && ms[0].Area == 1 && _families.Count(g => g.Items[0].Area == 1) == 1)
-            { if (!UnitTail(ms, placed)) { failed = group.Key; break; } if(probe!=null)MarkProbeItems(probe,placed);continue; }
-            var choices = new List<(int Rows, int Penalty, int Y, int X, int H, int W, Placement[] Q)>(); var occ = probe==null?Cells(placed):null;
+            {
+                ChargeInsert(InsertWork.Stage.UnitTail,ms.Length);
+                if (!UnitTail(ms, placed)) { failed = group.Key; break; }
+                if(probe!=null)MarkProbeItems(probe,placed);
+                insertProbe?.Mark(placed);
+                continue;
+            }
+            var choices = new List<(int Rows, int Penalty, int Y, int X, int H, int W, Placement[] Q)>();
+            var occ = probe==null&&insertProbe==null?Cells(placed):null;
             foreach (var t in Templates(ms, style))
             {
                 int penalty = t.Landscape;var mask=probe==null?null:PlacementProbeMask(t);
+                int footprint=_insertionWork!=null?t.Items.Sum(q=>q.Mask.Area):0;
                 int startY = anchor || layout != "shelf" ? 0 : bandTop >= 0 && t.Height == bandHeight && t.Rows == 1 ? bandTop : floor; bool found = false;
                 for (int y = startY; y + t.Height <= _p.Height && !found; y++) for (int x = 0; x + t.Width <= _p.Width; x++)
                 {
-                    if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.ShelfProbe,t.Items.Length);
-                    if (probe==null?!Fits(t.Items,x,y,occ!):!PlacementProbeFits(probe,mask!,x,y)) continue;
+                    if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.ShelfProbe,footprint);
+                    if (probe!=null?!PlacementProbeFits(probe,mask!,x,y):
+                        insertProbe!=null?!insertProbe.Fits(t,x,y):!Fits(t.Items,x,y,occ!))continue;
+                    ChargeInsert(InsertWork.Stage.ChoiceOrder,t.Items.Length);
                     choices.Add((t.Rows, penalty, y, x, t.Height, t.Width, Move(t.Items, x, y))); found = true; break;
                 }
             }
             if (choices.Count == 0) { failed = group.Key; break; }
+            if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.ChoiceOrder,choices.Sum(t=>t.Q.Length));
             var best = choices.OrderBy(t => t.Rows).ThenBy(t => t.Penalty).ThenBy(t => t.Y).ThenBy(t => t.X).ThenBy(t => t.H).ThenBy(t => t.W).ThenBy(t => PoolKey(t.Q), StringComparer.Ordinal).First();
-            placed.AddRange(best.Q);if(probe!=null)MarkProbeItems(probe,best.Q); floor = Math.Max(floor, best.Y + best.H); if (!anchor) { bandTop = best.Y; bandHeight = best.H; }
+            placed.AddRange(best.Q);if(probe!=null)MarkProbeItems(probe,best.Q);insertProbe?.Mark(best.Q); floor = Math.Max(floor, best.Y + best.H); if (!anchor) { bandTop = best.Y; bandHeight = best.H; }
         }
         if(reuseKey!=null)_v7ShelfCache![reuseKey]=new(placed.Where(q=>_docs.ContainsKey(q.StableId)).ToArray(),placed.Count-_p.Fixed.Count,failed);
         string gid = $"global:{layout}:{order}:{style}"; if(!_gameTelemetryOff)_runs.Add($"{gid}:complete={failed == null}:placed={placed.Count - _p.Fixed.Count}:failed={failed ?? "none"}");

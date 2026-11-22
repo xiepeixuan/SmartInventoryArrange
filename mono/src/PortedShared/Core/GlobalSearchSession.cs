@@ -177,7 +177,7 @@ public sealed partial class Native34Solver
             if(insertionWork!=null)
             {
                 if(!_requireFresh)throw new InvalidOperationException("Insertion work is not a manual-sort budget.");
-                if(!insertionWork.Try(InsertWork.Stage.Output))
+                if(!insertionWork.Try(InsertWork.Stage.Output,_owner._pool.Count))
                     return new(new(false,Array.Empty<Placement>(),default,false,false,TimeSpan.Zero,0,0),_batch++,0,TotalNodes,0,_seen.Count,0,false,Exhausted,false,"insert-work");
             }
             Seeds(cancellation,insertionWork);
@@ -200,7 +200,8 @@ public sealed partial class Native34Solver
                     if(tick.Solution==null){TotalNodes++;route.Nodes++;}
                     else
                     {
-                        _raw++;var key=_owner.MakeLayoutKey(tick.Solution);
+                        _raw++;_owner.ChargeInsert(InsertWork.Stage.CandidateKey,tick.Solution.Length);
+                        var key=_owner.MakeLayoutKey(tick.Solution);
                         if(_seen.Add(key))_owner.Add(tick.Solution,route.Id,key);
                         else if(_owner._pool.ContainsKey(key))_owner.Add(tick.Solution,route.Id,key);
                         if(_seen.Count>=4096)_candidateCap=true;
@@ -228,6 +229,9 @@ public sealed partial class Native34Solver
                 if(_seen.Count>=4096)_candidateCap=true;
             }
             cancellation.ThrowIfCancellationRequested();
+            // Mandatory ranking/validation was prepaid before accepting each candidate.
+            // Do not stop halfway through validating an already accepted prefix.
+            if(insertionWork!=null)_owner._insertionWork=null;
             var ranks=_owner.RankAndRetain();
             Ranked? best=ranks.FirstOrDefault();
             if(_owner._obstacleVisualActive&&_owner._p.Fixed.Count>=2&&best!=null)best=_owner.ChooseObstacleRoom(ranks,best);
@@ -290,7 +294,9 @@ public sealed partial class Native34Solver
             }
             var output=(polished??_rollback).ToArray();
             if(!ValidateLayout(_owner._p,output))throw new InvalidOperationException("Final immutable geometry validation failed.");
-            if(!_owner._childSummaryOnly&&!_owner._gameTelemetryOff)_owner.TraceRetained(ranks,best);
+            // The private insertion adapter consumes the placement result,
+            // never a diagnostic digest for each discarded candidate.
+            if(insertionWork==null&&!_owner._childSummaryOnly&&!_owner._gameTelemetryOff)_owner.TraceRetained(ranks,best);
             // The final Measure is intentionally retained. It populates the
             // same persistent cache before the next Advance. Only formatting
             // it is pure telemetry. Keep both explicit validation passes.
@@ -300,7 +306,7 @@ public sealed partial class Native34Solver
             bool noNewResult=heldReference&&!adoptedBands;
             string reason=noNewResult?"n7-held-reference":adoptedBands?"n7-row-bands-selected":best==null?"no-fresh-complete-layout":_candidateCap?"candidate-memory-cap":Exhausted?"generated-search-space-exhausted":improved?"fresh-best-selected":"no-better-candidate-this-batch";
 
-            if(!_owner._childSummaryOnly&&!_owner._gameTelemetryOff)_owner.Diagnostic=$"engine=global313-session, batch={_batch}, newNodes={TotalNodes-nodesBefore}, totalNodes={TotalNodes}, unique={_seen.Count}, retained={_owner._pool.Count}, rawSolutions={_raw}, source=fresh-only, reason={reason}, after=[{Summary(m)}], routes=[{string.Join(';',_routes.Select(r=>$"{r.Id}:nodes={r.Nodes}:done={r.Done}"))}]";
+            if(insertionWork==null&&!_owner._childSummaryOnly&&!_owner._gameTelemetryOff)_owner.Diagnostic=$"engine=global313-session, batch={_batch}, newNodes={TotalNodes-nodesBefore}, totalNodes={TotalNodes}, unique={_seen.Count}, retained={_owner._pool.Count}, rawSolutions={_raw}, source=fresh-only, reason={reason}, after=[{Summary(m)}], routes=[{string.Join(';',_routes.Select(r=>$"{r.Id}:nodes={r.Nodes}:done={r.Done}"))}]";
             var result=new LayoutResult(true,output,score,best==null||noNewResult,false,TimeSpan.Zero,space.holes,space.narrow);
             return new(result,_batch++,TotalNodes-nodesBefore,TotalNodes,_seen.Count-uniqueBefore,_seen.Count,_raw-rawBefore,improved,Exhausted,CanContinue,reason);
         }
@@ -331,6 +337,7 @@ public sealed partial class Native34Solver
                     if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.TemplatePacking,t.Items.Sum(x=>x.Mask.Area));
                     patterns[gi].Add((count,Pack(t)));
                 }
+            ChargeInsert(InsertWork.Stage.TemplateOrder,patterns[gi].Count);
             patterns[gi]=patterns[gi].OrderByDescending(t=>t.Count).ThenBy(t=>t.P.T.Rows).ThenBy(t=>t.P.T.Landscape).ThenBy(t=>t.P.T.Height).ThenBy(t=>t.P.T.Width).ToList();
         }
         var anchors=groups.Select(g=>g.Items.Any(Anchor)?0:1).ToArray();var path=new List<SearchChoice>();
@@ -364,7 +371,11 @@ public sealed partial class Native34Solver
         IEnumerable<SearchTick> Dfs(BigInteger occupied,BigInteger remainingCode,int area,int holes,int last)
         {
             yield return new(null); // A real suspension point, counted once across all calls.
-            if(area==0){solutions++;yield return new(path.SelectMany(Materialize).ToArray());yield break;}
+            if(area==0)
+            {
+                ChargeInsert(InsertWork.Stage.CandidateKey,_p.Items.Count);
+                solutions++;yield return new(path.SelectMany(Materialize).ToArray());yield break;
+            }
             var state=new SearchState(occupied,remainingCode);if(dead.Contains(state))yield break;
             var free=full^occupied;if(free.IsZero)yield break;int first=LowestBit(free),fx=first%W,fy=first/W;
             long priorSolutions=solutions;var choices=new List<SearchChoice>();
@@ -378,6 +389,7 @@ public sealed partial class Native34Solver
                     choices.Add(new(){Gi=gi,Count=entry.Count,X=x,Y=y,Offset=groups[gi].Items.Length-counts[gi],Pattern=packed,Bits=bits,Anchor=anchors[gi],Continuation=gi==last?0:1,Sequence=choices.Count});
                 }
             }
+            ChargeInsert(InsertWork.Stage.ChoiceOrder,choices.Count);
             choices.Sort(Compare);
             foreach(var c in choices)
             {

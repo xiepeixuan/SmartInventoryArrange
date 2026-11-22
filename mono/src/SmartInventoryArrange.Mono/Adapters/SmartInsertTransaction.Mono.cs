@@ -12,7 +12,7 @@ internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartIns
     internal InsertBudgetTable.Rule SelectBudget(int usable,int pages)
     {
         var rule=InsertBudgetTable.Get(usable,pages);
-        Work=new(rule.EquivalentMs);
+        Work.ExtendTo(rule.EquivalentMs);
         Timing.Budget(usable,rule);
         return rule;
     }

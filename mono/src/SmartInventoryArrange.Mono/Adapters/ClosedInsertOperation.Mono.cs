@@ -32,17 +32,21 @@ internal sealed class ClosedInsertOperation
     {
         internal readonly ClosedInsertScope.Page Target;
         internal readonly GameItem[] Residents;
+        internal readonly Dictionary<string,GameItem[]> ByType;
+        internal readonly InsertWork.Page Prelude;
         internal readonly string Signature;
         internal readonly bool[,] Free,CanMove;
         internal readonly int X,Y,W,H,Usable;
         internal InventoryTransaction.LightInsertPage? Light;
         internal readonly List<Landing> Direct=new();
-        internal Page(ClosedInsertScope.Page page,bool keep)
+        internal Page(ClosedInsertScope.Page page,bool keep,InsertWork work,int incoming)
         {
             Target=page;
             var grid=page.Grid;var shape=grid.inventoryShape;
             X=shape.minX;Y=shape.minY;W=shape.width;H=shape.height;
             Residents=grid.childItems.ToArray();
+            ByType=Residents.GroupBy(x=>x.identifier,StringComparer.Ordinal).ToDictionary(x=>x.Key,x=>x.ToArray(),StringComparer.Ordinal);
+            Prelude=work.For((long)W*H,Residents.Length+incoming);
             Free=new bool[W,H];CanMove=new bool[W,H];
             for(int y=0;y<H;y++)for(int x=0;x<W;x++)Free[x,y]=CanMove[x,y]=shape.Get(x+X,y+Y)==0;
             Usable=InsertBudgetTable.Usable(Free);
@@ -100,15 +104,18 @@ internal sealed class ClosedInsertOperation
         Action<Task<InsertPlan>?> track)
     {
         check();long stamp=InsertTiming.Start();
+        // Selection depends on the first eligible reflow page. Charge
+        // discovery against the guaranteed floor, then extend the SAME ledger.
+        _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs);
         var incoming=_request.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToList();
         var pageList=new List<Page>();
         // Filter reads occupancy/bounds/movability only. It avoids building a
         // solver model for tabs that won't be searched.
         foreach(var tab in _scope.NativeOrder)
         {
-            if(_scope.Owns(tab.Grid))pageList.Add(new Page(tab,_request.KeepContainers));
+            if(_scope.Owns(tab.Grid))pageList.Add(new Page(tab,_request.KeepContainers,_request.Work,incoming.Count));
         }
-        var pages=pageList.ToArray();
+        var pages=pageList.ToArray();Timing.Phase("board-capture",stamp);stamp=InsertTiming.Start();
         var remaining=new List<Incoming>(incoming);
         if(!_scope.Specified)
         {
@@ -119,12 +126,13 @@ internal sealed class ClosedInsertOperation
                 foreach(var i in remaining.ToArray())
                 {
                     var grid=page.Target.Grid;
+                    if(!page.Prelude.Try(InsertWork.Stage.PagePrelude,1))break;
                     if(!grid.MayHaveValidInventorySlot(i.Item.Item))continue;
                     int left=i.Units;
-                    foreach(var receiver in page.Residents)
+                    foreach(var receiver in page.ByType.GetValueOrDefault(i.Item.Item.identifier)??Array.Empty<GameItem>())
                     {
-                        if(left==0)break;
-                        if(receiver.identifier!=i.Item.Item.identifier||!receiver.MayStack(i.Item.Item))continue;
+                        if(left==0||!page.Prelude.Try(InsertWork.Stage.LandingProbe))break;
+                        if(!receiver.MayStack(i.Item.Item))continue;
                         var slot=receiver.GetStackSlot(i.Item.Item);
                         if(slot==null||!ReferenceEquals(slot.targetItem,receiver))continue;
                         int bound=Math.Min(left,Math.Max(0,slot.numTransfer-reservedStack.GetValueOrDefault(receiver)));
@@ -140,11 +148,18 @@ internal sealed class ClosedInsertOperation
                 }
             }
         }
-        var ranked=remaining.Count==0?Array.Empty<(Page Page,Incoming[] Items)>():
-            pages.Select(page=>(Page:page,Items:remaining.Where(i=>page.Target.Grid.MayHaveValidInventorySlot(i.Item.Item)).ToArray()))
-            .Where(p=>p.Items.Length>0&&InventorySortHelper.CanSort(p.Page.Target.Grid)&&
-                p.Items.Any(i=>i.Model.Orientations.Any(o=>AnyFit(p.Page.CanMove,o.Mask))))
-            .OrderByDescending(p=>p.Page.Residents.Count(item=>p.Items.Any(i=>i.Model.ItemId==item.identifier))).ToArray();
+        var rankable=new List<(Page Page,Incoming[] Items,int Same)>();
+        if(remaining.Count>0)foreach(var page in pages)
+        {
+            check();
+            if(!page.Prelude.Try(InsertWork.Stage.PagePrelude,remaining.Count+page.Residents.Length))continue;
+            var compatible=remaining.Where(i=>page.Target.Grid.MayHaveValidInventorySlot(i.Item.Item)).ToArray();
+            if(compatible.Length==0||!InventorySortHelper.CanSort(page.Target.Grid)||
+                !compatible.Any(i=>i.Model.Orientations.Any(o=>AnyFit(page.CanMove,o.Mask,page.Prelude))))continue;
+            var ids=compatible.Select(i=>i.Model.ItemId).ToHashSet(StringComparer.Ordinal);
+            rankable.Add((page,compatible,page.Residents.Count(item=>ids.Contains(item.identifier))));
+        }
+        var ranked=rankable.OrderByDescending(p=>p.Same).Select(p=>(p.Page,p.Items)).ToArray();
         int usable=ranked.Length>0?ranked[0].Page.Usable:pages.FirstOrDefault()?.Usable??0;
         var rule=_request.SelectBudget(usable,_scope.NativeOrder.Length);
         Timing.AfterFilter=ranked.Length;Timing.Phase("filter-direct",stamp);
@@ -232,9 +247,10 @@ internal sealed class ClosedInsertOperation
             }
             var (geometry,existing)=Union(page,page.Light!.Problem,page.Light.Originals,false);
             stamp=InsertTiming.Start();
-            bool possible=InsertPlanner.MightImprove(geometry,existing,items.Select(i=>i.Model).ToArray(),0);
+            var preflight=_request.Work.For(geometry,items.Length,reserve);
+            bool possible=InsertPlanner.MightImproveCore(geometry,existing,items.Select(i=>i.Model).ToArray(),0,preflight);
             Timing.Phase("necessary",stamp);
-            if(!possible){Timing.Early++;yield break;}
+            if(!possible){if(!preflight.Stopped)Timing.Early++;yield break;}
             stamp=InsertTiming.Start();
             InventoryTransaction? full=null;LayoutProblem? residents=null;Placement[]? original=null;
             if(expand)
@@ -294,10 +310,13 @@ internal sealed class ClosedInsertOperation
         return (new(){Width=board.Width,Height=board.Height,Fixed=board.Fixed,Usable=board.Usable,Items=docs,CategoryOrder=order},q.ToArray());
     }
 
-    private static bool AnyFit(bool[,] free,ShapeMask m)
+    private static bool AnyFit(bool[,] free,ShapeMask m,InsertWork.Page work)
     {
         for(int y=0;y+m.Height<=free.GetLength(1);y++)for(int x=0;x+m.Width<=free.GetLength(0);x++)
+        {
+            if(!work.Try(InsertWork.Stage.LandingProbe,m.Area))return false;
             if(m.Cells.All(c=>free[x+c.X,y+c.Y]))return true;
+        }
         return false;
     }
     private Placement? TryDirect(Page page,Incoming i,int left)
@@ -306,7 +325,9 @@ internal sealed class ClosedInsertOperation
         foreach(var o in i.Model.Orientations)
             for(int y=0;y+o.Mask.Height<=page.H;y++)for(int x=0;x+o.Mask.Width<=page.W;x++)
             {
+                if(!page.Prelude.Try(InsertWork.Stage.LandingProbe,o.Mask.Area))return null;
                 if(!o.Mask.Cells.All(c=>page.Free[x+c.X,y+c.Y]))continue;
+                if(!page.Prelude.Try(InsertWork.Stage.PagePrelude,o.Mask.Area))return null;
                 var p=new Placement(i.Item.Id,x,y,o.GameOrientation,o.Mask,i.Model.PrimaryCategory,o.Rotated);
                 var native=InventoryTransaction.InsertTarget(i.Item.Item,p,target);
                 var slot=target.TryInventorySlot(i.Item.Item,left,native,i.Item.Item.modifiedState);

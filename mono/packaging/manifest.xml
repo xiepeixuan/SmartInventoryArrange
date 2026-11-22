@@ -3,7 +3,7 @@
   <ID>smart_inventory_arrange</ID>
   <Name>Smart Inventory Arrange</Name>
   <Author>xiepeixuan</Author>
-  <ModVersion>3.17.67-test.2</ModVersion>
+  <ModVersion>3.17.67-test.3</ModVersion>
   <Description>Local test build: geometry-tiered automatic room-making for open grids and explicitly targeted closed containers or hidden storage tabs. Writes per-gesture timing CSV. Do not publish.</Description>
   <GameVersions>
     <Version>0.46D</Version>
