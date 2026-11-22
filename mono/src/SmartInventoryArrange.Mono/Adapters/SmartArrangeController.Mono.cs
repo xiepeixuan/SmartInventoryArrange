@@ -159,7 +159,7 @@ internal static class SmartArrangeMod
 
     private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, SortErrorRecord error, ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic)
     {
-        bool layered=tx.DefaultOrientation&&automatic==null&&(tx.FixedCount==0||GunUnlockBound.HasMovableGun(tx.Problem));
+        bool layered=tx.DefaultOrientation&&(tx.FixedCount==0||GunUnlockBound.HasMovableGun(tx.Problem));
         void Track(Task? worker){if(automatic==null)_worker=worker;else automatic.Worker=worker;}
         bool applied=false;
         bool applicationStarted=false;
