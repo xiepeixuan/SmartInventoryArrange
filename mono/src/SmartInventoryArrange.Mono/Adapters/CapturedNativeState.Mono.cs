@@ -67,6 +67,7 @@ internal sealed class CapturedNativeState
     internal string Prefix {get;}
     private readonly CapturedOrder _order;
     private readonly StateTag[] _tags;
+    internal ReadOnlySpan<StateTag> Tags=>_tags;
     private DetachedOnce<ItemStateSnapshot> _snapshot;
     // The enumerable overload retains copy ownership for other callers.
     internal CapturedNativeState(string prefix,CapturedOrder order,IEnumerable<StateTag> tags):this(prefix,order,tags.ToArray()){}

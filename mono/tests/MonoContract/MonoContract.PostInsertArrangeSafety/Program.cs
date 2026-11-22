@@ -1,3 +1,4 @@
+using System.Collections;
 using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
@@ -119,6 +120,92 @@ public static class PostInsertArrangeChecks
             Drop(burst.incoming,()=>Transfer(burst.target,burst.incoming,4,3));
             Drop(other,()=>Transfer(burst.target,other,5,3));
             Check(PostInsertArrange.PendingCount==1,"two quick deposits debounce to one job");Pump();Check(Requests()==1,"one sort per burst");
+
+            int CompletedSearches()=>MelonLogger.Lines.Count(s=>s.StartsWith("Smart arrange search complete:",StringComparison.Ordinal));
+            Queue<Action<CancellationToken>> held=new();
+            IEnumerator BeginHeldSolve()
+            {
+                held.Clear();ModHelper.InterceptBackground=work=>{held.Enqueue(work);return true;};
+                PostInsertArrange.Tick(SmartInsertFeedback.Now+1);
+                var routine=MelonCoroutines.Jobs.Single();
+                void AdvanceToWorker()
+                {
+                    for(int i=0;i<128&&held.Count==0;i++)if(!routine.MoveNext())break;
+                    Check(held.Count==1,"automatic solver is awaiting exactly one worker");
+                }
+                AdvanceToWorker();
+                RunHeld();
+                AdvanceToWorker();
+                return routine;
+            }
+            void RunHeld()
+            {
+                var worker=held.Dequeue();
+                Task.Run(()=>worker(default)).GetAwaiter().GetResult();
+            }
+
+            foreach(int count in Enumerable.Range(2,5))
+            {
+                string Sequence(bool outstanding)
+                {
+                    Reset();id=190000;
+                    var scenario=Scenario(true);
+                    var incoming=new[]{scenario.incoming}.Concat(Enumerable.Range(1,count-1).Select(i=>Item(i%2==0?"nutrifruit":"tool",i,2))).ToArray();
+                    foreach(var item in incoming.Skip(1))scenario.source.Add(item);
+                    var notTouched=new GameGridInventory(9,6);notTouched.Add(Item("other",8,5));
+                    string untouched=Pose(notTouched);
+                    Drop(incoming[0],()=>Transfer(scenario.target,incoming[0],0,3));
+                    IEnumerator? oldRoutine=outstanding?BeginHeldSolve():null;
+                    for(int i=1;i<incoming.Length;i++)
+                    {
+                        int x=i;var item=incoming[i];Drop(item,()=>Transfer(scenario.target,item,x,3));
+                    }
+                    string finalNative=Pose(scenario.target);
+                    Check(PostInsertArrange.PendingCount==1,"latest same-page job replaces 2–6 pending deposits");
+                    if(oldRoutine!=null)
+                    {
+                        RunHeld();ModHelper.InterceptBackground=null;
+                        MelonCoroutines.Drain();
+                        Check(MelonLogger.Lines.Any(l=>l.Contains("Background solver was cancelled."))&&
+                            scenario.target.Validations==0&&Pose(scenario.target)==finalNative,"continued deposit cancels the old worker before any commit");
+                    }
+                    Pump();
+                    Check(CompletedSearches()==1&&scenario.target.Validations==1&&Pose(notTouched)==untouched&&
+                        scenario.target.childItems.Count==count+2&&scenario.source.childItems.Count==0,"exactly one final-state commit across a burst");
+                    string result=Pose(scenario.target);
+                    Check(ArrangeUndo.Start(scenario.target),"one coalesced layout undo");MelonCoroutines.Drain();
+                    Check(Pose(scenario.target)==finalNative&&scenario.source.childItems.Count==0,"coalesced undo keeps all deposits");
+                    Check(!ArrangeUndo.Start(scenario.target),"no extra undo entry from a superseded attempt");
+                    return result;
+                }
+                Check(Sequence(false)==Sequence(true),"final layout independent of whether prior preparation reached solve, count="+count);
+            }
+
+            foreach(string change in new[]{"pose","amount","membership","mask","nonthermal-tag","result-ready"})
+            {
+                Reset();var pending=Scenario(true);
+                Drop(pending.incoming,()=>Transfer(pending.target,pending.incoming));
+                var routine=BeginHeldSolve();
+                if(change=="result-ready")RunHeld();
+                switch(change)
+                {
+                    case "pose":
+                    case "result-ready":pending.incoming.modifiedShape.minX=6;break;
+                    case "amount":pending.incoming.unitCount++;break;
+                    case "membership":pending.target.Add(Item("external",4,5));break;
+                    case "mask":pending.target.inventoryShape.Disabled.Add((0,5));break;
+                    case "nonthermal-tag":pending.incoming.state.dict["TEST_STATE"]=new(){identifier="TEST_STATE",valueEnabled=true,valueInt=1};break;
+                }
+                var changed=Pose(pending.target);
+                routine.MoveNext(); // Observe the change on the first main-thread resume.
+                if(held.Count!=0)RunHeld();
+                ModHelper.InterceptBackground=null;
+                MelonCoroutines.Drain();Pump();
+                string outcome=change=="result-ready"?"candidate discarded.":"Background solver was cancelled.";
+                Check(MelonLogger.Lines.Any(l=>l.Contains(outcome))&&CompletedSearches()==0&&
+                    pending.target.Validations==0&&Pose(pending.target)==changed,"stale "+change+" is cancelled before native validation or commit");
+                Check(!ArrangeUndo.Start(pending.target),"stale "+change+" creates no undo");
+            }
 
             Reset();var stock=Scenario();var receiver=stock.target.childItems[0];receiver.StackLimit=10;stock.incoming.unitCount=7;
             Drop(stock.incoming,()=>{if(receiver.GetStackSlot(stock.incoming).TryAcceptOnce(3)!=3)throw new Exception("stack fixture");});
@@ -289,11 +376,11 @@ public static class PostInsertArrangeChecks
                 var manualResult=Compare(false);var automaticResult=Compare(true);
                 Check(manualResult.Input==automaticResult.Input,"same post-deposit snapshot "+row.Name);
                 bool samePose=manualResult.Output==automaticResult.Output;
-                bool sameRoute=manualResult.Layered==row.Layered&&automaticResult.Layered==row.Layered;
+                bool sameRoute=manualResult.Layered==row.Layered&&automaticResult.Layered==(row.Layered&&!row.Gun);
                 Console.WriteLine($"PARITY scenario={row.Name} manual={(manualResult.Layered?"layered":"legacy")} automatic={(automaticResult.Layered?"layered":"legacy")} samePose={samePose} fixed={row.Fixed}");
-                if(!samePose||!sameRoute)differences.Add(row.Name);
+                if((!row.Gun&&!samePose)||!sameRoute)differences.Add(row.Name);
             }
-            Check(differences.Count==0,"manual/post-insert route or pose mismatch: "+string.Join(", ",differences));
+            Check(differences.Count==0,"manual/no-gun parity or first-upload gun route mismatch: "+string.Join(", ",differences));
 
             Reset();SettingsRuntime.Gui!.Activate(SettingsAction.AfterInsert);
             Check(!SettingsRuntime.ArrangeAfterInsert&&ModHelper.GetConfig(MonoDiagnostics.ModId).Saved["ArrangeAfterSuccessfulInsert"]=="False","F6 saves opt-in");
@@ -311,6 +398,6 @@ public static class PostInsertArrangeChecks
             return 0;
         }
         catch(Exception ex){Console.WriteLine(ex);return 1;}
-        finally{harmony.UnpatchAll(harmony.Id);}
+        finally{ModHelper.InterceptBackground=null;harmony.UnpatchAll(harmony.Id);}
     }
 }

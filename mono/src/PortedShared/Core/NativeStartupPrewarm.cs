@@ -26,10 +26,10 @@ public sealed partial class Native34Solver
             ChildNodes+=nodes;
         }
     }
-    private SearchProgress AdvanceRefill(SearchSession session,int nodes,bool rectangular)
+    private SearchProgress AdvanceRefill(SearchSession session,int nodes,bool rectangular,CancellationToken cancellation)
     {
         var limits=_startupLimits;
-        if(limits==null)return session.Advance(nodes,64);
+        if(limits==null)return cancellation.CanBeCanceled?session.Advance(nodes,64,cancellation):session.Advance(nodes,64);
         var result=session.Advance(limits.Nodes(rectangular),4,limits.Cancellation);
         limits.Observe(rectangular,result.NewNodes);
         return result;

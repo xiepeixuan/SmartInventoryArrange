@@ -39,6 +39,18 @@ internal sealed partial class InventoryTransaction
     public string SessionContext=>_sessionContext.Value;
     // Called by the worker before search; every captured native value is already detached.
     internal void PrepareManaged(){foreach(var state in _initialStates)_ = state.Snapshot.Fingerprint;_ = SessionContext;_ = _instanceOrder;}
+    internal void PrepareManaged(System.Threading.CancellationToken cancellation)
+    {
+        foreach(var state in _initialStates)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            _=state.Snapshot.Fingerprint;
+        }
+        cancellation.ThrowIfCancellationRequested();
+        _=SessionContext;
+        cancellation.ThrowIfCancellationRequested();
+        _=_instanceOrder;
+    }
     public LayoutProblem Problem { get; }
     public IReadOnlyList<Placement> OriginalPlacements { get; }
     public int Width => Problem.Width;
