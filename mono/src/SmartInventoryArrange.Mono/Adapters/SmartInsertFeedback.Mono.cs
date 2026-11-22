@@ -13,6 +13,7 @@ internal static class SmartInsertFeedback
         internal readonly OpenInventories.Target Target;
         internal readonly long Lifecycle;
         internal ClosedInsertScope? Closed;
+        internal FacilityDropNotice? Facility;
         internal InsertPhase Phase;
         internal long AcceptedUnits;
         internal long RequestedUnits;
@@ -26,6 +27,15 @@ internal static class SmartInsertFeedback
     }
     internal static double Now=>Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
     internal static Attempt? Completed {get;private set;}
+    private static (string Text,long Order,double Until)? _facilityFailure;
+    internal static void NativeFacilityFailure(string text)=>_facilityFailure=(text,SmartInsertStatusGui.NewOrder(),Now+3);
+    internal static void ClearFacilityFailure()=>_facilityFailure=null;
+    internal static (string Text,long Order)? FacilityFailureText(double now)
+    {
+        if(_facilityFailure is not {} failure)return null;
+        if(now>=failure.Until){_facilityFailure=null;return null;}
+        return (failure.Text,failure.Order);
+    }
     internal static string StatusText(double now)
     {
         if(!SettingsRuntime.ShowSmartInsertStatus){Completed=null;return "";}
@@ -43,15 +53,15 @@ internal static class SmartInsertFeedback
     internal static void Painted(double now)
     {var a=Current??Completed;if(a!=null&&a.FirstPaint<0)a.FirstPaint=now;}
     internal static Attempt? Current {get;private set;}
-    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0,ClosedInsertScope? closed=null)
+    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0,ClosedInsertScope? closed=null,FacilityDropNotice? facility=null)
     {
-        Completed=null;
-        return Current=new(target,lifecycle){RequestedUnits=requestedUnits,Closed=closed};
+        Completed=null;ClearFacilityFailure();
+        return Current=new(target,lifecycle){RequestedUnits=requestedUnits,Closed=closed,Facility=facility};
     }
     internal static void Advance(Attempt? attempt,InsertPhase phase)
     {if(attempt!=null&&ReferenceEquals(Current,attempt))attempt.Phase=phase;}
     internal static void Cancel(Attempt? attempt=null)
-    {if(attempt==null){Current=null;Completed=null;return;}if(ReferenceEquals(Current,attempt))Current=null;if(ReferenceEquals(Completed,attempt))Completed=null;}
+    {if(attempt==null){Current=null;Completed=null;ClearFacilityFailure();return;}if(ReferenceEquals(Current,attempt))Current=null;if(ReferenceEquals(Completed,attempt))Completed=null;}
     internal static bool Visible(Attempt attempt)
     {
         var window=attempt.Target.Window;
@@ -97,14 +107,25 @@ internal static class SmartInsertFeedback
         if(partial){cn+="其余物品留在原处。";en+=" The rest remain at the source.";ru+=" Остальные предметы остались на месте.";}
         Finish(attempt,cn,GameLanguage.Russian?ru:en,3,true);
     }
+    private static bool FacilityFailure(Attempt? attempt)
+    {
+        if(attempt?.Facility is not {} facility||!ReferenceEquals(Current,attempt))return false;
+        Cancel(attempt);
+        facility.ShowFailure();
+        return true;
+    }
     internal static void NoLayout(Attempt? attempt)
     {
+        if(FacilityFailure(attempt))return;
         if(attempt?.AcceptedUnits>0){Success(attempt,true);return;}
         Finish(attempt,"本次未找到可用布局，物品留在原处。","No layout found in this attempt; items remain at the source.",3);
     }
     internal static void Failed(Attempt? attempt,bool restored)
-        =>Finish(attempt,restored?"腾位失败，已恢复该步骤操作前状态；请在日志搜索 SIA_SORT_ERROR。":"腾位失败，请在日志搜索 SIA_SORT_ERROR。",
+    {
+        if(FacilityFailure(attempt))return;
+        Finish(attempt,restored?"腾位失败，已恢复该步骤操作前状态；请在日志搜索 SIA_SORT_ERROR。":"腾位失败，请在日志搜索 SIA_SORT_ERROR。",
             restored?"Insertion failed; this step was rolled back. Search the log for SIA_SORT_ERROR.":"Insertion failed; search the log for SIA_SORT_ERROR.",5);
+    }
     internal static void Cancelled(Attempt? attempt)
         =>Finish(attempt,"库存或状态发生变化，本次腾位已取消。","Inventory or state changed; automatic insertion cancelled.",3);
     private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5,bool alwaysShow=false)

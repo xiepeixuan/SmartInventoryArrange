@@ -5,7 +5,7 @@ using HarmonyLib;
 
 namespace SmartInventoryArrange;
 
-internal enum CompatFeature { Scheduling, Undo, MakeRoom, AfterInsert, AltPlacement, Menu, DisabledMenu, SettingsInput, DragLifetime }
+internal enum CompatFeature { Scheduling, Undo, MakeRoom, AfterInsert, AltPlacement, Menu, DisabledMenu, SettingsInput, DragLifetime, FacilityDrop }
 
 // No disk reads, assembly loading, writes to other mods, or per-frame scans.
 // Availability is monotonic for this process: changing mod composition requires
@@ -24,6 +24,7 @@ internal static class StartupCompatibility
             CompatFeature.Undo=>!Issues.ContainsKey(CompatFeature.Scheduling),
             CompatFeature.MakeRoom or CompatFeature.AltPlacement=>Available(CompatFeature.Undo)&&!Issues.ContainsKey(CompatFeature.DragLifetime),
             CompatFeature.AfterInsert=>Available(CompatFeature.Undo),
+            CompatFeature.FacilityDrop=>Available(CompatFeature.MakeRoom),
             CompatFeature.DisabledMenu=>Available(CompatFeature.Menu),
             _=>true
         };
@@ -86,11 +87,12 @@ internal static class StartupCompatibility
         typeof(PostInsertNativeAccept),typeof(PostInsertSingleGesture),typeof(PostInsertGroupGesture),typeof(PostInsertQuickGesture),
         typeof(NativeArrangeUndoCapture),typeof(UnifiedMayUndoPatch),typeof(UnifiedCanUndoPatch),typeof(UnifiedUndoPatch),
         typeof(ContextInitPatch),typeof(ContextTriggerPatch),typeof(ContextSortOpenPatch),typeof(DisabledSortRightClickPatch),
-        typeof(SettingsPointerGuard),typeof(SettingsEscapeGuard)
+        typeof(SettingsPointerGuard),typeof(SettingsEscapeGuard),typeof(FacilityDropPreview)
     };
     internal static CompatFeature TypeFeature(Type patch)=>patch.Name switch
     {
         nameof(SmartInsertDragStart)=>CompatFeature.DragLifetime,
+        nameof(FacilityDropPreview)=>CompatFeature.FacilityDrop,
         nameof(FixedPlacementDrop)=>CompatFeature.AltPlacement,
         nameof(DisabledSortRightClickPatch)=>CompatFeature.DisabledMenu,
         nameof(ContextInitPatch) or nameof(ContextTriggerPatch) or nameof(ContextSortOpenPatch)=>CompatFeature.Menu,
@@ -149,6 +151,9 @@ internal static class StartupCompatibility
                     if(store?.FieldType!=typeof(Dictionary<GameGridInventory,List<(GameItem item,GridShape shape)>>))
                         throw new MissingFieldException("InventorySortHelper.undoSnapshots (expected native dictionary)");
                     break;
+                case nameof(FacilityDropPreview):
+                    Require(AccessTools.DeclaredMethod(typeof(RichTextGenerator),nameof(RichTextGenerator.InsertItemInOtherItem),
+                        new[]{typeof(GameItem),typeof(GameItem),typeof(bool),typeof(RichTextBuilder)}),"RichTextGenerator.InsertItemInOtherItem");break;
                 case nameof(DisabledSortRightClickPatch):
                     Unique<ItemContextHandler>("OnEventPress");
                     if(AccessTools.PropertyGetter(typeof(EmporiumOption),nameof(EmporiumOption.SortMenuDisabled))==null)

@@ -19,6 +19,8 @@ internal static class SmartInsertStatusGui
         bool ir=hasInsert&&SmartInsertFeedback.Current!=null,ar=hasArrange&&ArrangeFeedback.Running;
         bool useInsert=ir!=ar?ir:io>ao;
         long order=useInsert?io:ao;
+        if(SmartInsertFeedback.FacilityFailureText(now) is {} failure&&failure.Order>=Math.Max(_watermark,order))
+        {_watermark=failure.Order;_selectedInsert=false;return failure.Text;}
         if(order==0||order<_watermark)return "";
         _watermark=order;
         _selectedInsert=useInsert;

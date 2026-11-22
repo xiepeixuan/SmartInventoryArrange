@@ -71,13 +71,18 @@ internal static class SmartInsertController
     }
     internal static void Queue(SmartInsertRequest request)
     {
-        if(!SettingsRuntime.AutoInsert)return;
+        if(!SettingsRuntime.AutoInsert){request.FacilityNotice?.ShowFailure();return;}
         // Original drag handlers have completed; retain only still-present leftovers.
         var items=request.Items.Where(i=>ReferenceEquals(i.Item.parentInventory,i.Source)&&i.Item.unitCount>0)
             .Select(i=>i with{Amount=Math.Min(i.Item.unitCount,Math.Max(0,i.Amount-Math.Max(0,i.ObservedCount-i.Item.unitCount)))}).Where(i=>i.Amount>0).Select(i=>i with{ObservedCount=i.Item.unitCount,QueuedGeometry=UndoInventory.Geometry(i.Item.modifiedShape)}).ToArray();
         if(items.Length==0)return;
-        if(request.Undo.Invalid||request.Items.Any(i=>!request.Undo.MatchesNativeRemainder(i))){LogQueuedCancellation(request,"native-drop-undo-untracked");return;}
-        _pending=request with{Items=items,Epoch=Volatile.Read(ref _epoch),Feedback=SmartInsertFeedback.Queue(request.Target,request.Lifecycle,items.Sum(i=>(long)i.Amount),request.ClosedScope)};
+        if(request.Undo.Invalid||request.Items.Any(i=>!request.Undo.MatchesNativeRemainder(i)))
+        {LogQueuedCancellation(request,"native-drop-undo-untracked");request.FacilityNotice?.ShowFailure();return;}
+        var facility=request.FacilityNotice;
+        if(facility!=null&&!facility.Matches(items[0].Item,request.ClosedScope!.Owner))
+            facility=FacilityDropNotice.For(items[0].Item,request.ClosedScope.Owner);
+        _pending=request with{Items=items,Epoch=Volatile.Read(ref _epoch),FacilityNotice=facility,
+            Feedback=SmartInsertFeedback.Queue(request.Target,request.Lifecycle,items.Sum(i=>(long)i.Amount),request.ClosedScope,facility)};
         if(request.ClosedScope!=null)PostInsertArrange.RoomMakingClaimed();
         else PostInsertArrange.RoomMakingQueued(request.Target.Inventory);
     }
@@ -367,37 +372,51 @@ internal static class SmartInsertSingleDrop
     private static readonly System.Reflection.FieldInfo TargetItem=AccessTools.Field(typeof(ItemMouseDragHandler),"lastItem");
     private static readonly System.Reflection.FieldInfo Amount=AccessTools.Field(typeof(ItemMouseDragHandler),"currentRemove");
     private static readonly System.Reflection.FieldInfo? LastSlot=AccessTools.Field(typeof(ItemMouseDragHandler),"lastSlot");
-    private static void Prefix(ItemMouseDragHandler __instance,object[] __args,out SmartInsertRequest? __state)
+    private sealed record Drop(SmartInsertRequest? Request,FacilityDropNotice? Preview);
+    private static void Prefix(ItemMouseDragHandler __instance,object[] __args,out Drop? __state)
     {
-        __state=null;if(!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null)return;SmartInsertController.Cancel("new-single-drop");
+        __state=null;if(NativeInsertUndoCapture.Active!=null)return;
+        bool enabled=SettingsRuntime.AutoInsert;
+        if(enabled)SmartInsertController.Cancel("new-single-drop");
         try
         {
-            if(__args.Length>0&&__args[0] is true||Item.GetValue(__instance) is not GameItem item)return;
+            if(__args.Length>0&&__args[0] is true||Item.GetValue(__instance) is not GameItem item)
+            {FacilityDropPreview.Clear();return;}
+            var owner=TargetItem.GetValue(__instance) as GameItem;
+            var preview=FacilityDropPreview.Take(item,owner);
+            if(preview!=null)__state=new(null,preview);
+            if(!enabled)return;
 
             var incoming=new[]{(item,(int)Amount.GetValue(__instance)!)};
             var current=Target.GetValue(__instance) as GameInventory;
-            var owner=TargetItem.GetValue(__instance) as GameItem;
+            SmartInsertRequest? request=null;
             if(owner==null&&current is GameGridInventory target)
             {
-                __state=SmartInsertController.Capture(target,incoming);
-                if(__state!=null&&LastSlot?.GetValue(__instance) is SlotMarker slot&&ReferenceEquals(slot.inventory,target)&&slot.itemGridShape is {} shape)
-                    __state=__state with{DropAnchor=new(shape.minX-target.inventoryShape.minX,shape.minY-target.inventoryShape.minY)};
+                request=SmartInsertController.Capture(target,incoming);
+                if(request!=null&&LastSlot?.GetValue(__instance) is SlotMarker slot&&ReferenceEquals(slot.inventory,target)&&slot.itemGridShape is {} shape)
+                    request=request with{DropAnchor=new(shape.minX-target.inventoryShape.minX,shape.minY-target.inventoryShape.minY)};
             }
             else if(SettingsRuntime.IncludeHiddenPages&&current==null)
-                __state=ClosedInsertDrop.Resolve(owner,item as GameItemElement,incoming);
-            NativeInsertUndoCapture.Active=__state;
+                request=ClosedInsertDrop.Resolve(owner,item as GameItemElement,incoming,preview);
+            if(request!=null){__state=new(request,preview);NativeInsertUndoCapture.Active=request;}
         }
         catch(Exception ex){SortErrorRecord.External("smart-insert-drop-observe",ex,true);}
     }
-    private static void Postfix(SmartInsertRequest? __state)
+    private static void Postfix(Drop? __state)
     {
         if(__state==null)return;
-        if(ReferenceEquals(NativeInsertUndoCapture.Active,__state))NativeInsertUndoCapture.Active=null;
-        try{SmartInsertController.Queue(__state);}catch(Exception ex){SortErrorRecord.External("smart-insert-drop-complete",ex,true);}
+        var request=__state.Request;
+        if(ReferenceEquals(NativeInsertUndoCapture.Active,request))NativeInsertUndoCapture.Active=null;
+        try
+        {
+            if(request!=null)SmartInsertController.Queue(request);
+            else __state.Preview?.ShowFailure();
+        }
+        catch(Exception ex){SortErrorRecord.External("smart-insert-drop-complete",ex,true);__state.Preview?.ShowFailure();}
     }
-    private static Exception? Finalizer(SmartInsertRequest? __state,Exception? __exception)
+    private static Exception? Finalizer(Drop? __state,Exception? __exception)
     {
-        if(ReferenceEquals(NativeInsertUndoCapture.Active,__state))NativeInsertUndoCapture.Active=null;
+        if(__state?.Request is {} request&&ReferenceEquals(NativeInsertUndoCapture.Active,request))NativeInsertUndoCapture.Active=null;
         return __exception;
     }
 }
@@ -458,5 +477,9 @@ internal static class SmartInsertDragStart
         yield return AccessTools.Method(typeof(ItemMouseDragHandler),"StartDrag");
         yield return AccessTools.Method(typeof(ItemMultiSelectHandler),"StartGroupDrag");
     }
-    private static void Prefix(){FixedPlacementController.Cancel();if(SettingsRuntime.AutoInsert)SmartInsertController.Cancel("new-drag");}
+    private static void Prefix()
+    {
+        FacilityDropPreview.Clear();SmartInsertFeedback.ClearFacilityFailure();
+        FixedPlacementController.Cancel();if(SettingsRuntime.AutoInsert)SmartInsertController.Cancel("new-drag");
+    }
 }

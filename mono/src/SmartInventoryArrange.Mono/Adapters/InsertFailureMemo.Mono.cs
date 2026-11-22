@@ -22,7 +22,13 @@ internal static class InsertFailureMemo
             foreach(var pose in m.Orientations){signature.Add(pose.GameOrientation);signature.Add(pose.Mask.Signature);signature.Add(pose.Rotated);}
             items[i]=signature.Finish();
         }
-        var scope=request.ClosedScope==null?InsertFailureScope.Open:request.ClosedScope.Specified?InsertFailureScope.SpecifiedTab:InsertFailureScope.ContainerIcon;
+        var scope=request.ClosedScope switch
+        {
+            null=>InsertFailureScope.Open,
+            {Specified:true}=>InsertFailureScope.SpecifiedTab,
+            {Facility:true}=>InsertFailureScope.StorageFacility,
+            _=>InsertFailureScope.ContainerIcon
+        };
         return InsertFailureFingerprint.Route(scope,request.KeepContainers,request.DefaultOrientation,FixedRules.Revision,request.DropAnchor,pages,items);
     }
     internal static InsertFailureKey? Captured(string route,InsertInventorySnapshot[] snapshots)
