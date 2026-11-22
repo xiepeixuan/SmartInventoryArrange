@@ -110,7 +110,7 @@ public static class InsertBudgetTiersChecks
                 foreach(var _ in InventoryTransaction.LightInsertPage.Steps(page,false,x=>light=x)){}
                 LayoutProblem? model=null;Placement[]? poses=null;
                 foreach(var _ in light!.Expand(original,(p,q)=>{model=p;poses=q;})){}
-                string Key(LayoutProblem p,IReadOnlyList<Placement> q)=>InsertReplayKey.Of(p,q,Array.Empty<LayoutItem>(),null,InsertPlanner.Pass.GlobalOnly,0,0,0,true);
+                string Key(LayoutProblem p,IReadOnlyList<Placement> q)=>InsertGeometryKey.Of(p,q);
                 Check(Key(full.Problem,full.OriginalPlacements)==Key(model!,poses!),"pure geometry key equals complete native model with padded irregular flipped shape");
             }
             mod.OnDisable();

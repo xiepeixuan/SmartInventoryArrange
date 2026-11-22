@@ -58,7 +58,11 @@ internal sealed partial class UnifiedSettingsGui
         void Feature(SettingsAction a,string hint,string name)
         {A(a,Padding,y,ContentWidth);y+=RowHeight+HintGap;V(name,ChildX,y,ChildWidth,H(hint,ChildWidth));y+=H(hint,ChildWidth);}
         Feature(SettingsAction.DefaultOrientation,OrientationHint,"orientation-hint");G("auto-group");
-        Feature(SettingsAction.AutoInsert,InsertHint,"insert-hint");y+=ChildGap;A(SettingsAction.AutoInsertHidden,ChildX,y,ChildWidth);y+=RowHeight+FunctionGap;
+        Feature(SettingsAction.AutoInsert,InsertHint,"insert-hint");y+=ChildGap;A(SettingsAction.AutoInsertHidden,ChildX,y,ChildWidth);
+        y+=RowHeight+HintGap;
+        float closedTextX=ChildX+MarkerGutter,closedWidth=Right-closedTextX;
+        float closedHeight=H(SettingsRuntime.HiddenInsertHint,closedWidth);
+        V("insert-hidden-hint",closedTextX,y,closedWidth,closedHeight);y+=closedHeight+FunctionGap;
         Feature(SettingsAction.AfterInsert,AfterInsertHint,"after-hint");y+=ChildGap;
         y=LayoutAfterScopes(y,s=>W(s));y+=FunctionGap;
         Feature(SettingsAction.FixedPlacement,FixedPlacementHint,"alt-hint");G("keys-group");
@@ -153,8 +157,8 @@ internal sealed partial class UnifiedSettingsGui
         Experiment(SettingsAction.DefaultOrientation,OrientationCaption,SettingsRuntime.DefaultOrientation);Hint("orientation-hint",OrientationHint);
         Group(_view["auto-group"].y,"自动功能","Automatic features");
         Experiment(SettingsAction.AutoInsert,InsertCaption,SettingsRuntime.AutoInsert);Hint("insert-hint",InsertHint);
-        Control(SettingsAction.AutoInsertHidden,R("也处理没打开的容器和标签页","Also handle closed containers and hidden tabs",
-            "Также для закрытых контейнеров и скрытых вкладок"),SettingsRuntime.IncludeHiddenPages);
+        Control(SettingsAction.AutoInsertHidden,SettingsRuntime.HiddenInsertCaption,SettingsRuntime.IncludeHiddenPages);
+        Hint("insert-hidden-hint",SettingsRuntime.HiddenInsertHint);
         Experiment(SettingsAction.AfterInsert,AfterInsertCaption,SettingsRuntime.ArrangeAfterInsert);Hint("after-hint",AfterInsertHint);
         DrawAfterScopes();
         Experiment(SettingsAction.FixedPlacement,AltCaption,SettingsRuntime.FixedPlacement);Hint("alt-hint",FixedPlacementHint);

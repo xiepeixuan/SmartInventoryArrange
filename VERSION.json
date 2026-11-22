@@ -1,13 +1,13 @@
 {
-  "version": "3.17.66",
-  "assemblyVersion": "3.17.66.0",
+  "version": "3.17.67",
+  "assemblyVersion": "3.17.67.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "User confirmed the exact 3.17.66 release candidate in game. The uploaded ZIP matches that verified candidate.",
+  "userRuntimeFeedback": "3.17.67 is a local release candidate awaiting in-game confirmation. Published fields below refer to 3.17.66.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
-    "visual": 502,
+    "visual": 628,
     "ranges": 1356,
     "layouts": 208,
     "rules": 42,

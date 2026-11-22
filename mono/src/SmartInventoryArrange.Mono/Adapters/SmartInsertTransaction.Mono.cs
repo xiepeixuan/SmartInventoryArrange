@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Diagnostics;
 using SmartInventoryArrange.Core;
 
 namespace SmartInventoryArrange;
@@ -8,15 +7,13 @@ internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,in
 internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartInsertItem[] Items,long Epoch,long Lifecycle,bool DefaultOrientation,bool KeepContainers,InsertUndo Undo,SmartInsertFeedback.Attempt? Feedback=null)
 {
     internal Cell? DropAnchor {get;init;}
-    internal InsertWork Work {get;private set;}=new(0);
+    internal InsertWork Work {get;}=new(0);
     internal InsertBudgetTable.Rule SelectBudget(int usable,int pages)
     {
         var rule=InsertBudgetTable.Get(usable,pages);
         Work.ExtendTo(rule.EquivalentMs);
-        Timing.Budget(usable,rule);
         return rule;
     }
-    internal InsertTiming Timing {get;init;}=new();
     internal ClosedInsertScope? ClosedScope {get;init;}
     internal bool AcceptsNativePage(GameGridInventory? inventory)=>ClosedScope is {} scope?
         scope.NativeOrder.Any(x=>ReferenceEquals(x.Grid,inventory)):ReferenceEquals(Target.Inventory,inventory);
@@ -41,6 +38,16 @@ internal sealed class InsertInventorySnapshot
             yield return 0;
         }
         AssertOriginal("capture-inventory",true);
+    }
+    internal void AppendFailureFingerprint(InsertFailureFingerprint content)
+    {
+        content.Add(NativeIdentity.Of(Inventory).ToInt64());content.Add(_geometry);content.Add(Entries.Count);
+        foreach(var entry in Entries)
+        {
+            content.Add(NativeIdentity.Of(entry.Item).ToInt64());content.Add(entry.Identifier);content.Add(entry.UniqueId);
+            content.Add(entry.Count);content.Add(entry.Anchored);content.Add(entry.Types);content.Add(entry.Geometry);
+            content.Add(_states[entry.Item].Snapshot.Fingerprint);
+        }
     }
     internal void AssertOriginal(string stage="original",bool allowTemperatureRebase=false)
     {

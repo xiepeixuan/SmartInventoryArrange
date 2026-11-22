@@ -16,7 +16,7 @@ public sealed class SmartArrangeMonoMod : IMod
         bool firstProfile=SettingsRuntime.FirstProfile(config);
         SmartArrangeMod.KeepContainers=config.Define("KeepContainers",true,"Arrangement",()=>GameLanguage.Text("保留原位排列时保留原位","Keep selected items in place in Keep-in-Place Arrange"),()=>GameLanguage.Text("有储物窗口的容器、机器、充能器、电池和能量阵列保持原位。","Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."),false);
         SettingsRuntime.Initialize(config,firstProfile);
-        MonoLog.Msg("SmartInventoryArrange 3.17.67-test.3 initialized.");
+        MonoLog.Msg("SmartInventoryArrange 3.17.67 initialized.");
     }
     public void OnEnable()
     {
@@ -57,6 +57,10 @@ public sealed class SmartArrangeMonoMod : IMod
             if(ModHelper.RunInBackground(MonoDiagnostics.ModId,hostToken =>
             {
                 using var linked=CancellationTokenSource.CreateLinkedTokenSource(lifetime,hostToken);
+                if(linked.IsCancellationRequested)return;
+                try{if(StartupCompatibility.Available(CompatFeature.MakeRoom))_=InsertStartupPrewarm.Run(linked.Token);}
+                catch(OperationCanceledException) when(linked.IsCancellationRequested){return;}
+                catch(Exception ex){MonoLog.Warning("Make-room prewarm skipped: "+ex.GetType().Name);}
                 if(!linked.IsCancellationRequested)_=global::SmartInventoryArrange.Core.StartupPrewarm.Run(linked.Token);
             },null))return;
         }
