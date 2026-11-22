@@ -221,13 +221,8 @@ public static class ClosedInsertChecks
             }
             gui.Activate(SettingsAction.AutoInsertHidden);
             Check(SettingsRuntime.IncludeHiddenPages,"disabled parent prevents toggling hidden child");
-            InsertTiming.Flush();
-            var diagnostics=ModHelper.Data.Where(kv=>kv.Key.Contains("/Timing/insert-",StringComparison.Ordinal)).Select(kv=>kv.Value).ToArray();
-            Check(diagnostics.All(csv=>csv.Split('\n',StringSplitOptions.RemoveEmptyEntries).Length==2&&
-                    csv.StartsWith("operation,pages,filteredPages,usableCells",StringComparison.Ordinal))&&
-                diagnostics.Any(csv=>csv.StartsWith("operation",StringComparison.Ordinal)&&csv.Split('\n')[1].StartsWith("A,",StringComparison.Ordinal))&&
-                diagnostics.Any(csv=>csv.Split('\n')[1].StartsWith("B,",StringComparison.Ordinal)),
-                "test-only CSV keeps the old headers and records A/B drops");
+            Check(!ModHelper.Data.Keys.Any(k=>k.Contains("/Timing/")||k.EndsWith(".csv",StringComparison.OrdinalIgnoreCase)),
+                "no test timing files written by any closed path");
             Console.WriteLine($"CLOSED_INSERT_CONTRACT PASS {checks}/{checks} zeroResidentCrossPage=True nativeApaDoubles=True");
             return 0;
         }

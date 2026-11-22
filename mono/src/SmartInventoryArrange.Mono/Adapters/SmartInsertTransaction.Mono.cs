@@ -16,7 +16,6 @@ internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartIns
     }
     internal ClosedInsertScope? ClosedScope {get;init;}
     internal FacilityDropNotice? FacilityNotice {get;init;}
-    internal InsertTiming Timing {get;init;}=new();
     internal bool AcceptsNativePage(GameGridInventory? inventory)=>ClosedScope is {} scope?
         scope.NativeOrder.Any(x=>ReferenceEquals(x.Grid,inventory)):ReferenceEquals(Target.Inventory,inventory);
 }

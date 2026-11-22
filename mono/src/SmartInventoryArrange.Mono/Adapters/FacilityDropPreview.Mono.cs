@@ -47,7 +47,7 @@ internal static class FacilityDropPreview
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.FacilityDrop,__exception,__originalMethod);
 
-    internal static void Clear(){_deferred=null;InsertTiming.TakePreview();}
+    internal static void Clear()=>_deferred=null;
     internal static FacilityDropNotice? Take(GameItem? item,GameItem? owner)
     {
         var deferred=_deferred;_deferred=null;
@@ -57,7 +57,6 @@ internal static class FacilityDropPreview
     {
         if(!SmartArrangeMod.Lifecycle.Enabled||ItemMouseDragHandler.current is not {IsDraggingItem:true} handler||
             !ReferenceEquals(handler.GetCurrentItem(),__0))return true;
-        InsertTiming.Preview(__0,__1,__2?"native-ready-preview":"native-failure-preview");
         if(__2||!SettingsRuntime.AutoInsert||!SettingsRuntime.IncludeHiddenPages||
             !StartupCompatibility.Available(CompatFeature.FacilityDrop)||SettingsRuntime.Gui?.Model.IsOpen==true)return true;
         try
@@ -73,7 +72,6 @@ internal static class FacilityDropPreview
             // The verified native ShowTooltip returns immediately on null.
             // Hide a previous hover preview only on this matched branch.
             OverlayHandler.current?.HideTooltip();
-            InsertTiming.Preview(__0,__1,"none");
             __result=null;
             return false;
         }

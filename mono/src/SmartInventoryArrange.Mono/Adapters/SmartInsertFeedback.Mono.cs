@@ -14,7 +14,6 @@ internal static class SmartInsertFeedback
         internal readonly long Lifecycle;
         internal ClosedInsertScope? Closed;
         internal FacilityDropNotice? Facility;
-        internal InsertTiming? Timing;
         internal InsertPhase Phase;
         internal long AcceptedUnits;
         internal long RequestedUnits;
@@ -54,10 +53,10 @@ internal static class SmartInsertFeedback
     internal static void Painted(double now)
     {var a=Current??Completed;if(a!=null&&a.FirstPaint<0)a.FirstPaint=now;}
     internal static Attempt? Current {get;private set;}
-    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0,ClosedInsertScope? closed=null,FacilityDropNotice? facility=null,InsertTiming? timing=null)
+    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0,ClosedInsertScope? closed=null,FacilityDropNotice? facility=null)
     {
         Completed=null;ClearFacilityFailure();
-        return Current=new(target,lifecycle){RequestedUnits=requestedUnits,Closed=closed,Facility=facility,Timing=timing};
+        return Current=new(target,lifecycle){RequestedUnits=requestedUnits,Closed=closed,Facility=facility};
     }
     internal static void Advance(Attempt? attempt,InsertPhase phase)
     {if(attempt!=null&&ReferenceEquals(Current,attempt))attempt.Phase=phase;}
@@ -106,30 +105,30 @@ internal static class SmartInsertFeedback
         string en=madeRoom?$"Made room in “{name}”, page {tabs}.":$"Inserted into “{name}”, page {tabs}.";
         string ru=madeRoom?$"Освобождено место в «{name}», стр. {tabs}.":$"Предметы помещены в «{name}», стр. {tabs}.";
         if(partial){cn+="其余物品留在原处。";en+=" The rest remain at the source.";ru+=" Остальные предметы остались на месте.";}
-        Finish(attempt,cn,GameLanguage.Russian?ru:en,3,true,prompt:partial?"mod-partial":madeRoom?"mod-room-made":"mod-inserted");
+        Finish(attempt,cn,GameLanguage.Russian?ru:en,3,true);
     }
     private static bool FacilityFailure(Attempt? attempt)
     {
         if(attempt?.Facility is not {} facility||!ReferenceEquals(Current,attempt))return false;
         Cancel(attempt);
-        if(facility.ShowFailure()&&attempt.Timing!=null)attempt.Timing.Prompt="native-failure";
+        facility.ShowFailure();
         return true;
     }
     internal static void NoLayout(Attempt? attempt)
     {
         if(FacilityFailure(attempt))return;
         if(attempt?.AcceptedUnits>0){Success(attempt,true);return;}
-        Finish(attempt,"本次未找到可用布局，物品留在原处。","No layout found in this attempt; items remain at the source.",3,prompt:"mod-no-layout");
+        Finish(attempt,"本次未找到可用布局，物品留在原处。","No layout found in this attempt; items remain at the source.",3);
     }
     internal static void Failed(Attempt? attempt,bool restored)
     {
         if(FacilityFailure(attempt))return;
         Finish(attempt,restored?"腾位失败，已恢复该步骤操作前状态；请在日志搜索 SIA_SORT_ERROR。":"腾位失败，请在日志搜索 SIA_SORT_ERROR。",
-            restored?"Insertion failed; this step was rolled back. Search the log for SIA_SORT_ERROR.":"Insertion failed; search the log for SIA_SORT_ERROR.",5,prompt:"mod-failed");
+            restored?"Insertion failed; this step was rolled back. Search the log for SIA_SORT_ERROR.":"Insertion failed; search the log for SIA_SORT_ERROR.",5);
     }
     internal static void Cancelled(Attempt? attempt)
-        =>Finish(attempt,"库存或状态发生变化，本次腾位已取消。","Inventory or state changed; automatic insertion cancelled.",3,prompt:"mod-cancelled");
-    private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5,bool alwaysShow=false,string prompt="mod-success")
+        =>Finish(attempt,"库存或状态发生变化，本次腾位已取消。","Inventory or state changed; automatic insertion cancelled.",3);
+    private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5,bool alwaysShow=false)
     {
         if(attempt==null||!ReferenceEquals(Current,attempt))return;
         bool visible=Visible(attempt);Current=null;
@@ -138,7 +137,6 @@ internal static class SmartInsertFeedback
         // A quick successful operation stays silent; failures/partial results remain useful.
         if(!alwaysShow&&attempt.Finished-attempt.Started<.15&&attempt.FirstPaint<0&&attempt.RequestedUnits>0&&attempt.AcceptedUnits>=attempt.RequestedUnits)return;
         attempt.Result=GameLanguage.Chinese?chinese:GameLanguage.Russian?RussianText.Translate(english):english;
-        if(attempt.Timing!=null)attempt.Timing.Prompt=prompt;
         Completed=attempt;
     }
 }
