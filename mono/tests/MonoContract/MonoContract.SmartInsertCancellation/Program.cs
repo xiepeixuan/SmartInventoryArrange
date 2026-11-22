@@ -14,7 +14,7 @@ public static class InsertCancellationProbe
         {
             bool modified=Environment.GetEnvironmentVariable("SIA_CANCEL_FIXED")!="0";
             var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();SettingsRuntime.SetAutoInsert(true);
-            foreach(var patch in new[]{typeof(SmartInsertSingleDrop),typeof(SmartInsertDragStart),typeof(SmartInsertSplitBegin),typeof(SmartInsertSplitCreated),typeof(SmartInsertWorkerBarrier)})harmony.CreateClassProcessor(patch).Patch();
+            foreach(var patch in new[]{typeof(SmartInsertSingleDrop),typeof(SmartInsertDragStart),typeof(SmartInsertSplitBegin),typeof(SmartInsertSplitCreated),typeof(SmartInsertWorkerBarrier),typeof(SmartInsertCaptureBarrier)})harmony.CreateClassProcessor(patch).Patch();
             int id=70000;var results=new List<object>();
             GameItem Item(string name,int w,int h,int x=0,int y=0)=>new(){identifier=name,Name=name,uniqueId=++id,modifiedShape=GridShape.Rect(w,h,x,y),itemTypes=new(){"MATERIAL"}};
             int checks=0;void Check(bool condition,string label){checks++;if(!condition)throw new Exception(label);}
@@ -111,13 +111,38 @@ public static class InsertCancellationProbe
             Check(ReferenceEquals(square.parentInventory,queuedSource)&&SmartInsertController.LastOutcome=="no-layout","geometrically impossible union leaves source unchanged");
             Check(MelonLogger.Lines.Any(l=>l.StartsWith("Smart insert:",StringComparison.Ordinal)&&l.Contains("outcome=no-layout")&&l.Contains("attempts=0")&&l.Contains("stop=necessary-local")),"proven immovable divider stops before global attempts");
             MelonLogger.Lines.Clear();SmartInsertController.Queue(SmartInsertController.Capture(blocked,new[]{(square,1)})!);SmartInsertController.Tick();
-            var coroutine=MelonCoroutines.Jobs.Single();Check(coroutine.MoveNext(),"capture yields before host disposal");((IDisposable)coroutine).Dispose();MelonCoroutines.Jobs.Clear();
+            var coroutine=MelonCoroutines.Jobs.Single();
+            // Without a deterministic slice boundary this tiny capture can
+            // finish in one tick, starting the worker before disposal instead.
+            SmartInsertCaptureBarrier.Yield=true;
+            try{Check(coroutine.MoveNext()&&SmartInsertCaptureBarrier.Yielded,"capture yields before host disposal");}
+            finally{SmartInsertCaptureBarrier.Yield=false;((IDisposable)coroutine).Dispose();MelonCoroutines.Jobs.Clear();}
             Check(!SmartInsertController.Busy&&ReferenceEquals(square.parentInventory,queuedSource),"host disposal releases capture without transferring");
-            Check(MelonLogger.Lines.Any(l=>l.Contains("SIA_INSERT_CANCEL")&&l.Contains("host-coroutine-disposed")),"host disposal retains cancellation reason");
+            Check(MelonLogger.Lines.Any(l=>l.Contains("SIA_INSERT_CANCEL")&&l.Contains("stage=capture")&&l.Contains("host-coroutine-disposed")),"host disposal retains cancellation reason");
             mod.OnDisable();Console.WriteLine($"INSERT_CANCELLATION_SAFETY PASS cases=18/18 checks={checks}/{checks} nativeSlotConfirmation=True genuineChangesRejected=True queuedReasons=True UnityGameLaunched=False exit=0");return 0;
         }
         catch(Exception e){Console.WriteLine(e);return 1;}
         finally{MelonLogger.BeforeMsg=null;harmony.UnpatchAll(harmony.Id);}
+    }
+}
+
+[HarmonyPatch(typeof(InsertInventorySnapshot),nameof(InsertInventorySnapshot.Capture))]
+internal static class SmartInsertCaptureBarrier
+{
+    internal static bool Yield,Yielded;
+    private static void Postfix(ref IEnumerable<int> __result)
+    {
+        if(Yield)__result=OneCaptureSlice(__result);
+    }
+    private static IEnumerable<int> OneCaptureSlice(IEnumerable<int> real)
+    {
+        using var steps=real.GetEnumerator();
+        if(steps.MoveNext())
+        {
+            Yielded=true;
+            yield return 1; // production CaptureFrameBudget's explicit yield sentinel
+        }
+        while(steps.MoveNext())yield return steps.Current;
     }
 }
 
