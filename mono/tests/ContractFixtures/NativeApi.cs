@@ -124,3 +124,19 @@ namespace Il2Cpp {
  public sealed class MachineryPanel:PixelElement {public string role="";public bool isHidden;public PixelElement? content;public MachineryPanel(string role,PixelElement? content=null){this.role=role;this.content=content;handler.element=this;}}
  public static class MachineHelper {public static int ModuleLookups;public static GameGridInventory? GetModuleInv(GameItem item){ModuleLookups++;if(item.ModuleLookupThrows)throw new InvalidOperationException("unknown custom machine layout");return item.ModuleGrid;}}
 }
+
+namespace Il2Cpp {
+ public sealed class MachineryPanelRow:PixelElement
+ {
+  public bool searchUsingPriority;
+  public Dictionary<string,MachineryPanel> Panels=new();
+  public MachineryPanel? GetPanel(string role)=>Panels.TryGetValue(role,out var panel)?panel:null;
+ }
+ public sealed class MachineryTabs:PixelElement
+ {
+  public List<GameInventory> Tabs=new();
+  public int selected;
+  public int count=>Tabs.Count;
+  public GameInventory? GetTabInventory(int index)=>index>=0&&index<Tabs.Count?Tabs[index]:null;
+ }
+}

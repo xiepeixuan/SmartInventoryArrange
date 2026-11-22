@@ -13,6 +13,7 @@ public static partial class RenderHandler
 public static class GeneralHelper
 {
     public static bool MayPlayerInsertInto(Il2Cpp.GameInventory inventory)=>inventory is Il2Cpp.GameGridInventory grid&&grid.InsertAllowed;
+    public static bool MayPlayerInsertInto(Il2Cpp.GameItem item)=>item!=null;
 }
 public static class DirectoryMaster
 {
