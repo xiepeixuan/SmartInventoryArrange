@@ -219,6 +219,82 @@ public static class PostInsertArrangeChecks
             Check(ArrangeUndo.Start(room.target),"room-making undo kept");MelonCoroutines.Drain();
             Check(room.source.childItems.Contains(room.incoming)&&room.source.childItems.Contains(blocked),"existing room-making undo keeps its original transfer semantics");
 
+            var parity=new[]
+            {
+                (Name:"small",Height:6,Disabled:0,Default:true,Gun:false,Fixed:false,Open:true,Layered:true),
+                (Name:"300-usable",Height:16,Disabled:20,Default:true,Gun:false,Fixed:false,Open:false,Layered:true),
+                (Name:"301-usable",Height:16,Disabled:19,Default:true,Gun:false,Fixed:false,Open:false,Layered:true),
+                (Name:"large-gun",Height:16,Disabled:0,Default:true,Gun:true,Fixed:false,Open:false,Layered:true),
+                (Name:"fixed-fallback",Height:16,Disabled:0,Default:true,Gun:false,Fixed:true,Open:true,Layered:false),
+                (Name:"gun-and-fixed",Height:16,Disabled:0,Default:true,Gun:true,Fixed:true,Open:false,Layered:true),
+                (Name:"vertical",Height:16,Disabled:0,Default:false,Gun:false,Fixed:false,Open:false,Layered:false)
+            };
+            var differences=new List<string>();
+            foreach(var row in parity)
+            {
+                (string Input,string Output,bool Layered) Compare(bool automatic)
+                {
+                    Reset();SmartArrangeMod.Invalidate();SmartArrangeMod.ClearLayeredFinalResults();
+                    SettingsRuntime.SetDefaultOrientation(row.Default);SettingsRuntime.SetShortcutPreserve(row.Fixed);
+                    var source=new GameGridInventory(4,4);
+                    var grid=new GameGridInventory(20,row.Height);
+                    for(int k=0;k<row.Disabled;k++)grid.inventoryShape.Disabled.Add((k,row.Height-1));
+                    GameItem Token(int n,string name,GridShape shape,string? kind=null)
+                    {
+                        var token=Item(name);
+                        token.uniqueId=150000+n;token.modifiedShape=shape;
+                        if(kind!=null)token.itemTypes.Add(kind);
+                        return token;
+                    }
+                    var arrival=Token(0,"after-insert-arrival",GridShape.Rect(1,1));
+                    source.Add(arrival);
+                    for(int k=0;k<8;k++)
+                        grid.Add(Token(k+1,k%2==0?"after-insert-bars":"after-insert-boxes",
+                            new GridShapeBuilder(GridShape.Rect(2,k%2==0?1:2,1+k%4*4,1+k/4*3,k%2))
+                                .SetFlipped(k%3==0).Build()));
+                    if(row.Gun)
+                        for(int k=0;k<2;k++)
+                            grid.Add(Token(10+k,"after-insert-firearm",new GridShape
+                            {
+                                minX=k*6,minY=9,orientation=k,flipped=k!=0,BaseWidth=4,BaseHeight=2,
+                                DefaultCells=new[]{(0,0),(1,0),(2,0),(3,0),(0,1)}
+                            },"FIREARM"));
+                    var pinned=row.Fixed?Token(20,"after-insert-battery",GridShape.Rect(2,1,16,10),"ENERGY_CELL"):null;
+                    if(pinned!=null)grid.Add(pinned);
+                    string? fixedBefore=pinned==null?null:UndoInventory.Geometry(pinned.modifiedShape);
+                    if(row.Open||!automatic)Visible(source,grid);
+                    else{Visible(source);grid.handler.gameObject.SetActive(false);}
+                    if(automatic)Drop(arrival,()=>Transfer(grid,arrival,16,2));else Transfer(grid,arrival,16,2);
+                    string input=Pose(grid);
+                    Check(ReferenceEquals(arrival.parentInventory,grid)&&source.childItems.Count==0,"paired starting layout contains the native deposit "+row.Name);
+                    Check(PostInsertArrange.PendingCount==(automatic?1:0),"only a native player gesture schedules the paired automatic test "+row.Name);
+                    if(automatic)Pump();
+                    else
+                    {
+                        SmartArrangeMod.Run(grid,row.Fixed);MelonCoroutines.Drain();
+                        Check(ArrangeFeedback.CurrentNotice?.Outcome==ArrangeOutcome.Applied,"paired manual succeeds "+row.Name);
+                    }
+                    bool layered=Requests()==0&&MelonLogger.Lines.Any(l=>l.StartsWith("Smart arrange search complete:",StringComparison.Ordinal));
+                    string output=Pose(grid);
+                    Check(output!=input&&grid.Validations==1,"paired arrangement commits once "+row.Name);
+                    Check(grid.childItems.All(item=>grid.CheckInventorySlotStillValid(item,item.modifiedShape,item.modifiedState)),
+                        "paired native slot validation "+row.Name);
+                    if(pinned!=null)Check(UndoInventory.Geometry(pinned.modifiedShape)==fixedBefore,"paired preserved item pose "+row.Name);
+                    Check(ArrangeUndo.Start(grid),"paired layout has undo "+row.Name);MelonCoroutines.Drain();
+                    Check(Pose(grid)==input&&ReferenceEquals(arrival.parentInventory,grid)&&source.childItems.Count==0,
+                        "paired undo restores post-deposit layout only "+row.Name);
+                    return (input,output,layered);
+                }
+
+                var manualResult=Compare(false);var automaticResult=Compare(true);
+                Check(manualResult.Input==automaticResult.Input,"same post-deposit snapshot "+row.Name);
+                bool samePose=manualResult.Output==automaticResult.Output;
+                bool sameRoute=manualResult.Layered==row.Layered&&automaticResult.Layered==row.Layered;
+                Console.WriteLine($"PARITY scenario={row.Name} manual={(manualResult.Layered?"layered":"legacy")} automatic={(automaticResult.Layered?"layered":"legacy")} samePose={samePose} fixed={row.Fixed}");
+                if(!samePose||!sameRoute)differences.Add(row.Name);
+            }
+            Check(differences.Count==0,"manual/post-insert route or pose mismatch: "+string.Join(", ",differences));
+
             Reset();SettingsRuntime.Gui!.Activate(SettingsAction.AfterInsert);
             Check(!SettingsRuntime.ArrangeAfterInsert&&ModHelper.GetConfig(MonoDiagnostics.ModId).Saved["ArrangeAfterSuccessfulInsert"]=="False","F6 saves opt-in");
             foreach(var (code,label) in new[]{("zh-Hans","放入后自动整理"),("en","Arrange after putting items in"),("ru","Сортировать после помещения предметов")})
