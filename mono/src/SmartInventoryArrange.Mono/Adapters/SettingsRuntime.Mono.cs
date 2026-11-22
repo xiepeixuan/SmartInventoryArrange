@@ -98,8 +98,8 @@ internal static class SettingsRuntime
         catch(Exception ex){MonoLog.Warning("Auto-insert opt-in migration could not be persisted; retry on next initialization: "+ex.Message);}
     }
     internal static void Enable(){if(Config==null)throw new InvalidOperationException("Settings config missing.");GameLanguage.Reset();Gui=new UnifiedSettingsGui(Config);FixedRules.SaveInitial();OrientationIntro.Initialize();SettingsIntro.Initialize(Gui.Model);ReleaseNotice.Initialize();}
-    internal static void Disable(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("mod-disabled");Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
-    internal static void SceneChanged(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("scene-changed");Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
+    internal static void Disable(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("mod-disabled");InsertTiming.Flush();Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
+    internal static void SceneChanged(){CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("scene-changed");InsertTiming.Flush();Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
     internal static void SetDefaultOrientation(bool value)
     {
         bool changed=DefaultOrientation!=value;
@@ -139,7 +139,7 @@ public sealed class SmartSettingsDriver : MonoBehaviour
     {
         if(!SmartArrangeMod.Lifecycle.Enabled)return;
         var first=OnFirstUpdate;OnFirstUpdate=null;first?.Invoke();
-        try {CaptureFrameClock.SampleIdle();GameLanguage.Tick();SettingsRuntime.Gui?.Update();SmartInsertController.Tick();OpenInventoryBatch.Tick();double now=SmartInsertFeedback.Now;PostInsertArrange.Tick(now);OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
+        try {InsertTiming.OnFrame();CaptureFrameClock.SampleIdle();GameLanguage.Tick();SettingsRuntime.Gui?.Update();SmartInsertController.Tick();OpenInventoryBatch.Tick();double now=SmartInsertFeedback.Now;PostInsertArrange.Tick(now);OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
         catch(Exception ex){OpenInventoryBatch.Clear();SortErrorRecord.External("settings-batch-update",ex);}
     }
     private void OnGUI(){SettingsRuntime.Gui?.Draw();SmartInsertStatusGui.Draw();}

@@ -109,7 +109,7 @@ public static class InsertCancellationProbe
             WindowsHandler.current.visibleWindows.Clear();WindowsHandler.current.visibleWindows.AddRange(new[]{sourceWindow,new PixelWindow{Visible=true,childElement=blocked}});
             ItemMouseDragHandler.current=new(){currentItem=square,lastInventory=blocked,currentRemove=1};ItemMouseDragHandler.current.EndDrag();SmartInsertController.Tick();MelonCoroutines.Drain();
             Check(ReferenceEquals(square.parentInventory,queuedSource)&&SmartInsertController.LastOutcome=="no-layout","geometrically impossible union leaves source unchanged");
-            Check(MelonLogger.Lines.Any(l=>l.StartsWith("Smart insert:",StringComparison.Ordinal)&&l.Contains("outcome=no-layout")&&l.Contains("attempts=1")),"no-layout retains actual attempt count");
+            Check(MelonLogger.Lines.Any(l=>l.StartsWith("Smart insert:",StringComparison.Ordinal)&&l.Contains("outcome=no-layout")&&l.Contains("attempts=0")&&l.Contains("stop=necessary-local")),"proven immovable divider stops before global attempts");
             MelonLogger.Lines.Clear();SmartInsertController.Queue(SmartInsertController.Capture(blocked,new[]{(square,1)})!);SmartInsertController.Tick();
             var coroutine=MelonCoroutines.Jobs.Single();Check(coroutine.MoveNext(),"capture yields before host disposal");((IDisposable)coroutine).Dispose();MelonCoroutines.Jobs.Clear();
             Check(!SmartInsertController.Busy&&ReferenceEquals(square.parentInventory,queuedSource),"host disposal releases capture without transferring");

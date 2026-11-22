@@ -34,7 +34,7 @@ internal static class SmartInsertController
         error.Write(new OperationCanceledException(reason),warning:true,category:"cancelled");
         MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage=queued, requested={request.Items.Length}, inventory={NativeIdentity.Of(request.Target.Inventory)}, reason={OneLine(reason)}");
     }
-    internal static SmartInsertRequest? Capture(GameGridInventory target,IReadOnlyList<(GameItem Item,int Amount)> items,ClosedInsertScope? closed=null)
+    internal static SmartInsertRequest? Capture(GameGridInventory target,IReadOnlyList<(GameItem Item,int Amount)> items,ClosedInsertScope? closed=null,long released=0)
     {
         NativeIdentity.AssertMainThread();
         if(!SettingsRuntime.AutoInsert||!SmartArrangeMod.Lifecycle.Enabled||items.Count==0||items.Count>256||
@@ -67,7 +67,7 @@ internal static class SmartInsertController
             requests.Add(new(item,source,requested,item.unitCount,UndoInventory.Geometry(item.modifiedShape),"\u0001insert:"+item.identifier+"\u001f"+item.uniqueId.ToString("D10")+":"+requests.Count.ToString("D4"),sourceWindow));
         }
         if(requests.Count==0)return null;
-        return new(visible,requests.ToArray(),Volatile.Read(ref _epoch),SmartArrangeMod.Lifecycle.Generation,SettingsRuntime.DefaultOrientation,SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve),new()){ClosedScope=closed};
+        return new(visible,requests.ToArray(),Volatile.Read(ref _epoch),SmartArrangeMod.Lifecycle.Generation,SettingsRuntime.DefaultOrientation,SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve),new()){ClosedScope=closed,Timing=new(released)};
     }
     internal static void Queue(SmartInsertRequest request)
     {
@@ -81,7 +81,11 @@ internal static class SmartInsertController
         // Original drag handlers have completed; retain only still-present leftovers.
         var items=request.Items.Where(i=>ReferenceEquals(i.Item.parentInventory,i.Source)&&i.Item.unitCount>0)
             .Select(i=>i with{Amount=Math.Min(i.Item.unitCount,Math.Max(0,i.Amount-Math.Max(0,i.ObservedCount-i.Item.unitCount)))}).Where(i=>i.Amount>0).Select(i=>i with{ObservedCount=i.Item.unitCount,QueuedGeometry=UndoInventory.Geometry(i.Item.modifiedShape)}).ToArray();
-        if(items.Length==0){request.Timing.Finish("native-only",request.Work);return;}
+        if(items.Length==0)
+        {
+            request.Timing.Geometry(Usable(request.Target.Inventory));
+            request.Timing.Finish("native-only",request.Work);return;
+        }
         if(request.Undo.Invalid||request.Items.Any(i=>!request.Undo.MatchesNativeRemainder(i))){LogQueuedCancellation(request,"native-drop-undo-untracked");return;}
         _pending=request with{Items=items,Epoch=Volatile.Read(ref _epoch),Feedback=SmartInsertFeedback.Queue(request.Target,request.Lifecycle,items.Sum(i=>(long)i.Amount),request.ClosedScope)};
         if(request.ClosedScope!=null)PostInsertArrange.RoomMakingClaimed();
@@ -127,6 +131,13 @@ internal static class SmartInsertController
             if(field!=null)return field+" inventory="+NativeIdentity.Of(i.Source)+" item="+i.Item.identifier+":"+i.Item.uniqueId;
         }
         return null;
+    }
+    private static int Usable(GameGridInventory inventory)
+    {
+        var shape=inventory.inventoryShape;
+        int cells=0,w=shape.width,h=shape.height,x0=shape.minX,y0=shape.minY;
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(shape.Get(x+x0,y+y0)==0)cells++;
+        return cells;
     }
     private static string OneLine(string value)=>value.Replace('\r',' ').Replace('\n',' ').Replace('\u001f','/');
     private static IEnumerator Execute(SmartInsertRequest request)
@@ -181,9 +192,10 @@ internal static class SmartInsertController
             Check();
             long epoch=request.Epoch,start=InsertTiming.Start();
             var detached=models!;
+            long left=request.Work.Remaining;
             var work=request.Work.For(problem,detached.Length);
-            _worker=GameWork.Run(token=>InsertPlanner.Plan(problem,originals,detached,
-                ()=>token.IsCancellationRequested||epoch!=Volatile.Read(ref _epoch),250000,request.DropAnchor,pass,work,betterThan));
+            _worker=GameWork.Run(token=>request.Timing.Solve(problem,originals,detached,request.DropAnchor,pass,betterThan,250000,work,left,
+                ()=>token.IsCancellationRequested||epoch!=Volatile.Read(ref _epoch)));
             while(!_worker.IsCompleted)
             {
                 var reason=EligibilityFailure(request);
@@ -223,7 +235,9 @@ internal static class SmartInsertController
             if(stack)
             {
                 stage="native-stack";SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Commit);
+                long commitStart=InsertTiming.Start();
                 int stacked=SmartInsertStacks.Try(request,snapshots,()=>Eligible(request,true));
+                if(stacked>0)request.Timing.Commit(commitStart);
                 if(stacked>0)
                 {
                     var remaining=request.Items.Select(i=>i with{Amount=Math.Min(i.Item.unitCount,Math.Max(0,i.Amount-(i.ObservedCount-i.Item.unitCount))),
@@ -232,6 +246,7 @@ internal static class SmartInsertController
                     request.Undo.Publish();
                     SmartInsertFeedback.Stacked(request.Feedback,stacked);
                     request.Timing.Involved=1;
+                    request.Timing.Geometry(Usable(target));
                     if(remaining.Length>0){_pending=request with{Items=remaining};SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Queued);}
                     else{SmartInsertFeedback.Success(request.Feedback,false);request.Timing.Finish("stacked",request.Work);}
                     LastOutcome="stacked";
@@ -245,11 +260,20 @@ internal static class SmartInsertController
             foreach(var step in Capture(InventoryTransaction.LightInsertPage.Steps(target,request.KeepContainers,v=>light=v)))yield return step;
             models=request.Items.Select(i=>InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,request.DefaultOrientation)).ToArray();
             request.Timing.Capture(1,"light",stamp);light!.AssertCurrent();
+            request.SelectBudget(InsertBudgetTable.Usable(light.Problem.Usable),1);
             stage="solve";
             SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Solve);
             foreach(var step in Search(light.Problem,light.Originals,InsertPlanner.Pass.LocalOnly,0))yield return step;
             result=solved!;
-            if(result.IncomingIds.Length<result.MaxByArea&&request.Work.Remaining>0)
+            bool full=result.IncomingIds.Length<result.MaxByArea&&request.Work.Remaining>0;
+            if(full)
+            {
+                stamp=InsertTiming.Start();
+                full=InsertPlanner.MightImprove(light.Problem,light.Originals,models,result.IncomingIds.Length);
+                request.Timing.Phase("necessary",stamp);
+                if(!full)request.Timing.Early++;
+            }
+            if(full)
             {
                 stage="capture-target-model";stamp=InsertTiming.Start();
                 foreach(var step in Capture(InventoryTransaction.CaptureSteps(target,request.KeepContainers,value=>tx=value)))yield return step;
@@ -277,7 +301,8 @@ internal static class SmartInsertController
             stamp=InsertTiming.Start();
             light.AssertCurrent();
             transfer=tx!=null?new(tx,request,snapshots):new(light,request,snapshots);
-            transfer.Commit(result,CommitEligible);
+            try{transfer.Commit(result,CommitEligible);}
+            finally{request.Timing.Commit(stamp);}
             request.Timing.Phase("commit-verify-undo",stamp);
             request.Timing.Involved=1;
             var old=light.Originals.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
@@ -352,17 +377,18 @@ internal static class SmartInsertSingleDrop
         try
         {
             if(__args.Length>0&&__args[0] is true||Item.GetValue(__instance) is not GameItem item)return;
+            long stamp=InsertTiming.Start();
             var incoming=new[]{(item,(int)Amount.GetValue(__instance)!)};
             var current=Target.GetValue(__instance) as GameInventory;
             var owner=TargetItem.GetValue(__instance) as GameItem;
             if(owner==null&&current is GameGridInventory target)
             {
-                __state=SmartInsertController.Capture(target,incoming);
+                __state=SmartInsertController.Capture(target,incoming,released:stamp);
                 if(__state!=null&&LastSlot?.GetValue(__instance) is SlotMarker slot&&ReferenceEquals(slot.inventory,target)&&slot.itemGridShape is {} shape)
                     __state=__state with{DropAnchor=new(shape.minX-target.inventoryShape.minX,shape.minY-target.inventoryShape.minY)};
             }
             else if(SettingsRuntime.IncludeHiddenPages&&current==null)
-                __state=ClosedInsertDrop.Resolve(owner,item as GameItemElement,incoming);
+                __state=ClosedInsertDrop.Resolve(owner,item as GameItemElement,incoming,stamp);
             NativeInsertUndoCapture.Active=__state;
         }
         catch(Exception ex){SortErrorRecord.External("smart-insert-drop-observe",ex,true);}
@@ -396,14 +422,15 @@ internal static class SmartInsertGroupDrop
         __state=null;if(!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null)return;SmartInsertController.Cancel("new-group-drop");
         try
         {
+            long stamp=InsertTiming.Start();
             if((bool)Precise.Invoke(null,null)!)return;
             var items=((IEnumerable)Selected.GetValue(__instance)!).Cast<GameItem>().ToArray();
             var hit=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
             if(items.Contains(hit))hit=null;
             var incoming=items.Select(i=>(i,i.unitCount)).ToArray();
             var current=hit==null?RenderHandler.RaycastFindParentElement<GameInventory>(Input.mousePosition):null;
-            if(current is GameGridInventory target)__state=SmartInsertController.Capture(target,incoming);
-            else if(SettingsRuntime.IncludeHiddenPages&&current==null)__state=ClosedInsertDrop.Resolve(hit,null,incoming);
+            if(current is GameGridInventory target)__state=SmartInsertController.Capture(target,incoming,released:stamp);
+            else if(SettingsRuntime.IncludeHiddenPages&&current==null)__state=ClosedInsertDrop.Resolve(hit,null,incoming,stamp);
             NativeInsertUndoCapture.Active=__state;
         }
         catch(Exception ex){SortErrorRecord.External("smart-insert-group-observe",ex,true);}
