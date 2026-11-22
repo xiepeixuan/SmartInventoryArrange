@@ -30,7 +30,15 @@ internal sealed class InsertUndo
     }
     private readonly Dictionary<GameItem,Change> _changes=new();
     private readonly Dictionary<GameGridInventory,string> _grids=new();
+    private ClosedInsertScope? _closedScope;
+    private InsertInventorySnapshot[] _closedAfter=Array.Empty<InsertInventorySnapshot>();
     internal bool AltPlacement {get;init;}
+    internal void SealClosed(ClosedInsertScope scope,IEnumerable<GameGridInventory> grids)
+    {
+        var guard=grids.Concat(Inventories).Distinct().Select(grid=>new InsertInventorySnapshot(grid)).ToArray();
+        foreach(var snapshot in guard)foreach(var _ in snapshot.Capture()){}
+        _closedScope=scope;_closedAfter=guard;
+    }
     internal bool Invalid {get;private set;}
     internal int Count=>_changes.Count;
     internal IEnumerable<GameGridInventory> Inventories=>_grids.Keys;
@@ -82,8 +90,12 @@ internal sealed class InsertUndo
         {
             if(Invalid||!eligible()||ItemMouseDragHandler.current?.IsDraggingItem==true||ItemMultiSelectHandler.current?.IsGroupDragging==true)
                 throw new InvalidOperationException("Insertion undo expired or a drag is active.");
+            foreach(var snapshot in _closedAfter)
+                try{snapshot.AssertOriginal("undo-closed-page");}
+                catch(OperationCanceledException){throw Changed("page");}
             foreach(var g in _grids)
-                if(!OpenInventories.Contains(g.Key,requireSortable:!AltPlacement&&!BatchInventoryPolicy.IsShowcase(g.Key))||UndoInventory.Geometry(g.Key.inventoryShape)!=g.Value)
+                if(!(OpenInventories.Contains(g.Key,requireSortable:!AltPlacement&&!BatchInventoryPolicy.IsShowcase(g.Key))||_closedScope?.Owns(g.Key)==true)||
+                    UndoInventory.Geometry(g.Key.inventoryShape)!=g.Value)
                     throw new Rejected("撤销未完成：请重新打开相关容器，容器布局必须未改变。","Undo unavailable: reopen the affected containers; their grids must be unchanged.");
             AssertSide(false);
             if(changes.GroupBy(c=>c.Identifier,StringComparer.Ordinal).Any(g=>g.Sum(c=>(long)c.Before.Count-c.After.Count)!=0))
@@ -251,7 +263,7 @@ internal static class NativeInsertUndoCapture
         try
         {
             var receiver=__instance.targetItem;
-            if(!ReferenceEquals(receiver?.parentInventory??__instance.inventory,request.Target.Inventory)||
+            if(!request.AcceptsNativePage((receiver?.parentInventory??__instance.inventory) as GameGridInventory)||
                 !request.Items.Any(i=>ReferenceEquals(i.Item,item)&&ReferenceEquals(i.Source,item.parentInventory)))return;
             __state=new(request,item,InsertUndo.Pose.Read(item),receiver,receiver!=null?InsertUndo.Pose.Read(receiver):default);
         }
@@ -267,7 +279,7 @@ internal static class NativeInsertUndoCapture
             var actual=obs.Receiver??__instance.item??throw new InvalidOperationException("Native drop did not return an item.");
             var after=InsertUndo.Pose.Read(actual);
             var sourceAfter=InsertUndo.Pose.Read(obs.Item);
-            if(!ReferenceEquals(after.Inventory,obs.Request.Target.Inventory)||
+            if(!obs.Request.AcceptsNativePage(after.Inventory)||
                 (ReferenceEquals(actual,obs.Item)?after.Count!=obs.Source.Count||__result!=obs.Source.Count:
                     obs.Source.Count-sourceAfter.Count!=__result||after.Count-(obs.Receiver!=null?obs.ReceiverPose.Count:0)!=__result))
                 throw new InvalidOperationException("Native drop quantity or target changed during observation.");

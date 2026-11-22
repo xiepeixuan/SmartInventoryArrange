@@ -1,0 +1,459 @@
+using System.Threading.Tasks;
+using HarmonyLib;
+using SmartInventoryArrange.Core;
+using UnityEngine;
+namespace SmartInventoryArrange;
+
+internal static class ClosedInsertDrop
+{
+    private static readonly System.Reflection.MethodInfo? FindTab=AccessTools.Method(typeof(MachineryTabs),"FindDropInventoryAt",
+        new[]{typeof(Vector2),typeof(TreeNodeRender),typeof(PixelElement)});
+    // Same argument/branch order as the native EndDrag/EndGroupDrag. No tab
+    // history. If the helper is absent, only explicit storage icons can qualify.
+    internal static SmartInsertRequest? Resolve(GameItem? owner,GameItemElement? dragged,IReadOnlyList<(GameItem Item,int Amount)> requests)
+    {
+        if(!StartupCompatibility.Available(CompatFeature.Undo)||requests.Count==0||requests.Count>256)return null;
+        GameGridInventory? exact=null;
+        if(owner==null)
+        {
+            if(FindTab==null)return null;
+            exact=FindTab.Invoke(null,new object?[]{(Vector2)Input.mousePosition,dragged?.fakeBackground,(dragged as object) as PixelElement}) as GameGridInventory;
+            owner=exact?.GetParentItem();
+        }
+        else if(requests.Any(r=>ReferenceEquals(r.Item,owner)||r.Item.identifier==owner.identifier&&owner.MayStack(r.Item)))return null;
+        if(owner==null||ClosedInsertScope.Capture(owner,exact) is not {} scope)return null;
+        return SmartInsertController.Capture(scope.NativeOrder[0].Grid,requests,scope);
+    }
+}
+
+internal sealed class ClosedInsertOperation
+{
+    private sealed class Page
+    {
+        internal readonly ClosedInsertScope.Page Target;
+        internal readonly GameItem[] Residents;
+        internal readonly string Signature;
+        internal readonly bool[,] Free,CanMove;
+        internal readonly int X,Y,W,H;
+        internal InventoryTransaction.LightInsertPage? Light;
+        internal readonly List<Landing> Direct=new();
+        internal Page(ClosedInsertScope.Page page,bool keep)
+        {
+            Target=page;
+            var grid=page.Grid;var shape=grid.inventoryShape;
+            X=shape.minX;Y=shape.minY;W=shape.width;H=shape.height;
+            Residents=grid.childItems.ToArray();
+            Free=new bool[W,H];CanMove=new bool[W,H];
+            for(int y=0;y<H;y++)for(int x=0;x<W;x++)Free[x,y]=CanMove[x,y]=shape.Get(x+X,y+Y)==0;
+            foreach(var item in Residents)
+            {
+                var pose=item.modifiedShape;
+                bool stays=NativeRules.IsAnchored(item)||!item.MayRemove()||keep&&FixedRules.PreserveGeometry(item);
+                int xx=pose.minX-X,yy=pose.minY-Y,w=pose.globalWidth,h=pose.globalHeight;
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+                {
+                    if(pose.Get(x+xx+X,y+yy+Y)==0)continue;
+                    if(x+xx<0||y+yy<0||x+xx>=W||y+yy>=H||!Free[x+xx,y+yy])
+                        throw new InvalidOperationException("Invalid native occupancy during closed-page filtering.");
+                    Free[x+xx,y+yy]=false;
+                    if(stays)CanMove[x+xx,y+yy]=false;
+                }
+            }
+            Signature=Fingerprint();
+        }
+        private string Fingerprint()
+        {
+            var grid=Target.Grid;
+            // No item names, traits or scores in the cheap preflight; content
+            // checking of native callbacks is done by the transaction journal.
+            return UndoInventory.Geometry(grid.inventoryShape)+"|"+string.Join("|",grid.childItems.Select(i=>
+                $"{NativeIdentity.Of(i)}:{i.unitCount}:{UndoInventory.Geometry(i.modifiedShape)}"));
+        }
+        internal void AssertCurrent()
+        {if(Fingerprint()!=Signature)throw new OperationCanceledException("Closed-page fingerprint changed before commit.");Light?.AssertCurrent();}
+    }
+    private sealed record Incoming(SmartInsertItem Item,LayoutItem Model,int Units);
+    private sealed record Landing(Page Page,Incoming Incoming,int Units,Placement? Pose,GameItem? Receiver);
+    private sealed record Choice(Page Page,InsertPlan Plan,Incoming[] Accepted,int Rank,InventoryTransaction? Full)
+    {
+        internal int Units=>Accepted.Sum(i=>i.Units);
+        internal int ActualMoved
+        {
+            get
+            {
+                var byId=Plan.Placements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
+                return Page.Light!.Originals.Count(o=>byId.TryGetValue(o.StableId,out var p)&&
+                    (p.X!=o.X||p.Y!=o.Y||p.GameOrientation!=o.GameOrientation||p.Mask.Signature!=o.Mask.Signature));
+            }
+        }
+    }
+    private readonly SmartInsertRequest _request;
+    private readonly ClosedInsertScope _scope;
+    internal bool Success {get;private set;}
+    internal InsertPlan? Plan {get;private set;}
+    private InsertTiming Timing=>_request.Timing;
+    internal ClosedInsertOperation(SmartInsertRequest request)
+    {_request=request;_scope=request.ClosedScope!;}
+
+    internal IEnumerable<int> Run(Func<IEnumerable<int>,IEnumerable<int>> collect,Action check,Func<bool> eligible,
+        Action<Task<InsertPlan>?> track)
+    {
+        check();long stamp=InsertTiming.Start();
+        var incoming=_request.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToList();
+        var pageList=new List<Page>();
+        // Filter reads occupancy/bounds/movability only. It avoids building a
+        // solver model for tabs that won't be searched.
+        foreach(var tab in _scope.NativeOrder)
+        {
+            if(_scope.Owns(tab.Grid))pageList.Add(new Page(tab,_request.KeepContainers));
+        }
+        var pages=pageList.ToArray();
+        var remaining=new List<Incoming>(incoming);
+        if(!_scope.Specified)
+        {
+            var reservedStack=new Dictionary<GameItem,int>();
+            foreach(var page in pages)
+            {
+                check();
+                foreach(var i in remaining.ToArray())
+                {
+                    var grid=page.Target.Grid;
+                    if(!grid.MayHaveValidInventorySlot(i.Item.Item))continue;
+                    int left=i.Units;
+                    foreach(var receiver in page.Residents)
+                    {
+                        if(left==0)break;
+                        if(receiver.identifier!=i.Item.Item.identifier||!receiver.MayStack(i.Item.Item))continue;
+                        var slot=receiver.GetStackSlot(i.Item.Item);
+                        if(slot==null||!ReferenceEquals(slot.targetItem,receiver))continue;
+                        int bound=Math.Min(left,Math.Max(0,slot.numTransfer-reservedStack.GetValueOrDefault(receiver)));
+                        if(bound==0)continue;
+                        reservedStack[receiver]=reservedStack.GetValueOrDefault(receiver)+bound;
+                        page.Direct.Add(new(page,i,bound,null,receiver));left-=bound;
+                    }
+                    if(left>0&&TryDirect(page,i,left) is {} at)
+                    {page.Direct.Add(new(page,i,left,at,null));foreach(var c in at.Mask.Cells)page.Free[at.X+c.X,at.Y+c.Y]=false;left=0;}
+                    int atIndex=remaining.IndexOf(i);
+                    if(left==0)remaining.RemoveAt(atIndex);
+                    else if(left!=i.Units)remaining[atIndex]=i with{Units=left};
+                }
+            }
+        }
+        var ranked=remaining.Count==0?Array.Empty<(Page Page,Incoming[] Items)>():
+            pages.Select(page=>(Page:page,Items:remaining.Where(i=>page.Target.Grid.MayHaveValidInventorySlot(i.Item.Item)).ToArray()))
+            .Where(p=>p.Items.Length>0&&InventorySortHelper.CanSort(p.Page.Target.Grid)&&
+                p.Items.Any(i=>i.Model.Orientations.Any(o=>AnyFit(p.Page.CanMove,o.Mask))))
+            .OrderByDescending(p=>p.Page.Residents.Count(item=>p.Items.Any(i=>i.Model.ItemId==item.identifier))).ToArray();
+        Timing.AfterFilter=ranked.Length;Timing.Phase("filter-direct",stamp);
+        Choice? best=null;
+        for(int rank=0;rank<Math.Min(5,ranked.Length);rank++)
+        {
+            var (page,items)=ranked[rank];check();stamp=InsertTiming.Start();
+            foreach(var step in collect(InventoryTransaction.LightInsertPage.Steps(page.Target.Grid,_request.KeepContainers,v=>page.Light=v)))yield return step;
+            page.AssertCurrent();Timing.Capture(page.Target.Tab,"light",stamp);
+            var (board,originals)=Union(page,page.Light!.Problem,page.Light.Originals,false);
+            foreach(var step in Search(board,originals,items,page,rank,InsertPlanner.Pass.LocalOnly,null))yield return step;
+            if(best?.Accepted.Length==remaining.Count)break;
+        }
+        if(ranked.Length>0&&best?.Accepted.Length!=remaining.Count&&_request.Work.Remaining>0)
+        {
+            var (page,items)=ranked[0];check();stamp=InsertTiming.Start();
+            InventoryTransaction? tx=null;
+            foreach(var step in collect(InventoryTransaction.CaptureSteps(page.Target.Grid,_request.KeepContainers,value=>tx=value)))yield return step;
+            page.AssertCurrent();Timing.Capture(page.Target.Tab,"full",stamp);
+            var (board,originals)=Union(page,tx!.Problem,tx.OriginalPlacements,true);
+            foreach(var step in Search(board,originals,items,page,0,InsertPlanner.Pass.GlobalOnly,tx))yield return step;
+        }
+
+        var actions=pages.SelectMany(p=>p.Direct).ToList();
+        if(best is {} choice)
+        {
+            Plan=choice.Plan;
+            var newIds=choice.Accepted.Select(i=>i.Item.Id).ToHashSet(StringComparer.Ordinal);
+            if(choice.Full!=null)
+            {
+                var ids=newIds.Concat(choice.Page.Direct.Where(l=>l.Pose!=null).Select(l=>l.Incoming.Item.Id)).Distinct().ToArray();
+                var order=choice.Accepted.Concat(choice.Page.Direct.Where(l=>l.Pose!=null).Select(l=>l.Incoming))
+                    .Select(i=>InstanceOrderNative.ReadRaw(i.Item.Item,i.Item.Id).Materialize()).ToArray();
+                Plan=choice.Full.OrderInsertPlan(Plan with{IncomingIds=ids},order);
+            }
+            var poses=Plan.Placements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
+            for(int j=0;j<actions.Count;j++)
+                if(ReferenceEquals(actions[j].Page,choice.Page)&&actions[j].Pose!=null)
+                    actions[j]=actions[j] with{Pose=poses[actions[j].Incoming.Item.Id]};
+            foreach(var i in choice.Accepted)actions.Add(new(choice.Page,i,i.Units,poses[i.Item.Id],null));
+        }
+        if(actions.Count==0){SmartInsertFeedback.NoLayout(_request.Feedback);yield break;}
+        var affected=actions.Select(x=>x.Page).Distinct().ToArray();
+        // Native pushes from the original gesture already accepted their
+        // portion. Their receipts remain in the same undo group.
+        var scopes=actions.Select(l=>l.Incoming.Item.Source).Concat(affected.Select(p=>p.Target.Grid)).Concat(_request.Undo.Inventories).Distinct()
+            .Select(g=>new InsertInventorySnapshot(g)).ToArray();
+        stamp=InsertTiming.Start();
+        foreach(var snapshot in scopes)foreach(var step in collect(snapshot.Capture()))yield return step;
+        Timing.Phase("captureTransfer",stamp);
+        check();
+        if(affected.Any(p=>!_scope.Owns(p.Target.Grid)))throw new OperationCanceledException("Closed page not ready.");
+        foreach(var p in affected)p.AssertCurrent();
+        stamp=InsertTiming.Start();
+        SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Commit);
+        Commit(actions,best,scopes,eligible);
+        foreach(var page in affected)PostInsertArrange.RoomMakingQueued(page.Target.Grid);
+        Timing.Phase("commit-verify-undo",stamp);
+        Timing.Involved=_request.Undo.Inventories.Count(g=>_request.AcceptsNativePage(g));Timing.Moved=best?.ActualMoved??0;
+        int units=actions.Sum(l=>l.Units);
+        SmartInsertFeedback.Stacked(_request.Feedback,units);
+        SmartInsertFeedback.ClosedSuccess(_request.Feedback,_scope.Owner.GetDisplayName(false)??_scope.Owner.identifier,
+            string.Join("/",affected.Select(p=>p.Target.Tab).OrderBy(x=>x)),best!=null,units<incoming.Sum(i=>i.Units));
+        Success=true;
+
+        IEnumerable<int> Search(LayoutProblem board,IReadOnlyList<Placement> original,Incoming[] items,Page page,int rank,InsertPlanner.Pass pass,InventoryTransaction? full)
+        {
+            var models=pass==InsertPlanner.Pass.GlobalOnly?items.Select(i=>InventoryTransaction.CaptureInsertModel(i.Item.Item,i.Item.Id,_request.DefaultOrientation)).ToArray():
+                items.Select(i=>i.Model).ToArray();
+            long stageStamp=InsertTiming.Start();
+            var work=_request.Work.For(board,models.Length);
+            SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Solve);
+            var task=GameWork.Run(token=>InsertPlanner.Plan(board,original,models,()=>token.IsCancellationRequested||!SmartInsertController.RequestCurrent(_request.Epoch),250000,null,pass,work));
+            track(task);
+            while(!task.IsCompleted){check();yield return 0;}
+            var result=task.GetAwaiter().GetResult();track(null);check();
+            Timing.Phase(pass==InsertPlanner.Pass.GlobalOnly?"global":"local",stageStamp);Timing.Nodes+=result.Nodes;Timing.Probes+=result.LocalProbes;
+            if(!result.Complete)yield break;
+            var selected=result.IncomingIds.ToHashSet(StringComparer.Ordinal);
+            var candidate=new Choice(page,result,items.Where(i=>selected.Contains(i.Item.Id)).ToArray(),rank,full);
+            if(best==null||candidate.Accepted.Length>best.Accepted.Length||
+                candidate.Accepted.Length==best.Accepted.Length&&(candidate.Units>best.Units||
+                candidate.Units==best.Units&&(candidate.ActualMoved<best.ActualMoved||
+                candidate.ActualMoved==best.ActualMoved&&candidate.Rank<best.Rank)))best=candidate;
+        }
+    }
+
+    private (LayoutProblem Board,Placement[] Originals) Union(Page page,LayoutProblem board,IReadOnlyList<Placement> originals,bool full)
+    {
+        var docs=board.Items.ToList();
+        var q=originals.ToList();
+        var order=new Dictionary<string,int>(board.CategoryOrder,StringComparer.Ordinal);
+        foreach(var landing in page.Direct.Where(l=>l.Pose!=null))
+        {
+            var item=full?InventoryTransaction.CaptureInsertModel(landing.Incoming.Item.Item,landing.Incoming.Item.Id,_request.DefaultOrientation):
+                landing.Incoming.Model;
+            var p=landing.Pose! with{Category=item.PrimaryCategory};
+            docs.Add(item);q.Add(p);
+            if(!order.ContainsKey(p.Category))order[p.Category]=order.Count;
+        }
+        return (new(){Width=board.Width,Height=board.Height,Fixed=board.Fixed,Usable=board.Usable,Items=docs,CategoryOrder=order},q.ToArray());
+    }
+
+    private static bool AnyFit(bool[,] free,ShapeMask m)
+    {
+        for(int y=0;y+m.Height<=free.GetLength(1);y++)for(int x=0;x+m.Width<=free.GetLength(0);x++)
+            if(m.Cells.All(c=>free[x+c.X,y+c.Y]))return true;
+        return false;
+    }
+    private Placement? TryDirect(Page page,Incoming i,int left)
+    {
+        var target=page.Target.Grid;
+        foreach(var o in i.Model.Orientations)
+            for(int y=0;y+o.Mask.Height<=page.H;y++)for(int x=0;x+o.Mask.Width<=page.W;x++)
+            {
+                if(!o.Mask.Cells.All(c=>page.Free[x+c.X,y+c.Y]))continue;
+                var p=new Placement(i.Item.Id,x,y,o.GameOrientation,o.Mask,i.Model.PrimaryCategory,o.Rotated);
+                var native=InventoryTransaction.InsertTarget(i.Item.Item,p,target);
+                var slot=target.TryInventorySlot(i.Item.Item,left,native,i.Item.Item.modifiedState);
+                if(slot!=null&&slot.targetItem==null&&slot.numTransfer>=left)return p;
+            }
+        return null;
+    }
+    private void Commit(IReadOnlyList<Landing> actions,Choice? choice,InsertInventorySnapshot[] scopes,Func<bool> eligible)
+    {
+        NativeIdentity.AssertMainThread();
+        var expected=new Dictionary<GameItem,(GameGridInventory? Grid,int Count)>();
+        var origins=new Dictionary<GameItem,InsertUndo.Pose>();
+        var changedShape=new HashSet<GameItem>();
+        foreach(var snapshot in scopes)
+        {
+            snapshot.AssertOriginal("closed-before-plan",true);
+            foreach(var entry in snapshot.Entries)
+            {
+                expected.Add(entry.Item,(snapshot.Inventory,entry.Count));
+                origins.Add(entry.Item,new(snapshot.Inventory,entry.Count,entry.Shape,entry.Geometry));
+            }
+        }
+        foreach(var l in actions)
+            if(!expected.TryGetValue(l.Incoming.Item.Item,out var before)||!ReferenceEquals(before.Grid,l.Incoming.Item.Source)||
+                !GeneralHelper.MayPlayerInsertInto(l.Page.Target.Grid)||!l.Page.Target.Grid.MayHaveValidInventorySlot(l.Incoming.Item.Item))
+                throw new OperationCanceledException("Closed insertion native rules changed before commit.");
+        if(actions.GroupBy(l=>l.Incoming.Item.Item).Any(g=>g.Sum(l=>l.Units)>expected[g.Key].Count||
+            g.Key.MaxNumRemove()<g.Sum(l=>l.Units)||!g.Key.MayRemove()))
+            throw new OperationCanceledException("Closed insertion source counts or permissions changed.");
+        if(!eligible())throw new OperationCanceledException("Closed insertion scope changed.");
+        var moves=new List<(Landing Action,SmartInsertTransaction.Move Native,int ReceiverBefore)>();
+        bool residentStaged=false,recording=false;
+        try
+        {
+            if(choice!=null)
+            {
+                var page=choice.Page;
+                var full=choice.Full;
+                var light=page.Light!;
+                var originals=light.Originals.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
+                var residents=Plan!.Placements.Where(p=>originals.ContainsKey(p.StableId)).ToArray();
+                if(!Native34Solver.ValidateLayout(Plan.Problem,Plan.Placements))throw new InvalidOperationException("Invalid closed union.");
+                int translations=residents.Count(p=>p.X!=originals[p.StableId].X||p.Y!=originals[p.StableId].Y);
+                bool moving=full!=null||translations>0;
+                if(moving)
+                {
+                    residentStaged=true;
+                    if(full!=null)
+                    {
+                        full.ValidateOrientationPolicy(residents);
+                        full.Apply(residents);
+                    }
+                    else light.ApplyLocal(residents,translations);
+                }
+                if(full!=null)full.AssertInsertResidents(residents);
+                else light.AssertResidents(residents);
+                foreach(var actual in page.Residents)
+                    if(UndoInventory.Geometry(actual.modifiedShape)!=origins[actual].Geometry)changedShape.Add(actual);
+            }
+            foreach(var l in actions)
+            {
+                if(!eligible())throw new OperationCanceledException("Closed insertion expired during commit.");
+                var request=l.Incoming.Item;var item=request.Item;var grid=l.Page.Target.Grid;
+                if(!ReferenceEquals(item.parentInventory,request.Source)||!item.MayRemove()||item.MaxNumRemove()<l.Units||
+                    !grid.MayHaveValidInventorySlot(item))throw new InvalidOperationException("Closed insertion source or target changed.");
+                SlotMarker? slot;
+                int receiverBefore=0;
+                if(l.Receiver is {} receiver)
+                {
+                    if(!ReferenceEquals(receiver.parentInventory,grid)||!receiver.MayStack(item))throw new InvalidOperationException("Closed insertion stack target changed.");
+                    receiverBefore=receiver.unitCount;slot=receiver.GetStackSlot(item);
+                }
+                else
+                {
+                    var shape=InventoryTransaction.InsertTarget(item,l.Pose!,grid);
+                    slot=grid.TryInventorySlot(item,l.Units,shape,item.modifiedState);
+                }
+                if(slot==null||slot.numTransfer<l.Units||!ReferenceEquals(slot.targetItem,l.Receiver))
+                    throw new InvalidOperationException("Native slot rejected a closed insertion reservation.");
+                var move=new SmartInsertTransaction.Move(request){Slot=slot};
+                moves.Add((l,move,receiverBefore));
+                try{SmartInsertSplitJournal.Active=move;move.Accepted=slot.TryAcceptOnce(l.Units);}
+                finally{SmartInsertSplitJournal.Active=null;}
+                if(move.Accepted!=l.Units)throw new InvalidOperationException("Native slot did not accept its reserved quantity.");
+                if(l.Receiver!=null)
+                {
+                    if(move.OriginalCount-item.unitCount!=l.Units||l.Receiver.unitCount-receiverBefore!=l.Units)
+                        throw new InvalidOperationException("Closed transfer stack quantities did not balance.");
+                    expected[l.Receiver]=(grid,receiverBefore+l.Units);
+                    expected[item]=(item.unitCount>0?request.Source:null,move.OriginalCount-l.Units);
+                }
+                else
+                {
+                    var actual=move.Actual;
+                    if(!ReferenceEquals(actual.parentInventory,grid)||!InventoryTransaction.MatchesInsertTarget(actual,l.Pose!,grid))
+                        throw new InvalidOperationException("Closed transfer did not land in its verified pose.");
+                    if(!ReferenceEquals(actual,item))expected[item]=(request.Source,move.OriginalCount-l.Units);
+                    expected[actual]=(grid,l.Units);
+                }
+            }
+            foreach(var s in scopes)
+            {
+                s.Inventory.Validate();s.Inventory.ForceRecomputeDynamicBackground();s.AssertGeometry();
+                var members=s.Inventory.childItems;
+                if(members.Count!=expected.Count(kv=>ReferenceEquals(kv.Value.Grid,s.Inventory))||
+                    members.Any(item=>!expected.TryGetValue(item,out var at)||!ReferenceEquals(at.Grid,s.Inventory)||
+                        !ReferenceEquals(item.parentInventory,s.Inventory)||item.unitCount!=at.Count))
+                    throw new InvalidOperationException("Closed transfer changed unexpected native membership/quantity.");
+                foreach(var entry in s.Entries)
+                {
+                    var want=expected[entry.Item];
+                    s.AssertContent(entry,want.Count);
+                    if(!changedShape.Contains(entry.Item)&&!moves.Any(x=>x.Action.Receiver==null&&ReferenceEquals(entry.Item,x.Native.Actual))&&
+                        UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)
+                        throw new InvalidOperationException("Closed transfer moved an unrelated resident.");
+                }
+                foreach(var item in members)
+                    if(!ExpandedStorageHost.Is(item)&&!s.Inventory.CheckInventorySlotStillValid(item,item.modifiedShape,item.modifiedState))
+                        throw new InvalidOperationException("Closed transfer final native slot rejected.");
+            }
+            foreach(var n in moves)
+                if(n.Action.Receiver==null&&!InventoryTransaction.MatchesInsertTarget(n.Native.Actual,n.Action.Pose!,n.Action.Page.Target.Grid))
+                    throw new InvalidOperationException("Closed transfer pose changed during refresh.");
+            if(choice!=null)
+            {
+                var ids=choice.Page.Light!.Originals.Select(p=>p.StableId).ToHashSet(StringComparer.Ordinal);
+                var residents=Plan!.Placements.Where(p=>ids.Contains(p.StableId)).ToArray();
+                if(choice.Full!=null)choice.Full.AssertInsertResidents(residents);
+                else choice.Page.Light.AssertResidents(residents);
+            }
+            if(!eligible())throw new OperationCanceledException("Closed insertion expired after native validation.");
+
+            recording=true;
+            foreach(var entry in expected)
+            {
+                var item=entry.Key;
+                var old=origins.GetValueOrDefault(item,new(null,0,null,""));
+                _request.Undo.Note(item,old,InsertUndo.Pose.Read(item));
+            }
+            _request.Undo.SealClosed(_scope,scopes.Select(s=>s.Inventory));
+            ArrangeUndo.RememberInsertion(_request.Undo,throwOnFailure:true);
+        }
+        catch(Exception primary)
+        {
+            if(recording)_request.Undo.Invalidate();
+            try
+            {
+                foreach(var entry in moves.AsEnumerable().Reverse())Restore(entry.Action,entry.Native,entry.ReceiverBefore);
+                if(residentStaged&&choice!=null)
+                {
+                    var grid=choice.Page.Target.Grid;
+                    foreach(var entry in scopes.Single(s=>ReferenceEquals(s.Inventory,grid)).Entries)
+                        if(UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)entry.Item.modifiedShape=entry.Shape.Clone();
+                }
+                foreach(var s in scopes){s.Inventory.Validate();s.Inventory.ForceRecomputeDynamicBackground();s.AssertOriginal("closed-rollback");}
+            }
+            catch(Exception recovery)
+            {
+                foreach(var s in scopes)ArrangeUndo.Discard(s.Inventory);
+                throw new AggregateException("Closed insertion rollback=failed",primary,recovery);
+            }
+            throw new InvalidOperationException("Closed insertion rollback=restored-verified",primary);
+        }
+    }
+
+    private static void Restore(Landing l,SmartInsertTransaction.Move move,int receiverBefore)
+    {
+        var item=move.Request.Item;var source=move.Request.Source;var grid=l.Page.Target.Grid;
+        if(l.Receiver is {} receiver)
+        {
+            int delta=receiver.unitCount-receiverBefore;
+            if(delta!=move.OriginalCount-item.unitCount||delta<0)throw new InvalidOperationException("Unjournaled closed stack delta.");
+            if(delta>0)SlotMarker.StackItemUnchecked(receiver,item,delta);
+        }
+        else if(!ReferenceEquals(move.Actual,item))
+        {
+            var split=move.Actual;
+            if(split.parentInventory!=null&&(!ReferenceEquals(split.parentInventory,grid)||!grid.Expel(split)))
+                throw new InvalidOperationException("Could not detach closed-insert split.");
+            if(split.unitCount+item.unitCount!=move.OriginalCount)throw new InvalidOperationException("Closed split delta is not journaled.");
+            SlotMarker.StackItemUnchecked(split,item,split.unitCount);
+        }
+        else if(item.parentInventory!=null&&!ReferenceEquals(item.parentInventory,source)&&
+                (!ReferenceEquals(item.parentInventory,grid)||!grid.Expel(item)))
+            throw new InvalidOperationException("Could not detach closed-insert item.");
+        if(item.unitCount!=move.OriginalCount)
+        {
+            if(move.SplitAmount<=0||item.unitCount!=move.OriginalCount-move.SplitAmount||!ReferenceEquals(item.parentInventory,source))
+                throw new InvalidOperationException("Unjournaled source quantity during closed insertion.");
+            item.unitCount+=move.SplitAmount;
+            item.Validate();item.onChangeAmountItemFunc?.Invoke(item);
+            var s=source.GetIncompleteItemInventorySlot(item);item.onSlotChangeAmountItemFunc?.Invoke(item,source,s);
+            source.onSlotChangeAmountItemFunc?.Invoke(item,source,s);
+        }
+        item.modifiedShape=move.OriginalShape.Clone();
+        if(item.parentInventory==null&&!source.UncheckedAccept(item))throw new InvalidOperationException("Source refused closed insertion rollback.");
+        if(!ReferenceEquals(item.parentInventory,source))throw new InvalidOperationException("Closed insertion rollback source changed.");
+    }
+}

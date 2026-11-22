@@ -10,6 +10,7 @@ internal sealed class LocalInsertPlanner
     private readonly LayoutItem[] _incoming;
     private readonly int[] _requestOrder;
     private readonly Func<bool> _cancelled;
+    private readonly InsertWork.Page? _work;
     private readonly Cell _drop;
     private readonly bool _exactDrop;
     private readonly int[,] _owner;
@@ -28,9 +29,9 @@ internal sealed class LocalInsertPlanner
     internal int Moves=>_bestMoves;
     internal bool BudgetLimited {get;private set;}
 
-    internal LocalInsertPlanner(LayoutProblem board,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Cell? drop,Func<bool> cancelled,bool exactDrop=false)
+    internal LocalInsertPlanner(LayoutProblem board,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Cell? drop,Func<bool> cancelled,bool exactDrop=false,InsertWork.Page? work=null)
     {
-        _board=board;_residents=originals.ToArray();_residentPoses=originals.ToArray();_cancelled=cancelled;
+        _board=board;_residents=originals.ToArray();_residentPoses=originals.ToArray();_cancelled=cancelled;_work=work;
         var point=drop??new(0,0);
         _exactDrop=exactDrop;
         _drop=exactDrop?point:new(Math.Max(0,Math.Min(board.Width-1,point.X)),Math.Max(0,Math.Min(board.Height-1,point.Y)));
@@ -62,7 +63,7 @@ internal sealed class LocalInsertPlanner
         foreach(var pos in Nearest(_drop,_board.Width,_board.Height))
         foreach(var o in item.Orientations)
         {
-            if(!Probe())return int.MaxValue;
+            if(!Probe(o.Mask.Area))return int.MaxValue;
             if(!FitsFixed(o.Mask,pos))continue;
             bool free=true;
             foreach(var c in o.Mask.Cells)if(_owner[pos.X+c.X,pos.Y+c.Y]>=0){free=false;break;}
@@ -90,9 +91,9 @@ internal sealed class LocalInsertPlanner
         }
         return _best;
     }
-    private bool Probe()
+    private bool Probe(int area)
     {
-        if(Probes>=_cap)return false;
+        if(Probes>=_cap||_work?.Try(InsertWork.Stage.LocalProbe,area)==false)return false;
         if((Probes++&31)==0&&_cancelled())throw new OperationCanceledException("Insertion request superseded or cancelled.");
         return true;
     }
@@ -122,7 +123,7 @@ internal sealed class LocalInsertPlanner
         foreach(var pos in _exactDrop?new[]{_drop}:Nearest(_drop,_board.Width,_board.Height))
         foreach(var o in item.Orientations)
         {
-            if(!Probe())return false;
+            if(!Probe(o.Mask.Area))return false;
             if(!FitsFixed(o.Mask,pos))continue;
             int prior=_blockers.Count;
             bool fits=true;
@@ -174,7 +175,7 @@ internal sealed class LocalInsertPlanner
         bool landed=false;
         foreach(var pos in positions)
         {
-            if(!Probe())return false;
+            if(!Probe(original.Mask.Area))return false;
             if(BlockerAt(pos)!=-1)continue;
             landed=true;
             if(TryLanding(pos))return true;
@@ -182,7 +183,7 @@ internal sealed class LocalInsertPlanner
         if(landed||index!=0||_blockers.Count!=1||_maxMoves!=2)return false;
         foreach(var pos in positions)
         {
-            if(!Probe())return false;
+            if(!Probe(original.Mask.Area))return false;
             int helper=BlockerAt(pos);
             if(helper<0)continue;
             _moving[helper]=true;_blockers.Add(helper);

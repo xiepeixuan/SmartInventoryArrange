@@ -103,7 +103,7 @@ public sealed partial class Native34Solver
     private sealed record SearchTick(Placement[]? Solution);
     private sealed class Route
     {
-        public string Id="";public IEnumerator<SearchTick> Iterator=null!;public bool Done;public long Nodes;
+        public string Id="";public IEnumerator<SearchTick> Iterator=null!;public bool Done,Started;public long Nodes;
     }
     public sealed class SearchSession : IDisposable
     {
@@ -130,15 +130,21 @@ public sealed partial class Native34Solver
         public bool Exhausted => _seeded && _routes.All(r=>r.Done);
         public bool CanContinue => !_disposed && !_candidateCap && !Exhausted;
         internal SearchSession(Native34Solver owner,Placement[] rollback,bool requireFresh){_owner=owner;_rollback=rollback;_requireFresh=requireFresh;}
-        private void Seeds(CancellationToken cancellation)
+        private void Seeds(CancellationToken cancellation,InsertWork.Page? work)
         {
             if(_seeded)return;
-            foreach(var layout in new[]{"shelf","compact","unit-tail"})
-            foreach(var order in new[]{"item-area","family-area","height","width","cohort","category","constrained","small"})
+            try
             {
-                cancellation.ThrowIfCancellationRequested();
-                _owner.RunStage($"fresh:{layout}:{order}",()=>_owner.Shelf(order,"portrait",layout));
+                foreach(var layout in new[]{"shelf","compact","unit-tail"})
+                foreach(var order in new[]{"item-area","family-area","height","width","cohort","category","constrained","small"})
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    if(work?.Try(InsertWork.Stage.Seed)==false)throw new InsertWorkExhausted();
+                    _owner.RunStage($"fresh:{layout}:{order}",()=>_owner.Shelf(order,"portrait",layout));
+                }
             }
+            catch(InsertWorkExhausted) when (work!=null)
+            { /* Complete candidates from earlier seeds are still eligible. */ }
             if(_owner._defaultVisualActive) _owner.RunStage("default-visual-seeds", _owner.DefaultVisualSeeds);
             if(_owner._p.Items.Count==0)_owner.Add(Array.Empty<Placement>(),"fresh:empty");
             foreach(var key in _owner._pool.Keys)_seen.Add(key);
@@ -153,33 +159,54 @@ public sealed partial class Native34Solver
         {
             return Advance(nodeBudget,solutionBatch,CancellationToken.None);
         }
-        internal SearchProgress Advance(int nodeBudget,int solutionBatch,CancellationToken cancellation)
+        internal SearchProgress Advance(int nodeBudget,int solutionBatch,CancellationToken cancellation,InsertWork.Page? insertionWork=null)
         {
-            lock(_gate)return AdvanceCore(nodeBudget,solutionBatch,cancellation);
+            lock(_gate)
+            {
+                _owner._insertionWork=insertionWork;
+                try{return AdvanceCore(nodeBudget,solutionBatch,cancellation,insertionWork);}
+                finally{_owner._insertionWork=null;}
+            }
         }
-        private SearchProgress AdvanceCore(int nodeBudget,int solutionBatch,CancellationToken cancellation)
+        private SearchProgress AdvanceCore(int nodeBudget,int solutionBatch,CancellationToken cancellation,InsertWork.Page? insertionWork)
         {
             if(nodeBudget<1||solutionBatch<1)throw new ArgumentException("Positive work and solution batches required.");
             if(_disposed)throw new ObjectDisposedException(nameof(SearchSession));
             long nodesBefore=TotalNodes;int uniqueBefore=_seen.Count,rawBefore=_raw;
             cancellation.ThrowIfCancellationRequested();
-            Seeds(cancellation);
+            if(insertionWork!=null)
+            {
+                if(!_requireFresh)throw new InvalidOperationException("Insertion work is not a manual-sort budget.");
+                if(!insertionWork.Try(InsertWork.Stage.Output))
+                    return new(new(false,Array.Empty<Placement>(),default,false,false,TimeSpan.Zero,0,0),_batch++,0,TotalNodes,0,_seen.Count,0,false,Exhausted,false,"insert-work");
+            }
+            Seeds(cancellation,insertionWork);
             while(TotalNodes-nodesBefore<nodeBudget && _raw-rawBefore<solutionBatch && !_candidateCap && _unfinishedRoutes>0)
             {
                 if(_quantumUsed==0)cancellation.ThrowIfCancellationRequested();
                 var route=_routes[_route];
                 if(route.Done){_route=(_route+1)%_routes.Count;_quantumUsed=0;continue;}
-                if(!route.Iterator.MoveNext())
-                {route.Done=true;_unfinishedRoutes--;route.Iterator.Dispose();_route=(_route+1)%_routes.Count;_quantumUsed=0;continue;}
-                _quantumUsed++;var tick=route.Iterator.Current;
-                if(tick.Solution==null){TotalNodes++;route.Nodes++;}
-                else
+                if(insertionWork!=null)
                 {
-                    _raw++;var key=_owner.MakeLayoutKey(tick.Solution);
-                    if(_seen.Add(key))_owner.Add(tick.Solution,route.Id,key);
-                    else if(_owner._pool.ContainsKey(key))_owner.Add(tick.Solution,route.Id,key);
-                    if(_seen.Count>=4096)_candidateCap=true;
+                    if(!route.Started&&!insertionWork.Try(InsertWork.Stage.Route))break;
+                    route.Started=true;
+                    if(!insertionWork.Try(InsertWork.Stage.Node))break;
                 }
+                try
+                {
+                    if(!route.Iterator.MoveNext())
+                    {route.Done=true;_unfinishedRoutes--;route.Iterator.Dispose();_route=(_route+1)%_routes.Count;_quantumUsed=0;continue;}
+                    _quantumUsed++;var tick=route.Iterator.Current;
+                    if(tick.Solution==null){TotalNodes++;route.Nodes++;}
+                    else
+                    {
+                        _raw++;var key=_owner.MakeLayoutKey(tick.Solution);
+                        if(_seen.Add(key))_owner.Add(tick.Solution,route.Id,key);
+                        else if(_owner._pool.ContainsKey(key))_owner.Add(tick.Solution,route.Id,key);
+                        if(_seen.Count>=4096)_candidateCap=true;
+                    }
+                }
+                catch(InsertWorkExhausted) when (insertionWork!=null){break;}
                 if(_quantumUsed==128){_route=(_route+1)%_routes.Count;_quantumUsed=0;}
             }
             if(_owner._defaultVisualActive && !_candidateCap)
@@ -299,7 +326,11 @@ public sealed partial class Native34Solver
         {
             radix[gi]=multiplier;code+=multiplier*counts[gi];multiplier*=counts[gi]+1;patterns[gi]=new();
             foreach(int count in whole?new[]{counts[gi]}:Enumerable.Range(1,counts[gi]).Reverse())
-                foreach(var t in Templates(groups[gi].Items.Take(count).ToArray(),"portrait"))patterns[gi].Add((count,Pack(t)));
+                foreach(var t in Templates(groups[gi].Items.Take(count).ToArray(),"portrait"))
+                {
+                    if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.TemplatePacking,t.Items.Sum(x=>x.Mask.Area));
+                    patterns[gi].Add((count,Pack(t)));
+                }
             patterns[gi]=patterns[gi].OrderByDescending(t=>t.Count).ThenBy(t=>t.P.T.Rows).ThenBy(t=>t.P.T.Landscape).ThenBy(t=>t.P.T.Height).ThenBy(t=>t.P.T.Width).ToList();
         }
         var anchors=groups.Select(g=>g.Items.Any(Anchor)?0:1).ToArray();var path=new List<SearchChoice>();
@@ -337,11 +368,15 @@ public sealed partial class Native34Solver
             var state=new SearchState(occupied,remainingCode);if(dead.Contains(state))yield break;
             var free=full^occupied;if(free.IsZero)yield break;int first=LowestBit(free),fx=first%W,fy=first/W;
             long priorSolutions=solutions;var choices=new List<SearchChoice>();
-            for(int gi=0;gi<groups.Length;gi++)if(counts[gi]>0)foreach(var entry in patterns[gi])
+            for(int gi=0;gi<groups.Length;gi++)if(counts[gi]>0)
             {
-                if(entry.Count>counts[gi])continue;var packed=entry.P;var t=packed.T;int x=fx-packed.First.X,y=fy-packed.First.Y;
-                if(x<0||y<0||x+t.Width>W||y+t.Height>H)continue;var bits=packed.Bits<<(y*W+x);if((bits&occupied)!=0)continue;
-                choices.Add(new(){Gi=gi,Count=entry.Count,X=x,Y=y,Offset=groups[gi].Items.Length-counts[gi],Pattern=packed,Bits=bits,Anchor=anchors[gi],Continuation=gi==last?0:1,Sequence=choices.Count});
+                if(_insertionWork!=null)ChargeInsert(InsertWork.Stage.RouteChoices,patterns[gi].Count);
+                foreach(var entry in patterns[gi])
+                {
+                    if(entry.Count>counts[gi])continue;var packed=entry.P;var t=packed.T;int x=fx-packed.First.X,y=fy-packed.First.Y;
+                    if(x<0||y<0||x+t.Width>W||y+t.Height>H)continue;var bits=packed.Bits<<(y*W+x);if((bits&occupied)!=0)continue;
+                    choices.Add(new(){Gi=gi,Count=entry.Count,X=x,Y=y,Offset=groups[gi].Items.Length-counts[gi],Pattern=packed,Bits=bits,Anchor=anchors[gi],Continuation=gi==last?0:1,Sequence=choices.Count});
+                }
             }
             choices.Sort(Compare);
             foreach(var c in choices)

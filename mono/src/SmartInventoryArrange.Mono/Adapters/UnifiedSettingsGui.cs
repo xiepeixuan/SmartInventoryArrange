@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden }
 
 internal sealed partial class UnifiedSettingsGui
 {
@@ -75,7 +75,7 @@ internal sealed partial class UnifiedSettingsGui
         return _mainBounds.TryGetValue(action,out var r)?Local(r.x,r.y,r.width,r.height):default;
     }
     internal static bool ActionEnabled(SettingsAction action)=>
-        action==SettingsAction.AutoInsertStatus?SettingsRuntime.AutoInsert:
+        (action==SettingsAction.AutoInsertStatus||action==SettingsAction.AutoInsertHidden)?SettingsRuntime.AutoInsert:
         action==SettingsAction.AfterInsertWait?SettingsRuntime.ArrangeAfterInsert&&PostInsertScopes.AnyContainers:
         action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory?SettingsRuntime.ArrangeAfterInsert:
         SettingsRuntime.ArrangeHotkeyEnabled||
@@ -156,6 +156,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.ScopeAll:SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);Save();break;
             case SettingsAction.MenuTop:SettingsRuntime.SetMenuTop(!SettingsRuntime.MenuOnTop);Save();break;
             case SettingsAction.FixedPlacement:SettingsRuntime.SetFixedPlacement(!SettingsRuntime.FixedPlacement);Save();break;
+            case SettingsAction.AutoInsertHidden:SettingsRuntime.SetIncludeHiddenPages(!SettingsRuntime.IncludeHiddenPages);Save();break;
             case SettingsAction.AutoInsertStatus:SettingsRuntime.SetInsertStatus(!SettingsRuntime.ShowSmartInsertStatus);Save();break;
             case SettingsAction.ReleaseNotices:SettingsRuntime.SetReleaseNotices(!SettingsRuntime.ShowReleaseNotices);Save();break;
             case SettingsAction.AfterInsertWait:PostInsertScopes.SetWait(!PostInsertScopes.WaitForClose);Save();break;
@@ -173,7 +174,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }

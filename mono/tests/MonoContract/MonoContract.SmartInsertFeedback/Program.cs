@@ -23,12 +23,12 @@ public static class InsertFeedbackChecks
             gui.Activate(SettingsAction.Defaults);Check(SettingsRuntime.ShowSmartInsertStatus&&config.Saved["ShowSmartInsertStatus"]=="True","reset restores status ON");
             gui=new UnifiedSettingsGui(config);Check(SettingsRuntime.ShowSmartInsertStatus,"reopening preserves status setting");
             Check(UnifiedSettingsGui.Panel().height<=Screen.height-20,"585px height accommodates two explanatory text blocks");
-            Check(UnifiedSettingsGui.Bounds(SettingsAction.AutoInsertStatus).x>UnifiedSettingsGui.Bounds(SettingsAction.AutoInsert).x,"status setting indented beneath experimental feature");
+            Check(UnifiedSettingsGui.Bounds(SettingsAction.AutoInsertStatus).x==UnifiedSettingsGui.Bounds(SettingsAction.Notifications).x,"status aligns with the independent Prompts group");
             foreach(string locale in new[]{"zh-Hans","en","ru"})
             {
                 LocHelper.Code=locale;GameLanguage.Refresh();gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();
                 Check(GUI.Texts.Count(t=>t==GameLanguage.Text("实验","Experimental"))==4,"same orange experimental badge for all four features "+locale);
-                Check(GUI.Texts.Contains(GameLanguage.Text("腾位时显示提示","Show prompts when making room")),"localized new checkbox "+locale);
+                Check(GUI.Texts.Contains(locale=="zh-Hans"?"自动腾位时显示提示":locale=="ru"?"Подсказки при освобождении места":"Show make-room prompts"),"localized prompt checkbox "+locale);
                 Check(!GUI.Texts.Any(t=>t.StartsWith("实验性：",StringComparison.Ordinal)||t.StartsWith("Experimental:",StringComparison.Ordinal)),"no old plain experimental prefix "+locale);
                 gui.Close();
             }

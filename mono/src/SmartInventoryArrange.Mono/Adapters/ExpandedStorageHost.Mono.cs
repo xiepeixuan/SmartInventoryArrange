@@ -2,13 +2,12 @@ namespace SmartInventoryArrange;
 
 internal static class ExpandedStorageHost
 {
+    internal static bool IsKnownId(string? name)
+        =>name=="expanded_storage_save_bag"||name?.StartsWith("expanded_storage_save_bag_",StringComparison.Ordinal)==true;
     internal static bool Is(GameItem item)
     {
-        const string id="expanded_storage_save_bag";
-        var name=item.identifier;
-        // Same ordinal ID rule as ExpandedStorageHostIdentity.IsHostIdentifier.
-        // The prefix is a namespace boundary, not a promise about suffix format.
-        if(name!=id&&name?.StartsWith(id+"_",StringComparison.Ordinal)!=true)return false;
+        // A namespace match is not enough: the actual shape must be empty.
+        if(!IsKnownId(item.identifier))return false;
         var shape=item.modifiedShape;
         if(shape==null)return false;
         for(int y=0;y<shape.globalHeight;y++)

@@ -1,9 +1,7 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.66
+智能仓库排列 / Smart Inventory Arrange — 3.17.67-test.1
 
-本版减少库存采集和求解期间的内存分配，并扩展模组加载后的后台预热。排列结果与 3.17.65 一致。
-右键使用「智能排列」或「保留原位排列」，按 F6 打开设置。已有设置、快捷键和撤销不变。
+本机测试包，请勿发布。F6 开启「拖入放不下时自动腾位」，可用子选项同时处理未打开的容器和标签页。腾位达到工作量上限时，余件保持原处。快捷键和手动排法不变。
+本测试版仅为识别到的腾位拖放写入无物品明细的阶段计时 CSV（Timing/insert-*.csv）。
 
-This version reduces allocations during inventory capture and solving, and extends background startup prewarming. Layout results are unchanged from 3.17.65.
-Use the right-click menu to arrange items, or F6 to open settings. Existing preferences, shortcuts and undo are unchanged.
-
-Native Mono / IMod. Place the entire mod folder in the game's Mods directory. Do not mix with an IL2CPP build.
+Local test only. Enable automatic room-making in F6, with its optional support for explicitly targeted hidden storage. Other controls and manual arrangement are unchanged.
+Native Mono / IMod. Place the whole folder under Mods. Do not mix with an IL2CPP build.

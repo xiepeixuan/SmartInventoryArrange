@@ -103,6 +103,17 @@ internal static class FixedRules
             SystemHost=ExpandedStorageHost.Is(item)};
         Items[metadata.Id]=metadata;ItemNameResolver.Observe(item,metadata.Name);Seed(metadata);
     }
+    // Match Preserve without observing catalogue names/windows or mutating seed
+    // state. Only a preset not yet seeded or explicitly touched can be implicit.
+    internal static bool PreserveGeometry(GameItem item)
+    {
+        string id=item.identifier;
+        if(SystemId(id))return true;
+        if(_entry==null)return PresetItems.Contains(id)||(item.itemTypes?.Any(DefaultTypes.Contains)??false);
+        if(Overrides.TryGetValue(id,out bool explicitlyFixed))return explicitlyFixed;
+        return PresetItems.Contains(id)&&!Seeded.Contains(id)&&!Touched.Contains(id)||
+            (item.itemTypes?.Any(Categories.Contains)??false);
+    }
     internal static bool Preserve(GameItem item,bool hasWindow)
     {
         if(SystemId(item.identifier))return true;

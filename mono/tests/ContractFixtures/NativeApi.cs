@@ -100,7 +100,7 @@ namespace Il2Cpp {
  }
  public partial class GameGridInventory:GameInventory {
  public new Handler handler=new();public override List<GraphNodeStorage> children=>childItems.Cast<GraphNodeStorage>().ToList();
-  static long next=20000;public new IntPtr Pointer=new(Interlocked.Increment(ref next));public GridShape inventoryShape;public List<GameItem> childItems=new();public bool CanSort=true,RejectSlot;public int Validations;public Action? OnValidate,OnShapeCheck,OnSlotCheck;public int SlotChecks,ShapeChecks;public List<GameItem> LastIgnored=new();
+  static long next=20000;public new IntPtr Pointer=new(Interlocked.Increment(ref next));public GridShape inventoryShape;public List<GameItem> childItems=new();public bool CanSort=true,RejectSlot;public readonly TreeNodeRender insideBorder=new();public int Validations;public Action? OnValidate,OnShapeCheck,OnSlotCheck;public int SlotChecks,ShapeChecks;public List<GameItem> LastIgnored=new();
   public GameGridInventory(int w=12,int h=8){inventoryShape=GridShape.Rect(w,h,container:true);handler.element=this;}
   public void Add(GameItem i){i.parentInventory=this;childItems.Add(i);}
   bool Overlap(GridShape a,GridShape b)=>a.Cells.Any(c=>b.Get(a.minX+c.X,a.minY+c.Y)!=0);
@@ -134,6 +134,8 @@ namespace Il2Cpp {
  }
  public sealed class MachineryTabs:PixelElement
  {
+  public static GameInventory? DropTarget;
+  public static GameInventory? FindDropInventoryAt(UnityEngine.Vector2 position,TreeNodeRender? ignore,PixelElement? dragged)=>DropTarget;
   public List<GameInventory> Tabs=new();
   public int selected;
   public int count=>Tabs.Count;
