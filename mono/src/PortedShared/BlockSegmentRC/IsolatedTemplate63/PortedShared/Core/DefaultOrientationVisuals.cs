@@ -8,7 +8,7 @@ public sealed partial class Native34Solver
     // preference tie-break used by final CompareRank. Scan the same complete
     // set instead of constructing/sorting a temporary ordering each time.
     private bool _incrementalBestEnabled=true;
-    private List<string>? _bestValuePending;
+    private List<LayoutPoolKey>? _bestValuePending;
     private int _bestValueCursor;
     private Ranked? _bestValueCached;
     private bool _bestValuePruned;
@@ -24,7 +24,7 @@ public sealed partial class Native34Solver
         {
             var candidate=Rank(_bestValuePending[_bestValueCursor]);_bestValueCursor++;
             int c=_bestValueCached==null?-1:candidate.Value.CompareTo(_bestValueCached.Value);
-            if(_bestValueCached==null||c<0||c==0&&StringComparer.Ordinal.Compare(candidate.Key,_bestValueCached.Key)<0)_bestValueCached=candidate;
+            if(_bestValueCached==null||c<0||c==0&&LayoutPoolKey.Ordinal.Compare(candidate.Key,_bestValueCached.Key)<0)_bestValueCached=candidate;
         }
         return _bestValueCached??throw new InvalidOperationException("Sequence contains no elements");
     }
@@ -35,11 +35,11 @@ public sealed partial class Native34Solver
     private Ranked BestValueThenKeyOriginal()
     {
         Ranked? best=null;
-        foreach(string key in _pool.Keys)
+        foreach(var key in _pool.Keys)
         {
             var candidate=Rank(key);
             int c=best==null?-1:candidate.Value.CompareTo(best.Value);
-            if(best==null||c<0||c==0&&StringComparer.Ordinal.Compare(candidate.Key,best.Key)<0)best=candidate;
+            if(best==null||c<0||c==0&&LayoutPoolKey.Ordinal.Compare(candidate.Key,best.Key)<0)best=candidate;
         }
         return best??throw new InvalidOperationException("Sequence contains no elements");
     }
@@ -222,7 +222,7 @@ public sealed partial class Native34Solver
                 if(!DefaultFits(a,x-left,y-top,used))continue;
                 var moved=Move(a,x-left,y-top);
                 var candidate=rest.Concat(moved).ToArray();if(!DefaultSidePocket(candidate,moved))continue;
-                string candidateKey=PoolKey(candidate);var m=Measure(candidate,candidateKey);scored++;
+                var candidateKey=MakeLayoutKey(candidate);var m=Measure(candidate,candidateKey);scored++;
                 var r=new Ranked{Key=candidateKey,Q=candidate,M=m,Value=DefaultVisualValue(candidate,m)};
                 if(CompareRank(r,best)<0)best=r;
             }
@@ -249,7 +249,7 @@ public sealed partial class Native34Solver
                 if(!DefaultFits(a,x-a[0].X,0,used))continue;
                 var moved=Move(a,x-a[0].X,0);
                 if(InstanceComponents(rest.Where(i=>Type(i)==row.Item1).Concat(moved).ToArray())>regions)continue;
-                var candidate=rest.Concat(moved).ToArray();string candidateKey=PoolKey(candidate);var m=Measure(candidate,candidateKey);var r=new Ranked{Key=candidateKey,Q=candidate,M=m,Value=DefaultVisualValue(candidate,m)};
+                var candidate=rest.Concat(moved).ToArray();var candidateKey=MakeLayoutKey(candidate);var m=Measure(candidate,candidateKey);var r=new Ranked{Key=candidateKey,Q=candidate,M=m,Value=DefaultVisualValue(candidate,m)};
                 if(CompareRank(r,current)<0){Add(candidate,"default:type-row-left-settle",r.Key);current=r;}
                 break;
             }
@@ -367,7 +367,7 @@ public sealed partial class Native34Solver
                     {
                         if(++checks>6000||scored>=64)goto Finished;
                         if(!DefaultFits(template.Items,x,y,used))continue;
-                        var candidate=rest.Concat(Move(template.Items,x,y)).ToArray();string key=PoolKey(candidate);
+                        var candidate=rest.Concat(Move(template.Items,x,y)).ToArray();var key=MakeLayoutKey(candidate);
                         if(_pool.ContainsKey(key))continue;
                         var candidateGuns=candidate.Where(q=>_docs[q.StableId].Categories.Contains("FIREARM",StringComparer.Ordinal)).ToArray();
                         if(CountDefaultInterlocked(candidateGuns)<=currentLocked)continue;
@@ -419,7 +419,7 @@ public sealed partial class Native34Solver
             // row structure and stop at the first occupied/disabled cell.
             int dy=0;
             while(DefaultFits(tail,x-left,dy-1,used))dy--;
-            var q=rest.Concat(Move(tail,x-left,dy)).ToArray();string candidateKey=PoolKey(q);var m=Measure(q,candidateKey);var r=new Ranked{Key=candidateKey,Q=q,M=m,Value=DefaultVisualValue(q,m)};
+            var q=rest.Concat(Move(tail,x-left,dy)).ToArray();var candidateKey=MakeLayoutKey(q);var m=Measure(q,candidateKey);var r=new Ranked{Key=candidateKey,Q=q,M=m,Value=DefaultVisualValue(q,m)};
             if(CompareRank(r,current)<0)Add(q,"default:left-aligned-settled-terminal-band",r.Key);
             break;
         }
@@ -435,7 +435,7 @@ public sealed partial class Native34Solver
             for(int x=0;x<left;x++)
             {
                 if(!DefaultFits(members,x-left,0,used))continue;
-                var candidate=rest.Concat(Move(members,x-left,0)).ToArray();string candidateKey=PoolKey(candidate);var m=Measure(candidate,candidateKey);var r=new Ranked{Key=candidateKey,Q=candidate,M=m,Value=DefaultVisualValue(candidate,m)};
+                var candidate=rest.Concat(Move(members,x-left,0)).ToArray();var candidateKey=MakeLayoutKey(candidate);var m=Measure(candidate,candidateKey);var r=new Ranked{Key=candidateKey,Q=candidate,M=m,Value=DefaultVisualValue(candidate,m)};
                 if(CompareRank(r,current)<0){Add(candidate,"default:whole-type-left-settle",r.Key);current=r;}
                 break;
             }
@@ -498,7 +498,16 @@ public sealed partial class Native34Solver
             {
                 var patterns=InterlockRows(chunk);
                 if(patterns.Count==0){failed=true;break;}
-                blocks.Add(patterns.OrderBy(t=>t.Width*t.Height).ThenBy(t=>t.Width).ThenBy(t=>PoolKey(t.Items),StringComparer.Ordinal).First());
+                // A key is requested only after the two original numeric fields tie.
+                Template? best=null;string? bestText=null;
+                foreach(var t in patterns)
+                {
+                    int cmp=best==null?-1:(t.Width*t.Height).CompareTo(best.Width*best.Height);string? text=null;
+                    if(cmp==0)cmp=t.Width.CompareTo(best!.Width);
+                    if(cmp==0)cmp=StringComparer.Ordinal.Compare(text=PoolKey(t.Items),bestText??=PoolKey(best!.Items));
+                    if(cmp<0){best=t;bestText=text;}
+                }
+                blocks.Add(best!);
             }
             if(failed)break;
         }
@@ -514,13 +523,22 @@ public sealed partial class Native34Solver
         // budget stay constant. Equal occupied cells generate the same prefix,
         // but every hit is revalidated and reranked under its OWN fixed metadata.
         var prefixes=new Dictionary<BigInteger,RefillPrefix>();int references=0;Native34Solver? previous=null;
+        // LINQ eagerly computes ThenBy key selectors; a comparison-key
+        // wrapper delays spelling until there really is a primary-key tie.
+        var orderKeys=new Dictionary<Template,Lazy<string>>(SmartInventoryArrange.Migration.Compatibility.ManagedReferenceComparer<Template>.Instance);
+        Lazy<string> BlockKey(Template t)
+        {
+            if(!orderKeys.TryGetValue(t,out var k))orderKeys[t]=k=new(()=>PoolKey(t.Items));
+            return k;
+        }
+        var ordinalKey=Comparer<Lazy<string>>.Create((a,b)=>StringComparer.Ordinal.Compare(a.Value,b.Value));
         int variant=0;
         foreach(bool shortFirst in new[]{false,true})foreach(bool singlesLast in new[]{false,true})foreach(bool typeCountFirst in new[]{false,true})foreach(int reserveWidth in new[]{0,1,3})
         {
             variant++;
             failed=false;
             var placed=new List<Placement>();var probe=PlacementProbeBoard(_p.Fixed);
-            foreach(var block in blocks.OrderBy(t=>singlesLast&&t.Items.Length==1).ThenBy(t=>shortFirst?t.Height:-t.Height).ThenByDescending(t=>typeCountFirst?guns.Count(i=>i.ItemId==Type(t.Items[0])):0).ThenBy(t=>Type(t.Items[0]),StringComparer.Ordinal).ThenBy(t=>PoolKey(t.Items),StringComparer.Ordinal))
+            foreach(var block in blocks.OrderBy(t=>singlesLast&&t.Items.Length==1).ThenBy(t=>shortFirst?t.Height:-t.Height).ThenByDescending(t=>typeCountFirst?guns.Count(i=>i.ItemId==Type(t.Items[0])):0).ThenBy(t=>Type(t.Items[0]),StringComparer.Ordinal).ThenBy(BlockKey,ordinalKey))
             {
                 var mask=PlacementProbeMask(block);bool found=false;
                 for(int y=0;y+block.Height<=_p.Height&&!found;y++)for(int x=0;x+block.Width<=_p.Width-reserveWidth;x++)

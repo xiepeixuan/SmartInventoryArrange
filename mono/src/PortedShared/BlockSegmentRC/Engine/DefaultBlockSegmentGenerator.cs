@@ -70,8 +70,9 @@ public sealed partial class DefaultBlockSegmentGenerator
     private readonly Dictionary<string,LayoutItem> _docs;
     public DefaultBlockSegmentGenerator(LayoutProblem input,BudgetPlan budget,CancellationToken cancel=default)
         :this(input,budget,cancel,null){}
-    internal DefaultBlockSegmentGenerator(LayoutProblem input,BudgetPlan budget,CancellationToken cancel,GenerationWork? ledger)
+    internal DefaultBlockSegmentGenerator(LayoutProblem input,BudgetPlan budget,CancellationToken cancel,GenerationWork? ledger,bool isolateTemplates=false)
     {
+        _templateCache=isolateTemplates?new(StringComparer.Ordinal):GunTemplates;
         _p=input;_budget=budget;_cancel=cancel;_ledger=ledger;
         _wide=input.Usable.Length<=512?1:Math.Max(2,(input.Usable.Length+255)/256);
         Charge(WorkStage.Library,50_000+1400L*input.Items.Count+200L*input.Usable.Length);

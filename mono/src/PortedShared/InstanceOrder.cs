@@ -103,6 +103,14 @@ public static class InstanceOrder
     public static string ShapeClass(LayoutItem i)=>JsonSerializer.Serialize(i.Orientations.Select(o=>o.Mask.Signature)
         .Concat(i.OriginalMask==null?Array.Empty<string>():new[]{i.OriginalMask.Signature}).Distinct(StringComparer.Ordinal).OrderBy(s=>s,StringComparer.Ordinal));
     public static IReadOnlyList<Placement> Apply(LayoutProblem problem,IReadOnlyList<Placement> placements,IReadOnlyList<InstanceOrderInfo> metadata)
+        =>Apply(problem,placements,metadata,null);
+
+    internal static IReadOnlyList<Placement> ApplyPreservingPose(LayoutProblem problem,IReadOnlyList<Placement> placements,
+        IReadOnlyList<InstanceOrderInfo> metadata,IReadOnlyDictionary<string,bool> flipped)
+        =>Apply(problem,placements,metadata,flipped);
+
+    private static IReadOnlyList<Placement> Apply(LayoutProblem problem,IReadOnlyList<Placement> placements,
+        IReadOnlyList<InstanceOrderInfo> metadata,IReadOnlyDictionary<string,bool>? flipped)
     {
         if(!Native34Solver.ValidateLayout(problem,placements))throw new InvalidOperationException("Instance ordering requires a complete legal layout.");
         var docs=problem.Items.ToDictionary(i=>i.StableId,StringComparer.Ordinal);
@@ -111,7 +119,14 @@ public static class InstanceOrder
             throw new InvalidOperationException("Instance ordering metadata identity/membership mismatch.");
         var bySlot=placements.ToDictionary(q=>q.StableId,StringComparer.Ordinal);
         var assigned=new Dictionary<string,Placement>(StringComparer.Ordinal);bool changed=false;
-        foreach(var family in problem.Items.GroupBy(i=>(i.ItemId,Shape:ShapeClass(i)))
+        // The compact route may only swap identities with identical chosen poses.
+        (string Mask,int Orientation,bool Flipped,bool Rotated,string Category)? SelectedPose(LayoutItem item)
+        {
+            if(flipped==null)return null;
+            var slot=bySlot[item.StableId];
+            return (slot.Mask.Signature,slot.GameOrientation,flipped[item.StableId],slot.Rotated,slot.Category);
+        }
+        foreach(var family in problem.Items.GroupBy(i=>(i.ItemId,Shape:ShapeClass(i),Pose:SelectedPose(i)))
             .OrderBy(g=>g.Key.ItemId,StringComparer.Ordinal).ThenBy(g=>g.Key.Shape,StringComparer.Ordinal))
         {
             if(family.Count()<2)continue;
@@ -128,6 +143,13 @@ public static class InstanceOrder
             for(int k=0;k<slots.Length;k++)
             {
                 var slot=slots[k];var item=docs[ordered[k].StableId];
+                if(flipped!=null)
+                {
+                    bool sameId=slot.StableId==item.StableId;
+                    assigned.Add(slot.StableId,sameId?slot:slot with{StableId=item.StableId});
+                    changed|=!sameId;
+                    continue;
+                }
                 var options=item.Orientations.AsEnumerable();
                 if(item.OriginalMask!=null)options=options.Append(new(item.OriginalOrientation,item.OriginalMask,false));
                 var direction=options.Where(o=>o.Mask.Signature==slot.Mask.Signature)

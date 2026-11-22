@@ -8,11 +8,29 @@ internal sealed class CapturedInputContext
 {
     private readonly string[] _categories;
     private readonly bool _mayRemove;
-    private readonly (int Orientation,string Mask)[] _orientations;
+    private readonly (int Orientation,string Mask)[]? _orientations;
+    private readonly IReadOnlyList<Orientation>? _scanned;
     internal CapturedInputContext(IEnumerable<string> categories,bool mayRemove,IEnumerable<(int,string)> orientations)
     {_categories=categories.ToArray();_mayRemove=mayRemove;_orientations=orientations.ToArray();}
-    internal bool SameValues(CapturedInputContext other)=>_mayRemove==other._mayRemove&&_categories.SequenceEqual(other._categories,StringComparer.Ordinal)&&_orientations.SequenceEqual(other._orientations);
-    internal string LegacyJson()=>GameJson.Serialize(new{categories=_categories,mayRemove=_mayRemove,orientations=_orientations.Select(x=>new{GameOrientation=x.Orientation,mask=x.Mask})});
+    private CapturedInputContext(string[] categories,bool mayRemove,IReadOnlyList<Orientation> scanned)
+    {_categories=categories;_mayRemove=mayRemove;_scanned=scanned;}
+    internal static CapturedInputContext FromOwned(string[] categories,bool mayRemove,IReadOnlyList<Orientation> scanned)
+        =>new(categories,mayRemove,scanned);
+    private int PoseCount=>_orientations?.Length??_scanned!.Count;
+    private (int Orientation,string Mask) Pose(int index)
+    {
+        if(_orientations!=null)return _orientations[index];
+        var value=_scanned![index];return (value.GameOrientation,value.Mask.Signature);
+    }
+    internal bool SameValues(CapturedInputContext other)
+    {
+        if(_mayRemove!=other._mayRemove||!_categories.SequenceEqual(other._categories,StringComparer.Ordinal)||PoseCount!=other.PoseCount)return false;
+        if(_scanned!=null&&ReferenceEquals(_scanned,other._scanned))return true;
+        for(int i=0;i<PoseCount;i++)if(Pose(i)!=other.Pose(i))return false;
+        return true;
+    }
+    internal string LegacyJson()=>GameJson.Serialize(new{categories=_categories,mayRemove=_mayRemove,
+        orientations=Enumerable.Range(0,PoseCount).Select(i=>Pose(i)).Select(x=>new{GameOrientation=x.Orientation,mask=x.Mask})});
 }
 
 // A compiled, transaction-local comparison plan. It shares one FRESH boundary

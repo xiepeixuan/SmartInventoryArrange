@@ -138,6 +138,7 @@ public sealed partial class Native34Solver
     }
     private IEnumerable<SearchTick> EnumerateWordRefill(string order,bool whole)
     {
+        if(_startupLimits is {} warm)warm.Word=true;
         int W=_p.Width,H=_p.Height;BigInteger full=(BigInteger.One<<checked(W*H))-1,initial=0;
         for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(!_p.Usable[x,y])initial|=BigInteger.One<<(y*W+x);
         foreach(var c in Cells(_p.Fixed))initial|=BigInteger.One<<(c.Y*W+c.X);

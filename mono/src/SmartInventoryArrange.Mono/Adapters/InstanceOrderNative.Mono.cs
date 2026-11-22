@@ -69,10 +69,36 @@ internal static class InstanceOrderNative
         }
         return found?(int)count:null;
     }
-    private sealed record Condition(string Category,string Id,int Custom);
-    private static (Condition[] Conditions,CapturedFeature[] Guards) Features(GameItem item)
+    private readonly record struct Condition(string Category,string Id,int Custom);
+    internal static string[] ReadTypeArray(GameItem item)
     {
-        var observed=new List<Condition>();var guard=new List<CapturedFeature>();var features=item.itemFeatures;
+        if(item.itemTypes==null)return Array.Empty<string>();
+        int n=item.itemTypes.Count;
+        if(n==0)return Array.Empty<string>();
+        var types=new string[n];
+        for(int k=0;k<n;k++)types[k]=item.itemTypes[k];
+        return types;
+    }
+    private static (bool Equipment,bool Energy,bool Food) ReadTypeFlags(GameItem item)
+    {
+        if(item.itemTypes==null)return default;
+        int n=item.itemTypes.Count;
+        bool equipment=false,energy=false,food=false;
+        for(int k=0;k<n;k++)
+        {
+            string type=item.itemTypes[k];
+            equipment|=type is "WEAPON" or "FIREARM" or "MELEE_WEAPON" or "MODULE" or "MACHINE" or "MACHINERY" or "STORAGE" or "BACKPACK";
+            energy|=type=="ENERGY_CELL";
+            food|=type=="FOOD";
+        }
+        return (equipment,energy,food);
+    }
+    private static CapturedCondition CopyCondition(CaptureValueScratch? scratch,string? id,string? cat,int custom,int compare,string? display)
+        =>scratch==null?new(id,cat,custom,compare,display):scratch.Condition(id,cat,custom,compare,display);
+
+    private static void Features(GameItem item,List<Condition> observed,List<CapturedFeature> guard,CaptureValueScratch? scratch)
+    {
+        var features=item.itemFeatures;
         if(features!=null)for(int k=0;k<features.Count;k++)
         {
             var f=features[k];if(f==null)continue;
@@ -85,48 +111,56 @@ internal static class InstanceOrderNative
             // Appraisal flags and real/fake state remain read-only integrity inputs.
             // Ranking uses real state regardless of discovery/exposure, per user policy.
             var real=f.realCondition;var fake=f.fakeCondition;
-            guard.Add(new(category,f.identifier,f.isDisabled,(int)f.featureType,f.useCondition,f.isExposable,discovered,exposed,
-                real==null?null:new(real.identifier,real.category,real.customValue,real.compareValue,real.display),
-                fake==null?null:new(fake.identifier,fake.category,fake.customValue,fake.compareValue,fake.display)));
+            var value=new CaptureValueScratch.FeatureFields(category,f.identifier,f.isDisabled,(int)f.featureType,f.useCondition,f.isExposable,discovered,exposed,
+                real==null?null:CopyCondition(scratch,real.identifier,real.category,real.customValue,real.compareValue,real.display),
+                fake==null?null:CopyCondition(scratch,fake.identifier,fake.category,fake.customValue,fake.compareValue,fake.display));
+            guard.Add(scratch==null?value.Freeze():scratch.Feature(value));
             if(f.isDisabled)continue;
             if(semantic&&f.useCondition&&real!=null)
                 observed.Add(new(category,real.identifier??"",real.customValue));
             else if(appraisable)observed.Add(new(category,"",0));
         }
-        return (observed.OrderBy(x=>x.Category,StringComparer.Ordinal).ThenBy(x=>x.Id,StringComparer.Ordinal).ThenBy(x=>x.Custom).ToArray(),guard.ToArray());
+        observed.Sort(static(x,y)=>
+        {
+            int c=string.CompareOrdinal(x.Category,y.Category);
+            if(c!=0)return c;
+            c=string.CompareOrdinal(x.Id,y.Id);
+            return c!=0?c:x.Custom.CompareTo(y.Custom);
+        });
     }
     internal static InstanceOrderInfo Read(GameItem item,string stableId)=>ReadRaw(item,stableId).Materialize();
-    internal static CapturedOrder ReadRaw(GameItem item,string stableId)
+    internal static CapturedOrder ReadRaw(GameItem item,string stableId,bool forCapture=false)
     {
         string? supplyContent=InstanceOrder.SupplyBoxContentId(item.identifier);
         int? supplyCount=supplyContent==null?null:SupplyBoxCount(item,supplyContent);
-        var captured=Features(item);var conditions=captured.Conditions;
+        var scratch=CaptureValueScratch.Active;
+        using var conditionLease=new CaptureList<Condition>(scratch!=null);
+        using var featureLease=new CaptureList<CapturedFeature>(scratch!=null);
+        var conditions=conditionLease.Values;
+        var features=featureLease.Values;
+        Features(item,conditions,features,scratch);
+        var captured=scratch==null?features.ToArray():scratch.Features(features);
         long? volume=Volume(item);bool liquid=Has(item,"LIQUID_CONTAINER_TAG");
         bool wine=StringComparer.Ordinal.Equals(item.identifier,WineBottleOrder.TargetItemId);
         int? wineState=wine?Int(item,"WINE_CONTAINER_STATE"):null;
         bool? empty=wine?wineState switch{0=>true,1 or 2=>false,_=>null}:liquid&&volume.HasValue?volume.Value==0:null;
-        string[] types=item.itemTypes==null?Array.Empty<string>():Enumerable.Range(0,item.itemTypes.Count).Select(k=>item.itemTypes[k]).ToArray();
-        bool conditionOnly=types.Any(t=>t is "WEAPON" or "FIREARM" or "MELEE_WEAPON" or "MODULE" or "MACHINE" or "MACHINERY" or "STORAGE" or "BACKPACK")||Has(item,"MODULE_TAG")||Has(item,"STANDARD_MACHINE_TAG")||Has(item,"machinery")||Has(item,"BACKPACK_TAG")||Has(item,"CONTAINER_TAG");
-        bool waterFeature=conditions.Any(c=>c.Category=="CATEGORY_WATER_PURITY");
-        bool chem=Has(item,"CHEMICAL_PRODUCT_TAG")||conditions.Any(c=>c.Category=="CATEGORY_CHEMICAL_PURITY");
+        var types=ReadTypeFlags(item);
+        bool conditionOnly=types.Equipment||Has(item,"MODULE_TAG")||Has(item,"STANDARD_MACHINE_TAG")||Has(item,"machinery")||Has(item,"BACKPACK_TAG")||Has(item,"CONTAINER_TAG");
+        bool waterFeature=conditions.Exists(c=>c.Category=="CATEGORY_WATER_PURITY");
+        bool chem=Has(item,"CHEMICAL_PRODUCT_TAG")||conditions.Exists(c=>c.Category=="CATEGORY_CHEMICAL_PURITY");
         string profile=wine?"wine":conditionOnly?"condition":chem?"chemical":liquid&&(waterFeature||Int(item,"CHEMICAL_INTENT_TAG")==1)?"water":liquid?"chemical":
-            (Has(item,"power_source_item")||types.Contains("ENERGY_CELL")||Int(item,"power_source_item_energy").HasValue)?"energy":(Has(item,"USE_COUNT_ITEM_TAG")||Int(item,"CURRENT_USE_COUNT_INT").HasValue)?"uses":(Tag(item,"MAX_DURABILITY_TAG")!=null||Int(item,"DURABILITY_TAG").HasValue)?"durability":
-            (conditions.Any(c=>c.Category=="CATEGORY_FRESHNESS"&&c.Id is not "module_normale" and not "module_stuck")||types.Contains("FOOD"))?"food":(item.identifier=="metal_ingot"||Tag(item,"INGOT_PURITY_TAG")!=null)?"ingot":"name";
-        var value=new InstanceOrderInfo(stableId,item.identifier,item.GetDisplayName(true)??"") {Profile=profile,IsUnidentified=false,IsEmpty=empty};
+            (Has(item,"power_source_item")||types.Energy||Int(item,"power_source_item_energy").HasValue)?"energy":(Has(item,"USE_COUNT_ITEM_TAG")||Int(item,"CURRENT_USE_COUNT_INT").HasValue)?"uses":(Tag(item,"MAX_DURABILITY_TAG")!=null||Int(item,"DURABILITY_TAG").HasValue)?"durability":
+            (conditions.Exists(c=>c.Category=="CATEGORY_FRESHNESS"&&c.Id is not "module_normale" and not "module_stuck")||types.Food)?"food":(item.identifier=="metal_ingot"||Tag(item,"INGOT_PURITY_TAG")!=null)?"ingot":"name";
+        string itemId=item.identifier;
+        string display=item.GetDisplayName(true)??"";
         // Sorting ignores appraisal; no game discovery/exposure state is written.
-        int? Rank(string category)
-        {
-            var cs=conditions.Where(c=>c.Category==category).ToArray();
-            if(cs.Length==0)return null;
-            var ranks=cs.Select(c=>SemanticConditions.Rank(c.Category,c.Id)).ToArray();
-            return ranks.All(r=>r.HasValue)?ranks.Max():null;
-        }
-        var injector=conditions.FirstOrDefault(c=>c.Category=="CATEGORY_GENUINE_INJECTOR");
-        int? expired=Rank("CATEGORY_EXPIRED");if(injector?.Id=="expiredInjector")expired=1;
-        int? unavailable=injector?.Id=="unusableInjector"?1:null;
+        int? Rank(string category)=>forCapture||scratch!=null?RankDetached(conditions,category):RankLegacy(conditions,category);
+        var injector=conditions.Find(static c=>c.Category=="CATEGORY_GENUINE_INJECTOR");
+        int? expired=Rank("CATEGORY_EXPIRED");if(injector.Id=="expiredInjector")expired=1;
+        int? unavailable=injector.Id=="unusableInjector"?1:null;
         if(profile=="condition"&&Int(item,"DURABILITY_TAG") is int durability)unavailable=durability<=0?1:0;
-        if(conditions.Any(c=>c.Id=="module_stuck"))unavailable=1;
-        else if(conditions.Any(c=>c.Id=="module_normale"))unavailable=0;
+        if(conditions.Exists(c=>c.Id=="module_stuck"))unavailable=1;
+        else if(conditions.Exists(c=>c.Id=="module_normale"))unavailable=0;
         int? counterfeit=Rank("CATEGORY_GENUINE_CIGARETTE")??Rank("CATEGORY_GENUINE_STAMP")??Rank("CATEGORY_GENUINE_INJECTOR")??Rank("CATEGORY_REPLICA");
         int? quality=null;string diagnostics="appraisal-ignored:real-state";
         if(supplyContent!=null)diagnostics+=";supply-box-remaining-desc"+(supplyCount.HasValue?"":";contents-unavailable");
@@ -143,7 +177,7 @@ internal static class InstanceOrderNative
         string ingredient=Text(item,"ACTIVATE_INGREDIENT_TAG");int? intent=Int(item,"CHEMICAL_INTENT_TAG");
         if(profile=="food"&&Rank("CATEGORY_FRESHNESS")==null)diagnostics+=";unmapped-freshness: native condition absent; no tag direction guessed";
         string purpose=profile is "chemical" or "water"?(ingredient.Length>0?ingredient:intent.HasValue?intent.Value.ToString("D10",System.Globalization.CultureInfo.InvariantCulture):""):"";
-        return new CapturedOrder(value with{Purpose=purpose,WineState=wineState,AgeDays=wine?Int(item,"AGE_INT"):null,
+        return new CapturedOrder(new InstanceOrderInfo(stableId,itemId,display){Profile=profile,IsUnidentified=false,IsEmpty=empty,Purpose=purpose,WineState=wineState,AgeDays=wine?Int(item,"AGE_INT"):null,
             FermentationRemaining=wine?Int(item,"FERMENTATION_TIME_REMAINING_INT"):null,VolumeUl=volume,
             // Reuse the immutable remaining-quantity scalar; never read or write a
             // CURRENT_USE_COUNT_INT tag on these three inventory-backed packages.
@@ -152,19 +186,47 @@ internal static class InstanceOrderNative
             Durability=profile=="durability"?Int(item,"DURABILITY_TAG"):null,
             Purity=profile=="chemical"?Double(item,"CHEMICAL_PRODUCT_PURITY_TAG"):null,
             QualityRank=quality,BrewingFruitQuality=IsBrewingFruit(item.identifier)?Int(item,"BERRY_CONDITION_INT"):null,FreshnessRank=Rank("CATEGORY_FRESHNESS"),EquipmentRank=Rank("CATEGORY_EQUIPMENT_CONDITION"),
-            Expired=expired,Unavailable=unavailable,Opened=Rank("CATEGORY_OPEN_BOX"),Rusted=Rank("CATEGORY_RUSTED"),Dented=Rank("CATEGORY_DENTED"),Counterfeit=counterfeit,Diagnostics=diagnostics},captured.Guards);
+            Expired=expired,Unavailable=unavailable,Opened=Rank("CATEGORY_OPEN_BOX"),Rusted=Rank("CATEGORY_RUSTED"),Dented=Rank("CATEGORY_DENTED"),Counterfeit=counterfeit,Diagnostics=diagnostics},captured);
     }
-    internal static SmartInventoryArrange.Core.ItemStateSnapshot CaptureState(GameItem item)=>CaptureRaw(item).Snapshot;
-    internal static CapturedNativeState CaptureRaw(GameItem item)
+    private static int? RankLegacy(List<Condition> conditions,string category)
     {
-        var tags=new List<SmartInventoryArrange.Core.StateTag>();var dict=item.state?.dict;
+        var cs=conditions.Where(c=>c.Category==category).ToArray();
+        if(cs.Length==0)return null;
+        var ranks=cs.Select(c=>SemanticConditions.Rank(c.Category,c.Id)).ToArray();
+        return ranks.All(r=>r.HasValue)?ranks.Max():null;
+    }
+    private static int? RankDetached(List<Condition> conditions,string category)
+    {
+        bool hasUnranked=false;
+        int? max=null;
+        foreach(var c in conditions)
+        {
+            if(c.Category!=category)continue;
+            var rank=SemanticConditions.Rank(c.Category,c.Id);
+            if(rank is not int value){hasUnranked=true;continue;}
+            if(!max.HasValue||value>max.Value)max=value;
+        }
+        return hasUnranked?null:max;
+    }
+
+    internal static SmartInventoryArrange.Core.ItemStateSnapshot CaptureState(GameItem item)=>CaptureRaw(item).Snapshot;
+    internal static CapturedNativeState CaptureRaw(GameItem item,bool forCapture=false)
+    {
+        var scratch=CaptureValueScratch.Active;
+        using var lease=new CaptureList<SmartInventoryArrange.Core.StateTag>(scratch!=null);
+        var tags=lease.Values;var dict=item.state?.dict;
         if(dict!=null)foreach(var key in dict.Keys)
         {
             var t=dict[key];
-            tags.Add(t==null?new(key,true,null,false,0,0,0,0,false,null):new(key,false,t.identifier,t.valueEnabled,t.valueInt,t.valueLong,
-                BitConverter.SingleToInt32Bits(t.valueFloat),BitConverter.DoubleToInt64Bits(t.valueDouble),t.valueBool,t.valueString));
+            var fields=t==null?new CaptureValueScratch.TagFields(key,true,null,false,0,0,0,0,false,null):
+                new CaptureValueScratch.TagFields(key,false,t.identifier,t.valueEnabled,t.valueInt,t.valueLong,
+                    BitConverter.SingleToInt32Bits(t.valueFloat),BitConverter.DoubleToInt64Bits(t.valueDouble),t.valueBool,t.valueString);
+            tags.Add(scratch==null?fields.Freeze():scratch.Tag(fields));
         }
-        return new($"{item.identifier}|{item.uniqueId}|{item.unitCount}|{item.state}",ReadRaw(item,""),tags.OrderBy(t=>t.Key,StringComparer.Ordinal));
+        string prefix=$"{item.identifier}|{item.uniqueId}|{item.unitCount}|{item.state}";
+        var order=ReadRaw(item,"",forCapture);
+        tags.Sort(static(a,b)=>string.CompareOrdinal(a.Key,b.Key));
+        return new(prefix,order,scratch==null?tags.ToArray():scratch.Tags(tags));
     }
     internal static string FingerprintSuffixFromRaw(GameItem item,NativeStateReuse reuse)
     {

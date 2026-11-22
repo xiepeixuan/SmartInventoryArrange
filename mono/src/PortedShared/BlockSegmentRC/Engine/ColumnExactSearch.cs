@@ -11,6 +11,7 @@ public sealed partial class DefaultBlockSegmentGenerator
     private int _coverDeadHits;
     private sealed record TemplateSet(Placement[][] Patterns,long ChargedNs,long RawNs);
     private static readonly Dictionary<string,TemplateSet> GunTemplates=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,TemplateSet> _templateCache;
     private int _gunTemplateCacheHits,_gunTemplateCacheMisses;
     private long _firstSolutionWork=-1,_bestSolutionWork=-1;
     private Candidate? _bestSeen;
@@ -108,9 +109,9 @@ public sealed partial class DefaultBlockSegmentGenerator
         var full=new bool[_p.Width,_p.Height];for(int y=0;y<_p.Height;y++)for(int x=0;x<_p.Width;x++)full[x,y]=true;
         var description=new LayoutProblem{Width=_p.Width,Height=_p.Height,Usable=full,Items=items,CategoryOrder=_p.CategoryOrder};
         string key=(combined?"mixed/":"single/")+GlobalArrangeController.ProblemSignature(description);
-        lock(GunTemplates)
+        lock(_templateCache)
         {
-            if(_ledger!=null&&GunTemplates.TryGetValue(key,out var cached))
+            if(_ledger!=null&&_templateCache.TryGetValue(key,out var cached))
             {
                 _ledger.DebitCalibrated(WorkStage.Template,cached.ChargedNs,cached.RawNs);
                 _gunTemplateCacheHits++;return cached.Patterns;
@@ -140,7 +141,7 @@ public sealed partial class DefaultBlockSegmentGenerator
                 }
             }
             var value=results.ToArray();
-            if(_ledger!=null){if(GunTemplates.Count>=128)GunTemplates.Clear();GunTemplates.Add(key,
+            if(_ledger!=null){if(_templateCache.Count>=128)_templateCache.Clear();_templateCache.Add(key,
                 new(value,_ledger.Used-before,_ledger.RawFor(WorkStage.Template)-beforeRaw));}
             return value;
         }

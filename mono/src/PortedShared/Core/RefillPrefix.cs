@@ -4,7 +4,7 @@ namespace SmartInventoryArrange.Core;
 
 public sealed partial class Native34Solver
 {
-    private sealed record RefillProposal(string Key,Placement[] Q,string[] Generators,Metrics M,double Value,string? Signature);
+    private sealed record RefillProposal(LayoutPoolKey Key,Placement[] Q,string[] Generators,Metrics M,double Value,string? Signature);
     private sealed record RefillPrefix(RefillProposal[] Proposals,int References);
 
     // The same ranking and trace path serves fresh and replayed proposals. A
@@ -51,7 +51,7 @@ public sealed partial class Native34Solver
     {
         if(!_wordRefill&&!_defaultVisualActive)
         {
-            CandidateRecords=ranks.Take(256).Select(r=>new CandidateTrace(Hash(r.Key),_pool[r.Key].Generators.ToArray(),true,r==best?"":"ranked-lower",Summary(r.M),r==best)).ToArray();
+            CandidateRecords=ranks.Take(256).Select(r=>new CandidateTrace(Hash(r.Key.Text),_pool[r.Key].Generators.ToArray(),true,r==best?"":"ranked-lower",Summary(r.M),r==best)).ToArray();
             return;
         }
         // The immutable key alone determines this diagnostic SHA-256. Keep
@@ -59,7 +59,7 @@ public sealed partial class Native34Solver
         // replay may share the digest, never a rank or fixed-world preference.
         using var hasher=System.Security.Cryptography.SHA256.Create();
         CandidateRecords=ranks.Take(256).Select(r=>new CandidateTrace(
-            r.Signature??=SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(hasher.ComputeHash(System.Text.Encoding.UTF8.GetBytes(r.Key))),
+            r.Signature??=SmartInventoryArrange.Migration.Compatibility.FingerprintHashCompat.UpperHex(hasher.ComputeHash(System.Text.Encoding.UTF8.GetBytes(r.Key.Text))),
             _pool[r.Key].Generators.ToArray(),true,r==best?"":"ranked-lower",Summary(r.M),r==best)).ToArray();
     }
 

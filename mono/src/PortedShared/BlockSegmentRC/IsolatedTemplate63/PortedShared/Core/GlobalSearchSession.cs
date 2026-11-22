@@ -12,13 +12,13 @@ public sealed partial class Native34Solver
     private bool _borrowOwnedSnapshot;
     private bool _reuseOwnedChildSnapshots=true;
     private readonly HashSet<string> _interlockAnchors = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Ranked> _rankCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<LayoutPoolKey, Ranked> _rankCache = new();
     private sealed class Ranked
     {
-        public string Key = ""; public Placement[] Q = Array.Empty<Placement>();
+        public LayoutPoolKey Key = null!; public Placement[] Q = Array.Empty<Placement>();
         public Metrics M = null!; public double Value; public double? Preference; public string? Signature;
     }
-    private Ranked Rank(string key)
+    private Ranked Rank(LayoutPoolKey key)
     {
         if (_rankCache.TryGetValue(key, out var r)) return r;
         var q = _pool[key].Q; var m = Measure(q,key);
@@ -31,7 +31,7 @@ public sealed partial class Native34Solver
         int c = a.Value.CompareTo(b.Value); if (c != 0) return c;
         a.Preference ??= _model.Value(_wordRefill||_defaultVisualActive?RankFeaturesKnown(a.Q,a.M):FeatureVector(a.Q)); b.Preference ??= _model.Value(_wordRefill||_defaultVisualActive?RankFeaturesKnown(b.Q,b.M):FeatureVector(b.Q));
         c = b.Preference.Value.CompareTo(a.Preference.Value); if (c != 0) return c;
-        c = a.M.Priority.CompareTo(b.M.Priority); return c != 0 ? c : StringComparer.Ordinal.Compare(a.Key, b.Key);
+        c = a.M.Priority.CompareTo(b.M.Priority); return c != 0 ? c : LayoutPoolKey.Ordinal.Compare(a.Key,b.Key);
     }
     private Family[] OrderedFamilies(string order, bool unitTail = false)
     {
@@ -80,7 +80,7 @@ public sealed partial class Native34Solver
         _childSummaryOnly=_resultOnlyChild&&_wordRefill&&insertion&&CanOmitPrivateChildScore(_p);
         _model=FrozenPreferenceModel.LoadEmbedded(); _docs=items.ToDictionary(i=>i.StableId,StringComparer.Ordinal);
         _templates.Clear();_templateLookup=null;_runs.Clear();_metricCache.Clear();_interlockCache.Clear();_optionCache.Clear();_packed.Clear();_performance.Clear();_legalOrientations.Clear();_rankCache.Clear();_pool.Clear();_pass=0;
-        _keyText=null;_monoGunIds=null;_uniformMixEligible=null;_candidateValidation=null;_currentOrientations.Clear();_defaultScoreBoard=null;_fastMetricWorkspace=null;_defaultVisualWorkspace=null;_regularRowProbe=null;_rankGroups=null;_rankBoard=null;_v7ShelfCache=null;_wordMaskCache=null;_wordShiftWords=_wordVisited=0;
+        _keyText=null;_monoGunIds=null;_uniformMixEligible=null;_candidateValidation=null;_currentOrientations.Clear();_defaultScoreBoard=null;_fastMetricWorkspace=null;_defaultVisualWorkspace=null;_regularRowProbe=null;_rankGroups=null;_rankBoard=null;_v7ShelfCache=null;_deferredShelfCache=null;_wordMaskCache=null;_wordShiftWords=_wordVisited=0;
         _anchors.Clear();_shapeKeys.Clear();_minimumWidths.Clear();
         _bestValuePending=null;_bestValueCursor=0;_bestValueCached=null;_bestValuePruned=false;
         _metrics=new MetricWorkspace(_p.Width,_p.Height);
@@ -113,10 +113,10 @@ public sealed partial class Native34Solver
         private CompactMemo? _compactMemo;
         internal bool FreshOnly=>_requireFresh;
         private readonly bool _requireFresh;
-        private readonly HashSet<string> _seen=new(StringComparer.Ordinal);
+        private readonly HashSet<LayoutPoolKey> _seen=new();
         private readonly List<Route> _routes=new();
         private bool _seeded,_disposed,_candidateCap;private int _route,_batch,_raw,_quantumUsed,_unfinishedRoutes;
-        private string? _bestKey;
+        private LayoutPoolKey? _bestKey;
         public long TotalNodes { get; private set; }
         private Placement[]? _compactContinuationInput;
 
@@ -175,7 +175,7 @@ public sealed partial class Native34Solver
                 if(tick.Solution==null){TotalNodes++;route.Nodes++;}
                 else
                 {
-                    _raw++;string key=_owner.PoolKey(tick.Solution);
+                    _raw++;var key=_owner.MakeLayoutKey(tick.Solution);
                     if(_seen.Add(key))_owner.Add(tick.Solution,route.Id,key);
                     else if(_owner._pool.ContainsKey(key))_owner.Add(tick.Solution,route.Id,key);
                     if(_seen.Count>=4096)_candidateCap=true;
@@ -252,8 +252,8 @@ public sealed partial class Native34Solver
                 polished=_owner.TranslateObstacleBands(polished);
             }
             cancellation.ThrowIfCancellationRequested();
-            var selectedKey=ReferenceEquals(polished,best?.Q)?best?.Key:_owner.PoolKey(polished!);
-            bool improved=selectedKey!=null&&selectedKey!=_bestKey;_bestKey=selectedKey;
+            var selectedKey=ReferenceEquals(polished,best?.Q)?best?.Key:_owner.MakeLayoutKey(polished!);
+            bool improved=selectedKey!=null&&!selectedKey.Equals(_bestKey);_bestKey=selectedKey;
             // Insertion has no complete original union: never manufacture a
             // rollback layout containing items still in another inventory.
             if(best==null&&_requireFresh)

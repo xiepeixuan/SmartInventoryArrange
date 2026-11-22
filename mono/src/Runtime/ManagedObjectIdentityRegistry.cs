@@ -17,12 +17,14 @@ internal sealed class ManagedObjectIdentityRegistry
     private readonly ConditionalWeakTable<object, Token> _tokens = new ConditionalWeakTable<object, Token>();
     private readonly MainThreadGuard _mainThread = new MainThreadGuard();
     private long _next;
+    private readonly ConditionalWeakTable<object, Token>.CreateValueCallback _create;
+    internal ManagedObjectIdentityRegistry()=>_create=CreateToken;
 
     internal IntPtr IdentityOf(object? instance)
     {
         _mainThread.AssertCurrent();
         if (ReferenceEquals(instance, null)) return IntPtr.Zero;
-        return _tokens.GetValue(instance, CreateToken).Value;
+        return _tokens.GetValue(instance, _create).Value;
     }
 
     private Token CreateToken(object instance)

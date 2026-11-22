@@ -3,15 +3,15 @@ namespace SiaTemplate63.Core;
 public sealed partial class Native34Solver
 {
     private bool _deferMaterializationEnabled=true;
-    private sealed class DeferredShelfChoice
+    private struct DeferredShelfChoice
     {
         internal readonly Template T;
         internal readonly int X,Y;
         internal Placement[]? Q;
         internal string? Key;
-        internal DeferredShelfChoice(Template template,int x,int y){T=template;X=x;Y=y;}
+        internal DeferredShelfChoice(Template template,int x,int y){T=template;X=x;Y=y;Q=null;Key=null;}
     }
-    private int CompareDeferredShelf(DeferredShelfChoice a,DeferredShelfChoice b)
+    private int CompareDeferredShelf(ref DeferredShelfChoice a,ref DeferredShelfChoice b)
     {
         int c=a.T.Rows.CompareTo(b.T.Rows);if(c!=0)return c;
         c=a.T.Landscape.CompareTo(b.T.Landscape);if(c!=0)return c;
@@ -36,18 +36,46 @@ public sealed partial class Native34Solver
         });
         return ordered.Take(beam).Select(i=>next[i]).ToList();
     }
+    // These families are drawn from the same initialized _families table.
+    // Preserve the original pass/style/layout normalization and exact sequence.
+    private sealed class DeferredShelfKey : IEquatable<DeferredShelfKey>
+    {
+        private readonly int _pass,_hash;
+        private readonly string _layout,_style;
+        private readonly Family[] _groups;
+        internal DeferredShelfKey(int pass,string layout,string style,Family[] groups)
+        {
+            _pass=pass;_layout=layout;_style=style;_groups=groups;
+            unchecked
+            {
+                int h=(pass*31+StringComparer.Ordinal.GetHashCode(layout))*31+StringComparer.Ordinal.GetHashCode(style);
+                foreach(var g in groups)h=(h*16777619)^System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(g);
+                _hash=h;
+            }
+        }
+        public bool Equals(DeferredShelfKey? other)
+        {
+            if(ReferenceEquals(this,other))return true;
+            if(other==null||_hash!=other._hash||_pass!=other._pass||_layout!=other._layout||_style!=other._style||
+                _groups.Length!=other._groups.Length)return false;
+            for(int i=0;i<_groups.Length;i++)if(!ReferenceEquals(_groups[i],other._groups[i]))return false;
+            return true;
+        }
+        public override bool Equals(object? o)=>o is DeferredShelfKey k&&Equals(k);
+        public override int GetHashCode()=>_hash;
+    }
+    private Dictionary<DeferredShelfKey,ReusedShelf>? _deferredShelfCache;
+
     private void ShelfDeferred(string order,string style,string layout)
     {
         var groups = OrderedFamilies(order, layout == "unit-tail");
-        string? reuseKey=null;
+        DeferredShelfKey? reuseKey=null;
         if(_wordRefill||_defaultVisualActive)
         {
-            // Internal numeric family indices are collision-free here; do not
-            // concatenate arbitrary item names/IDs into an ambiguous key.
             string cacheLayout=layout=="unit-tail"&&!_families.Any(g=>g.Items[0].Area==1)?"compact":layout;
-            reuseKey=_pass+":"+cacheLayout+":"+style+":"+string.Join(",",groups.Select(g=>_families.IndexOf(g)));
-            _v7ShelfCache??=new(StringComparer.Ordinal);
-            if(_v7ShelfCache.TryGetValue(reuseKey,out var saved))
+            reuseKey=new(_pass,cacheLayout,style,groups);
+            _deferredShelfCache??=new();
+            if(_deferredShelfCache.TryGetValue(reuseKey,out var saved))
             {
                 string source=$"global:{layout}:{order}:{style}";
                 if(!_gameTelemetryOff)_runs.Add($"{source}:complete={saved.Failed==null}:placed={saved.Placed}:failed={saved.Failed??"none"}");
@@ -62,24 +90,24 @@ public sealed partial class Native34Solver
             var ms = group.Items; bool anchor = ms.Any(Anchor);
             if (layout == "unit-tail" && ms[0].Area == 1 && _families.Count(g => g.Items[0].Area == 1) == 1)
             { if (!UnitTail(ms, placed)) { failed = group.Key; break; } if(probe!=null)MarkProbeItems(probe,placed);continue; }
-            var choices = new List<DeferredShelfChoice>(); var occ = probe==null?Cells(placed):null;
+            DeferredShelfChoice best=default;bool any=false;var occ=probe==null?Cells(placed):null;
             foreach (var t in Templates(ms, style))
             {
-                int penalty = t.Landscape;var mask=probe==null?null:PlacementProbeMask(t);
+                var mask=probe==null?null:PlacementProbeMask(t);
                 int startY = anchor || layout != "shelf" ? 0 : bandTop >= 0 && t.Height == bandHeight && t.Rows == 1 ? bandTop : floor; bool found = false;
                 for (int y = startY; y + t.Height <= _p.Height && !found; y++) for (int x = 0; x + t.Width <= _p.Width; x++)
                 {
                     if (probe==null?!Fits(t.Items,x,y,occ!):!PlacementProbeFits(probe,mask!,x,y)) continue;
-                    choices.Add(new(t,x,y)); found = true; break;
+                    var current=new DeferredShelfChoice(t,x,y);
+                    if(!any||CompareDeferredShelf(ref current,ref best)<0){best=current;any=true;}
+                    found=true;break;
                 }
             }
-            if (choices.Count == 0) { failed = group.Key; break; }
-            var best=choices[0];
-            for(int at=1;at<choices.Count;at++)if(CompareDeferredShelf(choices[at],best)<0)best=choices[at];
-            var selected=best.Q??=Move(best.T.Items,best.X,best.Y);
-            placed.AddRange(selected);if(probe!=null)MarkProbeItems(probe,selected); floor = Math.Max(floor, best.Y + best.T.Height); if (!anchor) { bandTop = best.Y; bandHeight = best.T.Height; }
+            if(!any){failed=group.Key;break;}
+            var template=best.T!;var selected=best.Q??=Move(template.Items,best.X,best.Y);
+            placed.AddRange(selected);if(probe!=null)MarkProbeItems(probe,selected); floor = Math.Max(floor, best.Y + template.Height); if (!anchor) { bandTop = best.Y; bandHeight = template.Height; }
         }
-        if(reuseKey!=null)_v7ShelfCache![reuseKey]=new(placed.Where(q=>_docs.ContainsKey(q.StableId)).ToArray(),placed.Count-_p.Fixed.Count,failed);
+        if(reuseKey!=null)_deferredShelfCache![reuseKey]=new(placed.Where(q=>_docs.ContainsKey(q.StableId)).ToArray(),placed.Count-_p.Fixed.Count,failed);
         string gid = $"global:{layout}:{order}:{style}"; if(!_gameTelemetryOff)_runs.Add($"{gid}:complete={failed == null}:placed={placed.Count - _p.Fixed.Count}:failed={failed ?? "none"}");
         if (failed == null) Add(placed.Where(q => _docs.ContainsKey(q.StableId)), gid);
     }

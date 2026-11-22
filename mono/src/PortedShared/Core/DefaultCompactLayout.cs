@@ -3,7 +3,7 @@ namespace SmartInventoryArrange.Core;
 public sealed partial class Native34Solver
 {
     private sealed record CompactPick(Placement[] Q,int H,int Min,int C,double Value,int Rank,int Ordinal,
-        SpaceGateCounts Counts,string? GeometryKey=null,int LocalRefs=0)
+        SpaceGateCounts Counts,LayoutPoolKey? GeometryKey=null,int LocalRefs=0)
     {
         internal (int,int,double,int,int) Key=>(C,Counts.A+Counts.B,Value,Rank,Ordinal);
     }
@@ -51,7 +51,7 @@ public sealed partial class Native34Solver
         }
         bool exactRankText=UseMonoFastPaths&&UnsignedRankText(_p);
         var anchor=MeasureSpaceGate(board,first.Q);
-        var cache=new Dictionary<string,CompactPick?>(StringComparer.Ordinal);
+        var cache=new Dictionary<LayoutPoolKey,CompactPick?>();
         var columns=new Dictionary<string,Placement[]?>(StringComparer.Ordinal);
         CompactPick? best=null,eligibleBest=null;
         int ordinal=0;
@@ -60,13 +60,13 @@ public sealed partial class Native34Solver
         var basis=previous!=null&&ValidateLayout(_p,previous)?PickUnrestricted(previous,0):p0;
         int lowestH=basis.H;
         var firstCounts=ReferenceEquals(finished,firstReference)?p0.Counts:MeasureSpaceGate(board,firstReference);
-        string firstKey=PoolKey(firstReference);
-        string? priorKey=previous!=null?PoolKey(previous):null;
+        var firstKey=MakeLayoutKey(firstReference);
+        var priorKey=previous!=null?MakeLayoutKey(previous):null;
 
         int Provenance(Placement[] seed)
         {
-            string key=PoolKey(seed);
-            return (key==firstKey?1:0)|(key==priorKey?2:0);
+            var key=MakeLayoutKey(seed);
+            return (key.Equals(firstKey)?1:0)|(key.Equals(priorKey)?2:0);
         }
         bool Qualifies(CompactPick p)
         {
@@ -76,8 +76,8 @@ public sealed partial class Native34Solver
         }
         (bool First,bool Prior) PassesReferences(CompactPick p)
         {
-            bool firstPass=p.GeometryKey==firstKey||CompactReferencePass(firstCounts!,p.Counts,w,(p.LocalRefs&1)!=0);
-            bool priorPass=previous==null||p.GeometryKey==priorKey||CompactReferencePass(basis!.Counts,p.Counts,w,(p.LocalRefs&2)!=0);
+            bool firstPass=firstKey.Equals(p.GeometryKey)||CompactReferencePass(firstCounts!,p.Counts,w,(p.LocalRefs&1)!=0);
+            bool priorPass=previous==null||(p.GeometryKey?.Equals(priorKey)??false)||CompactReferencePass(basis!.Counts,p.Counts,w,(p.LocalRefs&2)!=0);
             return (firstPass,priorPass);
         }
         void Consider(CompactPick p)
@@ -90,12 +90,12 @@ public sealed partial class Native34Solver
             if(Qualifies(p)&&passes==(true,true)&&
                  (eligibleBest==null||p.Key.CompareTo(eligibleBest.Key)<0))eligibleBest=p;
         }
-        CompactPick? Add(Placement[] q,int rank,double? knownValue=null,int localRefs=0,string? knownKey=null)
+        CompactPick? Add(Placement[] q,int rank,double? knownValue=null,int localRefs=0,LayoutPoolKey? knownKey=null)
         {
             token.ThrowIfCancellationRequested();
             int order=++ordinal;
             int candidateH=LayoutHeight(q);
-            string key=knownKey??PoolKey(q);
+            var key=knownKey??MakeLayoutKey(q);
             if(cache.TryGetValue(key,out var cached))
             {
                 if(cached==null)return null;
@@ -166,7 +166,7 @@ public sealed partial class Native34Solver
         }
 
         var chosen=eligibleBest??basis;
-        if(chosen.GeometryKey==null)chosen=chosen with {GeometryKey=PoolKey(chosen.Q)};
+        if(chosen.GeometryKey==null)chosen=chosen with {GeometryKey=MakeLayoutKey(chosen.Q)};
         heldReference=eligibleBest==null&&previous!=null&&!PassesReferences(chosen).First;
         return chosen.Q;
 

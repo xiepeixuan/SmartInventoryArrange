@@ -23,6 +23,42 @@ public sealed class ShapeMask
         Signature = string.Join(";", shifted.Select(c => $"{c.X},{c.Y}"));
     }
 
+    internal static ShapeMask FromScannedRows(List<Cell> ordered,int offsetX,int offsetY)
+        =>new(ordered,offsetX,offsetY);
+    private ShapeMask(List<Cell> ordered,int offsetX,int offsetY)
+    {
+        var cells=new Cell[ordered.Count];
+        int right=0,bottom=0,length=ordered.Count-1;
+        for(int i=0;i<cells.Length;i++)
+        {
+            var raw=ordered[i];
+            int x=raw.X-offsetX,y=raw.Y-offsetY;
+            cells[i]=new(x,y);
+            right=Math.Max(right,x);bottom=Math.Max(bottom,y);
+            length=checked(length+1+DecimalDigits(x)+DecimalDigits(y));
+        }
+        RawCells=cells;Cells=cells;Width=right+1;Height=bottom+1;
+        Signature=string.Create(length,cells,static(span,coords)=>
+        {
+            int at=0;
+            foreach(var cell in coords)
+            {
+                if(at!=0)span[at++]=';';
+                cell.X.TryFormat(span[at..],out int dx);
+                at+=dx;span[at++]=',';
+                cell.Y.TryFormat(span[at..],out int dy);
+                at+=dy;
+            }
+        });
+    }
+    private static int DecimalDigits(int value)
+    {
+        // Scanned and shifted GridShape coordinates are nonnegative. The
+        // default .NET integer format uses one character per decimal digit.
+        int digits=1;while(value>=10){value/=10;digits++;}
+        return digits;
+    }
+
     public ShapeMask Rotate90() => new(Cells.Select(c => new Cell(Height - 1 - c.Y, c.X)));
 }
 

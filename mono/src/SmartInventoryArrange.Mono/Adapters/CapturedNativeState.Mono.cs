@@ -1,7 +1,40 @@
+using System.Runtime.ExceptionServices;
+using System.Threading;
 using SmartInventoryArrange.Core;
 using SmartInventoryArrange.Serialization;
 using SmartInventoryArrange.Migration.Compatibility;
 namespace SmartInventoryArrange;
+
+// Factory values stay lazy, including failures. Most final-guard copies are
+// compared and dropped without materializing; there is no Lazy/delegate object
+// per native read. Thread-safe publication matches ExecutionAndPublication.
+internal struct DetachedOnce<T> where T:class
+{
+    private T? _value;
+    private ExceptionDispatchInfo? _failure;
+    private bool _building;
+    internal bool IsValueCreated=>Volatile.Read(ref _value)!=null;
+    internal T Get<TSource>(TSource source,Func<TSource,T> build) where TSource:class
+    {
+        var value=Volatile.Read(ref _value);
+        if(value!=null)return value;
+        lock(source)
+        {
+            if(_value!=null)return _value;
+            _failure?.Throw();
+            if(_building)throw new InvalidOperationException("ValueFactory attempted to access the Value property of this instance.");
+            _building=true;
+            try
+            {
+                value=build(source);
+                Volatile.Write(ref _value,value);
+                return value;
+            }
+            catch(Exception ex){_failure=ExceptionDispatchInfo.Capture(ex);throw;}
+            finally{_building=false;}
+        }
+    }
+}
 
 // Copied scalar/string values only. No GameItem, TagState, ItemFeature, native
 // condition, native collection, getter or callback is retained by these DTOs.
@@ -17,13 +50,11 @@ internal sealed class CapturedOrder
 {
     private readonly InstanceOrderInfo _value;
     private readonly CapturedFeature[] _features;
-    private readonly Lazy<InstanceOrderInfo> _materialized;
-    internal CapturedOrder(InstanceOrderInfo value,IEnumerable<CapturedFeature> features)
-    {
-        _value=value;_features=features.ToArray();
-        _materialized=new(()=>_value with{FeatureIntegrity=FingerprintHashCompat.UpperHex(FingerprintHashCompat.Sha256(GameJson.SerializeToUtf8Bytes(_features.Select(f=>f.Row()).OrderBy(x=>x,StringComparer.Ordinal))))});
-    }
-    internal InstanceOrderInfo Materialize()=>_materialized.Value;
+    private DetachedOnce<InstanceOrderInfo> _materialized;
+    internal CapturedOrder(InstanceOrderInfo value,CapturedFeature[] features)
+    {_value=value;_features=features;}
+    internal InstanceOrderInfo Materialize()=>_materialized.Get(this,static self=>self.Build());
+    private InstanceOrderInfo Build()=>_value with{FeatureIntegrity=FingerprintHashCompat.UpperHex(FingerprintHashCompat.Sha256(GameJson.SerializeToUtf8Bytes(_features.Select(f=>f.Row()).OrderBy(x=>x,StringComparer.Ordinal))))};
     internal bool IsMaterialized=>_materialized.IsValueCreated;
     // Record equality is exact for integral/string fields. Preserve signed zero
     // for every floating value as well, matching the legacy serializer's bytes.
@@ -36,13 +67,12 @@ internal sealed class CapturedNativeState
     internal string Prefix {get;}
     private readonly CapturedOrder _order;
     private readonly StateTag[] _tags;
-    private readonly Lazy<ItemStateSnapshot> _snapshot;
-    internal CapturedNativeState(string prefix,CapturedOrder order,IEnumerable<StateTag> tags)
-    {
-        Prefix=prefix;_order=order;_tags=tags.ToArray();
-        _snapshot=new(()=>new ItemStateSnapshot(Prefix,GameJson.Serialize(_order.Materialize()),_tags));
-    }
-    internal ItemStateSnapshot Snapshot=>_snapshot.Value;
+    private DetachedOnce<ItemStateSnapshot> _snapshot;
+    // The enumerable overload retains copy ownership for other callers.
+    internal CapturedNativeState(string prefix,CapturedOrder order,IEnumerable<StateTag> tags):this(prefix,order,tags.ToArray()){}
+    internal CapturedNativeState(string prefix,CapturedOrder order,StateTag[] tags)
+    {Prefix=prefix;_order=order;_tags=tags;}
+    internal ItemStateSnapshot Snapshot=>_snapshot.Get(this,static self=>new ItemStateSnapshot(self.Prefix,GameJson.Serialize(self._order.Materialize()),self._tags));
     // Already covered by the full native state fingerprint; no extra game read.
     internal string? ModuleType=>_tags.FirstOrDefault(t=>t.Key=="MODULE_TYPE"&&!t.Missing&&t.Enabled)?.Text;
     internal bool IsMaterialized=>_snapshot.IsValueCreated||_order.IsMaterialized;

@@ -128,9 +128,11 @@ internal static class SettingsRuntime
 [DefaultExecutionOrder(-32000)]
 public sealed class SmartSettingsDriver : MonoBehaviour
 {
+    internal Action? OnFirstUpdate;
     private void Update()
     {
         if(!SmartArrangeMod.Lifecycle.Enabled)return;
+        var first=OnFirstUpdate;OnFirstUpdate=null;first?.Invoke();
         try {CaptureFrameClock.SampleIdle();GameLanguage.Tick();SettingsRuntime.Gui?.Update();SmartInsertController.Tick();OpenInventoryBatch.Tick();double now=SmartInsertFeedback.Now;PostInsertArrange.Tick(now);OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
         catch(Exception ex){OpenInventoryBatch.Clear();SortErrorRecord.External("settings-batch-update",ex);}
     }

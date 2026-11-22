@@ -28,7 +28,7 @@ public sealed partial class Native34Solver
     private readonly List<string> _runs = new();
     // All caches are solve-local. Geometry metrics do not depend on the current pass;
     // direction-ranked options/templates do and are cleared at every pass boundary.
-    private readonly Dictionary<string, Metrics> _metricCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<LayoutPoolKey, Metrics> _metricCache = new();
     private readonly Dictionary<string, bool> _interlockCache = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Id, string Style), Orientation[]> _optionCache = new();
     private readonly Dictionary<Template, PackedTemplate> _packed = new(SiaTemplate63.Migration.Compatibility.ManagedReferenceComparer<Template>.Instance);
@@ -63,7 +63,7 @@ public sealed partial class Native34Solver
     public sealed record CandidateTrace(string Signature, string[] Generators, bool Valid, string RejectedReason,
         string Metrics, bool Selected);
     public IReadOnlyList<CandidateTrace> CandidateRecords { get; private set; } = Array.Empty<CandidateTrace>();
-    private readonly Dictionary<string, (Placement[] Q, SortedSet<string> Generators)> _pool = new(StringComparer.Ordinal);
+    private readonly Dictionary<LayoutPoolKey, (Placement[] Q, SortedSet<string> Generators)> _pool = new();
 
     public static string Type(LayoutItem i) => i.ItemId.Length > 0 ? i.ItemId : i.StableId.Split('\u001f')[0];
     private string Type(Placement q) => _docs.TryGetValue(q.StableId, out var i) ? Type(i) : "~fixed:" + q.StableId;
@@ -240,14 +240,20 @@ public sealed partial class Native34Solver
                 }
             }
         }
-        result = result.Select(t => (Template:t, Key:PoolKey(t.Items)))
+        if(UsePackedLayoutKeys)
+            result=result.Select(t=>(Template:t,Key:MakeLayoutKey(t.Items)))
+                .GroupBy(t=>t.Key).Select(g=>g.First()).OrderBy(t=>t.Template.Rows)
+                .ThenBy(t=>t.Template.Landscape).ThenBy(t=>t.Template.Height).ThenBy(t=>-t.Template.Width)
+                .ThenBy(t=>t.Key,LayoutPoolKey.Ordinal).Select(t=>t.Template).ToList();
+        else
+            result = result.Select(t => (Template:t, Key:PoolKey(t.Items)))
             .GroupBy(t => t.Key, StringComparer.Ordinal).Select(g => g.First()).OrderBy(t => t.Template.Rows)
             .ThenBy(t => t.Template.Landscape)
             .ThenBy(t => t.Template.Height).ThenBy(t => -t.Template.Width).ThenBy(t => t.Key, StringComparer.Ordinal)
             .Select(t=>t.Template).ToList();
         _templates[ck] = result; return result;
     }
-    private void Add(IEnumerable<Placement> q, string generator, string? knownKey = null)
+    private void Add(IEnumerable<Placement> q, string generator, LayoutPoolKey? knownKey = null)
     {
         TemplateAccounting.Step(1300+115L*_totalArea+310L*_p.Items.Count);
         Placement[]? array;
@@ -264,7 +270,7 @@ public sealed partial class Native34Solver
             if(!ValidateLayout(_p,array))array=null;
         }
         if(array==null)throw new InvalidOperationException("Generated candidate violated immutable geometry: "+generator);
-        string key = knownKey ?? PoolKey(array);
+        var key = knownKey ?? MakeLayoutKey(array);
         if (!_pool.TryGetValue(key, out var record))
         {
             record = (array, new SortedSet<string>(StringComparer.Ordinal));
@@ -347,9 +353,9 @@ public sealed partial class Native34Solver
         }
         return result;
     }
-    private Metrics Measure(IReadOnlyList<Placement> movable, string? knownKey = null)
+    private Metrics Measure(IReadOnlyList<Placement> movable, LayoutPoolKey? knownKey = null)
     {
-        string key = knownKey ?? PoolKey(movable);
+        var key = knownKey ?? MakeLayoutKey(movable);
         if (_metricCache.TryGetValue(key, out var cached)) return cached;
         var result = MeasureCore(movable); _metricCache[key] = result; return result;
     }

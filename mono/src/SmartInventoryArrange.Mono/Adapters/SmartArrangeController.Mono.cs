@@ -196,7 +196,9 @@ internal static class SmartArrangeMod
                 var pick=chooser.Arrange(tx.Problem,tx.OriginalPlacements,tx.SessionContext,true,cancel:token,routeGunsToCanonical63:true);
                 if(!pick.Applicable)throw new InvalidOperationException("Detached layout rejected: "+pick.Path+": "+pick.Reason);
                 // Legal .63 fallback is an actual final layout, not the native engine's no-op sentinel.
-                var detached=new LayoutResult(true,pick.Placements,default,false,false,TimeSpan.Zero,pick.Counts.E,0);
+                // The cache owns the solver layout; order these captured instances
+                // after lookup, before comparing or committing the live layout.
+                var detached=tx.OrderLayeredInstances(new LayoutResult(true,pick.Placements,default,false,false,TimeSpan.Zero,pick.Counts.E,0));
                 long nodes=pick.Search?.Work??0;
                 var layerProgress=new Native34Solver.SearchProgress(detached,1,nodes,nodes,pick.CandidateCount,pick.CandidateCount,
                     pick.CandidateCount,true,true,false,pick.Reason);
