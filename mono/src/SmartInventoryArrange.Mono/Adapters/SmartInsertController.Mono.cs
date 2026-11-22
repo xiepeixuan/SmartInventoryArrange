@@ -269,9 +269,10 @@ internal static class SmartInsertController
             if(full)
             {
                 stamp=InsertTiming.Start();
-                full=InsertPlanner.MightImprove(light.Problem,light.Originals,models,result.IncomingIds.Length);
+                var preflight=request.Work.For(light.Problem,models.Length);
+                full=InsertPlanner.MightImproveCore(light.Problem,light.Originals,models,result.IncomingIds.Length,preflight);
                 request.Timing.Phase("necessary",stamp);
-                if(!full)request.Timing.Early++;
+                if(!full&&!preflight.Stopped)request.Timing.Early++;
             }
             if(full)
             {

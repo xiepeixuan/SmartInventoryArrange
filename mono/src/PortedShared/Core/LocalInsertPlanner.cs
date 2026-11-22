@@ -53,7 +53,7 @@ internal sealed class LocalInsertPlanner
         _incomingPoses=new Placement?[_incoming.Length];
     }
     private void Occupy(Placement p,int owner)
-    {foreach(var c in p.Mask.Cells)_owner[p.X+c.X,p.Y+c.Y]=owner;}
+    {foreach(var c in p.Mask.RawCells)_owner[p.X+c.X,p.Y+c.Y]=owner;}
 
     private int CountSlots(LayoutItem item)
     {
@@ -66,7 +66,7 @@ internal sealed class LocalInsertPlanner
             if(!Probe(o.Mask.Area))return int.MaxValue;
             if(!FitsFixed(o.Mask,pos))continue;
             bool free=true;
-            foreach(var c in o.Mask.Cells)if(_owner[pos.X+c.X,pos.Y+c.Y]>=0){free=false;break;}
+            foreach(var c in o.Mask.RawCells)if(_owner[pos.X+c.X,pos.Y+c.Y]>=0){free=false;break;}
             if(free&&++count==8)return count;
         }
         return count;
@@ -104,7 +104,7 @@ internal sealed class LocalInsertPlanner
         var key=(mask,pos);
         if(_fixedFits.TryGetValue(key,out bool cached))return cached;
         bool fits=true;
-        foreach(var c in mask.Cells)if(_owner[pos.X+c.X,pos.Y+c.Y]==-2){fits=false;break;}
+        foreach(var c in mask.RawCells)if(_owner[pos.X+c.X,pos.Y+c.Y]==-2){fits=false;break;}
         _fixedFits.Add(key,fits);
         return fits;
     }
@@ -127,7 +127,7 @@ internal sealed class LocalInsertPlanner
             if(!FitsFixed(o.Mask,pos))continue;
             int prior=_blockers.Count;
             bool fits=true;
-            foreach(var c in o.Mask.Cells)
+            foreach(var c in o.Mask.RawCells)
             {
                 int x=pos.X+c.X,y=pos.Y+c.Y,owner=_owner[x,y];
                 if(_reserved[x,y]){fits=false;break;}
@@ -197,7 +197,7 @@ internal sealed class LocalInsertPlanner
         {
             if(!FitsFixed(original.Mask,pos))return -2;
             int other=-1;
-            foreach(var c in original.Mask.Cells)
+            foreach(var c in original.Mask.RawCells)
             {
                 int x=pos.X+c.X,y=pos.Y+c.Y,owner=_owner[x,y];
                 if(_reserved[x,y])return -2;
@@ -218,7 +218,7 @@ internal sealed class LocalInsertPlanner
         }
     }
     private void Reserve(ShapeMask mask,Cell pos,bool value)
-    {foreach(var c in mask.Cells)_reserved[pos.X+c.X,pos.Y+c.Y]=value;}
+    {foreach(var c in mask.RawCells)_reserved[pos.X+c.X,pos.Y+c.Y]=value;}
 
     private static IEnumerable<Cell> Nearest(Cell origin,int width,int height)
     {
