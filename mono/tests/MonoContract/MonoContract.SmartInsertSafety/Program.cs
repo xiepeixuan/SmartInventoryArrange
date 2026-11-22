@@ -462,6 +462,75 @@ public static class SmartInsertChecks
             rejected=false;try{InsertPlanner.Plan(residents,original,new[]{incomingModel},()=>true);}catch(OperationCanceledException){rejected=true;}
             Check(rejected,"detached planner cooperatively cancels");
 
+            var trials=ClosedInsertSelection.Trials(8).ToArray();
+            Check(trials.Length==7&&trials.Take(5).Select(t=>t.Rank).SequenceEqual(Enumerable.Range(0,5))
+                &&trials.Skip(5).Select(t=>t.Rank).SequenceEqual(new[]{0,1})&&trials.Sum(t=>t.Nodes)==375000,
+                "closed ranking uses exactly five local attempts and two budgeted global attempts");
+
+            var area=new bool[5,3];for(int y=0;y<3;y++)for(int x=0;x<5;x++)area[x,y]=true;
+            var trialBar=new ShapeMask(new[]{new Cell(0,0),new Cell(1,0)});
+            var trialBlock=new ShapeMask(new[]{new Cell(0,0),new Cell(1,0),new Cell(0,1),new Cell(1,1)});
+            LayoutItem Piece(string name,ShapeMask shape)=>new(){StableId=name,ItemId=name,Orientations=new[]{new Orientation(0,shape,false)}};
+            var packing=new LayoutProblem{Width=5,Height=3,Usable=area,Items=new[]{Piece("p0",trialBar),Piece("p1",trialBar),Piece("p2",trialBar)}};
+            var packedBefore=new[]{0,1,2}.Select(y=>new Placement("p"+y,1,y,0,trialBar,"~unknown",false)).ToArray();
+            var packed=ClosedInsertSelection.Run(trials[0],packing,packedBefore,new[]{Piece("next",trialBlock)},
+                new Dictionary<string,int>{{"next",3}},()=>false);
+            Check(packed!=null&&packed.Plan.Nodes==0&&packed.Plan.SearchStop is "local" or "direct"&&packed.Units==3,
+                "closed local pass uses the existing local kernel and never enters global search");
+            var partialPlan=(packed??throw new InvalidOperationException("local witness absent")).Plan;
+            ClosedInsertSelection.Candidate Rank(int r,string[] ids,int units,int moved)
+                =>new(r,partialPlan with{IncomingIds=ids},units,moved);
+            var one=Rank(0,new[]{"a"},4,0);var two=Rank(2,new[]{"a","b"},2,3);
+            Check(ReferenceEquals(ClosedInsertSelection.Choose(one,two),two),"partial candidates compare pieces before units");
+            var moreUnits=Rank(3,new[]{"a","c"},5,4);
+            Check(ReferenceEquals(ClosedInsertSelection.Choose(two,moreUnits),moreUnits),"partial candidates compare units before movement");
+            var fewerMoves=Rank(4,new[]{"a","c"},5,1);
+            Check(ReferenceEquals(ClosedInsertSelection.Choose(moreUnits,fewerMoves),fewerMoves),"partial candidates prefer fewer moved residents");
+            var earlier=Rank(1,new[]{"a","c"},5,1);
+            Check(ReferenceEquals(ClosedInsertSelection.Choose(fewerMoves,earlier),earlier),"partial equal work chooses the higher-ranked page");
+
+            var choice=new ClosedInsertSelection.Decision(5,2);
+            var firstTrial=choice.Take()??throw new InvalidOperationException("no first ticket");
+            choice.Offer(firstTrial,one);
+            var laterTrial=choice.Take()??throw new InvalidOperationException("partial stopped scheduling");
+            Check(!choice.Complete&&ReferenceEquals(choice.Best,one)&&laterTrial.Rank==1,
+                "a partial local placement retains its witness and continues to another page");
+            var fullLater=Rank(laterTrial.Rank,new[]{"a","b"},2,1);
+            choice.Offer(laterTrial,fullLater);
+            Check(choice.Complete&&ReferenceEquals(choice.Best,fullLater)&&choice.Take()==null,
+                "the first full result wins without capturing later pages");
+
+            Reset();
+            var parent=new GameGridInventory(10,8);
+            var cabinet=Item("tab-cabinet",1,1,2,2);parent.Add(cabinet);
+            var physicalPages=new[]{new GameGridInventory(4,4),new GameGridInventory(4,4),new GameGridInventory(4,4)};
+            var tabStrip=new MachineryTabs{selected=1};tabStrip.Tabs.AddRange(physicalPages);
+            foreach(var page in physicalPages)page.Owner=cabinet;
+            var tabRow=new MachineryPanelRow();
+            tabRow.Panels.Add("storage",new MachineryPanel("storage",tabStrip));
+            cabinet.contentWindow=new PixelWindow{Visible=false,childElement=tabRow};
+            Windows(parent);
+            var multiScope=ClosedInsertScope.Capture(cabinet);
+            Check(multiScope!=null&&multiScope.NativeOrder.Select(x=>x.Tab).SequenceEqual(new[]{2,3,1})&&multiScope.Current(),
+                "closed scope keeps exact native selected then reverse page order");
+            var exactScope=ClosedInsertScope.Capture(cabinet,physicalPages[2]);
+            Check(exactScope!=null&&exactScope.Specified&&exactScope.NativeOrder.Single().Tab==3,
+                "explicit tab has exact page identity and cannot fall through to other pages");
+            tabStrip.selected=0;
+            Check(multiScope?.Current()==false&&exactScope?.Current()==false,"changing selected tab invalidates an earlier request");
+            tabStrip.selected=1;cabinet.contentWindow.Visible=true;
+            Check(exactScope?.Current()==false,"opening a closed window invalidates the request");
+            cabinet.contentWindow.Visible=false;
+            cabinet.modifiedShape.minX=3;
+            Check(multiScope?.Current()==false,"moving the native storage item invalidates request");
+            cabinet.modifiedShape.minX=2;tabRow.searchUsingPriority=true;
+            Check(ClosedInsertScope.Capture(cabinet)==null&&ClosedInsertScope.Capture(cabinet,physicalPages[2])!=null,
+                "unsupported native priority ordering stays native while explicit page is still knowable");
+            tabRow.searchUsingPriority=false;
+            EmporiumEntry.Instance=new(){showcaseElement=physicalPages[2]};
+            Check(ClosedInsertScope.Capture(cabinet,physicalPages[2])==null,"closed scope excludes display case");
+            EmporiumEntry.Instance=null;
+
             // Full 800-cell capture/direct-commit timings, API doubles only.
             var perf=new List<object>();
             Reset();var largeSource=new GameGridInventory(8,8);var largeTarget=new GameGridInventory(16,30);

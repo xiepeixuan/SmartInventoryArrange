@@ -32,7 +32,9 @@ public static class InsertPlanner
     public static InsertPlan Plan(LayoutProblem residents,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Func<bool> cancelled,int nodeBudget=250000)
         =>Plan(residents,originals,incoming,cancelled,nodeBudget,null);
 
-    internal static InsertPlan Plan(LayoutProblem residents,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Func<bool> cancelled,int nodeBudget,Cell? drop)
+    internal enum Pass { Combined, LocalOnly, GlobalOnly }
+
+    internal static InsertPlan Plan(LayoutProblem residents,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Func<bool> cancelled,int nodeBudget,Cell? drop,Pass pass=Pass.Combined)
     {
         if(!Native34Solver.ValidateLayout(residents,originals))throw new ArgumentException("Resident snapshot must be complete and legal.");
         if(nodeBudget<1||incoming.Count==0)throw new ArgumentException("Incoming items and positive shared budget required.");
@@ -46,9 +48,10 @@ public static class InsertPlanner
         // does not match a currently enabled fresh-layout orientation policy.
         var used=new bool[residents.Width,residents.Height];
         foreach(var q in residents.Fixed.Concat(originals))foreach(var c in q.Mask.Cells)used[q.X+c.X,q.Y+c.Y]=true;
-        var placed=originals.ToList();bool direct=true;
+        var placed=originals.ToList();bool direct=pass!=Pass.GlobalOnly;
         foreach(var item in incoming)
         {
+            if(pass==Pass.GlobalOnly)break;
             Check();Placement? found=null;
             foreach(var o in item.Orientations)
             {
@@ -69,7 +72,7 @@ public static class InsertPlanner
         foreach(var item in small){if(area+item.Area>free)break;area+=item.Area;fit++;}
         int localProbes=0;bool localBudgetLimited=false,globalBudgetLimited=false;
         Placement[]? localCandidate=null;LayoutItem[] localExtra=Array.Empty<LayoutItem>();int localMoves=0;
-        if(fit>0&&(originals.Count>0||incoming.Count>1))
+        if(pass!=Pass.GlobalOnly&&fit>0&&(originals.Count>0||incoming.Count>1))
         {
             Check();
             if(placed.Count-originals.Count==fit)
@@ -93,6 +96,9 @@ public static class InsertPlanner
             return Done(p,localCandidate!,localExtra,localMoves==0) with
             {LocalMoves=localMoves,LocalProbes=localProbes,LocalBudgetLimited=localBudgetLimited,SearchStop=localExtra.Length==incoming.Count?"local":"local-partial"};
         }
+        if(pass==Pass.LocalOnly)return localCandidate==null?new(residents,Array.Empty<Placement>(),Array.Empty<string>(),false,false,0,0,0)
+            {LocalProbes=localProbes,LocalBudgetLimited=localBudgetLimited,SearchStop="local-exhausted"}:LocalResult();
+
         // Bounded subset choices, not a claim of maximum-cardinality packing.
         Check();
         var subsets=new[]{incoming.Count,fit,Math.Max(1,fit/2),1}.Distinct().Where(n=>n>localExtra.Length&&n<=incoming.Count)

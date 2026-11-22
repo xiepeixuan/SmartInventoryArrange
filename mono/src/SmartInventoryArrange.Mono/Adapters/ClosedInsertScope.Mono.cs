@@ -1,0 +1,77 @@
+using SmartInventoryArrange.Core;
+
+namespace SmartInventoryArrange;
+
+// Resolves only an explicit native tab or an explicitly hit storage item. It
+// never chooses a target from focus history or scans the player's inventories.
+internal sealed class ClosedInsertScope
+{
+    internal sealed record Page(GameGridInventory Grid,int Tab);
+    private readonly GameInventory _ownerParent;
+    private readonly string _ownerPose;
+    private readonly PixelElement _root;
+    private readonly bool _visible;
+    private readonly int _selected;
+    internal GameItem Owner {get;}
+    internal PixelWindow Window {get;}
+    internal Page[] Pages {get;}
+    internal Page[] NativeOrder {get;}
+    internal bool Specified {get;}
+
+    private ClosedInsertScope(GameItem owner,GameInventory parent,PixelWindow window,PixelElement root,Page[] pages,
+        int selected,GameGridInventory? exact)
+    {
+        Owner=owner;_ownerParent=parent;Window=window;_root=root;Pages=pages;_selected=selected;
+        _ownerPose=UndoInventory.Geometry(owner.modifiedShape);_visible=window.IsVisible();Specified=exact!=null;
+        NativeOrder=exact!=null?pages.Where(p=>ReferenceEquals(p.Grid,exact)).ToArray():
+            ClosedInsertSelection.NativeTabOrder(pages.Length,selected).Select(i=>pages[i]).ToArray();
+    }
+
+    internal static ClosedInsertScope? Capture(GameItem owner,GameGridInventory? exact=null)
+    {
+        NativeIdentity.AssertMainThread();
+        if(owner.parentInventory is not {} parent||owner.contentWindow is not {} window||window.childElement is not {} root||
+            !GeneralHelper.MayPlayerInsertInto(owner))return null;
+        if(!FindPages(root,exact!=null,out var pages,out int selected))return null;
+        if(exact!=null)
+        {
+            if(!pages.Any(x=>ReferenceEquals(x.Grid,exact))||OpenInventories.Contains(exact,requireSortable:false))return null;
+            if(!Legal(owner,exact))return null;
+        }
+        else if(pages.All(x=>OpenInventories.Contains(x.Grid,requireSortable:false))||pages.Any(x=>!Legal(owner,x.Grid)))return null;
+        return new(owner,parent,window,root,pages,selected,exact);
+    }
+
+    internal bool Current(bool requireReady=false)
+    {
+        NativeIdentity.AssertMainThread();
+        if(!ReferenceEquals(Owner.parentInventory,_ownerParent)||!ReferenceEquals(Owner.contentWindow,Window)||
+           !ReferenceEquals(Window.childElement,_root)||Window.IsVisible()!=_visible||
+           UndoInventory.Geometry(Owner.modifiedShape)!=_ownerPose||!GeneralHelper.MayPlayerInsertInto(Owner))return false;
+        if(!FindPages(_root,Specified,out var pages,out int selected)||selected!=_selected||pages.Length!=Pages.Length)return false;
+        for(int i=0;i<pages.Length;i++)
+            if(!ReferenceEquals(Pages[i].Grid,pages[i].Grid))return false;
+        foreach(var p in NativeOrder)
+            if(!Legal(Owner,p.Grid)||requireReady&&(p.Grid.handler==null||!ReferenceEquals(p.Grid.handler.element,p.Grid)))return false;
+        return true;
+    }
+
+    private static bool Legal(GameItem owner,GameGridInventory grid)
+        =>ReferenceEquals(grid.GetParentItem(),owner)&&BatchInventoryPolicy.Allows(grid)&&GeneralHelper.MayPlayerInsertInto(grid);
+
+    private static bool FindPages(PixelElement root,bool specified,out Page[] pages,out int selected)
+    {
+        pages=Array.Empty<Page>();selected=-1;
+        if(root is GameGridInventory grid){pages=new[]{new Page(grid,1)};selected=0;return true;}
+        if(root is not MachineryPanelRow row||!specified&&row.searchUsingPriority||
+            row.GetPanel("storage")?.content is not MachineryTabs tabs)return false;
+        var result=new List<Page>(tabs.count);var seen=new HashSet<IntPtr>();
+        for(int i=0;i<tabs.count;i++)
+        {
+            if(tabs.GetTabInventory(i) is not GameGridInventory tab||!seen.Add(NativeIdentity.Of(tab)))return false;
+            result.Add(new(tab,i+1));
+        }
+        pages=result.ToArray();selected=tabs.selected;
+        return pages.Length!=0;
+    }
+}
