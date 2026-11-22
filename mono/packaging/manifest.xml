@@ -3,8 +3,8 @@
   <ID>smart_inventory_arrange</ID>
   <Name>Smart Inventory Arrange</Name>
   <Author>xiepeixuan</Author>
-  <ModVersion>3.17.67-test.4</ModVersion>
-  <Description>Local test build: automatic room-making for verified closed storage facilities, containers and tabs. Writes per-gesture timing CSV; do not publish.</Description>
+  <ModVersion>3.17.67</ModVersion>
+  <Description>Smart inventory arranging with optional room-making for storage facilities, container icons, and other tabs. Open settings with F6.</Description>
   <GameVersions>
     <Version>0.46D</Version>
   </GameVersions>
