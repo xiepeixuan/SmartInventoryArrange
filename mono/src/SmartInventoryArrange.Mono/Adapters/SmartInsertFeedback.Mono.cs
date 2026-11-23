@@ -107,6 +107,14 @@ internal static class SmartInsertFeedback
         if(partial){cn+="其余物品留在原处。";en+=" The rest remain at the source.";ru+=" Остальные предметы остались на месте.";}
         Finish(attempt,cn,GameLanguage.Russian?ru:en,3,true);
     }
+    internal static void RoutedSuccess(Attempt? attempt,string tabs,char layer,bool partial)
+    {
+        string cn=layer=='S'?"已有同种物品":layer=='C'?"品类相近":"按仓库内容";
+        string en=layer=='S'?"same item already there":layer=='C'?"similar categories":"matched by contents";
+        string ru=layer=='S'?"там уже есть такие предметы":layer=='C'?"похожие категории":"по содержимому";
+        Finish(attempt,$"已放入第 {tabs} 页（{cn}）。"+(partial?"其余物品留在原处。":""),
+            GameLanguage.Russian?$"Помещено на вкладку {tabs} ({ru}).":$"Placed on page {tabs} ({en}).",3,true);
+    }
     private static bool FacilityFailure(Attempt? attempt)
     {
         if(attempt?.Facility is not {} facility||!ReferenceEquals(Current,attempt))return false;

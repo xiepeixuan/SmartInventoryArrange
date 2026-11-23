@@ -64,10 +64,10 @@ namespace Il2Cpp
     public partial class GameGridInventory
     {
         public bool InsertAllowed=true,RejectAccept,RejectAcceptAfterAttach;
-        public int InsertLimit=int.MaxValue;
+        public int InsertLimit=int.MaxValue;public Predicate<GameItem>? Admit;
         public Action<GameItem>? BeforeAccept,AfterAccept,BeforeExpel,AfterExpel;
         public Action<GameItem,GameInventory,SlotMarker>? onSlotChangeAmountItemFunc;
-        public bool MayHaveValidInventorySlot(GameItem item)=>InsertAllowed&&item!=Owner;
+        public bool MayHaveValidInventorySlot(GameItem item)=>InsertAllowed&&item!=Owner&&(Admit?.Invoke(item)??true);
         public SlotMarker TryInventorySlot(GameItem item,int requested,GridShape shape,TagSystem? state=null)
         {
             var slot=new SlotMarker{item=item,inventory=this,itemGridShape=shape};

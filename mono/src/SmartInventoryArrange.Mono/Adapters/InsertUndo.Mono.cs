@@ -34,9 +34,11 @@ internal sealed class InsertUndo
     private InsertInventorySnapshot[] _closedAfter=Array.Empty<InsertInventorySnapshot>();
     internal bool AltPlacement {get;init;}
     internal void SealClosed(ClosedInsertScope scope,IEnumerable<GameGridInventory> grids)
+    {foreach(var _ in SealClosedSteps(scope,grids)){}}
+    internal IEnumerable<int> SealClosedSteps(ClosedInsertScope scope,IEnumerable<GameGridInventory> grids)
     {
         var guard=grids.Concat(Inventories).Distinct().Select(grid=>new InsertInventorySnapshot(grid)).ToArray();
-        foreach(var snapshot in guard)foreach(var _ in snapshot.Capture()){}
+        foreach(var snapshot in guard)foreach(var step in snapshot.Capture())yield return step;
         _closedScope=scope;_closedAfter=guard;
     }
     internal bool Invalid {get;private set;}
@@ -286,6 +288,14 @@ internal static class NativeInsertUndoCapture
             journal.Note(obs.Item,obs.Source,sourceAfter);
             if(!ReferenceEquals(actual,obs.Item))
                 journal.Note(actual,obs.Receiver!=null?obs.ReceiverPose:new InsertUndo.Pose(null,0,null,""),after);
+            if(obs.Request.ContentRoute is {} route&&after.Inventory is {} grid)
+            {
+                route.Received(grid,false);
+                route.AcceptedUnits+=__result;
+                var tab=obs.Request.ClosedScope!.Pages.First(p=>ReferenceEquals(p.Grid,grid)).Tab;
+                route.Timing.Selected.Add("N:"+tab+":native");
+                route.Timing.Native.Add(tab.ToString());
+            }
         }
         catch(Exception ex){journal.Invalidate();SortErrorRecord.External("smart-insert-native-undo-observe",ex,true);}
     }

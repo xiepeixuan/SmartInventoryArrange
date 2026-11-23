@@ -29,7 +29,8 @@ internal static class InsertFailureMemo
             {Facility:true}=>InsertFailureScope.StorageFacility,
             _=>InsertFailureScope.ContainerIcon
         };
-        return InsertFailureFingerprint.Route(scope,request.KeepContainers,request.DefaultOrientation,FixedRules.Revision,request.DropAnchor,pages,items);
+        string route=InsertFailureFingerprint.Route(scope,request.KeepContainers,request.DefaultOrientation,FixedRules.Revision,request.DropAnchor,pages,items);
+        return request.ContentRoute==null?route:route+"|content-routing:direct-v2";
     }
     internal static InsertFailureKey? Captured(string route,InsertInventorySnapshot[] snapshots)
     {

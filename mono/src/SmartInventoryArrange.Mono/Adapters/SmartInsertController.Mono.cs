@@ -12,7 +12,7 @@ internal static class SmartInsertController
 {
     private static SmartInsertRequest? _pending;
     private static Task<SmartInventoryArrange.Core.InsertPlan>? _worker;
-    private static bool _running;
+    private static bool _running,_runningRoute;
     private static long _epoch;
     private static string _cancelReason="explicit-cancel";
     internal static bool Busy=>_running||(_worker!=null&&!_worker.IsCompleted);
@@ -29,20 +29,21 @@ internal static class SmartInsertController
     private static void LogQueuedCancellation(SmartInsertRequest request,string reason)
     {
 
+        request.ContentRoute?.Timing.Done("cancelled",request.Work);
         LastOutcome="cancelled";var error=new SortErrorRecord(source:"smart-insert"){Stage="smart-insert-queued"};
         SmartInsertFeedback.Cancel(request.Feedback);
         error.Write(new OperationCanceledException(reason),warning:true,category:"cancelled");
         MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage=queued, requested={request.Items.Length}, inventory={NativeIdentity.Of(request.Target.Inventory)}, reason={OneLine(reason)}");
     }
-    internal static SmartInsertRequest? Capture(GameGridInventory target,IReadOnlyList<(GameItem Item,int Amount)> items,ClosedInsertScope? closed=null)
+    internal static SmartInsertRequest? Capture(GameGridInventory target,IReadOnlyList<(GameItem Item,int Amount)> items,ClosedInsertScope? closed=null,bool selectPage=false)
     {
         NativeIdentity.AssertMainThread();
-        if(!SettingsRuntime.AutoInsert||!SmartArrangeMod.Lifecycle.Enabled||items.Count==0||items.Count>256||
+        if(!(selectPage?SettingsRuntime.RouteByContents:SettingsRuntime.AutoInsert)||!SmartArrangeMod.Lifecycle.Enabled||items.Count==0||items.Count>256||
             SettingsRuntime.Gui?.Model.IsOpen==true||BatchInventoryPolicy.IsMachineModuleArea(target)||!GeneralHelper.MayPlayerInsertInto(target))return null;
         var windows=OpenInventories.Snapshot(requireSortable:false);
         var visible=windows.FirstOrDefault(t=>ReferenceEquals(t.Inventory,target));
         if(closed==null&&(visible==null||!InventorySortHelper.MaySort(target)||!InventorySortHelper.CanSort(target)))return null;
-        if(closed!=null&&(!SettingsRuntime.IncludeHiddenPages||!closed.Current()))return null;
+        if(closed!=null&&(!selectPage&&!SettingsRuntime.IncludeHiddenPages||!closed.Current()))return null;
         visible??=new(target,"",closed?.Window,closed?.Window.childElement);
         var seen=new HashSet<GameItem>();var requests=new List<SmartInsertItem>();
         var sourceWindows=new Dictionary<IntPtr,OpenInventories.Target?>();
@@ -86,36 +87,49 @@ internal static class SmartInsertController
         if(request.ClosedScope!=null)PostInsertArrange.RoomMakingClaimed();
         else PostInsertArrange.RoomMakingQueued(request.Target.Inventory);
     }
+    internal static void QueueContent(SmartInsertRequest request)
+    {
+        string? reason=EligibilityFailure(request,checkDrag:false);
+        if(reason!=null){LogQueuedCancellation(request,reason);return;}
+        _pending=request with{Feedback=SmartInsertFeedback.Queue(request.Target,request.Lifecycle,request.Items.Sum(i=>(long)i.Amount),request.ClosedScope)};
+        PostInsertArrange.RoomMakingClaimed();
+    }
+
     internal static void Tick()
     {
         if(_worker?.IsCompleted==true&&!_running){if(_worker.IsFaulted)_ = _worker.Exception;_worker=null;}
-        if(!SettingsRuntime.AutoInsert||!SmartArrangeMod.Lifecycle.Enabled){Cancel("option-or-lifecycle-disabled");return;}
+        if(!SmartArrangeMod.Lifecycle.Enabled||!SettingsRuntime.AutoInsert&&!_runningRoute&&_pending?.ContentRoute==null){Cancel("option-or-lifecycle-disabled");return;}
         if(Busy||_pending==null||SmartArrangeMod.Busy||ArrangeUndo.Running||ArrangeUndo.NativeSorting||OpenInventoryBatch.PendingCount>0)return;
         var request=_pending;_pending=null;
         string? reason=EligibilityFailure(request);
         if(reason!=null){LogQueuedCancellation(request,reason);return;}
-        _running=true;
+        _running=true;_runningRoute=request.ContentRoute!=null;
         SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Capture);
         try{GameWork.StartCoroutine(Execute(request));}
-        catch(Exception ex){_running=false;SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
+        catch(Exception ex){_running=false;_runningRoute=false;request.ContentRoute?.Timing.Done("start-failed",request.Work);SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
     }
     private static bool Eligible(SmartInsertRequest r,bool committing=false)
         =>EligibilityFailure(r,committing)==null;
-    private static string? EligibilityFailure(SmartInsertRequest r,bool committing=false)
+    private static string? EligibilityFailure(SmartInsertRequest r,bool committing=false,bool checkDrag=true)
     {
         if(!StartupCompatibility.Available(CompatFeature.MakeRoom))return "compatibility-disabled";
         if(r.Epoch!=Volatile.Read(ref _epoch))return "request-invalidated: "+_cancelReason;
         if(!SmartArrangeMod.Lifecycle.IsCurrent(r.Lifecycle))return "lifecycle-changed";
-        if(!SettingsRuntime.AutoInsert)return "option-disabled";
+        if(r.ContentRoute is {} routing)
+        {
+            if(!SettingsRuntime.RouteByContents||routing.MakeRoom!=(SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages))
+                return "page-routing-option-changed";
+        }
+        else if(!SettingsRuntime.AutoInsert)return "option-disabled";
         if(r.DefaultOrientation!=SettingsRuntime.DefaultOrientation)return "orientation-setting-changed";
         if(r.KeepContainers!=SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve))return "arrange-mode-changed";
         if(!Application.isFocused)return "application-unfocused";
         if(SettingsRuntime.Gui?.Model.IsOpen==true)return "settings-window-open";
-        if(ItemMouseDragHandler.current?.IsDraggingItem==true)return "single-drag-active";
-        if(ItemMultiSelectHandler.current?.IsGroupDragging==true)return "group-drag-active";
+        if(checkDrag&&ItemMouseDragHandler.current?.IsDraggingItem==true)return "single-drag-active";
+        if(checkDrag&&ItemMultiSelectHandler.current?.IsGroupDragging==true)return "group-drag-active";
         if(r.ClosedScope is {} scope)
         {
-            if(!SettingsRuntime.IncludeHiddenPages||!scope.Current())return "closed-page-visibility-or-owner-changed";
+            if(r.ContentRoute==null&&!SettingsRuntime.IncludeHiddenPages||!scope.Current())return "closed-page-visibility-or-owner-changed";
         }
         else if(!OpenInventories.Contains(r.Target))return "target-closed-or-rebound inventory="+NativeIdentity.Of(r.Target.Inventory);
         foreach(var i in r.Items)
@@ -140,6 +154,7 @@ internal static class SmartInsertController
         var budget=new CaptureFrameBudget(CaptureFrameClock.Baseline());
         var snapshots=Array.Empty<InsertInventorySnapshot>();
         string? cancellation=null;bool reported=false;
+        var content=request.ContentRoute;
 
         void Check()
         {
@@ -159,8 +174,9 @@ internal static class SmartInsertController
                 Check();
                 if(budget.BeginFrame(CaptureFrameClock.Delta(),false,Input.mouseScrollDelta.y!=0))
                 {
+                    long start=content!=null?PageRouteTiming.Start():0;
                     try{done=budget.RunSlice(steps);}
-                    finally{budget.EndFrame();}
+                    finally{budget.EndFrame();content?.Timing.Slice(start);}
                 }
                 if(!done)yield return 0;
             }
@@ -200,6 +216,14 @@ internal static class SmartInsertController
 
         IEnumerable<int> Flow()
         {
+            if(content!=null)
+            {
+                stage="page-routing";
+                var routed=new ClosedInsertOperation(request);
+                foreach(var step in routed.RunByContents(Capture,Check,CommitEligible,worker=>_worker=worker,active=>request=active))yield return step;
+                LastOutcome=content.AcceptedUnits>0?"inserted":"no-layout";
+                Log(LastOutcome,routed.Plan);yield break;
+            }
             if(request.ClosedScope!=null)
             {
                 var operation=new ClosedInsertOperation(request);
@@ -331,7 +355,7 @@ internal static class SmartInsertController
         }
         finally
         {
-            _running=false;
+            _running=false;_runningRoute=false;
             if(!reported)Fail(new OperationCanceledException(request.Epoch!=Volatile.Read(ref _epoch)?"request-invalidated: "+_cancelReason:"host-coroutine-disposed"));
             if(_worker?.IsCompleted==true){if(_worker.IsFaulted)_ = _worker.Exception;_worker=null;}
         }
@@ -345,11 +369,15 @@ internal static class SmartInsertController
             if(LastOutcome=="cancelled")MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage={stage}, reason={OneLine(ex.Message)}");
             if(LastOutcome=="cancelled")SmartInsertFeedback.Cancelled(request.Feedback);
             else SmartInsertFeedback.Failed(request.Feedback,transfer?.RollbackStatus=="restored-verified");
+            if(content!=null)
+                try{ClosedInsertOperation.CompleteRouting(content,request,false);}
+                catch(Exception publishing){SortErrorRecord.External("storage-routing-undo",publishing,true);}
             Log(LastOutcome,result);
         }
         void Log(string outcome,SmartInventoryArrange.Core.InsertPlan? plan)
         {
             reported=true;
+            content?.Timing.Done(outcome,request.Work);
 
             string nodes=plan?.Nodes.ToString()??((stage is "solve" or "commit")?"unknown":"0"),attempts=plan?.Attempts.ToString()??((stage is "solve" or "commit")?"unknown":"0");
             string poses=outcome=="no-layout"&&models!=null?string.Join("|",models.Take(4).Select(i=>string.Join("/",i.Orientations.Select(o=>$"{o.Mask.Width}x{o.Mask.Height}@{o.GameOrientation}")))):"-";
@@ -375,7 +403,7 @@ internal static class SmartInsertSingleDrop
     private sealed record Drop(SmartInsertRequest? Request,FacilityDropNotice? Preview);
     private static void Prefix(ItemMouseDragHandler __instance,object[] __args,out Drop? __state)
     {
-        __state=null;if(NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
+        __state=null;if(PageRouteGesture.Active!=null||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
         bool enabled=SettingsRuntime.AutoInsert;
         if(enabled)SmartInsertController.Cancel("new-single-drop");
         try
@@ -434,7 +462,7 @@ internal static class SmartInsertGroupDrop
     private static readonly System.Reflection.MethodInfo Precise=AccessTools.Method(typeof(ItemMultiSelectHandler),"IsPreciseModifierHeld");
     private static void Prefix(ItemMultiSelectHandler __instance,out SmartInsertRequest? __state)
     {
-        __state=null;if(!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;SmartInsertController.Cancel("new-group-drop");
+        __state=null;if(PageRouteGesture.Active!=null||!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;SmartInsertController.Cancel("new-group-drop");
         try
         {
 
@@ -480,6 +508,6 @@ internal static class SmartInsertDragStart
     private static void Prefix()
     {
         FacilityDropPreview.Clear();SmartInsertFeedback.ClearFacilityFailure();
-        FixedPlacementController.Cancel();if(SettingsRuntime.AutoInsert)SmartInsertController.Cancel("new-drag");
+        FixedPlacementController.Cancel();if(SettingsRuntime.AutoInsert||SettingsRuntime.RouteByContents)SmartInsertController.Cancel("new-drag");
     }
 }

@@ -57,6 +57,17 @@ internal static class FacilityDropPreview
     {
         if(!SmartArrangeMod.Lifecycle.Enabled||ItemMouseDragHandler.current is not {IsDraggingItem:true} handler||
             !ReferenceEquals(handler.GetCurrentItem(),__0))return true;
+        if(!__2&&SettingsRuntime.RouteByContents)
+        {
+            try
+            {
+                if(PageRouteGesture.CanDeferPreview(__1,__0))
+                {
+                    OverlayHandler.current?.HideTooltip();__result=null;return false;
+                }
+            }
+            catch(Exception ex){SortErrorRecord.External("storage-routing-preview",ex,true);}
+        }
         if(__2||!SettingsRuntime.AutoInsert||!SettingsRuntime.IncludeHiddenPages||
             !StartupCompatibility.Available(CompatFeature.FacilityDrop)||SettingsRuntime.Gui?.Model.IsOpen==true)return true;
         try
