@@ -1,4 +1,7 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.68
+智能仓库排列 / Smart Inventory Arrange — 3.17.69
+大型容器整理减少临时内存分配，整理结果不变。遇到兼容性故障时，F6 顶部会说明原因，并可复制诊断。
+Less temporary memory during large-container sorting, with the same results. If a compatibility issue is detected, F6 explains the issue and lets you copy diagnostics.
+
 F6 可开启「放入仓库时按内容选页」（默认关闭）。拖到多页仓库的容器图标或关着的储物设施时，只优先选择能直接放入的同种页、相近页；放不下时走原有流程。不会为了选页挪动已有物品。
 
 自动腾位更快：模组启用后会在后台预热，重复拖放仍放不下时会复用结果。

@@ -106,7 +106,7 @@ public static class CompatDiagnosticsChecks
                     Input.Frame();Input.MouseUp=true;gui.Update();Input.Frame();
                     var copy=GUIUtility.systemCopyBuffer;
                     Check(copy.Contains("["+d.Feature+" / "+d.Cause+"]")&&copy.Contains(d.GameVersion)&&copy.Contains("0.46D")&&copy.Contains(d.Member)&&copy.Contains(d.ExceptionType)&&copy.Contains(expectedText),"actual copy text");
-                    Check(copy.Contains("3.17.68")&&SettingsRuntime.Config.Saves==saves,"exact mod build and no settings writes");
+                    Check(copy.Contains("3.17.69")&&SettingsRuntime.Config.Saves==saves,"exact mod build and no settings writes");
                     if(d.Cause==CompatCause.HarmonyLibrary)
                         Check(copy.Contains("Verified Harmony Fixture")== (mode=="d-known"),"copy does not guess an owner");
                 }
