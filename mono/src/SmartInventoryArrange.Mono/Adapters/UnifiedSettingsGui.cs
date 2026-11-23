@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics }
 
 internal sealed partial class UnifiedSettingsGui
 {
@@ -77,6 +77,7 @@ internal sealed partial class UnifiedSettingsGui
     internal static bool ActionEnabled(SettingsAction action)=>
         (action==SettingsAction.AutoInsertStatus||action==SettingsAction.AutoInsertHidden)?SettingsRuntime.AutoInsert:
         action==SettingsAction.ContentRouting?SettingsRuntime.ContentRoutingAvailable:
+        action==SettingsAction.CopyDiagnostics?StartupCompatibility.HasDiagnostics:
         action==SettingsAction.AfterInsertWait?SettingsRuntime.ArrangeAfterInsert&&PostInsertScopes.AnyContainers:
         action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory?SettingsRuntime.ArrangeAfterInsert:
         SettingsRuntime.ArrangeHotkeyEnabled||
@@ -86,7 +87,7 @@ internal sealed partial class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen||!Panel().Contains(point))return SettingsAction.None;
-        for(int n=(int)SettingsAction.ContentRouting;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.CopyDiagnostics;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
             if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
@@ -118,8 +119,9 @@ internal sealed partial class UnifiedSettingsGui
         if(Typing())return;
         if(Model.IsOpen&&Input.GetKeyDown(KeyCode.Escape)){_blockedCancelFrame=Time.frameCount;Close();return;}
         bool Down(SettingsHotkey key)=>key.Bound&&Input.GetKeyDown(key.Key)&&key==new SettingsHotkey(key.Key,Ctrl,Alt,Shift);
-        if(settingsReady&&Down(Model.Open))
+        if(Down(Model.Open))
         {
+            if(!settingsReady){CompatibilityMessages.Show(CompatFeature.SettingsInput);return;}
             if(Model.IsOpen)Close();else {SmartInsertController.Cancel("settings-window-open");Model.IsOpen=true;_pressed=SettingsAction.None;SettingsIntro.SettingsOpened();}
             MonoLog.Msg("Settings window "+(Model.IsOpen?"opened":"closed")+".");return;
         }
@@ -150,6 +152,7 @@ internal sealed partial class UnifiedSettingsGui
         {
         switch(action)
         {
+            case SettingsAction.CopyDiagnostics:CopyDiagnostics();break;
             case SettingsAction.FixedRulesLink:OpenFixedPage();break;
             case SettingsAction.ModeSmart:SettingsRuntime.SetShortcutPreserve(false);Save();break;
             case SettingsAction.ModePreserve:SettingsRuntime.SetShortcutPreserve(true);Save();break;
@@ -254,6 +257,6 @@ internal sealed partial class UnifiedSettingsGui
         finally{if(_drawingClip){GUI.EndGroup();_drawingClip=false;}GUI.enabled=enabled;GUI.changed=changed;GUI.color=color;GUI.contentColor=content;GUI.matrix=matrix;GUI.depth=depth;}
     }
     internal void Dispose(){Close();if(_circle!=null)UnityEngine.Object.Destroy(_circle);_circle=null;_label=_button=_heading=_title=_hint=_child=_auxCenter=_experiment=null;}
-    internal void Close(){_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;_pressed=SettingsAction.None;_waitRelease=false;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
+    internal void Close(){_diagnosticsCopied=false;_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;_pressed=SettingsAction.None;_waitRelease=false;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
     internal void SceneChanged(){Close();_blockedPointerFrame=_blockedCancelFrame=-1;}
 }

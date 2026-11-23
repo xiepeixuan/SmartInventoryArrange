@@ -188,7 +188,11 @@ internal static class ArrangeUndo
         return SmartArrangeMod.Lifecycle.Enabled&&StartupCompatibility.Available(CompatFeature.Undo);
     }
     private static bool CanStart(Group? g)=>g?.Valid==true&&g.Count>0&&g.Insertion?.Invalid!=true&&!BlocksNewSort&&!SmartArrangeMod.Busy&&SmartInsertController.PendingCount==0;
-    internal static bool StartLatest()=>StartupCompatibility.Use(CompatFeature.Undo)&&StartGroup(_latest);
+    internal static bool StartLatest()
+    {
+        if(!StartupCompatibility.Use(CompatFeature.Undo)){CompatibilityMessages.Show(CompatFeature.Undo);return false;}
+        return StartGroup(_latest);
+    }
     internal static bool Start(GameGridInventory inventory)
         =>_latest?.Contains(inventory)==true&&StartGroup(_latest);
     private static bool StartGroup(Group? group)

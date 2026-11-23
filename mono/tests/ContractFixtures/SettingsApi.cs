@@ -6,7 +6,8 @@ var native=NativeNameFixture.Localize(table,key,fallback,args);
 return ItemLocalization?.Invoke(key,native)??native;
 }public static string GetCurrentLocaleCode(){Reads++;if(Fail)throw new InvalidOperationException("locale not ready");return Code;}}
 public interface IMod {void Init(ModManifest manifest);void OnEnable();void OnDisable();}
-public sealed class ModManifest {public string ID="smart_inventory_arrange";}
+public sealed class ModManifest {public string ID="smart_inventory_arrange",Name="Smart Inventory Arrange";}
+public sealed class LoadedMod {public ModManifest Manifest=new();}
 public sealed class ModConfig
 {
     public readonly string ModId; public int Saves;public bool FailSave;
@@ -105,7 +106,7 @@ namespace UnityEngine
         public static void Frame(params KeyCode[] keys){Time.frameCount++;Down=new(keys);Held=new(keys);MouseDown=MouseUp=false;}
     }
     public struct Matrix4x4 {public static Matrix4x4 identity=>new();}
-    public static partial class GUIUtility {public static int keyboardControl,hotControl;}
+    public static partial class GUIUtility {public static int keyboardControl,hotControl;public static string systemCopyBuffer="";}
     public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
     public enum TextAnchor {MiddleLeft,MiddleCenter,UpperLeft}
     public enum TextureFormat {RGBA32}

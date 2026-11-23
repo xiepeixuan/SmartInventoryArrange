@@ -16,7 +16,7 @@ namespace MelonLoader {
   public static void Drain(){foreach(var job in Jobs.ToArray()){int max=30000;while(job.MoveNext()){Thread.Sleep(1);if(--max==0)throw new Exception("Coroutine test timeout");}}Jobs.Clear();}
  }
 }
-namespace UnityEngine {public enum SystemLanguage {English,Chinese,ChineseSimplified,ChineseTraditional,Russian};public static class Application {public static SystemLanguage systemLanguage=SystemLanguage.English;public static bool isFocused=true;}}
+namespace UnityEngine {public enum SystemLanguage {English,Chinese,ChineseSimplified,ChineseTraditional,Russian};public static class Application {public static string version="0.46D";public static SystemLanguage systemLanguage=SystemLanguage.English;public static bool isFocused=true;}}
 namespace Il2CppSystem.Collections.Generic {public class List<T>:System.Collections.Generic.List<T>{}}
 namespace Il2Cpp {
  public interface GraphNodeStorage {List<GraphNodeStorage> children{get;}}

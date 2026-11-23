@@ -103,7 +103,7 @@ public static class CompatibilityChecks
                 Check(SmartInsertController.PendingCount==1,"real failed drop queued before conflict");
                 if(mode=="split-queued")Inject();
                 else MelonLogger.BeforeMsg=line=>
-                {if(!injected&&line.StartsWith("Smart arrange snapshot guard passed: stage=insert-capture-complete,",StringComparison.Ordinal))Inject();};
+                {if(!injected&&line=="Smart insert transfer snapshots before commit.")Inject();};
                 SmartInsertController.Tick();MelonCoroutines.Drain();MelonLogger.BeforeMsg=null;ItemMouseDragHandler.current=null;
                 string after=string.Join("|",source.childItems.Concat(target.childItems).Select(i=>i.uniqueId+":"+UndoInventory.Geometry(i.modifiedShape)));
                 Check(injected&&!SettingsRuntime.AutoInsert,"queued/in-flight compatibility change detected");

@@ -5,12 +5,7 @@ internal static class MenuAccess
 {
     // Cached, read-only reflection ONLY on verified game-owned fields. No engine/system field access.
     // This avoids Harmony's Mono-specific dynamic-emitter requirement for simple field reads.
-    private static System.Reflection.FieldInfo Field<T,F>(string name)
-    {
-        var f=AccessTools.Field(typeof(T),name) ?? throw new MissingFieldException(typeof(T).FullName,name);
-        if(f.FieldType!=typeof(F))throw new InvalidOperationException("Native field type changed: "+name);
-        return f;
-    }
+    private static System.Reflection.FieldInfo Field<T,F>(string name)=>StartupCompatibility.LookupField<T>(name,typeof(F));
     private static readonly System.Reflection.FieldInfo WindowField=Field<ItemContextHandler,PixelWindow>("sortWindow");
     internal static PixelWindow Window(ItemContextHandler owner)=>(PixelWindow)WindowField.GetValue(owner)!;
     private static readonly System.Reflection.FieldInfo InventoryField=Field<ItemContextHandler,GameGridInventory>("currentInventory");
