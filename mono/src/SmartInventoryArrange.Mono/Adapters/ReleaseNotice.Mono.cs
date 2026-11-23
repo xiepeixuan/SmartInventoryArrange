@@ -5,7 +5,7 @@ namespace SmartInventoryArrange;
 // a new ID; a rebuild or copy edit must not reset the player's seen marker.
 internal static class ReleaseNotice
 {
-    internal const string MarkerFile="release-notice-compact-31764-v1.txt";
+    internal const string MarkerFile="release-notice-page-routing-31768-v1.txt";
     private const double Duration=8;
     private static bool _loaded,_checked,_pending,_active,_painted,_pressed;
     private static double _remaining,_lastNow=-1;
@@ -42,9 +42,9 @@ internal static class ReleaseNotice
             catch(Exception ex){MonoLog.Warning("Release notice suppressed: "+ex.GetType().Name);return "";}
             _active=true;_remaining=Duration;_lastNow=now;
         }
-        return GameLanguage.Text("全新紧凑排法上线！","New: Compact layouts are here!")+"\n"+
-            GameLanguage.Text("「物品不旋转」的排法重新写了一遍：空隙更少，同样的空间能塞下更多东西。","No-rotation sorting has been rewritten: it leaves fewer gaps, so more items can fit in the same space.")+"\n"+
-            GameLanguage.Text("排出来的样子会和以前有些不同，不满意可以撤销。用着怎么样，欢迎留言告诉我！","The layout may look different. If you don't like it, you can undo the sort. Please leave a comment and tell me how it works for you!");
+        return GameLanguage.Russian?"Новое: выбор вкладки по содержимому.\nПри перетаскивании на хранилище или значок контейнера сначала выбираются вкладки с такими же предметами, затем — с похожими категориями. Если ни одна не подходит, действуют правила игры. Предметы на вкладках не перемещаются. Переключатель находится в F6 → Автоматические функции.":
+            GameLanguage.Chinese?"新功能：放入仓库时按内容选页。\n拖到仓库或容器图标上时，优先放进已有同种物品的页，其次放进品类相近的页；都放不下就按原版规则放，不会挪动已有物品。可在 F6 → 自动功能 中开启或关闭。":
+            "New: Choose storage tabs by contents.\nDrop items onto a storage unit or container icon to prefer tabs with the same item, then similar categories. If none can take the items, the game places them as usual. Existing items are not moved. Toggle it in F6 → Automatic features.";
     }
 
     internal static void Painted(Rect close){_painted=true;_close=close;_width=Screen.width;_height=Screen.height;}

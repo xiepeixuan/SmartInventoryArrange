@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Diagnostics;
-using System.Globalization;
 using HarmonyLib;
 using SmartInventoryArrange.Core;
 using UnityEngine;
@@ -13,7 +11,6 @@ internal sealed class PageRouteGesture
 {
     internal static PageRouteGesture? Active;
     internal readonly SmartInsertRequest Request;
-    internal readonly PageRouteTiming Timing;
     internal readonly bool MakeRoom=SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages;
     internal readonly Dictionary<GameGridInventory,bool> Receiving=new();
     internal readonly HashSet<GameItem> Intercepted=new();
@@ -30,10 +27,9 @@ internal sealed class PageRouteGesture
         internal Conflict(int tab,string field,object? expected,object? actual)
             :base($"page={tab}; field={field}; expected={expected}; actual={actual}"){}
     }
-    private PageRouteGesture(SmartInsertRequest request,long start)
+    private PageRouteGesture(SmartInsertRequest request)
     {
         Request=request with{ContentRoute=this};
-        Timing=new(start,request.ClosedScope!.Facility?"facility":"B",request.ClosedScope.Pages.Length);
     }
     internal void Received(GameGridInventory grid,bool reflow)
     {Receiving[grid]=reflow||Receiving.GetValueOrDefault(grid);}
@@ -56,13 +52,12 @@ internal sealed class PageRouteGesture
             !SmartArrangeMod.Lifecycle.Enabled||SettingsRuntime.Gui?.Model.IsOpen==true||
             incoming.Count==0||incoming.Count>256||!SmartInsertController.CanQueueRoute||SettingsRuntime.FixedPlacement&&
                 (Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)))return null;
-        long start=Stopwatch.GetTimestamp();
         var scope=Scope(owner,incoming[0].Item);
         if(scope==null||incoming.Any(x=>x.Amount<=0||x.Item.slotPriorityFunc!=null||ReferenceEquals(x.Item,owner)||
             x.Item.MayTarget(owner)||owner.MayStack(x.Item)||!owner.MayHaveValidInventorySlot(x.Item)))return null;
         var request=SmartInsertController.Capture(scope.NativeOrder[0].Grid,incoming,scope,selectPage:true);
         if(request==null||request.Items.Length!=incoming.Count||request.Items.Where((x,i)=>x.Amount!=incoming[i].Amount).Any())return null;
-        var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request),start);
+        var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request));
         FacilityDropPreview.Clear();
         Active=gesture;
         return gesture;
@@ -74,11 +69,10 @@ internal sealed class PageRouteGesture
         if(nativeError!=null||gesture.Intercepted.Count==0)
         {
             // A known target is only claimed after the exact original lookup ran.
-            gesture.Timing.Done(nativeError!=null?"native-error":"native-not-intercepted",gesture.Request.Work);
             return;
         }
         try{SmartInsertController.QueueContent(gesture.Request with{Items=gesture.Request.Items.Where(i=>gesture.Intercepted.Contains(i.Item)).ToArray()});}
-        catch(Exception ex){gesture.Timing.Done("queue-failed",gesture.Request.Work);SortErrorRecord.External("storage-routing-queue",ex,true);}
+        catch(Exception ex){SortErrorRecord.External("storage-routing-queue",ex,true);}
     }
 }
 
@@ -152,39 +146,5 @@ internal static class PageRouteNativeSlot
         if(PageRouteGesture.Active is not {} g||!ReferenceEquals(__instance,g.Request.ClosedScope!.Owner)||
             !g.Request.Items.Any(i=>ReferenceEquals(i.Item,__0)))return true;
         g.Intercepted.Add(__0);__result=null;return false;
-    }
-}
-
-// Testing build only; one row per intercepted original gesture. A rejected
-// guard exports its conflicting field and values, not inventory snapshots.
-internal sealed class PageRouteTiming
-{
-    private readonly long _start;
-    private readonly string _category;
-    private readonly int _pages;
-    private readonly Dictionary<string,double> _phases=new(StringComparer.Ordinal);
-    private bool _done;
-    internal readonly List<string> Selected=new(),Native=new();
-    internal int LocalPasses,GlobalPasses,GroupCount;
-    internal string Prompt="none",CancelReason="",RetryReason="";
-    internal int Retries;
-    internal double MaxMainSlice;
-    internal void Retrying(string reason){Retries++;RetryReason=reason;Selected.Clear();Native.Clear();}
-    internal PageRouteTiming(long start,string category,int pages)
-    {_start=start;_category=category;_pages=pages;}
-    internal static long Start()=>Stopwatch.GetTimestamp();
-    private static double Elapsed(long start)=>(Stopwatch.GetTimestamp()-start)*1000d/Stopwatch.Frequency;
-    internal void Phase(string name,long start)=>_phases[name]=_phases.GetValueOrDefault(name)+Elapsed(start);
-    internal void Slice(long start)=>MaxMainSlice=Math.Max(MaxMainSlice,Elapsed(start));
-    internal void Done(string result,InsertWork work)
-    {
-        if(_done)return;_done=true;
-        string D(double value)=>value.ToString("F3",CultureInfo.InvariantCulture);
-        const string header="operationCategory,pages,groups,selectedLayerAndPage,nativePages,localAttempts,fullReflows,madeRoom,workUsedEqMs,maxMainSliceMs,stageWallMs,totalWallMs,result,finalPrompt,cancelReason,retries,retryReason";
-        static string Csv(string value)=>value.Length==0?"":"\""+value.Replace("\r"," ").Replace("\n"," ").Replace("\"","\"\"")+"\"";
-        string row=string.Join(",",_category,_pages,GroupCount,string.Join(";",Selected),string.Join(";",Native),
-            LocalPasses,GlobalPasses,Selected.Any(s=>s.EndsWith(":local",StringComparison.Ordinal)||s.EndsWith(":full",StringComparison.Ordinal))?"1":"0",
-            D(work.Used/1e6),D(MaxMainSlice),string.Join(";",_phases.Select(p=>p.Key+":"+D(p.Value))),D(Elapsed(_start)),result,Prompt,Csv(CancelReason),Retries,Csv(RetryReason));
-        MonoDiagnostics.TryExport(()=>MonoDiagnostics.Write($"Timing/route-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}.csv",header+"\n"+row+"\n"));
     }
 }

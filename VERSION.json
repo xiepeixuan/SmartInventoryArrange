@@ -1,10 +1,10 @@
 {
-  "version": "3.17.68-test.2",
+  "version": "3.17.68",
   "assemblyVersion": "3.17.68.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "Local 3.17.68-test.2; not published. Select by contents is opt-in and only changes direct deposit destinations.",
+  "userRuntimeFeedback": "3.17.68-test.2 confirmed in game: five drops without cancellation, roughly 100 ms on a warm single-item route, and correct Simplified Chinese water test and caffeine names.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.67",
-  "publishedDllSha256": "1EECDA327A2BB9B9E100A1B3B8F22F59EC2AB5AA040A4160B738862F2BC68060",
+  "publishedVersion": "3.17.68",
+  "publishedDllSha256": "B644030062D4482068D5266EE2E045D4E54C6BD98FB4EFB06953D5F82F2544CE",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }

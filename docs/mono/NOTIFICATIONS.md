@@ -10,4 +10,4 @@ UnifiedSettingsGui.MeasureLayout在窗口尺寸或语言变化时用实际GUISty
 
 ## 当前一次性版本通知
 
-ReleaseNotice.Mono.cs 的 Alt 强制放置通知使用独立标记 release-notice-alt-placement-v1.txt，仅在启用「接收版本更新提示」时，于成功或无需改变的智能排列后等待界面空闲显示。复用顶部通知、关闭按钮和约 8 秒进度条，不重用旧公告标记。
+3.17.68 的按内容选页通知使用独立标记 release-notice-page-routing-31768-v1.txt。仅向开启「有新功能时显示提示」的玩家展示；成功或无需改变的两种手动排列都可触发，等待界面空闲后显示一次。沿用原有顶部提示、关闭按钮和约 8 秒进度条；不重用或覆盖旧公告已读标记。
