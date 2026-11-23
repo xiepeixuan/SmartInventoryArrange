@@ -84,13 +84,23 @@ internal static class PostInsertArrange
         if(gesture==null||!ReferenceEquals(gesture,_gesture))return;
         _gesture=null;
         if(!success||gesture.RoomMaking||!Observing||!SmartArrangeMod.Lifecycle.IsCurrent(gesture.Generation))return;
+        EnqueueReceived(gesture.Accepted,gesture.Generation);
+    }
+    internal static void RoutedReceipt(GameGridInventory grid,long generation)
+    {
+        if(!Observing||!SmartArrangeMod.Lifecycle.IsCurrent(generation))return;
+        if(ReferenceEquals(_active?.Grid,grid))_active!.Cancel();
+        EnqueueReceived(new[]{new KeyValuePair<IntPtr,GameGridInventory>(NativeIdentity.Of(grid),grid)},generation);
+    }
+    private static void EnqueueReceived(IEnumerable<KeyValuePair<IntPtr,GameGridInventory>> accepted,long generation)
+    {
         double now=SmartInsertFeedback.Now;
-        foreach(var entry in gesture.Accepted)
+        foreach(var entry in accepted)
         {
             var grid=entry.Value;
             if(!AllowsScope(grid))continue;
             if(Queue.Count>=MaxPending&&!Queue.ContainsKey(entry.Key))break;
-            Queue[entry.Key]=new(grid,grid.GetParentItem(),gesture.Generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(grid));
+            Queue[entry.Key]=new(grid,grid.GetParentItem(),generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(grid));
             _lastDeposit=now;
         }
     }

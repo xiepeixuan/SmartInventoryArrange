@@ -31,7 +31,7 @@ internal static class ClosedInsertDrop
     }
 }
 
-internal sealed class ClosedInsertOperation
+internal sealed partial class ClosedInsertOperation
 {
     private sealed class Page
     {
@@ -124,7 +124,10 @@ internal sealed class ClosedInsertOperation
         check();
         // Selection depends on the first eligible reflow page. Charge
         // discovery against the guaranteed floor, then extend the SAME ledger.
-        _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs);
+        // Reserve the same 3.17.67 discovery window after the throttled S/C
+        // direct phase. The eventual total cap is still the published row.
+        int paidDirect=(int)(((_request.ContentRoute?.DirectWorkNs??0)+999_999L)/1_000_000L);
+        _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs+paidDirect);
         var incoming=_request.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToList();
         var pageList=new List<Page>();
         // Filter reads occupancy/bounds/movability only. It avoids building a
@@ -223,7 +226,7 @@ internal sealed class ClosedInsertOperation
                 foreach(var step in collect(InsertFailureMemo.HiddenContent(failureRoute,linkedGrids,MemoContent)))yield return step;
                 check();
                 if(failureKey is {} candidate&&InsertFailureMemo.Cache.Contains(candidate)&&StillExact()&&confirmFailureContent?.Invoke()==true)
-                {SmartInsertFeedback.NoLayout(_request.Feedback);yield break;}
+                {if(_request.ContentRoute==null)SmartInsertFeedback.NoLayout(_request.Feedback);yield break;}
                 failureKey=null;
             }
         }
@@ -282,7 +285,7 @@ internal sealed class ClosedInsertOperation
                 check();
                 if(failureKey is {} key&&StillExact()&&confirmFailureContent?.Invoke()==true)InsertFailureMemo.Cache.RememberNoLayout(key);
             }
-            SmartInsertFeedback.NoLayout(_request.Feedback);yield break;
+            if(_request.ContentRoute==null)SmartInsertFeedback.NoLayout(_request.Feedback);yield break;
         }
         var affected=actions.Select(x=>x.Page).Distinct().ToArray();
         // Native pushes from the original gesture already accepted their
@@ -298,9 +301,19 @@ internal sealed class ClosedInsertOperation
 
         SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Commit);
         Commit(actions,best,scopes,eligible);
+        int units=actions.Sum(l=>l.Units);
+        if(_request.ContentRoute is {} route)
+        {
+            foreach(var page in affected)
+            {
+                bool reflow=ReferenceEquals(best?.Page,page)&&best?.Full!=null;
+                route.Received(page.Target.Grid,reflow);
+                route.Timing.Selected.Add("N:"+page.Target.Tab+(reflow?":full":best?.Page==page?":local":":direct"));
+            }
+            route.AcceptedUnits+=units;Success=true;yield break;
+        }
         foreach(var page in affected)PostInsertArrange.RoomMakingQueued(page.Target.Grid);
 
-        int units=actions.Sum(l=>l.Units);
         SmartInsertFeedback.Stacked(_request.Feedback,units);
         SmartInsertFeedback.ClosedSuccess(_request.Feedback,_scope.Owner.GetDisplayName(false)??_scope.Owner.identifier,
             string.Join("/",affected.Select(p=>p.Target.Tab).OrderBy(x=>x)),best!=null,units<incoming.Sum(i=>i.Units));
@@ -322,6 +335,7 @@ internal sealed class ClosedInsertOperation
             bool possible=InsertPlanner.MightImproveCore(geometry,existing,items.Select(i=>i.Model).ToArray(),0,preflight);
 
             if(!possible)yield break;
+            if(_request.ContentRoute is {} routed)routed.Timing.GlobalPasses++;
 
             InventoryTransaction? full=null;LayoutProblem? residents=null;Placement[]? original=null;
             if(expand)
@@ -345,6 +359,7 @@ internal sealed class ClosedInsertOperation
         {
             var models=pass==InsertPlanner.Pass.GlobalOnly?items.Select(i=>InventoryTransaction.CaptureInsertModel(i.Item.Item,i.Item.Id,_request.DefaultOrientation)).ToArray():
                 items.Select(i=>i.Model).ToArray();
+            if(_request.ContentRoute is {} routed&&pass==InsertPlanner.Pass.LocalOnly)routed.Timing.LocalPasses++;
             var work=_request.Work.For(board,models.Length,reserve);
             SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Solve);
             var task=GameWork.Run(token=>InsertPlanner.Plan(board,original,models,
@@ -536,8 +551,11 @@ internal sealed class ClosedInsertOperation
                 var old=origins.GetValueOrDefault(item,new(null,0,null,""));
                 _request.Undo.Note(item,old,InsertUndo.Pose.Read(item));
             }
-            _request.Undo.SealClosed(_scope,scopes.Select(s=>s.Inventory));
-            ArrangeUndo.RememberInsertion(_request.Undo,throwOnFailure:true);
+            if(_request.ContentRoute==null)
+            {
+                _request.Undo.SealClosed(_scope,scopes.Select(s=>s.Inventory));
+                ArrangeUndo.RememberInsertion(_request.Undo,throwOnFailure:true);
+            }
         }
         catch(Exception primary)
         {

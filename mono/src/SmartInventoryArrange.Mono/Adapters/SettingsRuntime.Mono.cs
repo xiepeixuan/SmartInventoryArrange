@@ -20,7 +20,16 @@ internal static class SettingsRuntime
     internal static void SetArrangeAfterInsert(bool value){try{_afterInsert!.Set(value);}finally{if(!value)PostInsertArrange.Clear();}}
     internal static bool FixedPlacement=>(_fixedPlacement?.Value??false)&&StartupCompatibility.Available(CompatFeature.AltPlacement);
     internal static void SetFixedPlacement(bool value){_fixedPlacement!.Set(value);if(!value)FixedPlacementController.Cancel();}
-    private static ConfigEntry<bool>? _closedAutoInsert;
+    private static ConfigEntry<bool>? _closedAutoInsert,_contentRouting;
+    internal static bool ContentRoutingAvailable=>StartupCompatibility.Available(CompatFeature.ContentRouting);
+    internal static bool RouteByContents=>(_contentRouting?.Value??false)&&ContentRoutingAvailable;
+    internal static string ContentRoutingCaption=>GameLanguage.Russian?"Выбирать вкладку по содержимому":
+        GameLanguage.Chinese?"放入仓库时按内容选页":"Choose storage tabs by contents";
+    internal static string ContentRoutingHint=>GameLanguage.Russian?"Сначала вкладки с тем же предметом, затем с похожими категориями. Иначе — по правилам игры.":
+        GameLanguage.Chinese?"优先放到已经有同种物品的页，其次放到品类最接近的页；都不合适时按原版规则。":
+        "Prefer tabs with the same item, then similar categories; otherwise follow the game's rules.";
+    internal static void SetRouteByContents(bool value)
+    {try{_contentRouting!.Set(value);}finally{SmartInsertController.Cancel("page-routing-option-changed");}}
     internal static bool IncludeHiddenPages=>_closedAutoInsert?.Value??false;
     internal static string HiddenInsertCaption=>GameLanguage.Russian?"Также закрытые контейнеры и другие вкладки":
         GameLanguage.Chinese?"关着的容器也腾位":"Also closed containers and other tabs";
@@ -79,6 +88,8 @@ internal static class SettingsRuntime
         // without user opt-in. The first public option has its own off default.
         _closedAutoInsert=config.Define("SmartInsertHiddenPagesOptIn",false,"Arrangement",
             ()=>HiddenInsertCaption,()=>HiddenInsertHint,false);
+        _contentRouting=config.Define("StoragePageRoutingByContents",false,"Arrangement",
+            ()=>ContentRoutingCaption,()=>ContentRoutingHint,false);
         MigrateAutoInsertOptIn(config);
     }
     // Native mod-data marker, not a visible setting. Never rerun after the user opts in.

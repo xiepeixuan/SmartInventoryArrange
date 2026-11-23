@@ -83,6 +83,9 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(int w in new[]{1280,47
  Input.mouseScrollDelta=new(0,(panel.y+100-original.y)/MainWheelStep/scale);
  gui.Update();Input.mouseScrollDelta=new(0,0);Input.Frame();Draw();
  Rect box=View("insert-hidden-hint"),child=UnifiedSettingsGui.Bounds(SettingsAction.AutoInsertHidden);
+ var routeControl=UnifiedSettingsGui.Bounds(SettingsAction.ContentRouting);
+ Rect routeHint=View("page-route-hint");
+
  Rect parent=View("insert-hint"),after=UnifiedSettingsGui.Bounds(SettingsAction.AfterInsert);
  bool Within(Rect r,Rect region)=>r.x>=region.x-.11f&&r.y>=region.y-.11f&&r.x+r.width<=region.x+region.width+.11f&&r.y+r.height<=region.y+region.height+.11f;
  Rect OpRect(JToken o)=>new((float)o["r"]!["x"]!,(float)o["r"]!["y"]!,(float)o["r"]!["width"]!,(float)o["r"]!["height"]!);
@@ -102,12 +105,23 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(int w in new[]{1280,47
     Check(UnifiedSettingsGui.ActionEnabled(SettingsAction.AutoInsertHidden)==enabled,"child enabled follows parent "+key);
  }
  Inspect(false);
+ var routeTexts=Ops().Where(o=>(string?)o["kind"]=="text").ToArray();
+ var routeCaption=routeTexts.Single(o=>(string?)o["text"]==SettingsRuntime.ContentRoutingCaption);
+ var routeLines=routeTexts.Where(o=>Within(OpRect(o),routeHint)).OrderBy(o=>OpRect(o).y).ToArray();
+ string Clean(string x)=>string.Concat(x.Where(c=>!char.IsWhiteSpace(c)));
+ Check(Clean(string.Concat(routeLines.Select(o=>(string?)o["text"])))==Clean(SettingsRuntime.ContentRoutingHint),"full page-routing hint "+key);
+ Check(Within(OpRect(routeCaption),routeControl)&&Within(routeControl,panel)&&Within(routeHint,panel),"page-routing option visible "+key);
+ Check(routeLines.Append(routeCaption).All(o=>GlyphWidth((string)o["text"]!,(int)o["size"]!)<=OpRect(o).width+.11f),"page-routing text fits "+key);
+ Check(box.y+box.height<=routeControl.y+.1f&&routeControl.y+routeControl.height<=routeHint.y+.1f&&routeHint.y+routeHint.height<=after.y+.1f,"page-routing no overlap "+key);
+ Check(!SettingsRuntime.RouteByContents&&UnifiedSettingsGui.ActionEnabled(SettingsAction.ContentRouting),"default off, independent of make-room "+key);
+ Click(routeControl);Check(SettingsRuntime.RouteByContents&&SettingsRuntime.Config!.Saved["StoragePageRoutingByContents"]=="True","routing override persists "+key);
+ Draw("page-routing-"+key+"-on");
  Click(child);Check(!SettingsRuntime.IncludeHiddenPages,"disabled hit does not update configuration "+key);
  SettingsRuntime.SetAutoInsert(true);Inspect(true);
  Click(child);Check(SettingsRuntime.IncludeHiddenPages,"actual mouse click opts in "+key);
  Check(SettingsRuntime.Config!.Saved["SmartInsertHiddenPagesOptIn"]=="True","explicit opt-in persisted "+key);
  gui.Activate(SettingsAction.Defaults);
- Check(!SettingsRuntime.IncludeHiddenPages&&!SettingsRuntime.AutoInsert,"restore defaults leaves both unchecked "+key);
+ Check(!SettingsRuntime.IncludeHiddenPages&&!SettingsRuntime.AutoInsert&&!SettingsRuntime.RouteByContents,"restore defaults leaves auto settings unchecked "+key);
 }
 GUIStyle.MeasureText=null;mod.OnDisable();Console.WriteLine($"SETTINGS_VISUAL PASS checks={checks}/{checks} languages=3 scales=1,0.8 minFont=10 hiddenLocales=3 hiddenViewport=1280x720 hiddenScale=0.8 configUnchanged=True hover=True disabled=True controls=True exit=0");
 

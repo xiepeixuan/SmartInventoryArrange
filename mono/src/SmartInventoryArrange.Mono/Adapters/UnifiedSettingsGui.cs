@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting }
 
 internal sealed partial class UnifiedSettingsGui
 {
@@ -76,6 +76,7 @@ internal sealed partial class UnifiedSettingsGui
     }
     internal static bool ActionEnabled(SettingsAction action)=>
         (action==SettingsAction.AutoInsertStatus||action==SettingsAction.AutoInsertHidden)?SettingsRuntime.AutoInsert:
+        action==SettingsAction.ContentRouting?SettingsRuntime.ContentRoutingAvailable:
         action==SettingsAction.AfterInsertWait?SettingsRuntime.ArrangeAfterInsert&&PostInsertScopes.AnyContainers:
         action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory?SettingsRuntime.ArrangeAfterInsert:
         SettingsRuntime.ArrangeHotkeyEnabled||
@@ -85,7 +86,7 @@ internal sealed partial class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen||!Panel().Contains(point))return SettingsAction.None;
-        for(int n=(int)SettingsAction.AutoInsertHidden;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.ContentRouting;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
             if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
@@ -157,6 +158,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.MenuTop:SettingsRuntime.SetMenuTop(!SettingsRuntime.MenuOnTop);Save();break;
             case SettingsAction.FixedPlacement:SettingsRuntime.SetFixedPlacement(!SettingsRuntime.FixedPlacement);Save();break;
             case SettingsAction.AutoInsertHidden:SettingsRuntime.SetIncludeHiddenPages(!SettingsRuntime.IncludeHiddenPages);Save();break;
+            case SettingsAction.ContentRouting:SettingsRuntime.SetRouteByContents(!SettingsRuntime.RouteByContents);Save();break;
             case SettingsAction.AutoInsertStatus:SettingsRuntime.SetInsertStatus(!SettingsRuntime.ShowSmartInsertStatus);Save();break;
             case SettingsAction.ReleaseNotices:SettingsRuntime.SetReleaseNotices(!SettingsRuntime.ShowReleaseNotices);Save();break;
             case SettingsAction.AfterInsertWait:PostInsertScopes.SetWait(!PostInsertScopes.WaitForClose);Save();break;
@@ -174,7 +176,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetRouteByContents(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }

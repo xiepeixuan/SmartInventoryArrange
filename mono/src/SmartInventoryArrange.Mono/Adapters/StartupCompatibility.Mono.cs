@@ -5,7 +5,7 @@ using HarmonyLib;
 
 namespace SmartInventoryArrange;
 
-internal enum CompatFeature { Scheduling, Undo, MakeRoom, AfterInsert, AltPlacement, Menu, DisabledMenu, SettingsInput, DragLifetime, FacilityDrop }
+internal enum CompatFeature { Scheduling, Undo, MakeRoom, AfterInsert, AltPlacement, Menu, DisabledMenu, SettingsInput, DragLifetime, FacilityDrop, ContentRouting }
 
 // No disk reads, assembly loading, writes to other mods, or per-frame scans.
 // Availability is monotonic for this process: changing mod composition requires
@@ -25,6 +25,7 @@ internal static class StartupCompatibility
             CompatFeature.MakeRoom or CompatFeature.AltPlacement=>Available(CompatFeature.Undo)&&!Issues.ContainsKey(CompatFeature.DragLifetime),
             CompatFeature.AfterInsert=>Available(CompatFeature.Undo),
             CompatFeature.FacilityDrop=>Available(CompatFeature.MakeRoom),
+            CompatFeature.ContentRouting=>Available(CompatFeature.MakeRoom)&&Available(CompatFeature.FacilityDrop),
             CompatFeature.DisabledMenu=>Available(CompatFeature.Menu),
             _=>true
         };
@@ -87,12 +88,14 @@ internal static class StartupCompatibility
         typeof(PostInsertNativeAccept),typeof(PostInsertSingleGesture),typeof(PostInsertGroupGesture),typeof(PostInsertQuickGesture),
         typeof(NativeArrangeUndoCapture),typeof(UnifiedMayUndoPatch),typeof(UnifiedCanUndoPatch),typeof(UnifiedUndoPatch),
         typeof(ContextInitPatch),typeof(ContextTriggerPatch),typeof(ContextSortOpenPatch),typeof(DisabledSortRightClickPatch),
-        typeof(SettingsPointerGuard),typeof(SettingsEscapeGuard),typeof(FacilityDropPreview)
+        typeof(SettingsPointerGuard),typeof(SettingsEscapeGuard),typeof(FacilityDropPreview),
+        typeof(PageRouteSingleDrop),typeof(PageRouteGroupDrop),typeof(PageRouteNativeSlot)
     };
     internal static CompatFeature TypeFeature(Type patch)=>patch.Name switch
     {
         nameof(SmartInsertDragStart)=>CompatFeature.DragLifetime,
         nameof(FacilityDropPreview)=>CompatFeature.FacilityDrop,
+        nameof(PageRouteSingleDrop) or nameof(PageRouteGroupDrop) or nameof(PageRouteNativeSlot)=>CompatFeature.ContentRouting,
         nameof(FixedPlacementDrop)=>CompatFeature.AltPlacement,
         nameof(DisabledSortRightClickPatch)=>CompatFeature.DisabledMenu,
         nameof(ContextInitPatch) or nameof(ContextTriggerPatch) or nameof(ContextSortOpenPatch)=>CompatFeature.Menu,
@@ -151,6 +154,14 @@ internal static class StartupCompatibility
                     if(store?.FieldType!=typeof(Dictionary<GameGridInventory,List<(GameItem item,GridShape shape)>>))
                         throw new MissingFieldException("InventorySortHelper.undoSnapshots (expected native dictionary)");
                     break;
+                case nameof(PageRouteSingleDrop):
+                    Need<ItemMouseDragHandler>("EndDrag",typeof(bool));
+                    Fields<ItemMouseDragHandler>("currentItem","lastInventory","lastItem","currentRemove");break;
+                case nameof(PageRouteGroupDrop):
+                    Need<ItemMultiSelectHandler>("EndGroupDrag");Need<ItemMultiSelectHandler>("IsPreciseModifierHeld");
+                    Fields<ItemMultiSelectHandler>("selectedItems");break;
+                case nameof(PageRouteNativeSlot):
+                    Need<GameItem>(nameof(GameItem.TryFindOneValidInventorySlot),typeof(GameItem));break;
                 case nameof(FacilityDropPreview):
                     Require(AccessTools.DeclaredMethod(typeof(RichTextGenerator),nameof(RichTextGenerator.InsertItemInOtherItem),
                         new[]{typeof(GameItem),typeof(GameItem),typeof(bool),typeof(RichTextBuilder)}),"RichTextGenerator.InsertItemInOtherItem");break;

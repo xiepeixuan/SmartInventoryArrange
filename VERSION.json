@@ -1,13 +1,13 @@
 {
-  "version": "3.17.67",
-  "assemblyVersion": "3.17.67.0",
+  "version": "3.17.68-test.1",
+  "assemblyVersion": "3.17.68.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.67 is a local release candidate awaiting in-game confirmation. Published fields below refer to 3.17.66.",
+  "userRuntimeFeedback": "Local 3.17.68-test.1; not published. Select by contents is opt-in and only changes direct deposit destinations.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
-    "visual": 628,
+    "visual": 670,
     "ranges": 1356,
     "layouts": 208,
     "rules": 42,
@@ -16,8 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.66",
-  "publishedDllSha256": "BC5FDC3C1C820514122A4145E5FC857DED13E09BC201439EED013083EF590634",
-  "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106",
-  "packageSha256": "1DC7498D055FE9E9A530D43A82E2D5A57688CEF9DB194789DB10AE9CE6446601"
+  "publishedVersion": "3.17.67",
+  "publishedDllSha256": "1EECDA327A2BB9B9E100A1B3B8F22F59EC2AB5AA040A4160B738862F2BC68060",
+  "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }

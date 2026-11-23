@@ -1,0 +1,51 @@
+using System.Runtime.CompilerServices;
+using Il2Cpp;
+
+public static class GraphUtils
+{
+    // Native 40-iteration admission boundary; the policy and transactions
+    // above this boundary come from the actual linked production source.
+    public static int TryAcceptAll(GraphNodeStorage owner,GameItem item,int amount)
+    {
+        int left=amount<0?item.unitCount:amount;
+        for(int retry=0;retry<40&&left>0;retry++)
+        {
+            if(owner is not GameItem target||target.TryFindOneValidInventorySlot(item) is not {numTransfer:>0} slot)break;
+            int took=slot.TryAcceptOnce(left);if(took==0)break;left-=took;
+        }
+        return left;
+    }
+}
+namespace Il2Cpp
+{
+    public partial class GameItem
+    {
+        public int GetModifiedItemSize()=>modifiedShape.DefaultCells.Length;
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public SlotMarker? TryFindOneValidInventorySlot(GameItem item)
+        {
+            var child=contentWindow?.childElement;
+            if(child is GameGridInventory grid)return Slot(grid,item);
+            if(child is not MachineryPanelRow row||row.GetPanel("storage")?.content is not MachineryTabs tabs)return null;
+            var ordered=Enumerable.Range(0,tabs.Tabs.Count).Reverse().OrderByDescending(i=>i==tabs.selected);
+            foreach(int i in ordered)
+                if(tabs.Tabs[i] is GameGridInventory g&&Slot(g,item) is {} slot)return slot;
+            return null;
+        }
+        private static SlotMarker? Slot(GameGridInventory grid,GameItem item)
+        {
+            if(!grid.MayHaveValidInventorySlot(item))return null;
+            foreach(var stock in grid.childItems)
+                if(stock.MayStack(item)&&stock.GetStackSlot(item) is {numTransfer:>0} stacked)return stacked;
+            var shape=item.modifiedShape;
+            for(int y=0;y+shape.globalHeight<=grid.inventoryShape.height;y++)
+                for(int x=0;x+shape.globalWidth<=grid.inventoryShape.width;x++)
+                {
+                    var pos=shape.Clone();
+                    pos.minX=x;pos.minY=y;
+                    if(grid.TryInventorySlot(item,item.unitCount,pos,item.modifiedState) is {numTransfer:>0} slot)return slot;
+                }
+            return null;
+        }
+    }
+}
