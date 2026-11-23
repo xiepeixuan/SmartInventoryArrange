@@ -57,6 +57,7 @@ public static class CanonicalLegacy
     // The seed does not contain the client's input pose or continuation state.
     internal static Output RunNormalized(LayoutProblem p,IReadOnlyList<Placement>? generated,CancellationToken cancel)
     {
+        using var refillResources=Native34Solver.RefillResources.Enter(p.Items.Count);
         DeterministicSolver.ValidateProblem(p);
         var key=GlobalArrangeController.ProblemSignature(p);
         cancel.ThrowIfCancellationRequested();

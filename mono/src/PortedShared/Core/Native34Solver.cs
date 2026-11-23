@@ -481,7 +481,7 @@ public sealed partial class Native34Solver
     private PackedTemplate Pack(Template t)
     {
         if (_packed.TryGetValue(t, out var cached)) return cached;
-        if(UseBoundedCopyFastPaths&&TryBoundedPack(t.Items,_p.Width,_p.Height,out var packedBits,out var packedFirst))
+        if((UseBoundedCopyFastPaths||_budgetedInsertWords)&&TryBoundedPack(t.Items,_p.Width,_p.Height,out var packedBits,out var packedFirst))
         {
             var exact=new PackedTemplate(t,packedBits,packedFirst);_packed[t]=exact;return exact;
         }

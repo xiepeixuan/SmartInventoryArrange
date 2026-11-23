@@ -18,8 +18,9 @@ internal sealed class LocalInsertPlanner
     private readonly bool[] _moving;
     private readonly bool _hasStaticBlocks;
     private readonly List<int> _blockers=new(2);
-    private readonly Placement?[] _incomingPoses;
-    private readonly Placement[] _residentPoses;
+    private readonly record struct IncomingSlot(Cell Position,Orientation? Orientation);
+    private readonly IncomingSlot[] _incomingPoses;
+    private readonly Cell[] _residentPositions;
     private readonly Dictionary<(ShapeMask Mask,Cell Position),bool> _fixedFits=new();
     private Placement[]? _best;
     private bool[]? _bestSelection;
@@ -31,7 +32,7 @@ internal sealed class LocalInsertPlanner
 
     internal LocalInsertPlanner(LayoutProblem board,IReadOnlyList<Placement> originals,IReadOnlyList<LayoutItem> incoming,Cell? drop,Func<bool> cancelled,bool exactDrop=false,InsertWork.Page? work=null)
     {
-        _board=board;_residents=originals.ToArray();_residentPoses=originals.ToArray();_cancelled=cancelled;_work=work;
+        _board=board;_residents=originals.ToArray();_residentPositions=_residents.Select(p=>new Cell(p.X,p.Y)).ToArray();_cancelled=cancelled;_work=work;
         var point=drop??new(0,0);
         _exactDrop=exactDrop;
         _drop=exactDrop?point:new(Math.Max(0,Math.Min(board.Width-1,point.X)),Math.Max(0,Math.Min(board.Height-1,point.Y)));
@@ -50,7 +51,7 @@ internal sealed class LocalInsertPlanner
         _incoming=ordered.Select(x=>x.item).ToArray();
         _requestOrder=new int[ordered.Length];
         for(int i=0;i<ordered.Length;i++)_requestOrder[ordered[i].rank]=i;
-        _incomingPoses=new Placement?[_incoming.Length];
+        _incomingPoses=new IncomingSlot[_incoming.Length];
     }
     private void Occupy(Placement p,int owner)
     {foreach(var c in p.Mask.RawCells)_owner[p.X+c.X,p.Y+c.Y]=owner;}
@@ -120,7 +121,7 @@ internal sealed class LocalInsertPlanner
         }
         if(Probes>=_cap)return false;
         var item=_incoming[index];
-        foreach(var pos in _exactDrop?new[]{_drop}:Nearest(_drop,_board.Width,_board.Height))
+        foreach(var pos in Nearest(_drop,_board.Width,_board.Height,_exactDrop))
         foreach(var o in item.Orientations)
         {
             if(!Probe(o.Mask.Area))return false;
@@ -137,11 +138,11 @@ internal sealed class LocalInsertPlanner
             }
             if(fits)
             {
-                _incomingPoses[index]=new(item.StableId,pos.X,pos.Y,o.GameOrientation,o.Mask,item.PrimaryCategory,o.Rotated);
+                _incomingPoses[index]=new(pos,o);
                 Reserve(o.Mask,pos,true);
                 bool full=PlaceIncoming(index+1,accepted+1);
                 Reserve(o.Mask,pos,false);
-                _incomingPoses[index]=null;
+                _incomingPoses[index]=default;
                 if(full)return true;
             }
             while(_blockers.Count>prior)
@@ -155,17 +156,34 @@ internal sealed class LocalInsertPlanner
     private void Record(int accepted)
     {
         int moves=_blockers.Count,distance=0;
-        foreach(int i in _blockers)distance+=Math.Abs(_residents[i].X-_residentPoses[i].X)+Math.Abs(_residents[i].Y-_residentPoses[i].Y);
+        foreach(int i in _blockers)distance+=Math.Abs(_residents[i].X-_residentPositions[i].X)+Math.Abs(_residents[i].Y-_residentPositions[i].Y);
         if(accepted<_bestCount||(accepted==_bestCount&&(moves>_bestMoves||(moves==_bestMoves&&distance>_bestDistance))))return;
         if(accepted==_bestCount&&moves==_bestMoves&&distance==_bestDistance)
         {
             if(_bestSelection==null)return;
-            int first=Array.FindIndex(_requestOrder,i=>(_incomingPoses[i]!=null)!=_bestSelection[i]);
-            if(first<0||_incomingPoses[_requestOrder[first]]==null)return;
+            int first=-1;
+            foreach(int index in _requestOrder)
+                if((_incomingPoses[index].Orientation!=null)!=_bestSelection[index]){first=index;break;}
+            if(first<0||_incomingPoses[first].Orientation==null)return;
         }
         _bestCount=accepted;_bestMoves=moves;_bestDistance=distance;
-        _bestSelection=_incomingPoses.Select(p=>p!=null).ToArray();
-        _best=_residentPoses.Concat(_incomingPoses.OfType<Placement>()).ToArray();
+        _bestSelection??=new bool[_incoming.Length];
+        int size=_residents.Length+accepted;
+        if(_best==null||_best.Length!=size)_best=new Placement[size];
+        for(int i=0;i<_residents.Length;i++)
+        {
+            var origin=_residents[i];var to=_residentPositions[i];
+            _best[i]=origin.X==to.X&&origin.Y==to.Y?origin:origin with{X=to.X,Y=to.Y};
+        }
+        int at=_residents.Length;
+        for(int i=0;i<_incomingPoses.Length;i++)
+        {
+            var slot=_incomingPoses[i];var o=slot.Orientation;
+            _bestSelection[i]=o!=null;
+            if(o==null)continue;
+            var item=_incoming[i];var p=slot.Position;
+            _best[at++]=new(item.StableId,p.X,p.Y,o.GameOrientation,o.Mask,item.PrimaryCategory,o.Rotated);
+        }
     }
     private bool Relocate(int index,int accepted)
     {
@@ -210,9 +228,9 @@ internal sealed class LocalInsertPlanner
         bool TryLanding(Cell pos)
         {
             Reserve(original.Mask,pos,true);
-            _residentPoses[blocker]=original with{X=pos.X,Y=pos.Y};
+            _residentPositions[blocker]=pos;
             bool found=Relocate(index+1,accepted);
-            _residentPoses[blocker]=original;
+            _residentPositions[blocker]=new(original.X,original.Y);
             Reserve(original.Mask,pos,false);
             return found;
         }
@@ -220,14 +238,41 @@ internal sealed class LocalInsertPlanner
     private void Reserve(ShapeMask mask,Cell pos,bool value)
     {foreach(var c in mask.RawCells)_reserved[pos.X+c.X,pos.Y+c.Y]=value;}
 
-    private static IEnumerable<Cell> Nearest(Cell origin,int width,int height)
+    private static NearestCells Nearest(Cell origin,int width,int height,bool exact=false)=>new(origin,width,height,exact);
+    private readonly record struct NearestCells(Cell Origin,int Width,int Height,bool Exact)
     {
-        for(int d=0;d<=width+height-2;d++)
-        for(int y=Math.Max(0,origin.Y-d);y<=Math.Min(height-1,origin.Y+d);y++)
+        public Enumerator GetEnumerator()=>new(Origin,Width,Height,Exact);
+        public struct Enumerator
         {
-            int dx=d-Math.Abs(y-origin.Y),left=origin.X-dx,right=origin.X+dx;
-            if(left>=0&&left<width)yield return new(left,y);
-            if(dx!=0&&right>=0&&right<width)yield return new(right,y);
+            private readonly Cell _origin;
+            private readonly int _width,_height;
+            private readonly bool _exact;
+            private int _distance,_row,_right;
+            private bool _pending;
+            public Cell Current{get;private set;}
+            internal Enumerator(Cell p,int w,int h,bool exact)
+            {_origin=p;_width=w;_height=h;_exact=exact;_distance=0;_row=Math.Max(0,p.Y);_pending=false;_right=0;Current=default;}
+            public bool MoveNext()
+            {
+                if(_exact){if(_distance++!=0)return false;Current=_origin;return true;}
+                if(_pending){_pending=false;Current=new(_right,_row-1);return true;}
+                while(_distance<=_width+_height-2)
+                {
+                    int end=Math.Min(_height-1,_origin.Y+_distance);
+                    while(_row<=end)
+                    {
+                        int y=_row++,dx=_distance-Math.Abs(y-_origin.Y),left=_origin.X-dx,right=_origin.X+dx;
+                        bool hasRight=dx!=0&&right>=0&&right<_width;
+                        if(left>=0&&left<_width)
+                        {
+                            _right=right;_pending=hasRight;Current=new(left,y);return true;
+                        }
+                        if(hasRight){Current=new(right,y);return true;}
+                    }
+                    _distance++;_row=Math.Max(0,_origin.Y-_distance);
+                }
+                return false;
+            }
         }
     }
 }

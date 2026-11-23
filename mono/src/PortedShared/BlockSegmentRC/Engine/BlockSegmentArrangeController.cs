@@ -171,7 +171,7 @@ public sealed class BlockSegmentArrangeController : IDisposable
             if(budget.MaxHeights>0&&(budget.Slab>0||budget.Columns>0))
             {
             attemptedLayer=1;
-            var generator=new DefaultBlockSegmentGenerator(p,budget,cancel,ledger);
+            using var generator=new DefaultBlockSegmentGenerator(p,budget,cancel,ledger);
             long irregular=p.Items.Where(i=>i.Orientations[0].Mask.Area!=i.Orientations[0].Mask.Width*i.Orientations[0].Mask.Height)
                 .Sum(i=>(long)i.Area);
             long material=Math.Max(1,p.Items.Sum(i=>(long)i.Area));

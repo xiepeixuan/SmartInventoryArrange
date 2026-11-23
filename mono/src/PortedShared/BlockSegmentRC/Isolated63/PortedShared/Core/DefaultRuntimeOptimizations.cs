@@ -78,8 +78,18 @@ public sealed partial class Native34Solver
     }
     private HashSet<Cell> Cells(IEnumerable<Placement> q)
     {
-        if(UseMonoFastPaths&&(q is Placement[]||q is List<Placement> list&&list.GetType()==typeof(List<Placement>)))
-            return OrderedCells((IReadOnlyList<Placement>)q).ToHashSet();
+        if(q is IReadOnlyList<Placement> list)
+        {
+            int size=0;
+            for(int i=0;i<list.Count;i++)size+=list[i].Mask.Area;
+            var result=new HashSet<Cell>(size);
+            for(int i=0;i<list.Count;i++)
+            {
+                var a=list[i];
+                foreach(var c in a.Mask.RawCells)result.Add(new(a.X+c.X,a.Y+c.Y));
+            }
+            return result;
+        }
         return CellsOriginal(q);
     }
     private HashSet<Cell> CellsIncludingFixed(Placement[] q)

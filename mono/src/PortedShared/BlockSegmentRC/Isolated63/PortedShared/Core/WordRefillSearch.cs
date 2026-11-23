@@ -1,70 +1,13 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 namespace SiaCanon63.Core;
 
 public sealed partial class Native34Solver
 {
     private bool _reuseWordComparer=true;
-    // Exact occupancy + remaining-count identity. A lookup may reference the
-    // current mutable board; only cloned immutable boards enter the set.
-    private readonly struct WordRefillState : IEquatable<WordRefillState>
-    {
-        private readonly ulong[] _words;
-        private readonly BigInteger _remaining;
-        private readonly int _hash;
-        internal WordRefillState(ulong[] words,BigInteger remaining,int hash){_words=words;_remaining=remaining;_hash=hash;}
-        public bool Equals(WordRefillState other)
-        {
-            if(_remaining!=other._remaining||_words.Length!=other._words.Length)return false;
-            for(int i=0;i<_words.Length;i++)if(_words[i]!=other._words[i])return false;
-            return true;
-        }
-        public override bool Equals(object? other)=>other is WordRefillState state&&Equals(state);
-        public override int GetHashCode()=>_hash;
-    }
-    // One route fixes the mixed-radix domain. When the INITIAL complete code
-    // fits ulong, every descendant and radix*chosenCount also fits exactly.
-    // Large domains retain the original arbitrary-precision representation.
-    private readonly struct WordSmallState : IEquatable<WordSmallState>
-    {
-        private readonly ulong[] _words;
-        private readonly ulong _remaining;
-        private readonly int _hash;
-        internal WordSmallState(ulong[] words,ulong remaining,int hash){_words=words;_remaining=remaining;_hash=hash;}
-        public bool Equals(WordSmallState other)
-        {
-            if(_remaining!=other._remaining||_words.Length!=other._words.Length)return false;
-            for(int i=0;i<_words.Length;i++)if(_words[i]!=other._words[i])return false;
-            return true;
-        }
-        public override bool Equals(object? other)=>other is WordSmallState state&&Equals(state);
-        public override int GetHashCode()=>_hash;
-    }
-    private sealed class RefillWordMask
-    {
-        internal readonly ulong[] Words;
-        internal ulong[]?[]? Shifted;
-        internal RefillWordMask(ulong[] words){Words=words;}
-    }
+
+    private sealed record RefillWordMask(ulong[] Words);
     private Dictionary<PackedTemplate,RefillWordMask>? _wordMaskCache;
-    private int _wordShiftWords,_wordVisited;
-    private ulong[]? AlignedRefillMask(RefillWordMask mask,int shift)
-    {
-        int bits=shift&63;if(bits==0)return mask.Words;
-        var cached=mask.Shifted?[bits];if(cached!=null)return cached;
-        // Tiny searches keep the scalar loop. Only hot immutable patterns
-        // acquire aligned masks; retained payload is capped at 256 KiB/solver.
-        if(_wordVisited<128)return null;
-        var words=mask.Words;int size=words.Length+((words[words.Length-1]>>(64-bits))!=0?1:0);
-        if(_wordShiftWords+size>32768)return null;
-        var aligned=new ulong[size];
-        for(int i=0;i<words.Length;i++)
-        {aligned[i]|=words[i]<<bits;ulong carry=words[i]>>(64-bits);if(carry!=0)aligned[i+1]|=carry;}
-        mask.Shifted??=new ulong[]?[64];mask.Shifted[bits]=aligned;_wordShiftWords+=size;return aligned;
-    }
-    private static bool AlignedWordCollision(ulong[] board,ulong[] mask,int offset)
-    {for(int i=0;i<mask.Length;i++)if((board[offset+i]&mask[i])!=0)return true;return false;}
-    private static void AlignedWordToggle(ulong[] board,ulong[] mask,int offset)
-    {for(int i=0;i<mask.Length;i++)board[offset+i]^=mask[i];}
     private sealed class WordRefillFrame
     {
         internal int Phase,Area,Holes,Last,Hash,First,Next,HoleCell;
@@ -76,6 +19,22 @@ public sealed partial class Native34Solver
         internal readonly List<SearchChoice> Choices=new();
         internal readonly List<SearchChoice> ChoicePool=new();
     }
+    private sealed class WordFrameLease:IDisposable
+    {
+        private readonly RefillResources? _resources=RefillResources.Active;
+        internal readonly List<WordRefillFrame> Frames;
+        internal WordFrameLease()=>Frames=_resources?.TakeFrames<List<WordRefillFrame>>()??new();
+        public void Dispose()
+        {
+            if(_resources==null)return;
+            foreach(var frame in Frames)
+            {
+                frame.Undo=null;frame.Choices.Clear();
+                foreach(var entry in frame.ChoicePool){entry.Pattern=null!;entry.TieKey=null;}
+            }
+            _resources.ReleaseFrames(Frames);
+        }
+    }
     private static void WordPush(List<WordRefillFrame> frames,ref int depth,BigInteger remaining,ulong smallRemaining,int area,int holes,int last,SearchChoice? undo,int holeCell)
     {
         if(depth==frames.Count)frames.Add(new());var frame=frames[depth++];
@@ -83,8 +42,12 @@ public sealed partial class Native34Solver
     }
     private static ulong[] RefillWords(BigInteger bits,int count=0)
     {
-        var bytes=bits.ToByteArray(isUnsigned:true);var words=new ulong[count==0?(bytes.Length+7)/8:count];
-        for(int i=0;i<bytes.Length;i++)words[i>>3]|=(ulong)bytes[i]<<((i&7)*8);
+        int bytes=bits.GetByteCount(isUnsigned:true);
+        var words=new ulong[count==0?(bytes+7)/8:count];
+        if(BitConverter.IsLittleEndian&&bits.TryWriteBytes(MemoryMarshal.AsBytes(words.AsSpan()),out _,isUnsigned:true))
+            return words;
+        var data=bits.ToByteArray(isUnsigned:true);
+        for(int i=0;i<data.Length;i++)words[i>>3]|=(ulong)data[i]<<((i&7)*8);
         return words;
     }
     private static bool WordCollides(ulong[] occupied,ulong[] mask,int shift)
@@ -139,24 +102,25 @@ public sealed partial class Native34Solver
     private IEnumerable<SearchTick> EnumerateWordRefill(string order,bool whole)
     {
         if(_startupLimits is {} warm)warm.Word=true;
-        int W=_p.Width,H=_p.Height;BigInteger full=(BigInteger.One<<checked(W*H))-1,initial=0;
-        for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(!_p.Usable[x,y])initial|=BigInteger.One<<(y*W+x);
-        foreach(var c in Cells(_p.Fixed))initial|=BigInteger.One<<(c.Y*W+c.X);
+        int W=_p.Width,H=_p.Height,area=checked(W*H);
+        var occupied=PlacementProbeBoard(_p.Fixed);
+        int blocked=0;
+        foreach(ulong bits in occupied)blocked+=SiaCanon63.Migration.Compatibility.BitsCompat.PopCount((uint)bits)
+            +SiaCanon63.Migration.Compatibility.BitsCompat.PopCount((uint)(bits>>32));
         var groups=OrderedFamilies(order);
         var counts=groups.Select(g=>g.Items.Length).ToArray();var patterns=new List<(int Count,PackedTemplate P)>[groups.Length];
         var radix=new BigInteger[groups.Length];BigInteger multiplier=1,code=0;
         for(int gi=0;gi<groups.Length;gi++)
         {
             radix[gi]=multiplier;code+=multiplier*counts[gi];multiplier*=counts[gi]+1;patterns[gi]=new();
-            foreach(int count in whole?new[]{counts[gi]}:Enumerable.Range(1,counts[gi]).Reverse())
+            for(int count=counts[gi];count>=(whole?counts[gi]:1);count--)
                 foreach(var t in Templates(groups[gi].Items.Take(count).ToArray(),"portrait"))patterns[gi].Add((count,Pack(t)));
             patterns[gi]=patterns[gi].OrderByDescending(t=>t.Count).ThenBy(t=>t.P.T.Rows).ThenBy(t=>t.P.T.Landscape).ThenBy(t=>t.P.T.Height).ThenBy(t=>t.P.T.Width).ToList();
         }
         var anchors=groups.Select(g=>g.Items.Any(Anchor)?0:1).ToArray();var path=new List<SearchChoice>();
         bool small=code<=ulong.MaxValue;var smallRadix=small?radix.Select(n=>(ulong)n).ToArray():Array.Empty<ulong>();
         using var memo=new WordRefillMemo((W*H+63)/64,small,UseBoundedCopyFastPaths);long solutions=0;
-        var occupied=RefillWords(initial,(W*H+63)/64);
-        if((W*H&63)!=0)occupied[occupied.Length-1]|=ulong.MaxValue<<(W*H&63);
+        if((area&63)!=0)occupied[occupied.Length-1]|=ulong.MaxValue<<(area&63);
         var maskWords=_wordMaskCache??=new(SiaCanon63.Migration.Compatibility.ManagedReferenceComparer<PackedTemplate>.Instance);
         var wordPatterns=new (int Count,PackedTemplate P,RefillWordMask Mask)[patterns.Length][];
         for(int gi=0;gi<patterns.Length;gi++)
@@ -181,8 +145,7 @@ public sealed partial class Native34Solver
         }
         void ToggleCached(PackedTemplate pattern,int shift)
         {
-            var mask=maskWords[pattern];var aligned=AlignedRefillMask(mask,shift);
-            if(aligned!=null)AlignedWordToggle(occupied,aligned,shift>>6);else WordToggle(occupied,mask.Words,shift);
+            WordToggle(occupied,maskWords[pattern].Words,shift);
         }
         var working=new SearchTick(null);
         Placement[] Materialize(SearchChoice c)
@@ -221,7 +184,9 @@ public sealed partial class Native34Solver
         Comparison<SearchChoice>? reusedComparison=_reuseWordComparer?Compare:null;
         // Explicit frames keep the identical preorder but avoid allocating a
         // recursive iterator/state-machine object for every visited node.
-        var frames=new List<WordRefillFrame>();int depth=0,retainedChoices=0;
+        using var frameLease=new WordFrameLease();
+        var frames=frameLease.Frames;int depth=0,retainedChoices=0;
+        foreach(var f in frames)retainedChoices+=f.ChoicePool.Count;
         void Pop(WordRefillFrame frame)
         {
             if(frame.Undo is {} move)
@@ -232,14 +197,14 @@ public sealed partial class Native34Solver
             else if(frame.HoleCell>=0){occupied[frame.HoleCell>>6]^=1UL<<(frame.HoleCell&63);}
             frame.Undo=null;frame.Choices.Clear();depth--;
         }
-        int leftArea=groups.Sum(g=>g.Items.Sum(i=>i.Area)),holes=W*H-CountBits(initial)-leftArea;
+        int leftArea=groups.Sum(g=>g.Items.Sum(i=>i.Area)),holes=area-blocked-leftArea;
         if(holes<0)yield break;
         WordPush(frames,ref depth,small?default:code,small?(ulong)code:0,leftArea,holes,-1,null,-1);
         while(depth>0)
         {
             var frame=frames[depth-1];
             if(frame.Phase==0)
-            {frame.Phase=1;if(_wordVisited<128)_wordVisited++;yield return working;continue;}
+            {frame.Phase=1;yield return working;continue;}
             if(frame.Phase==1)
             {
                 if(frame.Area==0)
@@ -261,8 +226,8 @@ public sealed partial class Native34Solver
                     {
                     var entry=entries[pi];var packed=entry.P;var t=packed.T;int x=fx-packed.First.X,y=fy-packed.First.Y;
                     if(x<0||y<0||x+t.Width>W||y+t.Height>H)continue;
-                    int shift=y*W+x;var aligned=AlignedRefillMask(entry.Mask,shift);
-                    if(aligned!=null?AlignedWordCollision(occupied,aligned,shift>>6):WordCollides(occupied,entry.Mask.Words,shift))continue;
+                    int shift=y*W+x;
+                    if(WordCollides(occupied,entry.Mask.Words,shift))continue;
                     int index=choices.Count;SearchChoice choice;
                     if(index<frame.ChoicePool.Count)choice=frame.ChoicePool[index];
                     else

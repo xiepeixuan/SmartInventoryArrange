@@ -74,13 +74,11 @@ public sealed partial class Native34Solver
         foreach(var row in previous._packed)_packed[row.Key]=row.Value;
         foreach(var row in previous._interlockCache)_interlockCache[row.Key]=row.Value;
         foreach(var row in previous._optionCache)_optionCache[row.Key]=row.Value;
-        // Same packed template + board width gives the same unshifted words.
-        // Share only that immutable payload. Each child owns Shifted, its
-        // 32768-word alignment budget and its original warmup node counter.
+        // Same packed template + board width gives the same immutable mask.
         if(_deferMaterializationEnabled&&previous._p.Width==_p.Width&&previous._wordMaskCache!=null)
         {
             _wordMaskCache=new(SiaCanon63.Migration.Compatibility.ManagedReferenceComparer<PackedTemplate>.Instance);
-            foreach(var row in previous._wordMaskCache)_wordMaskCache.Add(row.Key,new(row.Value.Words));
+            foreach(var row in previous._wordMaskCache)_wordMaskCache.Add(row.Key,row.Value);
         }
     }
 

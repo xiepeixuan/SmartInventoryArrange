@@ -79,7 +79,7 @@ public sealed partial class Native34Solver
         _childSummaryOnly=_resultOnlyChild&&_wordRefill&&insertion&&CanOmitPrivateChildScore(_p);
         _model=FrozenPreferenceModel.LoadEmbedded(); _docs=items.ToDictionary(i=>i.StableId,StringComparer.Ordinal);
         _templates.Clear();_templateLookup=null;_runs.Clear();_metricCache.Clear();_interlockCache.Clear();_optionCache.Clear();_packed.Clear();_performance.Clear();_legalOrientations.Clear();_rankCache.Clear();_pool.Clear();_pass=0;
-        _keyText=null;_monoGunIds=null;_uniformMixEligible=null;_candidateValidation=null;_currentOrientations.Clear();_defaultScoreBoard=null;_fastMetricWorkspace=null;_defaultVisualWorkspace=null;_regularRowProbe=null;_rankGroups=null;_rankBoard=null;_v7ShelfCache=null;_deferredShelfCache=null;_wordMaskCache=null;_wordShiftWords=_wordVisited=0;
+        _keyText=null;_monoGunIds=null;_uniformMixEligible=null;_candidateValidation=null;_currentOrientations.Clear();_defaultScoreBoard=null;_fastMetricWorkspace=null;_defaultVisualWorkspace=null;_regularRowProbe=null;_rankGroups=null;_rankBoard=null;_v7ShelfCache=null;_deferredShelfCache=null;_wordMaskCache=null;
         _anchors.Clear();_shapeKeys.Clear();_minimumWidths.Clear();
         _bestValuePending=null;_bestValueCursor=0;_bestValueCached=null;_bestValuePruned=false;
         _metrics=new MetricWorkspace(_p.Width,_p.Height);

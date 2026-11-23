@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace SmartInventoryArrange.Core;
 
 /// <summary>Whole ItemId blocks; full-width slab seeds followed by bitboard exact packing.</summary>
-public sealed partial class DefaultBlockSegmentGenerator
+public sealed partial class DefaultBlockSegmentGenerator : IDisposable
 {
     public const long WorkLimit=2000000;
     public const int WitnessLimit=64;
@@ -199,6 +199,7 @@ public sealed partial class DefaultBlockSegmentGenerator
     private bool AreaPossible(BigInteger groups,int left)
     {
         Charge(WorkStage.Slab,110*_wide);
+        if(_groups.Length<=64&&_area<=4096)return AreaPossibleWords(groups,left);
         if(!_areaSubsets.TryGetValue(groups,out var sums))
         {
             Charge(WorkStage.Slab,250L+150L*_wide*_groups.Length);
