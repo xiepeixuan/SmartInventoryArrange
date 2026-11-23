@@ -12,9 +12,6 @@ internal sealed class ArrangeNotice
     internal int BatchIndex,BatchTotal;
     internal bool CanContinue,Silent;
     internal ArrangeOutcome Outcome=ArrangeOutcome.Running;
-#if SIA_TEST_MANUAL_TIMING
-    internal ManualClickTiming? ClickTiming;
-#endif
 }
 internal static class ArrangeFeedback
 {
