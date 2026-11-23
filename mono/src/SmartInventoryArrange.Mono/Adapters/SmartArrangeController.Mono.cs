@@ -322,7 +322,12 @@ internal static class SmartArrangeMod
                 MonoLog.Msg($"Smart arrange success: mode={DeterministicSolver.DensityMode(tx.Problem)}, occupancy={DeterministicSolver.OccupancyRatio(tx.Problem):P1}, placed={result.Placements.Count}, horizontalExceptions={rotations}, holes={result.Holes}, narrowFragments={result.NarrowFragments}, fallback={result.UsedFallback}{visual}");
             }
             ArrangeFeedback.Finish(notice,ArrangeOutcome.Applied);
-            try{{if(Lifecycle.IsCurrent(generation))ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);else ArrangeUndo.Discard(tx.UndoTarget);}}
+            try
+            {
+                if(!Lifecycle.IsCurrent(generation))ArrangeUndo.Discard(tx.UndoTarget);
+                else if(automatic?.RouteUndo is {} insertion)ArrangeUndo.RememberRoutedArrangement(tx.CreateUndo(),undoGroup!,insertion);
+                else ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);
+            }
             catch(Exception recordError){ArrangeUndo.Discard(tx.UndoTarget);SortErrorRecord.External("mod-undo-record",recordError);}
         }
         catch (Exception ex)

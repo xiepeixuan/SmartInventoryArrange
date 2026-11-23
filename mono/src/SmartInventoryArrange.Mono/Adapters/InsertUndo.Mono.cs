@@ -39,14 +39,38 @@ internal sealed class InsertUndo
     {
         var guard=grids.Concat(Inventories).Distinct().Select(grid=>new InsertInventorySnapshot(grid)).ToArray();
         foreach(var snapshot in guard)foreach(var step in snapshot.Capture())yield return step;
-        _closedScope=scope;_closedAfter=guard;
+        SealVerifiedClosed(scope,guard);
+    }
+    internal void SealVerifiedClosed(ClosedInsertScope scope,InsertInventorySnapshot[] guard)
+    {_closedScope=scope;_closedAfter=guard;}
+
+    internal bool FollowRoutedArrangement(UndoInventory arranged)
+    {
+        int index=Array.FindIndex(_closedAfter,guard=>ReferenceEquals(guard.Inventory,arranged.Inventory));
+        if(Invalid||index<0||_closedAfter[index].AfterArrangement(arranged) is not {} verified)return false;
+        var past=arranged.Before.ToDictionary(e=>e.Item);
+        var changed=arranged.After.Where(e=>e.Geometry!=past[e.Item].Geometry).ToArray();
+        foreach(var next in changed)
+        {
+            var before=past[next.Item];
+            if(_changes.TryGetValue(next.Item,out var prior)&&(!prior.Identical||
+                !prior.After.Matches(new Pose(arranged.Inventory,before.Count,before.Shape,before.Geometry))))return false;
+        }
+        foreach(var next in changed)
+        {
+            var before=past[next.Item];
+            Note(next.Item,new(arranged.Inventory,before.Count,before.Shape,before.Geometry),
+                new(arranged.Inventory,next.Count,next.Shape,next.Geometry));
+        }
+        _closedAfter[index]=verified;
+        return true;
     }
     internal bool Invalid {get;private set;}
     internal int Count=>_changes.Count;
     internal IEnumerable<GameGridInventory> Inventories=>_grids.Keys;
     internal void Invalidate()=>Invalid=true;
 
-    internal void Note(GameItem item,Pose before,Pose after)
+    internal void Note(GameItem item,Pose before,Pose after,CapturedNativeState? afterState=null)
     {
         if(before.Matches(after))return;
         if(_changes.TryGetValue(item,out var prior)&&(!prior.After.Matches(before)||!prior.Identical))
@@ -56,7 +80,7 @@ internal sealed class InsertUndo
         foreach(var inventory in new[]{before.Inventory,after.Inventory})
             if(inventory!=null&&!_grids.ContainsKey(inventory))_grids.Add(inventory,UndoInventory.Geometry(inventory.inventoryShape));
         _changes[item]=new(item,original,after,item.identifier,item.uniqueId,NativeRules.IsAnchored(item),Change.ReadTypes(item),
-            (original.Count!=after.Count||!ReferenceEquals(original.Inventory,after.Inventory))?InstanceOrderNative.CaptureRaw(item):null);
+            (original.Count!=after.Count||!ReferenceEquals(original.Inventory,after.Inventory))?afterState??InstanceOrderNative.CaptureRaw(item):null);
     }
 
     internal bool MatchesNativeRemainder(SmartInsertItem request)

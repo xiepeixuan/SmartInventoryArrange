@@ -159,6 +159,14 @@ internal static class ArrangeUndo
         g.Inventories.Add(snapshot);_latest=g;
         if(g.Count>8192)Remove(g);
     }
+    internal static void RememberRoutedArrangement(UndoInventory? snapshot,Group batch,InsertUndo insertion)
+    {
+        if(snapshot==null)return;
+        if(ReferenceEquals(_latest?.Insertion,insertion)&&insertion.FollowRoutedArrangement(snapshot))return;
+        // A receipt from an older drop must not overwrite a newer drop's undo.
+        if(_latest?.Insertion!=null&&!ReferenceEquals(_latest.Insertion,insertion))return;
+        Remember(snapshot,batch);
+    }
     internal static void RememberInsertion(InsertUndo insertion,bool throwOnFailure=false)
     {
         try

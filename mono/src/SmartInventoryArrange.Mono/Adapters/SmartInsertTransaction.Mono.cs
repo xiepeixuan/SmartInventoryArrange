@@ -3,7 +3,11 @@ using SmartInventoryArrange.Core;
 
 namespace SmartInventoryArrange;
 
-internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,int Amount,int ObservedCount,string QueuedGeometry,string Id,OpenInventories.Target SourceWindow);
+internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,int Amount,int ObservedCount,string QueuedGeometry,string Id,OpenInventories.Target SourceWindow)
+{
+    internal int QueuedUniqueId {get;init;}=Item.uniqueId;
+    internal string QueuedIdentifier {get;init;}=Item.identifier;
+}
 internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartInsertItem[] Items,long Epoch,long Lifecycle,bool DefaultOrientation,bool KeepContainers,InsertUndo Undo,SmartInsertFeedback.Attempt? Feedback=null)
 {
     internal Cell? DropAnchor {get;init;}
@@ -30,16 +34,47 @@ internal sealed class InsertInventorySnapshot
     private readonly GameItem[] _members;
     internal InsertInventorySnapshot(GameGridInventory inventory)
     {Inventory=inventory;_geometry=UndoInventory.Geometry(inventory.inventoryShape);_members=inventory.childItems.ToArray();}
-    internal IEnumerable<int> Capture()
+    // Direct placement does one exact confirmation at the atomic boundary;
+    // an earlier monolithic re-read at the end of each capture is redundant.
+    internal IEnumerable<int> Capture(bool confirm=true)
     {
         foreach(var item in _members)
         {
-            Entries.Add(new(item,item.identifier,item.uniqueId,item.unitCount,NativeRules.IsAnchored(item),
-                string.Join("\u001f",(item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal)),item.modifiedShape.Clone(),UndoInventory.Geometry(item.modifiedShape)));
+            Entries.Add(ReadEntry(item));
             _states.Add(item,InstanceOrderNative.CaptureRaw(item));
             yield return 0;
         }
-        AssertOriginal("capture-inventory",true);
+        if(confirm)AssertOriginal("capture-inventory",true);
+    }
+    private static UndoInventory.Entry ReadEntry(GameItem item)=>new(item,item.identifier,item.uniqueId,item.unitCount,NativeRules.IsAnchored(item),
+        string.Join("\u001f",(item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal)),item.modifiedShape.Clone(),UndoInventory.Geometry(item.modifiedShape));
+
+    private InsertInventorySnapshot(GameGridInventory inventory,string geometry,List<GameItem> members,
+        IReadOnlyDictionary<GameItem,UndoInventory.Entry> oldEntries,Dictionary<GameItem,CapturedNativeState> exactStates)
+    {
+        Inventory=inventory;_geometry=geometry;_members=Array.Empty<GameItem>();
+        foreach(var item in members)
+        {
+            string pose=UndoInventory.Geometry(item.modifiedShape);
+            Entries.Add(oldEntries.TryGetValue(item,out var prior)&&prior.Geometry==pose
+                ?prior with{Count=item.unitCount}:ReadEntry(item));
+            _states.Add(item,exactStates.TryGetValue(item,out var state)?state:InstanceOrderNative.CaptureRaw(item));
+        }
+    }
+    internal InsertInventorySnapshot VerifiedAfter(List<GameItem> members,IReadOnlyDictionary<GameItem,UndoInventory.Entry> old,
+        Dictionary<GameItem,CapturedNativeState> exactStates)=>new(Inventory,_geometry,members,old,exactStates);
+
+    internal InsertInventorySnapshot? AfterArrangement(UndoInventory arranged)
+    {
+        var before=arranged.Before.ToDictionary(e=>e.Item);
+        if(before.Count!=Entries.Count||Entries.Any(e=>!before.TryGetValue(e.Item,out var b)||e.Geometry!=b.Geometry||
+            e.Count!=b.Count||e.Identifier!=b.Identifier||e.UniqueId!=b.UniqueId||e.Anchored!=b.Anchored||e.Types!=b.Types)||
+            UndoInventory.Geometry(Inventory.inventoryShape)!=_geometry)return null;
+        var after=new InsertInventorySnapshot(Inventory);
+        foreach(var _ in after.Capture(confirm:false)){}
+        if(after.Entries.Count!=before.Count||after.Entries.Any(e=>!_states.TryGetValue(e.Item,out var old)||
+            !old.SameValues(after._states[e.Item])&&!TemperatureDriftGuard.IsTemperatureOnly(old.Snapshot,after._states[e.Item].Snapshot)))return null;
+        return after;
     }
     internal void AppendFailureFingerprint(InsertFailureFingerprint content)
     {
@@ -96,12 +131,15 @@ internal sealed class InsertInventorySnapshot
         =>new($"Insert snapshot rejected: stage={stage}, inventory={NativeIdentity.Of(Inventory)}, item={entry?.Identifier??"<container>"}:{entry?.UniqueId}, field={field}, expected={expected}, actual={actual}.");
     private OperationCanceledException StateChanged(string stage,IReadOnlyDictionary<GameItem,CapturedNativeState> before,IReadOnlyDictionary<GameItem,CapturedNativeState> after)
         =>new($"Insert snapshot rejected: stage={stage}, inventory={NativeIdentity.Of(Inventory)}, field=state; "+string.Join(" || ",after.Where(p=>!before[p.Key].SameValues(p.Value)).Select(p=>"item="+p.Key.identifier+":"+p.Key.uniqueId+" "+string.Join(" | ",TemperatureDriftGuard.Differences(before[p.Key].Snapshot,p.Value.Snapshot)))));
-    internal void AssertContent(UndoInventory.Entry entry,int count)
+    internal CapturedNativeState AssertContent(UndoInventory.Entry entry,int count)
     {
-        if(entry.Item.identifier!=entry.Identifier||entry.Item.uniqueId!=entry.UniqueId||entry.Item.unitCount!=count||
-            NativeRules.IsAnchored(entry.Item)!=entry.Anchored||string.Join("\u001f",(entry.Item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal))!=entry.Types||
-            !_states[entry.Item].SameContent(InstanceOrderNative.CaptureRaw(entry.Item)))
-            throw new InvalidOperationException("Insertion changed native identity/count/content: "+entry.Identifier);
+        if(entry.Item.identifier==entry.Identifier&&entry.Item.uniqueId==entry.UniqueId&&entry.Item.unitCount==count&&
+            NativeRules.IsAnchored(entry.Item)==entry.Anchored&&string.Join("\u001f",(entry.Item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal))==entry.Types)
+        {
+            var current=InstanceOrderNative.CaptureRaw(entry.Item);
+            if(_states[entry.Item].SameContent(current))return current;
+        }
+        throw new InvalidOperationException("Insertion changed native identity/count/content: "+entry.Identifier);
     }
     internal void AssertGeometry()
     {if(UndoInventory.Geometry(Inventory.inventoryShape)!=_geometry)throw new InvalidOperationException("Insertion changed container shape.");}

@@ -14,6 +14,7 @@ internal static class SmartInsertFeedback
         internal readonly long Lifecycle;
         internal ClosedInsertScope? Closed;
         internal FacilityDropNotice? Facility;
+        internal bool Routing;
         internal InsertPhase Phase;
         internal long AcceptedUnits;
         internal long RequestedUnits;
@@ -48,15 +49,15 @@ internal static class SmartInsertFeedback
             return a.Result;
         }
         if(now-a.Started<.15)return "";
-        return StageText(a.Phase);
+        return a.Routing?RoutingStageText(a.Phase):StageText(a.Phase);
     }
     internal static void Painted(double now)
     {var a=Current??Completed;if(a!=null&&a.FirstPaint<0)a.FirstPaint=now;}
     internal static Attempt? Current {get;private set;}
-    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0,ClosedInsertScope? closed=null,FacilityDropNotice? facility=null)
+    internal static Attempt Queue(OpenInventories.Target target,long lifecycle,long requestedUnits=0,ClosedInsertScope? closed=null,FacilityDropNotice? facility=null,bool routing=false)
     {
         Completed=null;ClearFacilityFailure();
-        return Current=new(target,lifecycle){RequestedUnits=requestedUnits,Closed=closed,Facility=facility};
+        return Current=new(target,lifecycle){RequestedUnits=requestedUnits,Closed=closed,Facility=facility,Routing=routing};
     }
     internal static void Advance(Attempt? attempt,InsertPhase phase)
     {if(attempt!=null&&ReferenceEquals(Current,attempt))attempt.Phase=phase;}
@@ -73,6 +74,7 @@ internal static class SmartInsertFeedback
     internal static string? RunningText(bool chinese)
     {
         var attempt=Current;if(attempt==null||!Visible(attempt))return null;
+        if(attempt.Routing)return RoutingStageText(attempt.Phase);
         return attempt.Phase switch
         {
             InsertPhase.Queued=>chinese?"等待腾位…":"Waiting to make room…",
@@ -80,6 +82,9 @@ internal static class SmartInsertFeedback
             _=>chinese?"正在尝试腾位…":"Trying to make room…"
         };
     }
+    private static string RoutingStageText(InsertPhase phase)=>phase==InsertPhase.Commit
+        ?(GameLanguage.Russian?"Предметы помещаются…":GameLanguage.Text("正在放入仓库…","Placing items…"))
+        :(GameLanguage.Russian?"Выбор вкладки хранилища…":GameLanguage.Text("正在选择仓库页…","Choosing a storage page…"));
     internal static string StageText(InsertPhase phase)=>phase switch
     {
         InsertPhase.Queued=>GameLanguage.Text("等待腾位…","Waiting…"),
@@ -131,12 +136,26 @@ internal static class SmartInsertFeedback
     internal static void Failed(Attempt? attempt,bool restored)
     {
         if(FacilityFailure(attempt))return;
+        if(attempt?.Routing==true)
+        {
+            Finish(attempt,"仓库放入未完成。","Storage placement could not be completed.",3,true,"Не удалось завершить размещение в хранилище.");
+            return;
+        }
         Finish(attempt,restored?"腾位失败，已恢复该步骤操作前状态；请在日志搜索 SIA_SORT_ERROR。":"腾位失败，请在日志搜索 SIA_SORT_ERROR。",
             restored?"Insertion failed; this step was rolled back. Search the log for SIA_SORT_ERROR.":"Insertion failed; search the log for SIA_SORT_ERROR.",5);
     }
-    internal static void Cancelled(Attempt? attempt)
-        =>Finish(attempt,"库存或状态发生变化，本次腾位已取消。","Inventory or state changed; automatic insertion cancelled.",3);
-    private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5,bool alwaysShow=false)
+    internal static void Cancelled(Attempt? attempt,bool partial=false)
+    {
+        if(attempt?.Routing==true)
+        {
+            Finish(attempt,partial?"仓库状态有变化：已放入的物品保留，其余留在原处。":"仓库或物品状态有变化，本次选页放入已取消。",
+                partial?"Storage changed: placed items were kept; the rest remain at the source.":"Storage or item state changed; page placement cancelled.",3,true,
+                partial?"Хранилище изменилось: размещённые предметы сохранены, остальные остались на месте.":"Хранилище или предметы изменились: размещение на вкладке отменено.");
+            return;
+        }
+        Finish(attempt,"库存或状态发生变化，本次腾位已取消。","Inventory or state changed; automatic insertion cancelled.",3);
+    }
+    private static void Finish(Attempt? attempt,string chinese,string english,double duration=1.5,bool alwaysShow=false,string? russian=null)
     {
         if(attempt==null||!ReferenceEquals(Current,attempt))return;
         bool visible=Visible(attempt);Current=null;
@@ -144,7 +163,7 @@ internal static class SmartInsertFeedback
         attempt.Finished=Now;attempt.Duration=duration;
         // A quick successful operation stays silent; failures/partial results remain useful.
         if(!alwaysShow&&attempt.Finished-attempt.Started<.15&&attempt.FirstPaint<0&&attempt.RequestedUnits>0&&attempt.AcceptedUnits>=attempt.RequestedUnits)return;
-        attempt.Result=GameLanguage.Chinese?chinese:GameLanguage.Russian?RussianText.Translate(english):english;
+        attempt.Result=GameLanguage.Chinese?chinese:GameLanguage.Russian?(russian??RussianText.Translate(english)):english;
         Completed=attempt;
     }
 }

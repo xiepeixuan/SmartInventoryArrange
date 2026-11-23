@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Collections;
+using System.Reflection;
+using Newtonsoft.Json;
 using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
@@ -18,7 +21,7 @@ public static class ContentRoutingChecks
             mod.Init(new());mod.OnEnable();
             foreach(var t in new[]{typeof(PageRouteSingleDrop),typeof(PageRouteGroupDrop),typeof(PageRouteNativeSlot),typeof(SmartInsertSingleDrop),
                 typeof(SmartInsertGroupDrop),typeof(FacilityDropPreview),typeof(SmartInsertSplitBegin),typeof(SmartInsertSplitCreated),
-                typeof(NativeInsertUndoCapture),typeof(UnifiedUndoPatch)})
+                typeof(NativeInsertUndoCapture),typeof(UnifiedUndoPatch),typeof(SmartInsertDragStart)})
                 harmony.CreateClassProcessor(t).Patch();
             int checks=0,gold=0,serial=8100;
             void Need(bool ok,string message)
@@ -34,6 +37,7 @@ public static class ContentRoutingChecks
                 InsertFailureMemo.Cache.Clear();RichTextGenerator.FailureCalls=0;OverlayHandler.current=new();
                 SettingsRuntime.SetRouteByContents(true);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetIncludeHiddenPages(false);
                 SettingsRuntime.SetArrangeAfterInsert(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetDefaultOrientation(true);
+                PostInsertScopes.Reset();GameItem.RouteFixtureSortSearch=false;GameItem.RouteFixtureSearchProbe=null;
                 ItemMouseDragHandler.current=null;ItemMultiSelectHandler.current=null;RenderHandler.RaycastInventory=null;
                 RenderHandler.RaycastItem=null;MachineryTabs.DropTarget=null;MelonLogger.Lines.Clear();Application.isFocused=true;
                 ModHelper.Data.Clear();Time.frameCount++;Time.unscaledDeltaTime=1f/60;
@@ -62,8 +66,12 @@ public static class ContentRoutingChecks
             }
             (int Frames,double Total,double MaxSlice) RunPending()
             {
-                long start=Stopwatch.GetTimestamp();double max=0;int frames=0;
                 SmartInsertController.Tick();
+                return DrainJobs();
+            }
+            (int Frames,double Total,double MaxSlice) DrainJobs()
+            {
+                long start=Stopwatch.GetTimestamp();double max=0;int frames=0;
                 foreach(var job in MelonCoroutines.Jobs.ToArray())
                 {
                     while(true)
@@ -84,6 +92,146 @@ public static class ContentRoutingChecks
             string Snapshot(Board s)=>string.Join(";",s.Pages.Prepend(s.Source).Select(g=>string.Join("|",g.childItems.OrderBy(i=>i.uniqueId)
                 .Select(i=>i.uniqueId+":"+i.unitCount+":"+UndoInventory.Geometry(i.modifiedShape)))));
             int Landed(Board b,GameItem i)=>Array.FindIndex(b.Pages,p=>ReferenceEquals(i.parentInventory,p))+1;
+
+            var queue=(IDictionary)typeof(PostInsertArrange).GetField("Queue",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+            bool Waiting(GameGridInventory grid)=>queue.Contains(NativeIdentity.Of(grid));
+            void FinishPostJobs()
+            {
+                var now=SmartInsertFeedback.Now+1;
+                for(int n=0;n<16&&(PostInsertArrange.PendingCount!=0||PostInsertArrange.Active);n++)
+                {
+                    PostInsertArrange.Tick(now+n*.7);DrainJobs();
+                }
+            }
+
+            var reversed=Setup(true,2);
+            var first=Item("material","MATERIAL",3,1);
+            var match=Item("sorted-stock","FOOD",0,0,2,1);
+            reversed.Pages[1].Add(first);reversed.Pages[1].Add(match);
+            var selectedStock=Item("sorted-stock","FOOD");reversed.Source.Add(selectedStock);
+            GameItem.RouteFixtureSortSearch=true;
+            string beforeReorder=Snapshot(reversed);
+            Drop(reversed,selectedStock);RunPending();
+            if(Environment.GetEnvironmentVariable("SIA_REPRO_BASELINE")=="1")
+            {
+                Need(SmartInsertController.LastOutcome=="cancelled"&&Snapshot(reversed)==beforeReorder&&
+                    MelonLogger.Lines.Any(x=>x.Contains("Storage content changed.",StringComparison.Ordinal)),"test.1 stock list reorder cancels");
+                Console.WriteLine("BASELINE_FALSE_CANCEL_REPRO PASS fixture=facility-prediction-sort itemsMoved=0 reason=Storage_content_changed");
+                return 0;
+            }
+            Need(Landed(reversed,selectedStock)==2&&reversed.Pages[1].childItems[0]==match&&Csv().Split(',')[12]=="inserted",
+                "vanilla prediction reorders resident list without cancelling");
+            Console.WriteLine("ROUTE_FIXTURES reorder=pass");
+
+            // Two ordinary rapid drops of different physical items are not
+            // a reason to discard either accepted player command.
+            var burst=Setup(true,2);
+            var oldDrop=Item("superseded","DOCUMENT",0,0);var newDrop=Item("queued-new","FOOD",1,0);
+            burst.Source.Add(oldDrop);burst.Source.Add(newDrop);burst.Pages[1].Add(Item("queued-new","FOOD"));
+            Drop(burst,oldDrop);Drop(burst,newDrop);
+            Need(SmartInsertController.PendingCount==2,"independent rapid drops both queued");
+            RunPending();RunPending();
+            var bursts=ModHelper.Data.Where(p=>p.Key.Contains("/Timing/route-",StringComparison.Ordinal)).Select(p=>p.Value.Split('\n')[1]).ToArray();
+            Need(bursts.Length==2&&bursts.All(l=>l.Split(',')[12]=="inserted")&&Landed(burst,newDrop)==2&&Landed(burst,oldDrop)==1,
+                "rapid distinct drop commits through one serial lane without cancellation");
+
+            var receipt=Setup(true,3,selected:0);SettingsRuntime.SetArrangeAfterInsert(true);
+            var food=Item("receipt-food","FOOD",6,4);receipt.Pages[1].Add(food);
+            var part=Item("receipt-material","MATERIAL",6,4);receipt.Pages[2].Add(part);
+            var receiptA=Item("receipt-food","FOOD",0);var receiptB=Item("receipt-wire","MATERIAL",2);var receiptC=Item("receipt-unknown","DOCUMENT",4);
+            receipt.Source.Add(receiptA);receipt.Source.Add(receiptB);receipt.Source.Add(receiptC);
+            string receiptBefore=Snapshot(receipt);
+            Group(receipt,receiptA,receiptB,receiptC);RunPending();
+            Need(Landed(receipt,receiptA)==2&&Landed(receipt,receiptB)==3&&Landed(receipt,receiptC)==1&&receipt.Pages.All(Waiting),
+                "S/C/N mixed drop records all three physical receiving pages");
+            FinishPostJobs();
+            Need(!PostInsertArrange.Active&&PostInsertArrange.PendingCount==0&&receipt.Pages[1].Validations>1&&receipt.Pages[2].Validations>1,
+                "actual receiving pages run post-insert arrange");
+            Need(ArrangeUndo.StartLatest(),"routed undo survives post-insert arrange");DrainJobs();
+            Need(Snapshot(receipt)==receiptBefore,"routed drop and automatic placements undo together");
+            Console.WriteLine("ROUTE_FIXTURES receipt_S_C_N=pass post_sort_undo=pass");
+
+            var defer=Setup(false,2);SettingsRuntime.SetArrangeAfterInsert(true);PostInsertScopes.SetWait(true);
+            defer.Owner.contentWindow!.Visible=true;
+            defer.Pages[1].Add(Item("deferred","FOOD",5,3));
+            var da=Item("deferred","FOOD");var db=Item("deferred","FOOD",1);
+            defer.Source.Add(da);defer.Source.Add(db);
+            Drop(defer,da);RunPending();
+            Drop(defer,db); // same receiving page; coalesce without losing the close gate
+            ModHelper.Data.Clear();RunPending();
+            int unchanged=defer.Pages[1].Validations;
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+2);
+            Need(PostInsertArrange.PendingCount==1&&Waiting(defer.Pages[1])&&!PostInsertArrange.Active&&defer.Pages[1].Validations==unchanged&&
+                Landed(defer,da)==2&&Landed(defer,db)==2,"visible container defers only receiver, second deposit coalesces");
+            defer.Owner.contentWindow.Visible=false;
+            FinishPostJobs();
+            Need(defer.Pages[1].Validations>unchanged&&defer.Pages[0].Validations==0,"close arranges once and leaves nonreceiver unchanged");
+
+            var suspended=Setup(true,3);SettingsRuntime.SetArrangeAfterInsert(true);
+            suspended.Pages[0].Add(Item("older-receipt","FOOD",5,3));suspended.Pages[0].Add(Item("older-receipt","FOOD",6,3));
+            suspended.Pages[2].Add(Item("new-receipt","MATERIAL",6,2));
+            var next=Item("new-receipt","MATERIAL");suspended.Source.Add(next);
+            PostInsertArrange.RoutedReceipt(suspended.Pages[0],SmartArrangeMod.Lifecycle.Generation);
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+1);
+            Need(PostInsertArrange.Active&&!Waiting(suspended.Pages[0]),"older automatic job has left queue");
+            ItemMouseDragHandler.current=new();
+            ItemMouseDragHandler.current.StartDrag();
+            DrainJobs(); // the older coroutine must survive as a receipt during the drag
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+.01);
+            Need(Waiting(suspended.Pages[0]),"older receipt survives an in-progress drag before its release");
+            Drop(suspended,next);RunPending();
+            PostInsertArrange.Tick(SmartInsertFeedback.Now+.01);
+            Need(Waiting(suspended.Pages[0])&&Waiting(suspended.Pages[2]),"preempted old receipted page requeues alongside the new receiving page");
+            FinishPostJobs();
+            Need(suspended.Pages[0].Validations!=0&&suspended.Pages[2].Validations!=0&&suspended.Pages[1].Validations==0,
+                "both pages with deposits are arranged, other page untouched");
+            Console.WriteLine("ROUTE_FIXTURES wait_for_close=pass superseded_arranger_requeued=pass");
+
+            foreach(var kind in new[]{"once","membership","quantity","categories","pose","identity","source-count","source-id"})
+            {
+                var injected=Setup(true,2);SettingsRuntime.SetArrangeAfterInsert(true);
+                var injectedResident=Item("injected","FOOD",5,3,units:2);injected.Pages[1].Add(injectedResident);
+                var subject=Item("injected","FOOD",units:3);injected.Source.Add(subject);
+                var newResident=Item("external","MEDICAL",7,5);
+                int injections=0;
+                GameItem.RouteFixtureSearchProbe=(owner,item)=>
+                {
+                    if(!ReferenceEquals(item,subject))return;
+                    injections++;
+                    switch(kind)
+                    {
+                        case "once":if(injections==1)injectedResident.modifiedShape.minX=6;break;
+                        case "membership":
+                            if(ReferenceEquals(newResident.parentInventory,injected.Pages[1]))injected.Pages[1].Expel(newResident);
+                            else injected.Pages[1].Add(newResident);
+                            break;
+                        case "quantity":injectedResident.unitCount=injectedResident.unitCount==2?4:2;break;
+                        case "categories":injectedResident.itemTypes=new(){injectedResident.itemTypes![0]=="FOOD"?"WATER":"FOOD"};break;
+                        case "pose":injectedResident.modifiedShape.minX=injectedResident.modifiedShape.minX==5?6:5;break;
+                        case "identity":injectedResident.uniqueId+=1;break;
+                        case "source-count":subject.unitCount=2;break;
+                        case "source-id":subject.uniqueId+=1;break;
+                    }
+                };
+                Drop(injected,subject);RunPending();
+                GameItem.RouteFixtureSearchProbe=null;
+                if(kind=="once")
+                {
+                    Need(injections==2&&Landed(injected,subject)==2&&Csv().Contains("field=pose",StringComparison.Ordinal)&&Waiting(injected.Pages[1]),
+                        "safe target conflict rereads once and successful receipt is scheduled");
+                    continue;
+                }
+                Need(SmartInsertController.LastOutcome=="cancelled"&&Landed(injected,subject)==0&&subject.unitCount==(kind=="source-count"?2:3)&&
+                    injected.Pages.SelectMany(g=>g.childItems).All(i=>!ReferenceEquals(i,subject))&&
+                    PostInsertArrange.PendingCount==0&&Csv().Split(',')[13]=="routing-cancelled"&&Csv().Contains("expected=",StringComparison.Ordinal),
+                    "precommit safety: "+kind);
+                Need(injections==(kind.StartsWith("source-",StringComparison.Ordinal)?1:2),"retry exactly once for safe target changes: "+kind);
+                Need(SmartInsertFeedback.Completed?.Result.Contains("cancel",StringComparison.OrdinalIgnoreCase)==true,
+                    "selection cancellation caption");
+                ModHelper.Data.Clear();Drop(injected,subject);RunPending();
+                Need(Landed(injected,subject)==2&&Waiting(injected.Pages[1]),"retry after a real cancellation schedules successful receiving page: "+kind);
+            }
+            Console.WriteLine("ROUTE_FIXTURES transient_conflict=pass persistent_injections=7/7 retry_receipts=7/7");
 
             // These expected layers/pages were specified by fixture intent,
             // not fitted to the new selector. For each explicitly authored
@@ -114,7 +262,7 @@ public static class ContentRoutingChecks
                         Need(Landed(b,incoming)==want&&Csv().Split(',')[3].StartsWith(fixture.Layer+":"+want+":",StringComparison.Ordinal),
                             $"manual golden {fixture.Id}/{facility}/{selected}/{fixture.Layer}/{want}");
                         var expectedPrompt=want!=selected+1;
-                        Need(Csv().EndsWith(expectedPrompt?",routed":",none",StringComparison.Ordinal),"golden feedback only on a changed destination");
+                        Need(Csv().Split(',')[13]==(expectedPrompt?"routed":"none"),"golden feedback only on a changed destination");
                         gold++;
                     }
 
@@ -158,7 +306,7 @@ public static class ContentRoutingChecks
 
             var full=Setup(true,2,3,2);foreach(var page in full.Pages)page.Add(Item("block","MATERIAL",0,0,3,2));
             var stuck=Item("stuck","DOCUMENT");full.Source.Add(stuck);before=Snapshot(full);Drop(full,stuck);RunPending();
-            Need(Snapshot(full)==before&&RichTextGenerator.FailureCalls==1&&Csv().EndsWith(",native-failure",StringComparison.Ordinal),
+            Need(Snapshot(full)==before&&RichTextGenerator.FailureCalls==1&&Csv().Split(',')[13]=="native-failure",
                 "complete failure does not change layouts and uses one native failure");
             Need(!ArrangeUndo.StartLatest(),"failed route does not manufacture an undo");
 
@@ -172,6 +320,165 @@ public static class ContentRoutingChecks
             ItemMouseDragHandler.current.EndDrag();ItemMouseDragHandler.current=null;RunPending();
             Need(Landed(exact,tagged)==1&&ModHelper.Data.Count==0,"explicit grid not intercepted");
 
+            var changedProfile=Setup(true,2,12,8);
+            changedProfile.Pages[1].Add(Item("seed-profile","FRESH_FOOD",0,6));
+            for(int i=0;i<7;i++)changedProfile.Pages[1].Add(Item("misc-"+i,"MATERIAL",i+1,6));
+            var anchor=Item("seed-profile","FRESH_FOOD",0,0,3,2);
+            var lifted=new[]{Item("flavor-a","FRESH_FOOD",4),Item("flavor-b","FRESH_FOOD",5),Item("flavor-c","FRESH_FOOD",6)};
+            changedProfile.Source.Add(anchor);foreach(var it in lifted)changedProfile.Source.Add(it);
+            Group(changedProfile,lifted.Append(anchor).ToArray());RunPending();
+            Need(Landed(changedProfile,anchor)==2&&lifted.All(i=>Landed(changedProfile,i)==2)&&Csv().Contains("S:2:direct;C:2:direct",StringComparison.Ordinal),
+                "successful large S group updates the profile for several later C groups");
+
+            string[] Themes={"JUNK","FOOD","WEAPON+FIREARM","MATERIAL","MEDICAL","WATER"};
+            var matrix=new List<string>();
+            var layers=new Dictionary<char,(int Good,int Total)>();
+            int matrixUnits=0,nativeUnits=0,less=0,miss=0,legacyMiss=0,undoPass=0,changedPrompt=0,cancelled=0,crossed=0;
+            string[] Grid(Board board,GameItem[] incoming)
+            {
+                var assigned=incoming.Select((item,index)=>(item,key:(char)('a'+index%26))).ToDictionary(i=>i.item,i=>i.key);
+                return board.Pages.Select(grid=>
+                {
+                    var shape=grid.inventoryShape;int width=shape.width,height=shape.height;
+                    var draw=Enumerable.Repeat('.',width*height).ToArray();
+                    for(int y=0;y<height;y++)for(int x=0;x<width;x++)
+                        if(shape.Get(x,y)!=0)draw[y*width+x]='#';
+                    foreach(var item in grid.childItems)
+                    {
+                        var pos=item.modifiedShape;
+                        foreach(var cell in pos.Cells)draw[(pos.minY+cell.Y)*width+pos.minX+cell.X]=assigned.GetValueOrDefault(item,'X');
+                    }
+                    return string.Join("\n",Enumerable.Range(0,height).Select(y=>new string(draw,y*width,width)));
+                }).ToArray();
+            }
+            for(int k=0;k<125;k++)
+            {
+                int pages=2+k%5;
+                bool facility=(k&1)==0, dense=k%17==0;
+                int count=dense?2+k%5:2+k*7%29;
+                int kinds=Math.Min(count,2+k%11);
+                int[] groupSizes=Enumerable.Range(0,kinds).Select(group=>Enumerable.Range(0,count).Count(v=>v%kinds==group)).ToArray();
+                int[] wanted=Enumerable.Range(0,kinds).Select(g=>dense?0:g%5==0?1:2+g%(pages-1)).ToArray();
+                char[] expectedLayers=Enumerable.Range(0,kinds).Select(g=>dense||wanted[g]==1?'N':g%2==0?'S':'C').ToArray();
+                (Board board,GameItem[] incoming,string baseline,string[] before,(int Frames,double Total,double MaxSlice) profile,double total,
+                    int[] actual,int accepted,string prompt,string status,string phase,double[] density,int crossedHere) RunMatrix(bool enabled)
+                {
+                    var inv=Setup(facility,pages,12,8);
+                    SettingsRuntime.SetArrangeAfterInsert(enabled&&(k&2)!=0);
+                    PostInsertScopes.SetWait((k&4)!=0);
+                    GameItem.RouteFixtureSortSearch=true;
+                    for(int page=0;page<pages;page++)
+                    {
+                        var grid=inv.Pages[page];
+                        string theme=(page==5&&k%3==0)?"WATER+MEDICAL":Themes[page];
+                        var exact=Enumerable.Range(0,kinds).Where(g=>wanted[g]==page+1&&expectedLayers[g]=='S').ToArray();
+                        var decoys=Enumerable.Range(0,kinds).Where(g=>expectedLayers[g]=='S'&&wanted[g]!=page+1&&page>0&&k%3==0).ToArray();
+                        int required=page==0?count:Enumerable.Range(0,kinds).Where(g=>wanted[g]==page+1).Sum(g=>groupSizes[g]);
+                        int used=dense?94:Math.Min(48+(k%4)*10,96-required-2);
+                        for(int pos=0;pos<used;pos++)
+                        {
+                            // Same IDs in two pages have two copies on the
+                            // intended page, one on a lower-ranked decoy page.
+                            string id=pos<2*exact.Length?"incoming-"+exact[pos/2]:
+                                pos-2*exact.Length>=0&&pos-2*exact.Length<decoys.Length?"incoming-"+decoys[pos-2*exact.Length]:"stock-"+page+"-"+pos;
+                            int cell=95-pos;
+                            var stock=Item(id,theme,cell%12,cell/12);
+                            if(dense)stock.Pinned=true;
+                            grid.Add(stock);
+                        }
+                    }
+                    var batch=new GameItem[count];
+                    for(int i=0;i<count;i++)
+                    {
+                        int group=i%kinds;
+                        string tags=wanted[group]<2?"DOCUMENT":Themes[wanted[group]-1];
+                        if(dense)batch[i]=Item("incoming-"+group,"MATERIAL",(i%5)*2,(i/5)*2,2,2);
+                        else batch[i]=Item("incoming-"+group,tags,i%11,i/11);
+                        inv.Source.Add(batch[i]);
+                    }
+                    var startPoses=inv.Pages.SelectMany((p,index)=>p.childItems.Select(i=>(i,tab:index+1))).ToArray();
+                    string beforeSnap=Snapshot(inv);var beforeGrid=Grid(inv,batch);
+                    double[] density=inv.Pages.Select(g=>g.childItems.Count/96d).ToArray();
+                    SettingsRuntime.SetRouteByContents(enabled);
+                    long at=Stopwatch.GetTimestamp();
+                    Group(inv,batch.Reverse().ToArray());
+                    double inputSlice=(Stopwatch.GetTimestamp()-at)*1000d/Stopwatch.Frequency;
+                    var profile=RunPending();
+                    profile.MaxSlice=Math.Max(inputSlice,profile.MaxSlice);
+                    double total=(Stopwatch.GetTimestamp()-at)*1000d/Stopwatch.Frequency;
+                    var actual=batch.Select(i=>Landed(inv,i)).ToArray();
+                    var row=enabled?Csv().Split(','):null;
+                    return (inv,batch,beforeSnap,beforeGrid,profile,total,actual,actual.Count(t=>t>0),row?[13]??"none",row?[12]??"native",row?[10]??"",
+                        density,startPoses.Count(x=>Landed(inv,x.i)!=x.tab));
+                }
+
+                var native=RunMatrix(false);var routed=RunMatrix(true);
+                var desired=routed.incoming.Select((it,i)=>(id:it.identifier,page:wanted[i%kinds],layer:expectedLayers[i%kinds].ToString())).ToArray();
+                var after=Grid(routed.board,routed.incoming);
+                nativeUnits+=native.accepted;matrixUnits+=routed.accepted;
+                if(routed.accepted<native.accepted)less++;
+                if(routed.accepted<routed.incoming.Length)miss++;
+                if(native.accepted<native.incoming.Length)legacyMiss++;
+                if(routed.status=="cancelled")cancelled++;
+                crossed+=routed.crossedHere;
+                var differences=new List<string>();
+                for(int i=0;i<desired.Length;i++)
+                {
+                    var target=desired[i];char layer=target.layer[0];
+                    var stat=layers.GetValueOrDefault(layer);
+                    bool accurate=target.page==routed.actual[i];
+                    layers[layer]=(stat.Good+(accurate?1:0),stat.Total+1);
+                    if(!accurate)differences.Add($"{i}:{target.id}/{target.layer} expected={target.page} actual={routed.actual[i]}");
+                }
+                bool changed=native.actual.Zip(routed.actual,(before,now)=>now>0&&now!=before).Any(x=>x);
+                if(changed)changedPrompt++;
+                bool promptOk=changed?routed.prompt=="routed":routed.prompt==(routed.accepted==0?"native-failure":"none");
+                bool undoOk;
+                if(routed.accepted!=0)
+                {
+                    bool offered=ArrangeUndo.StartLatest();DrainJobs();
+                    undoOk=offered&&Snapshot(routed.board)==routed.baseline;
+                }
+                else undoOk=!ArrangeUndo.StartLatest()&&Snapshot(routed.board)==routed.baseline;
+                if(undoOk)undoPass++;
+                matrix.Add(JsonConvert.SerializeObject(new{caseId=k+1,pages,facility,dense,items=count,kinds,toggleArrange=(k&2)!=0,waitForClose=(k&4)!=0,
+                    density=routed.density,expected=desired,actual=routed.actual,nativeActual=native.actual,routed.accepted,nativeAccepted=native.accepted,
+                    routed.profile.Frames,wall=routed.total,main=routed.profile.MaxSlice,baselineWall=native.total,baselineMain=native.profile.MaxSlice,
+                    routed.phase,routed.status,routed.prompt,promptOk,undoOk,crossed=routed.crossedHere,routed.before,after,differences}));
+            }
+            if(Environment.GetEnvironmentVariable("SIA_ROUTE_MATRIX_OUTPUT") is {} matrixOut)File.WriteAllLines(matrixOut,matrix);
+            string byLayer=string.Join(" ",layers.OrderBy(x=>x.Key).Select(x=>$"{x.Key}={x.Value.Good}/{x.Value.Total}"));
+            Console.WriteLine($"ROUTE_MATRIX cases={matrix.Count} {byLayer} accepted={matrixUnits}/{nativeUnits} miss={miss}/{legacyMiss} less={less} crossed={crossed} cancelled={cancelled} undo={undoPass}/{matrix.Count} changedPrompt={changedPrompt}");
+            Need(layers.Values.All(x=>x.Good==x.Total)&&matrix.Count==undoPass&&less<=3&&matrixUnits>=nativeUnits&&miss<=legacyMiss&&crossed==0&&cancelled==0,
+                "matrix authored destinations, quality and undo");
+            Need(matrix.All(row=>Newtonsoft.Json.Linq.JObject.Parse(row).Value<bool>("promptOk")),"matrix prompt exactly matches vanilla change");
+            var single=new List<string>();
+            for(int k=0;k<24;k++)
+            {
+                (double elapsed,double main,string stages) Single(bool enabled)
+                {
+                    var inv=Setup(k%2==0,2,12,8);
+                    GameItem.RouteFixtureSortSearch=true;
+                    for(int tab=0;tab<2;tab++)
+                        for(int pos=0;pos<50;pos++)
+                            inv.Pages[tab].Add(Item(tab==1&&pos==0?"single":"other-"+pos,tab==1?"FOOD":"JUNK",(95-pos)%12,(95-pos)/12));
+                    var subject=Item("single","FOOD");inv.Source.Add(subject);
+                    SettingsRuntime.SetRouteByContents(enabled);
+                    long start=Stopwatch.GetTimestamp();Drop(inv,subject);
+                    double input=(Stopwatch.GetTimestamp()-start)*1000d/Stopwatch.Frequency;
+                    var profile=RunPending();
+                    double elapsed=(Stopwatch.GetTimestamp()-start)*1000d/Stopwatch.Frequency;
+                    Need(Landed(inv,subject)==(enabled?2:1),"single timing during complete native deposit");
+                    return (elapsed,Math.Max(input,profile.MaxSlice),enabled?Csv().Split(',')[10]:"native");
+                }
+                (double elapsed,double main,string stages) legacy,candidate;
+                if(k%2==0){legacy=Single(false);candidate=Single(true);}
+                else{candidate=Single(true);legacy=Single(false);}
+                single.Add(JsonConvert.SerializeObject(new{round=k,facility=k%2==0,
+                    legacy=new{legacy.elapsed,legacy.main,legacy.stages},
+                    candidate=new{candidate.elapsed,candidate.main,candidate.stages}}));
+            }
+            if(Environment.GetEnvironmentVariable("SIA_ROUTE_SINGLE_OUTPUT") is {} singleOut)File.WriteAllLines(singleOut,single);
             var perf=new List<(int Frames,double Total,double MaxSlice)>();
             for(int round=0;round<11;round++)
             {
