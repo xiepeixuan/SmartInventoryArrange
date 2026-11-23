@@ -13,8 +13,9 @@ internal sealed partial class ClosedInsertOperation
         internal PageContentIndex Index {get;private set;}=new();
         private readonly Dictionary<GameItem,(string Id,int UniqueId,int Units,int Area,string[] Tags)> _items=new();
         internal ContentTab(ClosedInsertScope.Page target)=>Target=target;
-        internal IEnumerable<int> Read()
+        internal IEnumerable<int> Read(bool reset)
         {
+            if(reset){Index=new PageContentIndex();_items.Clear();}
             var grid=Target.Grid;
             foreach(var item in grid.childItems)
             {
@@ -55,7 +56,7 @@ internal sealed partial class ClosedInsertOperation
 
     private static int Area(GameItem item)=>item.GetModifiedItemSize();
 
-    // S/C may only reserve vacant native slots or complete stack merges. The
+    // Content-ranked layers may only reserve vacant native slots or complete stack merges. The
     // fixed per-group entitlement cannot be consumed by an earlier group.
     private const int ContentDirectLookupMs=25;
 
@@ -63,62 +64,49 @@ internal sealed partial class ClosedInsertOperation
         Action<Task<InsertPlan>?> track,Action<SmartInsertRequest> activate)
     {
         var route=_request.ContentRoute!;
+        long phase=PageRouteTiming.Start();
         var tabs=_scope.NativeOrder.Select(p=>new ContentTab(p)).ToArray();
         var byTab=tabs.ToDictionary(p=>p.Target.Tab);
-        var rankedTabs=tabs.Select(t=>(t.Target.Tab,t.Index)).ToArray();
         var groups=_request.Items.GroupBy(x=>x.Item.identifier,StringComparer.Ordinal)
             .Select(g=>(Id:g.Key,Area:g.Sum(x=>(long)Area(x.Item)),Items:g.OrderBy(x=>x.Item.uniqueId).ThenBy(x=>x.QueuedGeometry,StringComparer.Ordinal).ToArray()))
             .OrderByDescending(g=>g.Area).ThenBy(g=>g.Id,StringComparer.Ordinal).ToArray();
 
+        route.Timing.GroupCount=groups.Length;
         _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs);
+        var captions=route.UseNames?NamedTabCaptions.Read(_scope):null;
         long perGroup=ContentDirectLookupMs*1_000_000L/groups.Length;
 
         foreach(var step in collect(ReadIndexes()))yield return step;
+        route.Timing.Phase("content-index",phase);phase=PageRouteTiming.Start();
 
-        var geometry=new Dictionary<int,Page>();
         var direct=new List<(Landing Landing,char Layer)>();
         var reserved=new HashSet<GameItem>();
         var routedTags=new Dictionary<GameItem,string[]>();
-
-        foreach(var group in groups)
+        InsertWork work=_request.Work;
+        // An altered page choice may consume space that the untouched replay
+        // needs for the rest of this drop. Only adopt a different name-aware
+        // plan if all requested items already have complete direct landings.
+        // The trial never mutates a grid or spends the fallback's work ledger.
+        if(captions!=null&&!captions.Names.Values.Any(n=>n.Fallback||n.Items.Any(id=>groups.Any(g=>g.Id==id))||
+            n.Tags.Any(tag=>_request.Items.Any(i=>i.Item.itemTypes?.Contains(tag)==true))))captions=null;
+        if(captions!=null)
         {
-            check();
-            long directCeiling=_request.Work.Used+perGroup;
-            var itemTags=group.Items.ToDictionary(i=>i.Item,i=>InstanceOrderNative.ReadTypeArray(i.Item));
-            var tags=itemTags.Values.SelectMany(t=>t).Distinct(StringComparer.Ordinal).ToArray();
-            var (same,similar)=PageContentIndex.Rank(group.Id,tags,rankedTabs);
-            if(same.Length==0&&similar.Length==0)continue;
-            var items=group.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToArray();
-            foreach(var (match,layer) in same.Select(x=>(x,'S')).Concat(similar.Select(x=>(x,'C'))))
+            long namesStart=PageRouteTiming.Start();
+            var trial=new InsertWork(work.Remaining,work.Proof,work.FastShelf);
+            foreach(var step in PlanDirect(trial,captions.Names))yield return step;
+            route.Timing.Phase("named-direct",namesStart);
+            if(reserved.Count==_request.Items.Length)work=trial;
+            else
             {
-                var tab=byTab[match.Tab];var grid=tab.Target.Grid;
-                if(!items.All(i=>grid.MayHaveValidInventorySlot(i.Item.Item)))continue;
-                if(!geometry.TryGetValue(match.Tab,out var page))
-                {
-                    geometry.Add(match.Tab,page=new(tab.Target,_request.Work,_request.Items.Length));
-                    foreach(var step in collect(page.ReadRoutingGeometry()))yield return step;
-                }
-                var charge=_request.Work.For((long)page.W*page.H,page.Residents.Length+items.Length,_request.Work.Limit-directCeiling);
-                Landing[]? chosen=null;
-                foreach(var step in collect(FindDirect(page,items,charge,a=>chosen=a)))yield return step;
-                if(chosen==null)
-                {
-                    if(charge.Stopped)break;
-                    continue;
-                }
-                foreach(var action in chosen)
-                {
-                    var item=action.Incoming.Item.Item;
-                    direct.Add((action,layer));reserved.Add(item);
-                    routedTags.Add(item,itemTags[item]);
-                    if(action.Pose is {} pose)
-                        tab.Index.Add(item.identifier,action.Units,pose.Mask.Area,itemTags[item]);
-                }
-                break;
+                captions=null;direct.Clear();reserved.Clear();routedTags.Clear();
+                foreach(var step in collect(ReadIndexes(reset:true)))yield return step;
             }
         }
+        if(captions==null)
+            foreach(var step in PlanDirect(work,null))yield return step;
 
-        route.DirectWorkNs=_request.Work.Used;
+        route.Timing.Phase("content-direct",phase);
+        route.DirectWorkNs=work.Used;
 
         if(direct.Count!=0)
         {
@@ -126,18 +114,25 @@ internal sealed partial class ClosedInsertOperation
             // is checked again by the existing atomic commit.
             var original=new Dictionary<GameItem,int?>();
 
+            phase=PageRouteTiming.Start();
             foreach(var step in collect(ReadNativeDestinations()))yield return step;
+            route.Timing.Phase("native-prediction",phase);
 
             var actions=direct.Select(x=>x.Landing).ToArray();
             var pages=actions.Select(x=>x.Page).Distinct().ToArray();
             var snapshots=actions.Select(l=>l.Incoming.Item.Source).Concat(pages.Select(p=>p.Target.Grid))
                 .Distinct().Select(g=>new InsertInventorySnapshot(g)).ToArray();
 
+            phase=PageRouteTiming.Start();
             foreach(var snapshot in snapshots)
                 foreach(var step in collect(snapshot.Capture(confirm:false)))yield return step;
+            route.Timing.Phase("transaction-capture",phase);
 
             check();
 
+            phase=PageRouteTiming.Start();
+            if(captions!=null&&!captions.Current(_scope))
+                throw new PageRouteGesture.Conflict(0,"tab-name","unchanged","renamed while planning");
             foreach(var tab in tabs)tab.AssertCurrent();
             foreach(var page in pages)page.AssertCurrent();
             foreach(var action in actions)
@@ -149,12 +144,17 @@ internal sealed partial class ClosedInsertOperation
                     throw new PageRouteGesture.Conflict(action.Page.Target.Tab,"incoming-categories ("+item.uniqueId+")",
                         string.Join("/",originalTags),tags==null?"":string.Join("/",tags));
             }
+            route.Timing.Phase("route-revalidation",phase);route.Timing.Slice(phase);
             SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Commit);
 
-            Commit(actions,null,snapshots,eligible,routeDirect:true,reuseUndo:actions.Length==_request.Items.Length);
+            phase=PageRouteTiming.Start();
+            try{Commit(actions,null,snapshots,eligible,routeDirect:true,reuseUndo:actions.Length==_request.Items.Length);}
+            finally{route.Timing.Phase("commit",phase);route.Timing.Slice(phase);}
+            route.UsedCaptions=captions?.Captions;
             foreach(var group in direct.GroupBy(x=>(x.Landing.Page.Target,x.Layer)))
             {
                 route.Received(group.Key.Target.Grid,false);
+                route.Timing.Selected.Add($"{group.Key.Layer}:{group.Key.Target.Tab}:direct");
 
                 route.AcceptedUnits+=group.Sum(x=>(long)x.Landing.Units);
                 if(group.Any(x=>original[x.Landing.Incoming.Item.Item]!=group.Key.Target.Tab))
@@ -170,6 +170,7 @@ internal sealed partial class ClosedInsertOperation
                     var grid=slot?.numTransfer>0?slot.targetItem?.parentInventory??slot.inventory:null;
                     int? tab=_scope.Pages.FirstOrDefault(p=>ReferenceEquals(p.Grid,grid))?.Tab;
                     original.Add(item,tab);
+                    route.Timing.Native.Add(tab?.ToString()??"-");
 
                     yield return 0;
                 }
@@ -179,43 +180,89 @@ internal sealed partial class ClosedInsertOperation
         // entire still-unaccepted batch to 3.17.67, once. No content-ranked
         // page ever enters a local or a global solve.
         var pending=_request.Items.Where(i=>!reserved.Contains(i.Item)).ToArray();
-        var nativeRequest=_request with{Items=pending};
+        var nativeRequest=_request with{Items=pending,Work=work};
         activate(nativeRequest);
         var remaining=new List<SmartInsertItem>(pending.Length);
         // A verified zero-result native lookup may sort internal lists, but
         // leaves all transfers untouched and doesn't prohibit a safe reread.
 
+        phase=PageRouteTiming.Start();
         foreach(var step in collect(ReceiveNative()))yield return step;
+        route.Timing.Phase("native-transfer",phase);
 
         if(_request.Undo.Invalid||pending.Any(i=>!_request.Undo.MatchesNativeRemainder(i)))
             throw new OperationCanceledException("Native page transfers could not be verified.");
-        var fallback=_request with{Items=remaining.ToArray()};
+        var fallback=nativeRequest with{Items=remaining.ToArray()};
         activate(fallback);
         if(route.MakeRoom&&remaining.Count!=0)
         {
             var legacy=new ClosedInsertOperation(fallback);
 
+            phase=PageRouteTiming.Start();
             foreach(var step in legacy.Run(collect,check,eligible,track))yield return step;
+            route.Timing.Phase("native-fallback",phase);
 
             Plan=legacy.Plan;
         }
 
         if(route.AcceptedUnits>0&&!_request.Undo.Invalid&&_request.Undo.Count!=0)
         {
-            activate(_request with{Items=Array.Empty<SmartInsertItem>()});
+            activate(nativeRequest with{Items=Array.Empty<SmartInsertItem>()});
 
+            phase=PageRouteTiming.Start();
             if(route.DirectAfter is {} after)_request.Undo.SealVerifiedClosed(_scope,after);
             else foreach(var step in collect(_request.Undo.SealClosedSteps(_scope,_request.Undo.Inventories.ToArray())))yield return step;
+            route.Timing.Phase("undo-capture",phase);
             route.UndoSealed=true;
 
         }
         CompleteRouting(route,_request,true);
         Success=route.AcceptedUnits>0;
 
-        IEnumerable<int> ReadIndexes()
+        IEnumerable<int> ReadIndexes(bool reset=false)
         {
             foreach(var tab in tabs)
-                foreach(var step in tab.Read())yield return step;
+                foreach(var step in tab.Read(reset))yield return step;
+        }
+        IEnumerable<int> PlanDirect(InsertWork ledger,IReadOnlyDictionary<int,NamedTabCatalog.Name>? names)
+        {
+            var rankedTabs=tabs.Select(t=>(t.Target.Tab,t.Index)).ToArray();
+            var geometry=new Dictionary<int,Page>();
+            foreach(var group in groups)
+            {
+                check();
+                long directCeiling=ledger.Used+perGroup;
+                var itemTags=group.Items.ToDictionary(i=>i.Item,i=>InstanceOrderNative.ReadTypeArray(i.Item));
+                var tags=itemTags.Values.SelectMany(t=>t).Distinct(StringComparer.Ordinal).ToArray();
+                var options=NamedTabPreference.Rank(group.Id,tags,rankedTabs,names).ToArray();
+                if(options.Length==0)continue;
+                var incoming=group.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToArray();
+                foreach(var (match,layer) in options)
+                {
+                    var tab=byTab[match.Tab];var grid=tab.Target.Grid;
+                    if(!incoming.All(i=>grid.MayHaveValidInventorySlot(i.Item.Item)))continue;
+                    if(!geometry.TryGetValue(match.Tab,out var page))
+                    {
+                        geometry.Add(match.Tab,page=new(tab.Target,ledger,_request.Items.Length));
+                        foreach(var step in collect(page.ReadRoutingGeometry()))yield return step;
+                    }
+                    var charge=ledger.For((long)page.W*page.H,page.Residents.Length+incoming.Length,ledger.Limit-directCeiling);
+                    Landing[]? chosen=null;
+                    foreach(var step in collect(FindDirect(page,incoming,charge,a=>chosen=a)))yield return step;
+                    if(chosen==null)
+                    {
+                        if(charge.Stopped)break;
+                        continue;
+                    }
+                    foreach(var action in chosen)
+                    {
+                        var item=action.Incoming.Item.Item;
+                        direct.Add((action,layer));reserved.Add(item);routedTags.Add(item,itemTags[item]);
+                        if(action.Pose is {} pose)tab.Index.Add(item.identifier,action.Units,pose.Mask.Area,itemTags[item]);
+                    }
+                    break;
+                }
+            }
         }
         IEnumerable<int> ReceiveNative()
         {
@@ -330,6 +377,12 @@ internal sealed partial class ClosedInsertOperation
             }
             if(!completed)return;
             if(route.ChangedPages.Count==0){SmartInsertFeedback.Cancel(request.Feedback);return;}
+            route.Timing.Prompt=request.Feedback!=null&&SettingsRuntime.ShowSmartInsertStatus&&SmartInsertFeedback.Visible(request.Feedback)?"routed":"none";
+            if(route.UsedCaptions is {} captions)
+            {
+                SmartInsertFeedback.NamedRoutedSuccess(request.Feedback,route.ChangedPages,captions,route.AcceptedUnits<route.Request.Items.Sum(x=>(long)x.Amount));
+                return;
+            }
             var tabs=string.Join("/",route.ChangedPages.Select(x=>x.Tab).Distinct().OrderBy(x=>x));
             char layer=route.ChangedPages.Select(p=>p.Layer).Distinct().Count()==1?route.ChangedPages[0].Layer:'N';
             SmartInsertFeedback.RoutedSuccess(request.Feedback,tabs,layer,route.AcceptedUnits<route.Request.Items.Sum(x=>(long)x.Amount));
@@ -338,6 +391,7 @@ internal sealed partial class ClosedInsertOperation
         }
         if(!completed)return;
         SmartInsertFeedback.Cancel(request.Feedback);
+        route.Timing.Prompt="native-failure";
         FacilityDropNotice.For(route.Request.Items[0].Item,request.ClosedScope!.Owner).ShowFailure();
 
     }

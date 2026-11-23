@@ -1,10 +1,10 @@
 {
-  "version": "3.17.70",
-  "assemblyVersion": "3.17.70.0",
+  "version": "3.17.71-test.1",
+  "assemblyVersion": "3.17.71.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "Test.1 checked in game by the user: Alt placement, room-making, tab routing, group selection and dropping, F6, and right-click arrangement worked. The intermittent original issue did not reproduce on that machine; the fix is supported by offline reproduction and 96 input checks.",
+  "userRuntimeFeedback": "Phase 3 names test, not published.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,

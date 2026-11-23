@@ -14,7 +14,7 @@ internal static class SmartInsertFeedback
         internal readonly long Lifecycle;
         internal ClosedInsertScope? Closed;
         internal FacilityDropNotice? Facility;
-        internal bool Routing;
+        internal bool Routing,NamedRoutingResult;
         internal InsertPhase Phase;
         internal long AcceptedUnits;
         internal long RequestedUnits;
@@ -119,6 +119,26 @@ internal static class SmartInsertFeedback
         string ru=layer=='S'?"там уже есть такие предметы":layer=='C'?"похожие категории":"по содержимому";
         Finish(attempt,$"已放入第 {tabs} 页（{cn}）。"+(partial?"其余物品留在原处。":""),
             GameLanguage.Russian?$"Помещено на вкладку {tabs} ({ru}).":$"Placed on page {tabs} ({en}).",3,true);
+    }
+    internal static void NamedRoutedSuccess(Attempt? attempt,List<(int Tab,char Layer)> pages,string[] captions,bool partial)
+    {
+        if(attempt!=null)attempt.NamedRoutingResult=true;
+        var sorted=pages.Distinct().OrderBy(x=>x.Tab).ThenBy(x=>"STCFN".IndexOf(x.Layer)).ToArray();
+        string Line((int Tab,char Layer) choice,int language)
+        {
+            var (tab,layer)=choice;
+            // Captions are user text, not Unity rich-text markup.
+            string name=captions[tab-1].Replace('<','＜').Replace('>','＞').Replace('\r',' ').Replace('\n',' ');
+            return language switch
+            {
+                0=>$"第 {tab} 页（"+(layer switch{'S'=>"已有同种物品",'T'=>$"标签页名字「{name}」",'C'=>"品类相近",'F'=>"兜底页",_=>"原版规则"})+"）",
+                1=>$"page {tab} ("+(layer switch{'S'=>"same item already there",'T'=>$"tab name “{name}”",'C'=>"similar categories",'F'=>"fallback tab",_=>"game rules"})+")",
+                _=>$"вкладка {tab} ("+(layer switch{'S'=>"такие же предметы",'T'=>$"название «{name}»",'C'=>"похожие категории",'F'=>"запасная вкладка",_=>"правила игры"})+")"
+            };
+        }
+        Finish(attempt,"已放入"+string.Join("、",sorted.Select(x=>Line(x,0)))+"。"+(partial?"其余物品留在原处。":""),
+            "Placed on "+string.Join("; ",sorted.Select(x=>Line(x,1)))+"."+(partial?" The rest remain at the source.":""),3,true,
+            "Помещено: "+string.Join("; ",sorted.Select(x=>Line(x,2)))+"."+(partial?" Остальные предметы остались на месте.":""));
     }
     private static bool FacilityFailure(Attempt? attempt)
     {

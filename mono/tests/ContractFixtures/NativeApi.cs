@@ -143,6 +143,9 @@ namespace Il2Cpp {
   public List<GameInventory> Tabs=new();
   public int selected;
   public int count=>Tabs.Count;
+  public readonly Dictionary<int,string> Captions=new();
+  public string? GetCaption(int index)=>index>=0&&index<count?Captions.GetValueOrDefault(index):null;
+  public MachineryTabs SetCaption(int index,string caption){if(index>=0&&index<count)Captions[index]=caption;return this;}
   public GameInventory? GetTabInventory(int index)=>index>=0&&index<Tabs.Count?Tabs[index]:null;
  }
 }

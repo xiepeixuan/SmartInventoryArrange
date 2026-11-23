@@ -22,10 +22,13 @@ internal sealed class PageRouteGesture
     internal static PageRouteGesture? Active;
     internal readonly int Frame=Time.frameCount;
     internal readonly SmartInsertRequest Request;
+    internal readonly PageRouteTiming Timing;
+    internal readonly bool UseNames=SettingsRuntime.ReferenceTabNames;
     internal readonly bool MakeRoom=SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages;
     internal readonly Dictionary<GameGridInventory,bool> Receiving=new();
     internal readonly HashSet<GameItem> Intercepted=new();
     internal readonly List<(int Tab,char Layer)> ChangedPages=new();
+    internal string[]? UsedCaptions;
     internal long AcceptedUnits,DirectWorkNs;
     internal bool Posted,UndoSealed,NativeChanged;
     internal InsertInventorySnapshot[]? DirectAfter;
@@ -38,9 +41,10 @@ internal sealed class PageRouteGesture
         internal Conflict(int tab,string field,object? expected,object? actual)
             :base($"page={tab}; field={field}; expected={expected}; actual={actual}"){}
     }
-    private PageRouteGesture(SmartInsertRequest request)
+    private PageRouteGesture(SmartInsertRequest request,long timingStart)
     {
         Request=request with{ContentRoute=this};
+        Timing=new(timingStart,request.ClosedScope!.Facility?"facility":"B",request.ClosedScope.Pages.Length);
     }
     internal void Received(GameGridInventory grid,bool reflow)
     {Receiving[grid]=reflow||Receiving.GetValueOrDefault(grid);}
@@ -63,12 +67,13 @@ internal sealed class PageRouteGesture
     internal static PageRouteGesture? Begin(GameItem? owner,IReadOnlyList<(GameItem Item,int Amount)> incoming)
     {
         if(owner==null||incoming.Count==0||incoming.Count>256||!CanClaim)return null;
+        long timingStart=PageRouteTiming.Start();
         var scope=Scope(owner,incoming[0].Item);
         if(scope==null||incoming.Any(x=>x.Amount<=0||x.Item.slotPriorityFunc!=null||ReferenceEquals(x.Item,owner)||
             x.Item.MayTarget(owner)||owner.MayStack(x.Item)||!owner.MayHaveValidInventorySlot(x.Item)))return null;
         var request=SmartInsertController.Capture(scope.NativeOrder[0].Grid,incoming,scope,selectPage:true);
         if(request==null||request.Items.Length!=incoming.Count||request.Items.Where((x,i)=>x.Amount!=incoming[i].Amount).Any())return null;
-        var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request));
+        var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request),timingStart);
         FacilityDropPreview.Clear();
         Active=gesture;
         return gesture;
@@ -80,10 +85,11 @@ internal sealed class PageRouteGesture
         if(!originalSucceeded||gesture.Intercepted.Count==0)
         {
             // A known target is only claimed after the exact original lookup ran.
+            gesture.Timing.Done(originalSucceeded?"native-not-intercepted":"native-error",gesture.Request.Work);
             return;
         }
         try{SmartInsertController.QueueContent(gesture.Request with{Items=gesture.Request.Items.Where(i=>gesture.Intercepted.Contains(i.Item)).ToArray()});}
-        catch(Exception ex){InputRecovery.PatchFault("storage-routing-queue",ex);}
+        catch(Exception ex){gesture.Timing.Done("queue-failed",gesture.Request.Work);InputRecovery.PatchFault("storage-routing-queue",ex);}
     }
 }
 

@@ -27,6 +27,8 @@ internal static class SmartInsertStatusGui
         _selectedInsert=useInsert;
         string text=useInsert?SmartInsertFeedback.StatusText(now):ArrangeFeedback.OverlayText(now);
         if(text.Length==0)return "";
+        if(useInsert&&insert?.NamedRoutingResult==true)
+            return GameLanguage.Russian?"Выбор вкладки · "+text:GameLanguage.Text("选页 · ","Storage tabs · ")+text;
         return GameLanguage.Text(useInsert?"腾位 · ":"排列 · ",useInsert?"Make room · ":"Arrange · ")+text;
     }
     private static GUIStyle? _label,_closeLabel;

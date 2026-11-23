@@ -115,6 +115,212 @@ public static class ContentRoutingChecks
                 }
             }
 
+            if(Environment.GetEnvironmentVariable("SIA_NAMED_TAB_FIXTURES") is {} namedDirectory)
+                return NamedFixtures(namedDirectory);
+
+            int NamedFixtures(string directory)
+            {
+                var parser=NamedTabCatalog.Default;
+                var input=Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(Path.Combine(directory,"named-parser-input.json")));
+                var parsed=new List<object>();
+                int parseMismatches=0;
+                foreach(var row in input)
+                {
+                    string caption=(string)row["caption"]!;
+                    var name=parser.Parse(caption);
+                    var probes=row["tests"]!.Select(p=>
+                    {
+                        var tags=p["tags"]!.Values<string>().Select(x=>x!).ToArray();
+                        string id=(string)p["id"]!;
+                        return new {id,tags,expected=(int)p["strength"]!,actual=name.Match(id,tags)};
+                    }).ToArray();
+                    bool expected=(bool)row["fallback"]!;
+                    bool ok=expected==name.Fallback&&probes.All(p=>p.expected==p.actual);
+                    if(!ok)parseMismatches++;
+                    parsed.Add(new{caption,expectedFallback=expected,actualFallback=name.Fallback,name.Items,name.Tags,probes,ok});
+                }
+                var serializer=new JsonSerializerSettings{Formatting=Formatting.None};
+                using(var file=new StreamWriter(Path.Combine(directory,"named-parser-results.jsonl")))
+                    foreach(var row in parsed)file.WriteLine(JsonConvert.SerializeObject(row,serializer));
+                Need(parsed.Count>=300&&parseMismatches==0,"name parser gold mismatch count "+parseMismatches);
+                Need(!parser.Parse("random\ud83d").Useful,"twelve UTF-16 cut must not break caption parsing");
+
+                var captionsBoard=Setup();
+                captionsBoard.Tabs.SetCaption(0,"Food");
+                var hiddenScope=ClosedInsertScope.Capture(captionsBoard.Owner)!;
+                var hiddenCaption=NamedTabCaptions.Read(hiddenScope)!;
+                Need(hiddenCaption.Captions[0]=="Food","hidden container caption stays in runtime graph");
+                captionsBoard.Owner.contentWindow!.Visible=true;
+                var openScope=ClosedInsertScope.Capture(captionsBoard.Owner)!;
+                var openCaption=NamedTabCaptions.Read(openScope)!;
+                Need(openCaption.Captions[0]=="Food"&&ReferenceEquals(openCaption.Names[1],hiddenCaption.Names[1]),
+                    "open and hidden caption share the same parsed cache entry");
+                captionsBoard.Tabs.SetCaption(0,"Drinks");
+                var renamedCaption=NamedTabCaptions.Read(openScope)!;
+                Need(!openCaption.Current(openScope)&&renamedCaption.Captions[0]=="Drinks"&&
+                    !ReferenceEquals(renamedCaption.Names[1],openCaption.Names[1])&&ReferenceEquals(renamedCaption.Names[2],openCaption.Names[2]),
+                    "only the changed caption is reparsed");
+
+                var cases=new List<object>();
+                int less=0,offUnits=0,onUnits=0,offMiss=0,onMiss=0,crossed=0,undoPassed=0;
+                string[] scenario={"specific-before-similarity","same-id-first","item-name-before-category-name","named-empty-before-similarity",
+                    "similar-before-fallback","fallback-only","unknown-and-default-native","native-selected-tie","descending-page-tie",
+                    "full-named-page-falls-through","multi-group-two-named-pages","multiple-instances-in-one-group","merge-without-moving-receiver",
+                    "no-inventory-space","native-permission-kept","rename-after-capture","protect-legacy-placement","exact-tag-not-routed"};
+                for(int language=0;language<3;language++)
+                for(int variant=0;variant<2;variant++)
+                for(int facility=0;facility<2;facility++)
+                for(int kind=0;kind<scenario.Length;kind++)
+                {
+                    string[] food={"食物","Foods","Еда"},gun={"枪械","Guns","Оружие"},misc={"杂物","Misc","Разное"};
+                    string[] exact={"营养果","Nutrifruit","Нутрифрукты"},defaultNames={"标签页2","Tab 2","Вкладка 2"};
+                    int shift=variant+facility;
+                    int PageNo(int n)=>(n+shift)%3;
+                    int selected=kind switch{0 or 2 or 3 or 9=>2,7=>1,_=>0};
+                    int width=6+variant*2,height=4;
+                    int[] logicalExpected=kind switch
+                    {
+                        0 or 2 or 3 or 5 or 7 or 12 or 17=>new[]{1},
+                        1 or 4 or 9 or 14 or 15=>new[]{2},
+                        8=>new[]{PageNo(1)>PageNo(2)?1:2},
+                        10=>new[]{1,2},11=>new[]{1,1},13=>new[]{-1},16=>new[]{0,1},
+                        _=>new[]{0}
+                    };
+                    char expectedLayer=kind switch
+                    {
+                        1 or 12=>'S',4 or 9=>'C',5=>'F',6 or 13 or 16=>'N',17=>'-',_=>'T'
+                    };
+                    var paired=new List<(bool Names,object Data,int Units,int Moves,bool Undo,int[] Destinations,string Reason)>();
+                    bool pairUndo=true;
+                    foreach(bool withNames in new[]{false,true})
+                    {
+                        serial=100_000;
+                        var board=Setup(facility!=0,3,width,height,PageNo(selected));
+                        SettingsRuntime.SetReferenceTabNames(withNames);
+                        LocHelper.Code=language==0?"zh-Hans":language==1?"en":"ru";GameLanguage.Refresh();
+                        GameGridInventory Page(int n)=>board.Pages[PageNo(n)];
+                        void Title(int n,string s)=>board.Tabs.SetCaption(PageNo(n),s);
+                        void StockFood(int n,string id="stock_food")=>Page(n).Add(Item(id,"FOOD+FRESH_FOOD",width-2,0,2,1));
+                        void Fill(int n)=>Page(n).Add(Item("wall","MATERIAL",0,0,width,height));
+                        var added=new List<GameItem>{Item("nutrifruit","FOOD+FRESH_FOOD",0,1,variant+1,1,kind==12?4:1)};
+                        switch(kind)
+                        {
+                            case 0:Title(1,exact[language]);StockFood(2);break;
+                            case 1:Title(1,exact[language]);StockFood(2,"nutrifruit");break;
+                            case 2:Title(1,exact[language]);Title(2,food[language]);StockFood(2);break;
+                            case 3:Title(1,food[language]);StockFood(2);break;
+                            case 4:Title(1,misc[language]);StockFood(2);break;
+                            case 5:Title(1,misc[language]);break;
+                            case 6:Title(1,defaultNames[language]);Title(2,"Fizzбзщ无名");break;
+                            case 7:case 8:Title(1,food[language]);Title(2,food[language]);break;
+                            case 9:Title(1,exact[language]);Fill(1);StockFood(2);Title(0,misc[language]);break;
+                            case 10:Title(1,food[language]);Title(2,gun[language]);added.Add(Item("test_gun","FIREARM+WEAPON",4,2,2,1));break;
+                            case 11:Title(1,food[language]);added.Add(Item("nutrifruit","FOOD",4,2));break;
+                            case 12:
+                                Title(2,exact[language]);var receiver=Item("nutrifruit","FOOD",width-2,0,units:3);receiver.StackLimit=8;
+                                Page(1).Add(receiver);added[0].StackLimit=8;break;
+                            case 13:Title(1,misc[language]);for(int k=0;k<3;k++)Fill(k);break;
+                            case 14:Title(1,exact[language]);Title(2,food[language]);Page(1).Admit=_=>false;break;
+                            case 15:Title(1,exact[language]);Title(2,exact[language]);SettingsRuntime.SetArrangeAfterInsert(withNames);break;
+                            case 16:
+                                Title(1,exact[language]);Fill(2);
+                                Page(1).Add(Item("occupant","MATERIAL",variant+1,0,width-variant-1,height));
+                                added.Add(Item("test_unmatched","DOCUMENT",4,2,variant+1,1));
+                                Page(0).Admit=i=>i.identifier=="nutrifruit";
+                                Page(1).Admit=i=>i.identifier is "nutrifruit" or "test_unmatched";
+                                break;
+                            case 17:Title(2,exact[language]);break;
+                        }
+                        foreach(var item in added)board.Source.Add(item);
+                        var existing=board.Pages.SelectMany((p,i)=>p.childItems.Select(x=>(Item:x,Page:i,Shape:UndoInventory.Geometry(x.modifiedShape)))).ToArray();
+                        string before=Snapshot(board);
+                        int[] requested=added.Select(x=>x.unitCount).ToArray();
+                        int[] Destinations()=>added.Select(item=>
+                        {
+                            var receipt=Receipts.FirstOrDefault(r=>ReferenceEquals(r.Item,item));
+                            int nativePage=Landed(board,item);
+                            return nativePage==0?(receipt.Grid==null?0:Array.IndexOf(board.Pages,receipt.Grid)+1):nativePage;
+                        }).ToArray();
+                        object Cells()=>board.Pages.Prepend(board.Source).Select(g=>new
+                        {
+                            width=g.inventoryShape.width,height=g.inventoryShape.height,
+                            items=g.childItems.OrderBy(x=>x.uniqueId).Select(x=>new{x.identifier,x.unitCount,
+                                left=x.modifiedShape.minX,top=x.modifiedShape.minY,width=x.modifiedShape.globalWidth,height=x.modifiedShape.globalHeight}).ToArray()
+                        }).ToArray();
+                        var redraw=Cells();
+                        if(kind==17)
+                        {
+                            var item=added[0];
+                            ItemMouseDragHandler.current=new(){lastItem=board.Owner,lastInventory=Page(1),currentItem=item,currentRemove=item.unitCount,IsDraggingItem=true,
+                                NativeDropAction=()=>Page(1).TryInventorySlot(item,item.unitCount,item.modifiedShape,item.modifiedState).TryAcceptOnce(item.unitCount)};
+                            ItemMouseDragHandler.current.EndDrag();ItemMouseDragHandler.current=null;
+                        }
+                        else if(added.Count==1)Drop(board,added[0]);
+                        else Group(board,added.ToArray());
+                        if(kind==15&&withNames)
+                        {
+                            GameItem.RouteFixtureSearchProbe=(owner,item)=>
+                            {
+                                GameItem.RouteFixtureSearchProbe=null;
+                                Title(1,defaultNames[language]);
+                            };
+                        }
+                        var elapsed=RunPending();
+                        var at=Destinations();
+                        int units=added.Select((x,k)=>requested[k]-(ReferenceEquals(x.parentInventory,board.Source)?x.unitCount:0)).Sum();
+                        int moves=existing.Count(e=>Array.IndexOf(board.Pages,e.Item.parentInventory)!=e.Page||
+                            UndoInventory.Geometry(e.Item.modifiedShape)!=e.Shape);
+                        int across=existing.Count(e=>Array.IndexOf(board.Pages,e.Item.parentInventory)!=e.Page);
+                        crossed+=across;
+                        string rowText=ModHelper.Data.Where(x=>x.Key.Contains("/Timing/route-",StringComparison.Ordinal))
+                            .Select(x=>x.Value).SingleOrDefault()??"";
+                        string reason=rowText.Length==0?"":rowText.Split('\n',StringSplitOptions.RemoveEmptyEntries)[1].Split(',').Last();
+                        string prompt=SmartInsertFeedback.Completed?.Result??"";
+                        bool unchangedOnFailure=units!=0||Snapshot(board)==before;
+                        if(kind==15&&withNames)
+                        {
+                            Need(Waiting(Page(2))&&!Waiting(Page(1)),"register actually received renamed page for arrange");
+                            Need(rowText.Contains("renamed while planning",StringComparison.Ordinal),"retry reason recorded after rename");
+                        }
+                        var afterCells=Cells();
+                        bool undo=kind==17||units==0?true:ArrangeUndo.StartLatest();
+                        if(kind!=17&&units>0){DrainJobs();undo&=Snapshot(board)==before;}
+                        pairUndo&=undo;
+                        paired.Add((withNames,new{before=redraw,after=afterCells,units,at,moves,across,unchangedOnFailure,elapsed,prompt,undo,csv=rowText},units,moves,undo,at,reason));
+                        int[] expected=logicalExpected.Select(n=>n<0?0:PageNo(n)+1).ToArray();
+                        if(withNames&&kind==15)expected=new[]{PageNo(2)+1};
+                        if(withNames)
+                        {
+                            Need(at.SequenceEqual(expected),scenario[kind]+" "+language+"/"+variant+"/"+facility+": expected "+string.Join("/",expected)+", actual "+string.Join("/",at));
+                            if(kind==13||kind==17)Need(reason.Length==0,"failure or exact-tag has no accepted routed layer");
+                            else Need(reason==expectedLayer.ToString(),"timing actual decision layer for "+scenario[kind]+" was "+reason);
+                            if(kind==5)Need(prompt.Contains(language==0?"兜底页":language==1?"fallback tab":"запасная вкладка",StringComparison.Ordinal),"fallback toast shows reason");
+                            if(kind==4)Need(prompt.Contains(language==0?"品类相近":language==1?"similar categories":"похожие категории",StringComparison.Ordinal),"similarity toast shows reason");
+                            if(kind==2)Need(prompt.Contains(exact[language],StringComparison.Ordinal),"T toast shows actual name");
+                        }
+                        Need(unchangedOnFailure&&moves==0,"direct route must not change existing poses or page on failure");
+                        Need(undo,"undo must exactly restore the initial state");
+                        Need(kind==17?rowText.Length==0:rowText.StartsWith("operationCategory,",StringComparison.Ordinal)&&rowText.Contains("retryReason,reason\n"),
+                            "only routed gestures write one instrumented CSV row");
+                    }
+                    var old=paired[0];var now=paired[1];
+                    int[] goldPages=logicalExpected.Select(n=>n<0?0:PageNo(n)+1).ToArray();
+                    if(now.Units<old.Units)less++;
+                    offUnits+=old.Units;onUnits+=now.Units;
+                    if(old.Units==0)offMiss++;if(now.Units==0)onMiss++;
+                    if(pairUndo)undoPassed++;
+                    cases.Add(new{id=$"{scenario[kind]}-{language}-{variant}-{facility}",language,facility=facility!=0,
+                        expected=goldPages,actual=now.Destinations,expectedLayer,old.Reason,reason=now.Reason,old=old.Data,candidate=now.Data,less=now.Units<old.Units});
+                }
+                using(var file=new StreamWriter(Path.Combine(directory,"named-route-results.jsonl")))
+                    foreach(var row in cases)file.WriteLine(JsonConvert.SerializeObject(row,serializer));
+                Need(cases.Count>=200&&crossed==0&&undoPassed==cases.Count&&less<=3&&onUnits>=offUnits&&onMiss<=offMiss,"named route acceptance gate");
+                Console.WriteLine($"NAMED_PARSER PASS {parsed.Count}/{parsed.Count} mismatches={parseMismatches}");
+                Console.WriteLine($"NAMED_ROUTE PASS gold={cases.Count}/{cases.Count} undo={undoPassed}/{cases.Count} units={offUnits}->{onUnits} misses={offMiss}->{onMiss} less={less} crossed={crossed} checks={checks}");
+                return 0;
+            }
+
+
             var reversed=Setup(true,2);
             var first=Item("material","MATERIAL",3,1);
             var match=Item("sorted-stock","FOOD",0,0,2,1);
@@ -421,7 +627,8 @@ public static class ContentRoutingChecks
                     {
                         for(int i=0;i<actual.Length;i++)if(actual[i]>0)
                             Need(Saw(batch[i],inv.Pages[actual[i]-1],expectedLayers[i%kinds]=='N'),"matrix native boundary versus direct route");
-                        Need(!ModHelper.Data.Keys.Any(key=>key.Contains("/Timing/",StringComparison.Ordinal)),"shipping route does not export timing");
+                        Need(ModHelper.Data.Where(entry=>entry.Key.Contains("/Timing/route-",StringComparison.Ordinal))
+                            .All(entry=>entry.Value.Contains("retryReason,reason\n",StringComparison.Ordinal)),"test route timing stays in instrumented route files");
                     }
                     return (inv,batch,beforeSnap,beforeGrid,profile,total,actual,actual.Count(t=>t>0),enabled?Prompt():"none",enabled?SmartInsertController.LastOutcome:"native","",
                         density,startPoses.Count(x=>Landed(inv,x.i)!=x.tab));
