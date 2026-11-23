@@ -28,7 +28,7 @@ public static class StartupPrewarm
             var budget=new BudgetPlan(256,512,512,128,256,1);
             var ledger=new GenerationWork(norm.Usable.Length);
             _=GunUnlockBound.Analyze(norm,ledger);
-            var columns=new DefaultBlockSegmentGenerator(norm,budget,cancel,ledger,isolateTemplates:true);
+            using var columns=new DefaultBlockSegmentGenerator(norm,budget,cancel,ledger,isolateTemplates:true);
             columns.Search(6,budget.Slab,false,_=>false);columns.Retain(_=>false);columns.Expand();
             columns.Search(6,budget.Columns,true,_=>false);
             var core=NativeStartupPrewarm.Run(cancel);

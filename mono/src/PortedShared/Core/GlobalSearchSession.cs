@@ -324,6 +324,7 @@ public sealed partial class Native34Solver
     }
     private IEnumerable<SearchTick> EnumerateFresh(string order,bool whole)
     {
+        if(_budgetedInsertWords){foreach(var tick in EnumerateInsertWords(order,whole))yield return tick;yield break;}
         if(_wordRefill||_defaultVisualActive){foreach(var tick in EnumerateWordRefill(order,whole))yield return tick;yield break;}
         int W=_p.Width,H=_p.Height;BigInteger full=(BigInteger.One<<checked(W*H))-1,initial=0;
         for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(!_p.Usable[x,y])initial|=BigInteger.One<<(y*W+x);

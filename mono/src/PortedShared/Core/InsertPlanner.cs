@@ -20,6 +20,7 @@ public sealed partial class Native34Solver
     internal SearchSession? StartBudgetedInsert(LayoutProblem p,IReadOnlyList<Placement> originals,string[] incoming,InsertWork.Page? work)
     {
         _insertionWork=work;
+        _budgetedInsertWords=true;
         try{return CreateInsertionSession(p,originals,incoming);}
         catch(InsertWorkExhausted) when(work!=null){return null;}
         finally{_insertionWork=null;}

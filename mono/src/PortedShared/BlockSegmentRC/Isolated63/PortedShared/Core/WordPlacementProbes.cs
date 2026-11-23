@@ -22,8 +22,6 @@ public sealed partial class Native34Solver
     // collision replaces only per-cell membership; no placement is skipped.
     private bool PlacementProbeFits(ulong[] board,RefillWordMask mask,int x,int y)
     {
-        if(_wordVisited<128)_wordVisited++;
-        int shift=y*_p.Width+x;var aligned=AlignedRefillMask(mask,shift);
-        return aligned!=null?!AlignedWordCollision(board,aligned,shift>>6):!WordCollides(board,mask.Words,shift);
+        return !WordCollides(board,mask.Words,y*_p.Width+x);
     }
 }

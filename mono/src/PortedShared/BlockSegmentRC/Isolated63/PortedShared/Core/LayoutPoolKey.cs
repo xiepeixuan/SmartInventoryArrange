@@ -2,27 +2,25 @@ namespace SiaCanon63.Core;
 
 public sealed partial class Native34Solver
 {
-    private readonly record struct KeyAtom(string Id,int X,int Y,int Orientation,string Mask);
-
     // Canonical identity for candidate tables. Delimiter-bearing names and
     // nonstandard numbers keep the exact old text path. Mixed-key equality
     // still compares text, with a hash compatible with any canonical spelling.
     private sealed class LayoutPoolKey : IEquatable<LayoutPoolKey>
     {
-        private readonly KeyAtom[]? _atoms;
+        private readonly Placement[]? _poses;
         private readonly int _hash,_length;
         private string? _text;
         internal static readonly IComparer<LayoutPoolKey> Ordinal=Comparer<LayoutPoolKey>.Create(
             (a,b)=>StringComparer.Ordinal.Compare(a.Text,b.Text));
 
         internal LayoutPoolKey(string text){_text=text;_hash=HashText(text);}
-        internal LayoutPoolKey(KeyAtom[] atoms)
+        internal LayoutPoolKey(Placement[] atoms)
         {
-            _atoms=atoms;int h=17,len=Math.Max(0,atoms.Length-1);
+            _poses=atoms;int h=17,len=Math.Max(0,atoms.Length-1);
             foreach(var a in atoms)
             {
-                h=Mix(h,a.Id.Length,a.X,a.Y,a.Orientation,a.Mask.Length);
-                len=checked(len+a.Id.Length+a.Mask.Length+4+Digits(a.X)+Digits(a.Y)+Digits(a.Orientation));
+                h=Mix(h,a.StableId.Length,a.X,a.Y,a.GameOrientation,a.Mask.Signature.Length);
+                len=checked(len+a.StableId.Length+a.Mask.Signature.Length+4+Digits(a.X)+Digits(a.Y)+Digits(a.GameOrientation));
             }
             _length=len;_hash=h;
         }
@@ -74,17 +72,17 @@ public sealed partial class Native34Solver
             }
             return true;
         }
-        internal string Text=>_text??=string.Create(_length,_atoms!,static (span,atoms)=>
+        internal string Text=>_text??=string.Create(_length,_poses!,static (span,atoms)=>
         {
             int at=0;
             for(int i=0;i<atoms.Length;i++)
             {
                 if(i!=0)span[at++]='|';
-                var a=atoms[i];a.Id.AsSpan().CopyTo(span[at..]);at+=a.Id.Length;span[at++]='@';
+                var a=atoms[i];a.StableId.AsSpan().CopyTo(span[at..]);at+=a.StableId.Length;span[at++]='@';
                 PutNumber(span,ref at,a.X);span[at++]=',';
                 PutNumber(span,ref at,a.Y);span[at++]=',';
-                PutNumber(span,ref at,a.Orientation);span[at++]=':';
-                a.Mask.AsSpan().CopyTo(span[at..]);at+=a.Mask.Length;
+                PutNumber(span,ref at,a.GameOrientation);span[at++]=':';
+                a.Mask.Signature.AsSpan().CopyTo(span[at..]);at+=a.Mask.Signature.Length;
             }
         });
         private static void PutNumber(Span<char> span,ref int at,int value)
@@ -100,15 +98,20 @@ public sealed partial class Native34Solver
         {
             if(ReferenceEquals(this,other))return true;
             if(other==null||_hash!=other._hash)return false;
-            if(_atoms==null||other._atoms==null)return StringComparer.Ordinal.Equals(Text,other.Text);
-            if(_atoms.Length!=other._atoms.Length)return false;
-            for(int i=0;i<_atoms.Length;i++)if(_atoms[i]!=other._atoms[i])return false;
+            if(_poses==null||other._poses==null)return StringComparer.Ordinal.Equals(Text,other.Text);
+            if(_poses.Length!=other._poses.Length)return false;
+            for(int i=0;i<_poses.Length;i++)
+            {
+                var a=_poses[i];var b=other._poses[i];
+                if(a.StableId!=b.StableId||a.X!=b.X||a.Y!=b.Y||a.GameOrientation!=b.GameOrientation||a.Mask.Signature!=b.Mask.Signature)return false;
+            }
             return true;
         }
         public override bool Equals(object? o)=>o is LayoutPoolKey k&&Equals(k);
         public override int GetHashCode()=>_hash;
     }
 
+    private static readonly IComparer<Placement> ByStableId=Comparer<Placement>.Create(static (a,b)=>StringComparer.Ordinal.Compare(a.StableId,b.StableId));
     private bool UsePackedLayoutKeys=>_wordRefill||_defaultVisualActive;
     private LayoutPoolKey MakeLayoutKey(IEnumerable<Placement> q)
     {
@@ -122,13 +125,16 @@ public sealed partial class Native34Solver
                 return new(PoolKey(list));
             if(i!=0&&StringComparer.Ordinal.Compare(list[i-1].StableId,a.StableId)>0)sorted=false;
         }
-        if(!sorted)list=list.OrderBy(a=>a.StableId,StringComparer.Ordinal).ToArray();
-        var atoms=new KeyAtom[list.Count];
-        for(int i=0;i<atoms.Length;i++)
+        // Retain an owned order of immutable placements, not a second
+        // 32-byte atom for each one. Equal IDs keep the legacy stable sort.
+        var poses=new Placement[list.Count];
+        for(int i=0;i<poses.Length;i++)poses[i]=list[i];
+        if(!sorted)
         {
-            var a=list[i];atoms[i]=new(a.StableId,a.X,a.Y,a.GameOrientation,a.Mask.Signature);
+            Array.Sort(poses,ByStableId);
+            for(int i=1;i<poses.Length;i++)if(poses[i-1].StableId==poses[i].StableId)return new(PoolKey(list));
         }
-        return new(atoms);
+        return new(poses);
     }
 }
 

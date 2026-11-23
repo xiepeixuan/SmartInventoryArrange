@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Buffers;
 using System.Runtime.CompilerServices;
 
 namespace SmartInventoryArrange.Core;
@@ -72,8 +73,9 @@ public sealed partial class DefaultBlockSegmentGenerator
     private readonly record struct SlabOption(Block Block,int X,int Y,Board Occupied,Board Gun);
     private readonly record struct SlabDead(BigInteger Groups,Board Free,Board Occupied,Board Gun);
     private readonly List<SlabOption> _slabPicks=new();
-    private readonly HashSet<SlabDead> _slabDead=new();
+    private PooledSlabSet<SlabDead>? _slabDead;
     private SlabOption[][] _slabOptions=Array.Empty<SlabOption[]>();
+    private int _slabOptionCount;
     private int[][] _residualIndices=Array.Empty<int[]>();
     private int[] _regularIndices=Array.Empty<int>();
     private readonly Dictionary<(int Y,int Height),Band?> _bandCache=new();
@@ -95,7 +97,9 @@ public sealed partial class DefaultBlockSegmentGenerator
         if(_miniHeight==_height&&_miniVersion==_blocks.Count)return;
         Charge(WorkStage.Slab,900+420L*_wide*_p.Width*_height+230L*_blocks.Count);
         _miniHeight=_height;_miniVersion=_blocks.Count;
+        ReleaseOptionRows();
         _slabOptions=new SlabOption[_p.Width*_height][];
+        _slabOptionCount=_ordered.Length;
         _residualIndices=new int[_slabOptions.Length][];
         _regularIndices=Enumerable.Range(0,_ordered.Length).Where(i=>_ordered[i].Regular).ToArray();
         _miniShapes=_p.Width*_p.Height<=512?_ordered.Select(b=>(new Board(b.Bits),new Board(b.GunBits))).ToArray():
@@ -109,12 +113,18 @@ public sealed partial class DefaultBlockSegmentGenerator
         _regular=_ordered.Where(b=>b.Regular).ToArray();
         _byRootHeight=_regular.OrderByDescending(b=>b.Area).ThenByDescending(b=>b.Width).ToArray();
     }
+    private void ReleaseOptionRows()
+    {
+        foreach(var row in _slabOptions)if(row!=null)ArrayPool<SlabOption>.Shared.Return(row,true);
+        _slabOptions=Array.Empty<SlabOption[]>();
+    }
+    public void Dispose()=>ReleaseOptionRows();
     private SlabOption[] OptionsAt(int at,WorkStage stage)
     {
         if(_slabOptions[at]!=null)return _slabOptions[at];
         Charge(stage,360+230L*_wide*_ordered.Length);
         int x=at%_p.Width,y=at/_p.Width;
-        var options=new SlabOption[_ordered.Length];
+        var options=ArrayPool<SlabOption>.Shared.Rent(_ordered.Length);
         for(int j=0;j<_ordered.Length;j++)
         {
             var b=_ordered[j];int bx=x-b.PivotX;
@@ -185,7 +195,7 @@ public sealed partial class DefaultBlockSegmentGenerator
             var rest=band.Target.Minus(usedBoard);
             if(used!=_blocked)Charge(WorkStage.Slab,105L*_wide*band.Cells);
             int areaHere=used==_blocked||band.Target.Intersects(new Board(used&~_blocked))==false?band.Cells:Pop(rest.ToBig());
-            var failed=new HashSet<(BigInteger,Board)>();
+            using var failed=new PooledSlabSet<(BigInteger,Board)>();
             Fill(groups,rest,areaHere);
             if(_hit)return;
             bool Fill(BigInteger gs,in Board leftBits,int left)
@@ -268,14 +278,14 @@ public sealed partial class DefaultBlockSegmentGenerator
         if(groups==_allGroups)return MiniCapture();
         int at=free.First();if(at<0)return false;
         var state=new SlabDead(groups,free,occupied,gun);
-        if(_slabDead.Contains(state))return false;
+        if(_slabDead!.Contains(state))return false;
         bool witnessed=false;
         var options=OptionsAt(at,WorkStage.SlabResidual);
         if(_residualIndices[at]==null)
         {
-            Charge(WorkStage.SlabResidual,75+20L*options.Length);
+            Charge(WorkStage.SlabResidual,75+20L*_slabOptionCount);
             var keep=new List<int>();
-            for(int i=0;i<options.Length;i++)if(options[i].X>=0)keep.Add(i);
+            for(int i=0;i<_slabOptionCount;i++)if(options[i].X>=0)keep.Add(i);
             _residualIndices[at]=keep.ToArray();
         }
         var indices=_residualIndices[at];
@@ -324,7 +334,9 @@ public sealed partial class DefaultBlockSegmentGenerator
     // Completed roots are not rerun; a yielded root never marks an unfinished state dead.
     private void SearchMini(long end,Func<Candidate,bool> alreadyGood)
     {
-        SetupSlabBoard();_slabDead.Clear();_slabPicks.Clear();
+        SetupSlabBoard();
+        using var dead=new PooledSlabSet<SlabDead>();_slabDead=dead;
+        _slabPicks.Clear();
         var sides=Sidebars();
         var roots=new List<RootStart>();
         foreach(var side in new Block?[]{null}.Concat(sides))

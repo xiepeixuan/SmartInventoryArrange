@@ -139,8 +139,14 @@ public sealed partial class Native34Solver
         }
         catch (Exception e) when (e is ArgumentException or IndexOutOfRangeException or NullReferenceException) { return false; }
     }
-    private static Placement At(LayoutItem i, int x, int y, Orientation o) => new(i.StableId, x, y, o.GameOrientation, o.Mask, i.PrimaryCategory, o.Mask.Width > o.Mask.Height);
-    private static HashSet<Cell> CellsOriginal(IEnumerable<Placement> q) => q.SelectMany(a => a.Mask.Cells.Select(c => new Cell(a.X + c.X, a.Y + c.Y))).ToHashSet();
+    private static Placement At(LayoutItem i, int x, int y, Orientation o)=>RefillResources.Active is {} resources
+        ?resources.Make(i,x,y,o):new(i.StableId,x,y,o.GameOrientation,o.Mask,i.PrimaryCategory,o.Mask.Width>o.Mask.Height);
+    private static HashSet<Cell> CellsOriginal(IEnumerable<Placement> q)
+    {
+        var result=new HashSet<Cell>();
+        foreach(var a in q)foreach(var c in a.Mask.RawCells)result.Add(new(a.X+c.X,a.Y+c.Y));
+        return result;
+    }
     private bool Fits(IEnumerable<Placement> q, int x, int y, HashSet<Cell> used) => q.All(a => a.Mask.Cells.All(c =>
     {
         int xx = x + a.X + c.X, yy = y + a.Y + c.Y;
@@ -430,7 +436,7 @@ public sealed partial class Native34Solver
     private PackedTemplate Pack(Template t)
     {
         if (_packed.TryGetValue(t, out var cached)) return cached;
-        if(UseBoundedCopyFastPaths&&TryBoundedPack(t.Items,_p.Width,_p.Height,out var packedBits,out var packedFirst))
+        if(TryBoundedPack(t.Items,_p.Width,_p.Height,out var packedBits,out var packedFirst))
         {
             var exact=new PackedTemplate(t,packedBits,packedFirst);_packed[t]=exact;return exact;
         }
