@@ -20,20 +20,33 @@ namespace Il2Cpp
 {
     public partial class GameItem
     {
+        public static bool RouteFixtureSortSearch;
+        public static Action<GameItem,GameItem>? RouteFixtureSearchProbe;
         public int GetModifiedItemSize()=>modifiedShape.DefaultCells.Length;
         [MethodImpl(MethodImplOptions.NoInlining)]
         public SlotMarker? TryFindOneValidInventorySlot(GameItem item)
         {
+            RouteFixtureSearchProbe?.Invoke(this,item);
             var child=contentWindow?.childElement;
             if(child is GameGridInventory grid)return Slot(grid,item);
             if(child is not MachineryPanelRow row||row.GetPanel("storage")?.content is not MachineryTabs tabs)return null;
             var ordered=Enumerable.Range(0,tabs.Tabs.Count).Reverse().OrderByDescending(i=>i==tabs.selected);
+            SlotMarker? first=null;
             foreach(int i in ordered)
-                if(tabs.Tabs[i] is GameGridInventory g&&Slot(g,item) is {} slot)return slot;
-            return null;
+            {
+                if(tabs.Tabs[i] is not GameGridInventory g||Slot(g,item) is not {} slot)continue;
+                if(!row.searchUsingPriority||!RouteFixtureSortSearch)return slot;
+                first??=slot;
+            }
+            return first;
         }
         private static SlotMarker? Slot(GameGridInventory grid,GameItem item)
         {
+            if(RouteFixtureSortSearch)grid.childItems.Sort((a,b)=>
+            {
+                int area=b.GetModifiedItemSize().CompareTo(a.GetModifiedItemSize());
+                return area!=0?area:b.uniqueId.CompareTo(a.uniqueId);
+            });
             if(!grid.MayHaveValidInventorySlot(item))return null;
             foreach(var stock in grid.childItems)
                 if(stock.MayStack(item)&&stock.GetStackSlot(item) is {numTransfer:>0} stacked)return stacked;

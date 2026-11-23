@@ -42,6 +42,7 @@ internal sealed partial class ClosedInsertOperation
         internal readonly string Signature,FailureInputs;
         internal readonly bool[,] Free,CanMove;
         internal readonly int X,Y,W,H,Usable;
+        private readonly Dictionary<GameItem,string>? _routingPoses;
         internal InventoryTransaction.LightInsertPage? Light;
         internal readonly List<Landing> Direct=new();
         internal Page(ClosedInsertScope.Page page,bool keep,InsertWork work,int incoming)
@@ -73,6 +74,40 @@ internal sealed partial class ClosedInsertOperation
             }
             Signature=Fingerprint();FailureInputs=cacheInputs.Finish();
         }
+        // The S/C phase cannot move residents. It only needs geometry and
+        // type buckets, not immovability, full solver or failure-memo inputs.
+        internal Page(ClosedInsertScope.Page page,InsertWork work,int incoming)
+        {
+            Target=page;
+            var shape=page.Grid.inventoryShape;
+            X=shape.minX;Y=shape.minY;W=shape.width;H=shape.height;
+            Signature=UndoInventory.Geometry(shape);FailureInputs="";
+            Residents=page.Grid.childItems.ToArray();
+            ByType=Residents.GroupBy(x=>x.identifier,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
+            Prelude=work.For((long)W*H,Residents.Length+incoming);
+            Free=new bool[W,H];CanMove=Free;
+            for(int y=0;y<H;y++)for(int x=0;x<W;x++)Free[x,y]=shape.Get(x+X,y+Y)==0;
+            Usable=InsertBudgetTable.Usable(Free);
+            _routingPoses=new(Residents.Length);
+        }
+        internal IEnumerable<int> ReadRoutingGeometry()
+        {
+            foreach(var item in Residents)
+            {
+                var pose=item.modifiedShape;
+                var geometry=UndoInventory.Geometry(pose);
+                _routingPoses!.Add(item,geometry);
+                int xx=pose.minX-X,yy=pose.minY-Y,w=pose.globalWidth,h=pose.globalHeight;
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+                {
+                    if(pose.Get(x+xx+X,y+yy+Y)==0)continue;
+                    if(x+xx<0||y+yy<0||x+xx>=W||y+yy>=H||!Free[x+xx,y+yy])
+                        throw new PageRouteGesture.Conflict(Target.Tab,"occupancy","non-overlapping native geometry",geometry);
+                    Free[x+xx,y+yy]=false;
+                }
+                yield return 0;
+            }
+        }
         private string Fingerprint()
         {
             var grid=Target.Grid;
@@ -94,7 +129,24 @@ internal sealed partial class ClosedInsertOperation
             return context.Finish();
         }
         internal void AssertCurrent()
-        {if(Fingerprint()!=Signature)throw new OperationCanceledException("Closed-page fingerprint changed before commit.");Light?.AssertCurrent();}
+        {
+            if(_routingPoses==null)
+            {
+                if(Fingerprint()!=Signature)throw new OperationCanceledException("Closed-page fingerprint changed before commit.");
+                Light?.AssertCurrent();return;
+            }
+            var grid=Target.Grid;
+            string now=UndoInventory.Geometry(grid.inventoryShape);
+            if(now!=Signature)throw new PageRouteGesture.Conflict(Target.Tab,"grid-geometry",Signature,now);
+            var members=grid.childItems;
+            if(members.Count!=_routingPoses.Count)throw new PageRouteGesture.Conflict(Target.Tab,"geometry-membership-count",_routingPoses.Count,members.Count);
+            foreach(var item in members)
+            {
+                var pose=UndoInventory.Geometry(item.modifiedShape);
+                if(!_routingPoses.TryGetValue(item,out var before)||pose!=before)
+                    throw new PageRouteGesture.Conflict(Target.Tab,"pose ("+item.uniqueId+")",before??"not a resident",pose);
+            }
+        }
     }
     private sealed record Incoming(SmartInsertItem Item,LayoutItem Model,int Units);
     private sealed record Landing(Page Page,Incoming Incoming,int Units,Placement? Pose,GameItem? Receiver);
@@ -128,6 +180,8 @@ internal sealed partial class ClosedInsertOperation
         // direct phase. The eventual total cap is still the published row.
         int paidDirect=(int)(((_request.ContentRoute?.DirectWorkNs??0)+999_999L)/1_000_000L);
         _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs+paidDirect);
+        var profile=_request.ContentRoute?.Timing;
+        long phase=profile==null?0:PageRouteTiming.Start();
         var incoming=_request.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToList();
         var pageList=new List<Page>();
         // Filter reads occupancy/bounds/movability only. It avoids building a
@@ -181,6 +235,7 @@ internal sealed partial class ClosedInsertOperation
             rankable.Add((page,compatible,page.Residents.Count(item=>ids.Contains(item.identifier))));
         }
         var ranked=rankable.OrderByDescending(p=>p.Same).Select(p=>(p.Page,p.Items)).ToArray();
+        FinishPhase("fallback-filter-and-direct",phase,main:true);
         int usable=ranked.Length>0?ranked[0].Page.Usable:pages.FirstOrDefault()?.Usable??0;
         var rule=_request.SelectBudget(usable,_scope.NativeOrder.Length);
         // Facility B uses the same tier/work pool, but at most five local pages
@@ -234,7 +289,9 @@ internal sealed partial class ClosedInsertOperation
         for(int rank=0;rank<Math.Min(rule.LocalPages,ranked.Length);rank++)
         {
             var (page,items)=ranked[rank];check();
+            phase=profile==null?0:PageRouteTiming.Start();
             foreach(var step in collect(InventoryTransaction.LightInsertPage.Steps(page.Target.Grid,_request.KeepContainers,v=>page.Light=v)))yield return step;
+            FinishPhase("fallback-light-capture",phase);
             page.AssertCurrent();
             var (board,originals)=Union(page,page.Light!.Problem,page.Light.Originals,false);
             foreach(var step in Search(board,originals,items,page,rank,InsertPlanner.Pass.LocalOnly,null))yield return step;
@@ -293,14 +350,18 @@ internal sealed partial class ClosedInsertOperation
         var scopes=actions.Select(l=>l.Incoming.Item.Source).Concat(affected.Select(p=>p.Target.Grid)).Concat(_request.Undo.Inventories).Distinct()
             .Select(g=>new InsertInventorySnapshot(g)).ToArray();
 
+        phase=profile==null?0:PageRouteTiming.Start();
         foreach(var snapshot in scopes)foreach(var step in collect(snapshot.Capture()))yield return step;
+        FinishPhase("fallback-transaction-capture",phase);
 
         check();
         if(affected.Any(p=>!_scope.Owns(p.Target.Grid)))throw new OperationCanceledException("Closed page not ready.");
         foreach(var p in affected)p.AssertCurrent();
 
         SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Commit);
-        Commit(actions,best,scopes,eligible);
+        phase=profile==null?0:PageRouteTiming.Start();
+        try{Commit(actions,best,scopes,eligible);}
+        finally{FinishPhase("fallback-commit",phase,main:true);}
         int units=actions.Sum(l=>l.Units);
         if(_request.ContentRoute is {} route)
         {
@@ -319,6 +380,12 @@ internal sealed partial class ClosedInsertOperation
             string.Join("/",affected.Select(p=>p.Target.Tab).OrderBy(x=>x)),best!=null,units<incoming.Sum(i=>i.Units));
         Success=true;
 
+        void FinishPhase(string name,long start,bool main=false)
+        {
+            if(profile==null)return;
+            profile.Phase(name,start);
+            if(main)profile.Slice(start);
+        }
         IEnumerable<int> TryGlobal(int rank,int nodes,long reserve,bool expand)
         {
             var (page,items)=ranked[rank];
@@ -338,6 +405,7 @@ internal sealed partial class ClosedInsertOperation
             if(_request.ContentRoute is {} routed)routed.Timing.GlobalPasses++;
 
             InventoryTransaction? full=null;LayoutProblem? residents=null;Placement[]? original=null;
+            long begin=profile==null?0:PageRouteTiming.Start();
             if(expand)
             {
                 foreach(var step in collect(page.Light.Expand(_request.DefaultOrientation,(p,q)=>{residents=p;original=q;})))yield return step;
@@ -349,6 +417,7 @@ internal sealed partial class ClosedInsertOperation
                 residents=full!.Problem;original=full.OriginalPlacements.ToArray();
 
             }
+            FinishPhase("fallback-full-capture",begin);
             page.AssertCurrent();
             var (board,poses)=Union(page,residents!,original!,true);
             string? fingerprint=expand?InsertGeometryKey.Of(board,poses):null;
@@ -362,11 +431,15 @@ internal sealed partial class ClosedInsertOperation
             if(_request.ContentRoute is {} routed&&pass==InsertPlanner.Pass.LocalOnly)routed.Timing.LocalPasses++;
             var work=_request.Work.For(board,models.Length,reserve);
             SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Solve);
+            long begin=profile==null?0:PageRouteTiming.Start();
+            var stop=_request.ContentRoute?.StopToken??default;
+            long epoch=_request.Epoch;
             var task=GameWork.Run(token=>InsertPlanner.Plan(board,original,models,
-                ()=>token.IsCancellationRequested||!SmartInsertController.RequestCurrent(_request.Epoch),nodeLimit,null,pass,work));
+                ()=>token.IsCancellationRequested||stop.IsCancellationRequested||!SmartInsertController.RequestCurrent(epoch),nodeLimit,null,pass,work));
             track(task);
             while(!task.IsCompleted){check();yield return 0;}
             var result=task.GetAwaiter().GetResult();track(null);check();
+            FinishPhase(pass==InsertPlanner.Pass.GlobalOnly?"fallback-global-search":"fallback-local-search",begin);
 
             if(!result.Complete)yield break;
             var selected=result.IncomingIds.ToHashSet(StringComparer.Ordinal);
@@ -419,12 +492,18 @@ internal sealed partial class ClosedInsertOperation
             }
         return null;
     }
-    private void Commit(IReadOnlyList<Landing> actions,Choice? choice,InsertInventorySnapshot[] scopes,Func<bool> eligible)
+    private void Commit(IReadOnlyList<Landing> actions,Choice? choice,InsertInventorySnapshot[] scopes,Func<bool> eligible,
+        bool routeDirect=false,bool reuseUndo=false)
     {
         NativeIdentity.AssertMainThread();
+        var profile=routeDirect?_request.ContentRoute?.Timing:null;
+        long stage=profile==null?0:PageRouteTiming.Start();
         var expected=new Dictionary<GameItem,(GameGridInventory? Grid,int Count)>();
         var origins=new Dictionary<GameItem,InsertUndo.Pose>();
         var changedShape=new HashSet<GameItem>();
+        var exactAfter=reuseUndo?new Dictionary<GameItem,CapturedNativeState>():null;
+        var observedAfter=reuseUndo?new Dictionary<GameGridInventory,List<GameItem>>():null;
+        var undoEntries=reuseUndo?scopes.SelectMany(x=>x.Entries).ToDictionary(e=>e.Item):null;
         foreach(var snapshot in scopes)
         {
             snapshot.AssertOriginal("closed-before-plan",true);
@@ -442,6 +521,7 @@ internal sealed partial class ClosedInsertOperation
             g.Key.MaxNumRemove()<g.Sum(l=>l.Units)||!g.Key.MayRemove()))
             throw new OperationCanceledException("Closed insertion source counts or permissions changed.");
         if(!eligible())throw new OperationCanceledException("Closed insertion scope changed.");
+        Boundary("commit-precheck");
         var moves=new List<(Landing Action,SmartInsertTransaction.Move Native,int ReceiverBefore)>();
         bool residentStaged=false,recording=false;
         try
@@ -473,7 +553,7 @@ internal sealed partial class ClosedInsertOperation
             }
             foreach(var l in actions)
             {
-                if(!eligible())throw new OperationCanceledException("Closed insertion expired during commit.");
+                if(!routeDirect&&!eligible())throw new OperationCanceledException("Closed insertion expired during commit.");
                 var request=l.Incoming.Item;var item=request.Item;var grid=l.Page.Target.Grid;
                 if(!ReferenceEquals(item.parentInventory,request.Source)||!item.MayRemove()||item.MaxNumRemove()<l.Units||
                     !grid.MayHaveValidInventorySlot(item))throw new InvalidOperationException("Closed insertion source or target changed.");
@@ -512,26 +592,39 @@ internal sealed partial class ClosedInsertOperation
                     expected[actual]=(grid,l.Units);
                 }
             }
+            Boundary("commit-native-transfer");
+            // Native transfers already run the add/remove callbacks. Validate
+            // the grids once for geometry/UI; the extra forced background
+            // rebuild is needed only when the planner changed resident poses.
+            if(routeDirect)foreach(var s in scopes)s.Inventory.Validate();
+            Boundary("commit-refresh");
+            var arrived=routeDirect?moves.Where(x=>x.Action.Receiver==null).Select(x=>x.Native.Actual).ToHashSet():null;
+            var expectedCounts=routeDirect?expected.Values.Where(v=>v.Grid!=null).GroupBy(v=>v.Grid!).ToDictionary(g=>g.Key,g=>g.Count()):null;
             foreach(var s in scopes)
             {
-                s.Inventory.Validate();s.Inventory.ForceRecomputeDynamicBackground();s.AssertGeometry();
+                if(!routeDirect){s.Inventory.Validate();s.Inventory.ForceRecomputeDynamicBackground();}
+                s.AssertGeometry();
                 var members=s.Inventory.childItems;
-                if(members.Count!=expected.Count(kv=>ReferenceEquals(kv.Value.Grid,s.Inventory))||
+                if(members.Count!=(expectedCounts?.GetValueOrDefault(s.Inventory)??expected.Count(kv=>ReferenceEquals(kv.Value.Grid,s.Inventory)))||
+                    routeDirect&&members.Count!=members.Distinct().Count()||
                     members.Any(item=>!expected.TryGetValue(item,out var at)||!ReferenceEquals(at.Grid,s.Inventory)||
                         !ReferenceEquals(item.parentInventory,s.Inventory)||item.unitCount!=at.Count))
                     throw new InvalidOperationException("Closed transfer changed unexpected native membership/quantity.");
                 foreach(var entry in s.Entries)
                 {
                     var want=expected[entry.Item];
-                    s.AssertContent(entry,want.Count);
-                    if(!changedShape.Contains(entry.Item)&&!moves.Any(x=>x.Action.Receiver==null&&ReferenceEquals(entry.Item,x.Native.Actual))&&
+                    var state=s.AssertContent(entry,want.Count);
+                    exactAfter?.Add(entry.Item,state);
+                    if(!changedShape.Contains(entry.Item)&&!(arrived?.Contains(entry.Item)??moves.Any(x=>x.Action.Receiver==null&&ReferenceEquals(entry.Item,x.Native.Actual)))&&
                         UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)
                         throw new InvalidOperationException("Closed transfer moved an unrelated resident.");
                 }
                 foreach(var item in members)
                     if(!ExpandedStorageHost.Is(item)&&!s.Inventory.CheckInventorySlotStillValid(item,item.modifiedShape,item.modifiedState))
                         throw new InvalidOperationException("Closed transfer final native slot rejected.");
+                observedAfter?.Add(s.Inventory,members);
             }
+            Boundary("commit-postcheck");
             foreach(var n in moves)
                 if(n.Action.Receiver==null&&!InventoryTransaction.MatchesInsertTarget(n.Native.Actual,n.Action.Pose!,n.Action.Page.Target.Grid))
                     throw new InvalidOperationException("Closed transfer pose changed during refresh.");
@@ -549,8 +642,12 @@ internal sealed partial class ClosedInsertOperation
             {
                 var item=entry.Key;
                 var old=origins.GetValueOrDefault(item,new(null,0,null,""));
-                _request.Undo.Note(item,old,InsertUndo.Pose.Read(item));
+                if(routeDirect&&!arrived!.Contains(item)&&old.Count==entry.Value.Count&&ReferenceEquals(old.Inventory,entry.Value.Grid))continue;
+                _request.Undo.Note(item,old,InsertUndo.Pose.Read(item),exactAfter?.GetValueOrDefault(item));
             }
+            if(reuseUndo)
+                _request.ContentRoute!.DirectAfter=scopes.Select(s=>s.VerifiedAfter(observedAfter![s.Inventory],undoEntries!,exactAfter!)).ToArray();
+            Boundary("commit-undo-journal");
             if(_request.ContentRoute==null)
             {
                 _request.Undo.SealClosed(_scope,scopes.Select(s=>s.Inventory));
@@ -578,6 +675,8 @@ internal sealed partial class ClosedInsertOperation
             }
             throw new InvalidOperationException("Closed insertion rollback=restored-verified",primary);
         }
+        void Boundary(string name)
+        {if(profile!=null){profile.Phase(name,stage);stage=PageRouteTiming.Start();}}
     }
 
     private static void Restore(Landing l,SmartInsertTransaction.Move move,int receiverBefore)

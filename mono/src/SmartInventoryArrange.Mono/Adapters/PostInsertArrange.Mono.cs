@@ -26,7 +26,7 @@ internal static class PostInsertArrange
     private static bool HasScope=>PostInsertScopes.Any;
     private static bool AllowsScope(GameGridInventory grid)=>PostInsertScopes.Allows(grid);
     internal static bool Observing=>SettingsRuntime.ArrangeAfterInsert&&HasScope&&SmartArrangeMod.Lifecycle.Enabled&&SettingsRuntime.Gui?.Model.IsOpen!=true;
-    private sealed record Pending(GameGridInventory Grid,GameItem? Owner,long Generation,double Ready,double Expires,bool WaitingForClose=false);
+    private sealed record Pending(GameGridInventory Grid,GameItem? Owner,long Generation,double Ready,double Expires,bool WaitingForClose=false,InsertUndo? RouteUndo=null);
     internal sealed class Gesture
     {
         internal readonly HashSet<IntPtr> Items=new();
@@ -39,15 +39,16 @@ internal static class PostInsertArrange
         internal readonly GameGridInventory Grid;
         internal readonly GameItem? Owner;
         internal readonly long Generation;
+        internal readonly InsertUndo? RouteUndo;
         internal readonly bool Preserve=SettingsRuntime.ShortcutPreserve;
         internal readonly bool Keep=SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve);
         internal readonly GlobalArrangeController Search=new();
         private readonly CancellationTokenSource _superseded=new();
         internal CancellationToken StopToken=>_superseded.Token;
         internal Task? Worker;
-        internal bool Cancelled,Finished,WaitRequested;
+        internal bool Cancelled,Finished,WaitRequested,ResumeAfterRouting;
         internal ArrangeOutcome Outcome;
-        internal Job(GameGridInventory grid,GameItem? owner,long generation){Grid=grid;Owner=owner;Generation=generation;}
+        internal Job(GameGridInventory grid,GameItem? owner,long generation,InsertUndo? routeUndo=null){Grid=grid;Owner=owner;Generation=generation;RouteUndo=routeUndo;}
         internal void Cancel()
         {
             if(Cancelled)return;
@@ -86,13 +87,13 @@ internal static class PostInsertArrange
         if(!success||gesture.RoomMaking||!Observing||!SmartArrangeMod.Lifecycle.IsCurrent(gesture.Generation))return;
         EnqueueReceived(gesture.Accepted,gesture.Generation);
     }
-    internal static void RoutedReceipt(GameGridInventory grid,long generation)
+    internal static void RoutedReceipt(GameGridInventory grid,long generation,InsertUndo? undo=null)
     {
         if(!Observing||!SmartArrangeMod.Lifecycle.IsCurrent(generation))return;
         if(ReferenceEquals(_active?.Grid,grid))_active!.Cancel();
-        EnqueueReceived(new[]{new KeyValuePair<IntPtr,GameGridInventory>(NativeIdentity.Of(grid),grid)},generation);
+        EnqueueReceived(new[]{new KeyValuePair<IntPtr,GameGridInventory>(NativeIdentity.Of(grid),grid)},generation,undo);
     }
-    private static void EnqueueReceived(IEnumerable<KeyValuePair<IntPtr,GameGridInventory>> accepted,long generation)
+    private static void EnqueueReceived(IEnumerable<KeyValuePair<IntPtr,GameGridInventory>> accepted,long generation,InsertUndo? undo=null)
     {
         double now=SmartInsertFeedback.Now;
         foreach(var entry in accepted)
@@ -100,9 +101,17 @@ internal static class PostInsertArrange
             var grid=entry.Value;
             if(!AllowsScope(grid))continue;
             if(Queue.Count>=MaxPending&&!Queue.ContainsKey(entry.Key))break;
-            Queue[entry.Key]=new(grid,grid.GetParentItem(),generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(grid));
+            Queue[entry.Key]=new(grid,grid.GetParentItem(),generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(grid),undo);
             _lastDeposit=now;
         }
+    }
+    internal static void SuspendForRouting()
+    {
+        // A new route can monopolize the main-thread commit gate while an
+        // older receipt is being solved. Its plan is stale, its receipt isn't.
+        if(_active is not {Finished:false,Cancelled:false} job)return;
+        job.ResumeAfterRouting=true;
+        job.Cancel();
     }
     internal static void RoomMakingClaimed()
     {if(_gesture!=null)_gesture.RoomMaking=true;}
@@ -110,7 +119,11 @@ internal static class PostInsertArrange
     {
         if(_gesture!=null)_gesture.RoomMaking=true;
         if(Queue.Count>0)Queue.Remove(NativeIdentity.Of(grid));
-        if(ReferenceEquals(_active?.Grid,grid))_active!.Cancel();
+        if(ReferenceEquals(_active?.Grid,grid))
+        {
+            _active!.ResumeAfterRouting=false;
+            _active.Cancel();
+        }
     }
     internal static Acceptance? BeforeAccept(SlotMarker slot)
     {
@@ -161,7 +174,7 @@ internal static class PostInsertArrange
     }
     internal static void PrioritizePlayer(GameGridInventory? target=null)
     {
-        _active?.Cancel();
+        if(_active is {} job){job.ResumeAfterRouting=false;job.Cancel();}
         if(Queue.Count>0)
         {
             if(target==null)Queue.Clear();else Queue.Remove(NativeIdentity.Of(target));
@@ -178,9 +191,9 @@ internal static class PostInsertArrange
             job.DisposeCompleted();_active=null;
             // Reopening a container during search cancels the stale plan, not
             // its pending deposit. Re-capture once the container closes again.
-            if(job.WaitRequested&&!job.Cancelled&&SettingsRuntime.ArrangeAfterInsert&&AllowsScope(job.Grid)&&
+            if((job.WaitRequested&&!job.Cancelled||job.ResumeAfterRouting)&&SettingsRuntime.ArrangeAfterInsert&&AllowsScope(job.Grid)&&
                 SmartArrangeMod.Lifecycle.IsCurrent(job.Generation)&&ReferenceEquals(job.Grid.GetParentItem(),job.Owner))
-                Queue[NativeIdentity.Of(job.Grid)]=new(job.Grid,job.Owner,job.Generation,now+QuietSeconds,now+MaxWaitSeconds,true);
+                Queue.TryAdd(NativeIdentity.Of(job.Grid),new(job.Grid,job.Owner,job.Generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(job.Grid),job.RouteUndo));
             if(job.Outcome==ArrangeOutcome.Applied&&!job.Cancelled&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))_applied++;
         }
         if(!SettingsRuntime.ArrangeAfterInsert){if(Queue.Count>0)Clear();return;}
@@ -212,7 +225,7 @@ internal static class PostInsertArrange
                 Queue.Remove(pair.Key);
                 if(!AllowsScope(p.Grid))continue;
                 if(_undoGroup?.Contains(p.Grid)==true)_undoGroup=null;
-                var next=new Job(p.Grid,p.Owner,p.Generation);_active=next;
+                var next=new Job(p.Grid,p.Owner,p.Generation,p.RouteUndo);_active=next;
                 SmartArrangeMod.RunAfterInsert(next,_undoGroup??=new());
                 return;
             }
