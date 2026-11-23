@@ -7,7 +7,7 @@ namespace Il2Cpp;
 // at the same formatter boundary as the game.
 public sealed record RichText(string nakedText);
 public sealed class RichTextBuilder {}
-public static class RichTextGenerator
+public sealed class RichTextGenerator
 {
     public static int FailureCalls;
     [MethodImpl(MethodImplOptions.NoInlining)]

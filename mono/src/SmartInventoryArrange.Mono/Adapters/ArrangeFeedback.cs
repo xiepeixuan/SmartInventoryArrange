@@ -17,7 +17,7 @@ internal static class ArrangeFeedback
 {
     private static long _serial;
     internal static ArrangeNotice? CurrentNotice {get;private set;}
-    private static string _noticeCn="",_noticeEn="";
+    private static string _noticeCn="",_noticeEn="",_noticeRu="";
     private static long _until;
     private static long _noticeOrder;
     private static bool _undoRejected,_placementNotice;
@@ -33,7 +33,7 @@ internal static class ArrangeFeedback
         NativeIdentity.AssertMainThread();
         if(silent)return new ArrangeNotice{Silent=true};
         var r=new ArrangeNotice{Id=++_serial,DisplayOrder=SmartInsertStatusGui.NewOrder(),Started=SmartInsertFeedback.Now,BatchIndex=index,BatchTotal=total};
-        CurrentNotice=r;_noticeCn=_noticeEn="";_undoRejected=_placementNotice=false;return r;
+        CurrentNotice=r;_noticeCn=_noticeEn=_noticeRu="";_undoRejected=_placementNotice=false;return r;
     }
     internal static bool Current(ArrangeNotice r)=>ReferenceEquals(CurrentNotice,r)&&r.Id==_serial;
     internal static void Finish(ArrangeNotice r,ArrangeOutcome outcome)
@@ -42,7 +42,7 @@ internal static class ArrangeFeedback
         if(r.Outcome!=ArrangeOutcome.Running)return;
         if(r.Silent){r.Outcome=outcome;return;}
         if(!Current(r))return;
-        r.Outcome=outcome;_noticeCn=_noticeEn="";_undoRejected=_placementNotice=false;_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+(long)((outcome==ArrangeOutcome.Applied?1.5:outcome==ArrangeOutcome.Failed?5:3)*Stopwatch.Frequency):0;
+        r.Outcome=outcome;_noticeCn=_noticeEn=_noticeRu="";_undoRejected=_placementNotice=false;_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+(long)((outcome==ArrangeOutcome.Applied?1.5:outcome==ArrangeOutcome.Failed?5:3)*Stopwatch.Frequency):0;
     }
     internal static void Notice(string cn,string en)
     {
@@ -51,13 +51,15 @@ internal static class ArrangeFeedback
     }
     internal static void UndoRejected(string cn,string en)=>SetNotice(cn,en,true);
     internal static void PlacementNotice(string cn,string en){SetNotice(cn,en,false);_placementNotice=true;}
+    internal static void CompatibilityNotice(string cn,string en,string ru)
+    {SetNotice(cn,en,false);_noticeRu=ru;_placementNotice=true;_until=Stopwatch.GetTimestamp()+6*Stopwatch.Frequency;}
     private static void SetNotice(string cn,string en,bool undoRejected)
     {
         _undoRejected=undoRejected;_placementNotice=false;
-        _noticeOrder=CurrentNotice?.Outcome==ArrangeOutcome.Running?CurrentNotice.DisplayOrder:SmartInsertStatusGui.NewOrder();_noticeCn=cn;_noticeEn=en;_until=Stopwatch.GetTimestamp()+3*Stopwatch.Frequency;
+        _noticeOrder=CurrentNotice?.Outcome==ArrangeOutcome.Running?CurrentNotice.DisplayOrder:SmartInsertStatusGui.NewOrder();_noticeCn=cn;_noticeEn=en;_noticeRu="";_until=Stopwatch.GetTimestamp()+3*Stopwatch.Frequency;
     }
     // Clear visual text only, not the active transaction's identity/outcome.
-    internal static void ClearOverlay(){_noticeCn=_noticeEn="";_until=0;_undoRejected=_placementNotice=false;}
+    internal static void ClearOverlay(){_noticeCn=_noticeEn=_noticeRu="";_until=0;_undoRejected=_placementNotice=false;}
     internal static void ResetTransient()
     {
         if(CurrentNotice is {Outcome:ArrangeOutcome.Running} r)r.Outcome=ArrangeOutcome.Cancelled;
@@ -93,7 +95,7 @@ internal static class ArrangeFeedback
                 return string.Format(GameLanguage.Text("正在整理容器 {0}/{1}…","Arranging container {0}/{1}…"),r.BatchIndex,r.BatchTotal);
             if(r.Outcome==ArrangeOutcome.Applied&&Stopwatch.GetTimestamp()<_until)return GameLanguage.Text("已完成","Completed");
         }
-        return GameLanguage.Russian?RussianText.Translate(ToastText(false)):ToastText(Chinese);
+        return GameLanguage.Russian?(HasNotice&&_noticeRu.Length>0?_noticeRu:RussianText.Translate(ToastText(false))):ToastText(Chinese);
     }
     internal static void Draw()=>SmartInsertStatusGui.Draw();
 }

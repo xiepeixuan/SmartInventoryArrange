@@ -137,6 +137,7 @@ internal static class OpenInventoryBatch
     {
         NativeIdentity.AssertMainThread();
         if(!SmartArrangeMod.Lifecycle.Enabled||!SettingsRuntime.ArrangeHotkeyEnabled)return;
+        if(!StartupCompatibility.Use(CompatFeature.Scheduling)){CompatibilityMessages.Show(CompatFeature.Scheduling);return;}
         if(SmartArrangeMod.Busy||ArrangeUndo.Running||ArrangeUndo.NativeSorting||Pending.Count>0){ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running.");SettingsRuntime.Status(GameLanguage.Text("已有整理任务正在执行。","An arrangement is already running."));return;}
         _preserve=SettingsRuntime.ShortcutPreserve;
         _underMouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;

@@ -36,7 +36,9 @@ internal sealed partial class UnifiedSettingsGui
         void V(string name,float x,float y,float w,float h=RowHeight)=>_view[name]=new(x,y,w,h);
         float y=TopPadding+TitleHeight;
         void G(string name,bool first=false){y+=first?FirstGroupGap:GroupGap;V(name,Padding,y,ContentWidth,GroupHeight);y+=GroupHeight+GroupAfter;}
-        G("mode-group",true);
+        bool diagnostics=StartupCompatibility.HasDiagnostics;
+        if(diagnostics){G("compatibility-group",true);y=LayoutCompatibility(y,H,s=>W(s,SettingsTextRole.Child));}
+        G("mode-group",!diagnostics);
         float markX=Padding+CardPaddingX, textX=markX+MarkerGutter, textWidth=Right-CardPaddingX-textX;
         float start=y;string smart=T("智能排列","Smart Arrange"),smartHint=R("所有物品重新排列。","All items are rearranged.","Все предметы перестраиваются.");
         V("smart-name",textX,y+CardPaddingY,W(smart,SettingsTextRole.Parent));
@@ -154,6 +156,7 @@ internal sealed partial class UnifiedSettingsGui
         _title!.alignment=TextAnchor.MiddleLeft;FitLabel(Local(Padding,TopPadding,ContentWidth-VersionWidth()-LinkGap,TitleHeight),T("智能仓库排列设置","Smart Inventory Arrange Settings"),TextColor,_title);_title.alignment=TextAnchor.MiddleCenter;
         _displayVersion??=((System.Reflection.AssemblyInformationalVersionAttribute?)Attribute.GetCustomAttribute(typeof(UnifiedSettingsGui).Assembly,typeof(System.Reflection.AssemblyInformationalVersionAttribute)))?.InformationalVersion.Split('+')[0]??typeof(UnifiedSettingsGui).Assembly.GetName().Version?.ToString()??"";
         FitLabel(Local(Right-VersionWidth(),TopPadding,VersionWidth(),TitleHeight),"v"+_displayVersion,Muted,_heading!);
+        DrawCompatibility();
         Group(_view["mode-group"].y,"整理方式","Arrange mode");ModeCard(SettingsAction.ModeSmart,!SettingsRuntime.ShortcutPreserve);ModeCard(SettingsAction.ModePreserve,SettingsRuntime.ShortcutPreserve);
         Experiment(SettingsAction.DefaultOrientation,OrientationCaption,SettingsRuntime.DefaultOrientation);Hint("orientation-hint",OrientationHint);
         Group(_view["auto-group"].y,"自动功能","Automatic features");
