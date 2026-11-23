@@ -284,16 +284,16 @@ internal static class NativeInsertUndoCapture
     private static void Prefix(SlotMarker __instance,out Observation? __state)
     {
         __state=null;var request=Active;
-        if(request==null||request.Undo.Invalid)return;
-        var item=__instance.item;if(item==null)return;
+        if(request==null)return;
         try
         {
+            if(request.Undo.Invalid||__instance.item is not {} item)return;
             var receiver=__instance.targetItem;
             if(!request.AcceptsNativePage((receiver?.parentInventory??__instance.inventory) as GameGridInventory)||
                 !request.Items.Any(i=>ReferenceEquals(i.Item,item)&&ReferenceEquals(i.Source,item.parentInventory)))return;
             __state=new(request,item,InsertUndo.Pose.Read(item),receiver,receiver!=null?InsertUndo.Pose.Read(receiver):default);
         }
-        catch(Exception ex){request.Undo.Invalidate();SortErrorRecord.External("smart-insert-native-undo-observe",ex,true);}
+        catch(Exception ex){request.Undo.Invalidate();InputRecovery.PatchFault("smart-insert-native-undo-observe",ex);}
     }
     private static void Postfix(SlotMarker __instance,int __result,Observation? __state)
     {
@@ -318,6 +318,6 @@ internal static class NativeInsertUndoCapture
                 route.AcceptedUnits+=__result;
             }
         }
-        catch(Exception ex){journal.Invalidate();SortErrorRecord.External("smart-insert-native-undo-observe",ex,true);}
+        catch(Exception ex){journal.Invalidate();InputRecovery.PatchFault("smart-insert-native-undo-observe",ex);}
     }
 }

@@ -250,12 +250,12 @@ internal static class PostInsertNativeAccept
     {
         __state=null;
         try{__state=PostInsertArrange.BeforeAccept(__instance);}
-        catch(Exception ex){SortErrorRecord.External("post-insert-observe",ex,true);}
+        catch(Exception ex){InputRecovery.PatchFault("post-insert-observe",ex);}
     }
     private static void Postfix(SlotMarker __instance,int __result,PostInsertArrange.Acceptance? __state)
     {
         try{PostInsertArrange.AfterAccept(__instance,__result,__state);}
-        catch(Exception ex){SortErrorRecord.External("post-insert-accepted",ex,true);}
+        catch(Exception ex){InputRecovery.PatchFault("post-insert-accepted",ex);}
     }
 }
 
@@ -268,8 +268,12 @@ internal static class PostInsertSingleGesture
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.AfterInsert,__exception,__originalMethod);
 
-    private static void Prefix(GameItem? ___currentItem,out PostInsertArrange.Gesture? __state)
-        =>__state=PostInsertArrange.Begin(___currentItem);
+    private static void Prefix(GameItem? ___currentItem,bool __runOriginal,out PostInsertArrange.Gesture? __state)
+    {
+        __state=null;
+        try{if(__runOriginal)__state=PostInsertArrange.Begin(___currentItem);}
+        catch(Exception ex){InputRecovery.PatchFault("post-insert-single",ex);}
+    }
     private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
         =>PostInsertGestureFinish.Run(__state,__exception);
 }
@@ -283,8 +287,12 @@ internal static class PostInsertGroupGesture
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.AfterInsert,__exception,__originalMethod);
 
-    private static void Prefix(IEnumerable ___selectedItems,out PostInsertArrange.Gesture? __state)
-        =>__state=PostInsertArrange.BeginGroup(___selectedItems);
+    private static void Prefix(IEnumerable ___selectedItems,bool __runOriginal,out PostInsertArrange.Gesture? __state)
+    {
+        __state=null;
+        try{if(__runOriginal)__state=PostInsertArrange.BeginGroup(___selectedItems);}
+        catch(Exception ex){InputRecovery.PatchFault("post-insert-group",ex);}
+    }
     private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
         =>PostInsertGestureFinish.Run(__state,__exception);
 }
@@ -304,8 +312,12 @@ internal static class PostInsertQuickGesture
         yield return AccessTools.Method(typeof(ItemQuickTransferAltHandler),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});
         yield return AccessTools.Method(typeof(ItemQuickTransferAltHandler1),"OnEventRelease",new[]{typeof(ISet<KeyCode>)});
     }
-    private static void Prefix(GameItem? ___currentItem,bool ___isQuickTransfer,out PostInsertArrange.Gesture? __state)
-        =>__state=___isQuickTransfer&&___currentItem!=null&&SmartArrangeMod.Lifecycle.Enabled?PostInsertArrange.Begin(___currentItem):null;
+    private static void Prefix(GameItem? ___currentItem,bool ___isQuickTransfer,bool __runOriginal,out PostInsertArrange.Gesture? __state)
+    {
+        __state=null;
+        try{if(__runOriginal&&___isQuickTransfer&&___currentItem!=null&&SmartArrangeMod.Lifecycle.Enabled)__state=PostInsertArrange.Begin(___currentItem);}
+        catch(Exception ex){InputRecovery.PatchFault("post-insert-quick",ex);}
+    }
     private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)
         =>PostInsertGestureFinish.Run(__state,__exception);
 }
@@ -315,6 +327,6 @@ internal static class PostInsertGestureFinish
     internal static void Run(PostInsertArrange.Gesture? state,Exception? nativeFailure)
     {
         try{PostInsertArrange.Finish(state,nativeFailure==null);}
-        catch(Exception ex){SortErrorRecord.External("post-insert-gesture",ex,true);}
+        catch(Exception ex){InputRecovery.PatchFault("post-insert-gesture",ex);}
     }
 }

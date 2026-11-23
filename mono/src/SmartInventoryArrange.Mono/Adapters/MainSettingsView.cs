@@ -176,6 +176,7 @@ internal sealed partial class UnifiedSettingsGui
         Group(_view["prompts-group"].y,"提示","Prompts");Control(SettingsAction.Notifications,T("整理时显示提示","Show arrange prompts"),SettingsRuntime.ShowArrangeNotifications);Control(SettingsAction.AutoInsertStatus,R("自动腾位时显示提示","Show make-room prompts","Подсказки при освобождении места"),SettingsRuntime.ShowSmartInsertStatus);
         Control(SettingsAction.ReleaseNotices,R("有新功能时显示提示","Show new-feature notices","Подсказки о новых возможностях"),SettingsRuntime.ShowReleaseNotices);var once=_view["once"];FitLabel(Local(once.x,once.y,once.width,once.height),R("每条只显示一次","Each appears only once","Каждая — только один раз"),Muted,_heading!);
         TextLink(SettingsAction.Defaults,T("恢复默认","Reset All"));ViewLabel("saved",Model.Capture!=SettingsBinding.None?T("请按键… Esc 取消","Press key… Esc cancels"):T("修改后自动保存","Changes are saved automatically"),Muted,_heading);Control(SettingsAction.Close,T("关闭","Close"));
-        if(_status.Length>0&&_status!=T("修改后自动保存","Changes are saved automatically")){var saved=_view["saved"];Fill(Local(saved.x,saved.y,saved.width,saved.height),Background);FitLabel(Local(saved.x,saved.y,saved.width,saved.height),_status,Muted,_heading!);}
+        var status=FooterStatus;
+        if(status.Length>0&&status!=T("修改后自动保存","Changes are saved automatically")){var saved=_view["saved"];Fill(Local(saved.x,saved.y,saved.width,saved.height),Background);FitLabel(Local(saved.x,saved.y,saved.width,saved.height),status,Muted,_heading!);}
     }
 }

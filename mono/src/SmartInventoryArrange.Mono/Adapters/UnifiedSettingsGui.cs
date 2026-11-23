@@ -15,7 +15,8 @@ internal sealed partial class UnifiedSettingsGui
     private GUIStyle? _label,_button,_heading,_title,_hint;
     private Texture2D? _circle;
     private SettingsAction _pressed;
-    private bool _waitRelease;
+    private int _consumedShortcutFrame=-1,_paintedFrame=-1;
+    private bool _ownsLeftPress;
     private int _pressWidth,_pressHeight,_blockedPointerFrame=-1,_blockedCancelFrame=-1;
     private string _status="";
     private string _arrangeStatus="";
@@ -42,9 +43,6 @@ internal sealed partial class UnifiedSettingsGui
         try {_open.Set(Model.Open.ToString());_arrange.Set(Model.Arrange.ToString());_undo.Set(Model.Undo.ToString());_config.Save();return true;}
         catch(Exception ex){_status=T("保存失败；本次会话仍生效。","Save failed; session settings remain active.");MonoLog.Warning("Settings save: "+ex.Message);return false;}
     }
-    private static bool Ctrl=>Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl);
-    private static bool Alt=>Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt);
-    private static bool Shift=>Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
     private static Vector2 Mouse(){var p=Input.mousePosition;return new(p.x,Screen.height-p.y);}
     private static bool Typing()
     {
@@ -82,7 +80,27 @@ internal sealed partial class UnifiedSettingsGui
         action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory?SettingsRuntime.ArrangeAfterInsert:
         SettingsRuntime.ArrangeHotkeyEnabled||
         action is not (SettingsAction.ArrangeModify or SettingsAction.ArrangeClear or SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.UndoModify or SettingsAction.UndoClear);
-    internal bool BlocksPointer=>SmartArrangeMod.Lifecycle.Enabled&&(_blockedPointerFrame==Time.frameCount||(Model.IsOpen&&((_fixedPage?_rulePanel:Panel()).Contains(Mouse())||_pressed!=SettingsAction.None||_rulePressed.Length>0||_afterScopePressed.Length>0)));
+    private bool PointerOverPanel=>Model.IsOpen&&_paintedFrame>=0&&Time.frameCount-_paintedFrame<=1&&
+        (_fixedPage?_rulePanel:Panel()).Contains(Mouse());
+    internal bool BlocksPointer=>SmartArrangeMod.Lifecycle.Enabled&&Application.isFocused&&(_blockedPointerFrame==Time.frameCount||PointerOverPanel);
+    internal bool BlocksPointerTail=>SmartArrangeMod.Lifecycle.Enabled&&Application.isFocused&&_blockedPointerFrame==Time.frameCount;
+    private void CancelPointerPress(){_ownsLeftPress=false;_pressed=SettingsAction.None;_rulePressed=_afterScopePressed="";}
+    internal void FocusLost(){CancelPointerPress();_paintedFrame=_blockedPointerFrame=_blockedCancelFrame=-1;EndSearchInput();}
+    private void UpdatePointerLifetime()
+    {
+        if(Input.GetMouseButtonDown(0))
+        {
+            CancelPointerPress();
+            _ownsLeftPress=PointerOverPanel;
+            if(_ownsLeftPress)_blockedPointerFrame=Time.frameCount;
+        }
+        else if(Input.GetMouseButtonUp(0))
+        {
+            if(_ownsLeftPress&&PointerOverPanel)_blockedPointerFrame=Time.frameCount;
+            _ownsLeftPress=false;
+        }
+        else if(!Input.GetMouseButton(0))CancelPointerPress();
+    }
     internal bool BlocksCancel=>SmartArrangeMod.Lifecycle.Enabled&&(Model.IsOpen||_blockedCancelFrame==Time.frameCount);
     private SettingsAction Hit(Vector2 point)
     {
@@ -98,50 +116,85 @@ internal sealed partial class UnifiedSettingsGui
     {
         if(!Model.IsOpen){_pressed=SettingsAction.None;return false;}
         var hit=Hit(Mouse());
-        if(Input.GetMouseButtonDown(0)){_pressed=hit;_pressWidth=Screen.width;_pressHeight=Screen.height;if(Panel().Contains(Mouse()))_blockedPointerFrame=Time.frameCount;}
-        if(_pressed!=SettingsAction.None)_blockedPointerFrame=Time.frameCount;
+        if(Input.GetMouseButtonDown(0)){_pressed=hit;_pressWidth=Screen.width;_pressHeight=Screen.height;}
         if(!Input.GetMouseButtonUp(0))return false;
         var action=_pressed;_pressed=SettingsAction.None;
         if(action==SettingsAction.None||action!=hit||Screen.width!=_pressWidth||Screen.height!=_pressHeight)return false;
+        _blockedPointerFrame=Time.frameCount;
         GUIUtility.keyboardControl=0;Activate(action);return true;
     }
     internal void Update()
     {
         bool settingsReady=StartupCompatibility.Available(CompatFeature.SettingsInput);
         if(!settingsReady&&(Model.IsOpen||Model.Capture!=SettingsBinding.None))Close();
-        if(!Application.isFocused){_afterScopePressed="";EndSearchInput();_rulePressed="";_pressed=SettingsAction.None;_waitRelease=true;return;}
-        if(_fixedPage){UpdateFixedPage();return;}
+        if(!Application.isFocused){InputRecovery.FocusChanged();FocusLost();ReportIgnored("unfocused",default,show:false);return;}
+        var mods=InputRecovery.Read();
+        UpdatePointerLifetime();
+        if(_fixedPage){UpdateFixedPage(mods);return;}
         if(Model.IsOpen&&Panel().Contains(Mouse())&&Input.mouseScrollDelta.y!=0){_mainScroll=Math.Max(0,Math.Min(Math.Max(0,LayoutHeight-Panel().height/MainScale),_mainScroll-Input.mouseScrollDelta.y*MainWheelStep));_pressed=SettingsAction.None;_afterScopePressed="";}
-        if(ProcessAfterScopePointer())return;
-        if(ProcessPointer())return;
-        if(_waitRelease){if(!Input.anyKey)_waitRelease=false;return;}
-        if(Model.Capture!=SettingsBinding.None){CaptureKey();return;}
-        if(Typing())return;
+        if(ProcessAfterScopePointer()||ProcessPointer()){ReportIgnored("settings-window",mods);return;}
+        if(_consumedShortcutFrame==Time.frameCount){ReportIgnored("waiting-release",mods);return;}
+        if(Model.Capture!=SettingsBinding.None){CaptureKey(mods);return;}
+        if(Typing()){ReportIgnored("typing",mods);return;}
         if(Model.IsOpen&&Input.GetKeyDown(KeyCode.Escape)){_blockedCancelFrame=Time.frameCount;Close();return;}
-        bool Down(SettingsHotkey key)=>key.Bound&&Input.GetKeyDown(key.Key)&&key==new SettingsHotkey(key.Key,Ctrl,Alt,Shift);
-        if(Down(Model.Open))
+        if(Pressed(Model.Open)&&mods.Matches(Model.Open))
         {
             if(!settingsReady){CompatibilityMessages.Show(CompatFeature.SettingsInput);return;}
+            InputRecovery.ClearHint();
             if(Model.IsOpen)Close();else {SmartInsertController.Cancel("settings-window-open");Model.IsOpen=true;_pressed=SettingsAction.None;SettingsIntro.SettingsOpened();}
             MonoLog.Msg("Settings window "+(Model.IsOpen?"opened":"closed")+".");return;
         }
-        if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled&&Down(Model.Undo)){ArrangeUndo.StartLatest();return;}
-        if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled&&Down(Model.Arrange))OpenInventoryBatch.Start();
+        if(!Model.IsOpen&&SettingsRuntime.ArrangeHotkeyEnabled)
+        {
+            if(Pressed(Model.Undo)&&mods.Matches(Model.Undo))
+            {
+                InputRecovery.ClearHint();
+                if(!ArrangeUndo.StartLatest()&&StartupCompatibility.Available(CompatFeature.Undo))
+                    InputRecovery.Ignored("undo",Model.Undo,OpenInventoryBatch.AlreadyRunning||
+                        SmartInsertController.PendingCount>0?"busy":"no-undo",mods);
+                return;
+            }
+            if(Pressed(Model.Arrange)&&mods.Matches(Model.Arrange))
+            {
+                if(OpenInventoryBatch.AlreadyRunning&&StartupCompatibility.Available(CompatFeature.Scheduling))
+                    InputRecovery.Ignored("arrange",Model.Arrange,"busy",mods);
+                else{InputRecovery.ClearHint();OpenInventoryBatch.Start();}
+                return;
+            }
+        }
+        ReportIgnored("modifiers-mismatch",mods);
     }
-    private void CaptureKey()
+    private static bool Pressed(SettingsHotkey key)=>key.Bound&&Input.GetKeyDown(key.Key);
+    private void ReportIgnored(string reason,InputModifiers mods,bool show=true)
+    {
+        if(!show&&(Pressed(Model.Open)||SettingsRuntime.ArrangeHotkeyEnabled&&(Pressed(Model.Undo)||Pressed(Model.Arrange))))
+            mods=InputRecovery.RawForDiagnostics();
+        if(Pressed(Model.Open))InputRecovery.Ignored("settings",Model.Open,reason,mods,show);
+        else if(SettingsRuntime.ArrangeHotkeyEnabled)
+        {
+            if(Model.IsOpen&&reason=="modifiers-mismatch")reason="settings-window";
+            if(Pressed(Model.Undo))InputRecovery.Ignored("undo",Model.Undo,reason,mods,show);
+            else if(Pressed(Model.Arrange))InputRecovery.Ignored("arrange",Model.Arrange,reason,mods,show);
+        }
+    }
+    private string FooterStatus
+    {
+        get{var hint=InputRecovery.Hint(SmartInsertFeedback.Now);return hint.Length>0?hint:_status;}
+    }
+    private void CaptureKey(InputModifiers mods)
     {
         foreach(var key in Keys)
         {
             if(!Input.GetKeyDown(key))continue;
-            if(key==KeyCode.Escape){Model.Capture=SettingsBinding.None;_waitRelease=true;_blockedCancelFrame=Time.frameCount;_status="";return;}
-            Bind(Model.Capture,new(key,Ctrl,Alt,Shift));return;
+            if(key==KeyCode.Escape){Model.Capture=SettingsBinding.None;_consumedShortcutFrame=Time.frameCount;_blockedCancelFrame=Time.frameCount;_status="";return;}
+            Bind(Model.Capture,new(key,mods.Ctrl,mods.Alt,mods.Shift));return;
         }
     }
-    private void BeginCapture(SettingsBinding target){Model.Capture=target;_waitRelease=true;_status="";}
+    private void BeginCapture(SettingsBinding target){Model.Capture=target;_consumedShortcutFrame=Time.frameCount;_status="";}
     private void Bind(SettingsBinding target,SettingsHotkey key)
     {
         if(!Model.TrySet(target,key,out var error)){_status=T(error,"Invalid or duplicate shortcut. Choose another key combination.");return;}
-        _waitRelease=true;GUIUtility.keyboardControl=0;
+        _consumedShortcutFrame=Time.frameCount;GUIUtility.keyboardControl=0;
         if(Save())_status="";
     }
     internal void Activate(SettingsAction action)
@@ -171,7 +224,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.AutoInsert:SettingsRuntime.SetAutoInsert(!SettingsRuntime.AutoInsert);Save();break;
             case SettingsAction.DefaultOrientation:SettingsRuntime.SetDefaultOrientation(!SettingsRuntime.DefaultOrientation);Save();break;
             case SettingsAction.Notifications:SettingsRuntime.SetNotifications(!SettingsRuntime.ShowArrangeNotifications);Save();break;
-            case SettingsAction.BatchEnabled:SettingsRuntime.SetBatch(!SettingsRuntime.ArrangeHotkeyEnabled);if(!SettingsRuntime.ArrangeHotkeyEnabled&&Model.Capture is SettingsBinding.Arrange or SettingsBinding.Undo){Model.Capture=SettingsBinding.None;_waitRelease=false;}Save();break;
+            case SettingsAction.BatchEnabled:SettingsRuntime.SetBatch(!SettingsRuntime.ArrangeHotkeyEnabled);if(!SettingsRuntime.ArrangeHotkeyEnabled&&Model.Capture is SettingsBinding.Arrange or SettingsBinding.Undo){Model.Capture=SettingsBinding.None;_consumedShortcutFrame=-1;}Save();break;
             case SettingsAction.PreserveEnabled:SettingsRuntime.SetPreserve(!SettingsRuntime.PreserveMenuEnabled);Save();break;
             case SettingsAction.OpenModify:BeginCapture(SettingsBinding.Open);break;
             case SettingsAction.OpenDefault:Bind(SettingsBinding.Open,SettingsHotkey.DefaultOpen);break;
@@ -179,7 +232,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetRouteByContents(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_waitRelease=true;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetRouteByContents(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_consumedShortcutFrame=Time.frameCount;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }
@@ -240,12 +293,12 @@ internal sealed partial class UnifiedSettingsGui
                 return;
             }
             if(_lastChinese!=Chinese||_lastRussian!=GameLanguage.Russian){_lastChinese=Chinese;_lastRussian=GameLanguage.Russian;_arrangeStatus="";_status="";}
-            Styles();if(_fixedPage){DrawFixedPage();DrawSearchInput(Event.current);return;}
+            Styles();if(_fixedPage){DrawFixedPage();_paintedFrame=Time.frameCount;DrawSearchInput(Event.current);return;}
             var scale=MainScale;
             SetVisualFonts(scale);
             MeasureLayout();var p=Panel();
             Frame(p,Edge,Background);
-            GUI.BeginGroup(p);_drawingClip=true;DrawMainPage();
+            GUI.BeginGroup(p);_drawingClip=true;DrawMainPage();_paintedFrame=Time.frameCount;
             float maximumScroll=Math.Max(0,LayoutHeight-p.height/scale);
             if(maximumScroll>0)
             {
@@ -257,6 +310,6 @@ internal sealed partial class UnifiedSettingsGui
         finally{if(_drawingClip){GUI.EndGroup();_drawingClip=false;}GUI.enabled=enabled;GUI.changed=changed;GUI.color=color;GUI.contentColor=content;GUI.matrix=matrix;GUI.depth=depth;}
     }
     internal void Dispose(){Close();if(_circle!=null)UnityEngine.Object.Destroy(_circle);_circle=null;_label=_button=_heading=_title=_hint=_child=_auxCenter=_experiment=null;}
-    internal void Close(){_diagnosticsCopied=false;_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;_pressed=SettingsAction.None;_waitRelease=false;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
+    internal void Close(){_diagnosticsCopied=false;_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;CancelPointerPress();_consumedShortcutFrame=_paintedFrame=-1;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
     internal void SceneChanged(){Close();_blockedPointerFrame=_blockedCancelFrame=-1;}
 }

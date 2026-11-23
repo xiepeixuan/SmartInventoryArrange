@@ -124,7 +124,11 @@ internal static class SmartInsertController
         if(_runningRoute)
             request=request with{Feedback=SmartInsertFeedback.Queue(request.Target,request.Lifecycle,request.Items.Sum(i=>(long)i.Amount),request.ClosedScope,routing:true)};
         SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Capture);
-        try{GameWork.StartCoroutine(Execute(request));}
+        try{GameWork.StartCoroutine(Execute(request),()=>
+        {
+            _running=false;_runningRoute=false;_activeRoute=null;
+            request.ContentRoute?.Stop();SmartInsertFeedback.Cancelled(request.Feedback,false);
+        });}
         catch(Exception ex){_running=false;_runningRoute=false;_activeRoute=null;SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
     }
     private static bool Eligible(SmartInsertRequest r,bool committing=false)
@@ -458,13 +462,14 @@ internal static class SmartInsertSingleDrop
     private static readonly System.Reflection.FieldInfo Amount=AccessTools.Field(typeof(ItemMouseDragHandler),"currentRemove");
     private static readonly System.Reflection.FieldInfo? LastSlot=AccessTools.Field(typeof(ItemMouseDragHandler),"lastSlot");
     private sealed record Drop(SmartInsertRequest? Request,FacilityDropNotice? Preview);
-    private static void Prefix(ItemMouseDragHandler __instance,object[] __args,out Drop? __state)
+    private static void Prefix(ItemMouseDragHandler __instance,object[] __args,bool __runOriginal,out Drop? __state)
     {
-        __state=null;if(PageRouteGesture.Active!=null||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
-        bool enabled=SettingsRuntime.AutoInsert;
-        if(enabled)SmartInsertController.Cancel("new-single-drop");
+        __state=null;
         try
         {
+            if(!__runOriginal||PageRouteGesture.Active!=null||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
+            bool enabled=SettingsRuntime.AutoInsert;
+            if(enabled)SmartInsertController.Cancel("new-single-drop");
             if(__args.Length>0&&__args[0] is true||Item.GetValue(__instance) is not GameItem item)
             {FacilityDropPreview.Clear();return;}
             var owner=TargetItem.GetValue(__instance) as GameItem;
@@ -485,11 +490,11 @@ internal static class SmartInsertSingleDrop
                 request=ClosedInsertDrop.Resolve(owner,item as GameItemElement,incoming,preview);
             if(request!=null){__state=new(request,preview);NativeInsertUndoCapture.Active=request;}
         }
-        catch(Exception ex){SortErrorRecord.External("smart-insert-drop-observe",ex,true);}
+        catch(Exception ex){InputRecovery.PatchFault("smart-insert-drop-observe",ex);}
     }
-    private static void Postfix(Drop? __state)
+    private static void Postfix(Drop? __state,bool __runOriginal)
     {
-        if(__state==null)return;
+        if(__state==null||!__runOriginal)return;
         var request=__state.Request;
         if(ReferenceEquals(NativeInsertUndoCapture.Active,request))NativeInsertUndoCapture.Active=null;
         try
@@ -497,7 +502,7 @@ internal static class SmartInsertSingleDrop
             if(request!=null)SmartInsertController.Queue(request);
             else __state.Preview?.ShowFailure();
         }
-        catch(Exception ex){SortErrorRecord.External("smart-insert-drop-complete",ex,true);__state.Preview?.ShowFailure();}
+        catch(Exception ex){InputRecovery.PatchFault("smart-insert-drop-complete",ex);}
     }
     private static Exception? Finalizer(Drop? __state,Exception? __exception)
     {
@@ -517,12 +522,13 @@ internal static class SmartInsertGroupDrop
 
     private static readonly System.Reflection.FieldInfo Selected=AccessTools.Field(typeof(ItemMultiSelectHandler),"selectedItems");
     private static readonly System.Reflection.MethodInfo Precise=AccessTools.Method(typeof(ItemMultiSelectHandler),"IsPreciseModifierHeld");
-    private static void Prefix(ItemMultiSelectHandler __instance,out SmartInsertRequest? __state)
+    private static void Prefix(ItemMultiSelectHandler __instance,bool __runOriginal,out SmartInsertRequest? __state)
     {
-        __state=null;if(PageRouteGesture.Active!=null||!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;SmartInsertController.Cancel("new-group-drop");
+        __state=null;
         try
         {
-
+            if(!__runOriginal||PageRouteGesture.Active!=null||!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
+            SmartInsertController.Cancel("new-group-drop");
             var items=((IEnumerable)Selected.GetValue(__instance)!).Cast<GameItem>().ToArray();
             if(items.Length==0||(bool)Precise.Invoke(null,null)!)return;
             var hit=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
@@ -533,13 +539,13 @@ internal static class SmartInsertGroupDrop
             else if(SettingsRuntime.IncludeHiddenPages&&current==null)__state=ClosedInsertDrop.Resolve(hit,null,incoming);
             NativeInsertUndoCapture.Active=__state;
         }
-        catch(Exception ex){SortErrorRecord.External("smart-insert-group-observe",ex,true);}
+        catch(Exception ex){InputRecovery.PatchFault("smart-insert-group-observe",ex);}
     }
-    private static void Postfix(SmartInsertRequest? __state)
+    private static void Postfix(SmartInsertRequest? __state,bool __runOriginal)
     {
-        if(__state==null)return;
+        if(__state==null||!__runOriginal)return;
         if(ReferenceEquals(NativeInsertUndoCapture.Active,__state))NativeInsertUndoCapture.Active=null;
-        try{SmartInsertController.Queue(__state);}catch(Exception ex){SortErrorRecord.External("smart-insert-drop-complete",ex,true);}
+        try{SmartInsertController.Queue(__state);}catch(Exception ex){InputRecovery.PatchFault("smart-insert-group-complete",ex);}
     }
     private static Exception? Finalizer(SmartInsertRequest? __state,Exception? __exception)
     {
@@ -562,11 +568,16 @@ internal static class SmartInsertDragStart
         yield return AccessTools.Method(typeof(ItemMouseDragHandler),"StartDrag");
         yield return AccessTools.Method(typeof(ItemMultiSelectHandler),"StartGroupDrag");
     }
-    private static void Prefix()
+    private static void Prefix(System.Reflection.MethodBase __originalMethod,bool __runOriginal)
     {
-        FacilityDropPreview.Clear();SmartInsertFeedback.ClearFacilityFailure();
-        FixedPlacementController.Cancel();
-        if(SettingsRuntime.RouteByContents)PostInsertArrange.SuspendForRouting();
-        if(SettingsRuntime.AutoInsert&&!SmartInsertController.HasRoutingWork)SmartInsertController.Cancel("new-drag");
+        try
+        {
+            if(!__runOriginal||!SmartArrangeMod.Lifecycle.Enabled)return;
+            DropGestureLifetime.Clear();SmartInsertFeedback.ClearFacilityFailure();
+            FixedPlacementController.Cancel();
+            if(SettingsRuntime.RouteByContents)PostInsertArrange.SuspendForRouting();
+            if(SettingsRuntime.AutoInsert&&!SmartInsertController.HasRoutingWork)SmartInsertController.Cancel("new-drag");
+        }
+        catch(Exception ex){InputRecovery.PatchFault(__originalMethod.Name,ex);}
     }
 }

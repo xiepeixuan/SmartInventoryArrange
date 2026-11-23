@@ -50,12 +50,15 @@ internal static class ContextSortOpenPatch
 
     private static bool Prefix(ItemContextHandler __instance,ref bool __result)
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu))return true;
-        if(SettingsRuntime.Gui?.BlocksPointer??false){__result=false;return false;}
-        bool ready=NativeSmartMenu.TryOpen(__instance);
-        // Never expose native rows against the player's disabled preference if
-        // injection fails. With native menus enabled, leave native fallback alone.
-        if(!ready&&EmporiumOption.SortMenuDisabled){MenuAccess.Window(__instance)?.Hide();__result=false;return false;}
-        return true;
+        try
+        {
+            if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu))return true;
+            if(SettingsRuntime.Gui?.BlocksPointer==true){__result=false;return false;}
+            bool ready=NativeSmartMenu.TryOpen(__instance);
+            // Do not expose native rows against the player's disabled preference.
+            if(!ready&&EmporiumOption.SortMenuDisabled){MenuAccess.Window(__instance)?.Hide();__result=false;return false;}
+            return true;
+        }
+        catch(Exception ex){InputRecovery.PatchFault("context-menu-open",ex);return true;}
     }
 }

@@ -201,7 +201,7 @@ internal static class ArrangeUndo
         if(!StartupCompatibility.Available(CompatFeature.Undo)||!SmartArrangeMod.Lifecycle.Enabled||group==null||!CanStart(group))return false;
         PostInsertArrange.PrioritizePlayer();
         Running=true;long epoch=_epoch;
-        try{GameWork.StartCoroutine(Execute(group,epoch));return true;}
+        try{GameWork.StartCoroutine(Execute(group,epoch),()=>Running=false);return true;}
         catch(Exception ex){Running=false;SortErrorRecord.External("undo-start",ex);return false;}
     }
     private static IEnumerator Execute(Group group,long epoch)

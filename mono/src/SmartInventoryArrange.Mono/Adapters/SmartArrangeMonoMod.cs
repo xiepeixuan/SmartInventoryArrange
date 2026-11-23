@@ -17,7 +17,7 @@ public sealed class SmartArrangeMonoMod : IMod
         bool firstProfile=SettingsRuntime.FirstProfile(config);
         SmartArrangeMod.KeepContainers=config.Define("KeepContainers",true,"Arrangement",()=>GameLanguage.Text("保留原位排列时保留原位","Keep selected items in place in Keep-in-Place Arrange"),()=>GameLanguage.Text("有储物窗口的容器、机器、充能器、电池和能量阵列保持原位。","Containers with storage windows, machines, chargers, batteries and energy arrays stay in place."),false);
         SettingsRuntime.Initialize(config,firstProfile);
-        MonoLog.Msg("SmartInventoryArrange 3.17.69 initialized.");
+        MonoLog.Msg("SmartInventoryArrange 3.17.70-test.1 initialized.");
     }
     public void OnEnable()
     {
@@ -63,6 +63,6 @@ public sealed class SmartArrangeMonoMod : IMod
         _prewarm.Dispose();_prewarm=null;
     }
 
-    private static void OnGameLoaded() { SettingsRuntime.SceneChanged();SmartArrangeMod.ClearLayeredFinalResults();SmartArrangeMod.Invalidate();ReleaseNotice.GameLoaded(); }
-    private static void OnSceneChanged(Scene oldScene,Scene nextScene) { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate(); try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Scene menu reset: "+ex.Message); NativeSmartMenu.Forget(); } }
+    private static void OnGameLoaded() { SettingsRuntime.SceneChanged();SmartArrangeMod.ClearLayeredFinalResults();SmartArrangeMod.Invalidate();GameWork.DisposeCoroutines();ReleaseNotice.GameLoaded(); }
+    private static void OnSceneChanged(Scene oldScene,Scene nextScene) { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate();GameWork.DisposeCoroutines(); try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Scene menu reset: "+ex.Message); NativeSmartMenu.Forget(); } }
 }

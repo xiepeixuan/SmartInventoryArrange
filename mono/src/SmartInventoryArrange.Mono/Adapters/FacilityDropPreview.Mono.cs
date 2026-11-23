@@ -32,7 +32,7 @@ internal sealed class FacilityDropNotice
             SmartInsertFeedback.NativeFacilityFailure(text);
             return true;
         }
-        catch(Exception ex){SortErrorRecord.External("facility-drop-feedback",ex,true);return false;}
+        catch(Exception ex){InputRecovery.PatchFault("facility-drop-feedback",ex);return false;}
     }
 }
 
@@ -55,23 +55,16 @@ internal static class FacilityDropPreview
     }
     private static bool Prefix(GameItem __0,GameItem __1,bool __2,ref RichText? __result)
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled||ItemMouseDragHandler.current is not {IsDraggingItem:true} handler||
-            !ReferenceEquals(handler.GetCurrentItem(),__0))return true;
-        if(!__2&&SettingsRuntime.RouteByContents)
-        {
-            try
-            {
-                if(PageRouteGesture.CanDeferPreview(__1,__0))
-                {
-                    OverlayHandler.current?.HideTooltip();__result=null;return false;
-                }
-            }
-            catch(Exception ex){SortErrorRecord.External("storage-routing-preview",ex,true);}
-        }
-        if(__2||!SettingsRuntime.AutoInsert||!SettingsRuntime.IncludeHiddenPages||
-            !StartupCompatibility.Available(CompatFeature.FacilityDrop)||SettingsRuntime.Gui?.Model.IsOpen==true)return true;
         try
         {
+            if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||ItemMouseDragHandler.current is not {IsDraggingItem:true} handler||
+                !ReferenceEquals(handler.GetCurrentItem(),__0)||__2)return true;
+            if(SettingsRuntime.RouteByContents&&PageRouteGesture.CanDeferPreview(__1,__0))
+            {
+                OverlayHandler.current?.HideTooltip();__result=null;return false;
+            }
+            if(!SettingsRuntime.AutoInsert||!SettingsRuntime.IncludeHiddenPages||
+                !StartupCompatibility.Available(CompatFeature.FacilityDrop)||SettingsRuntime.Gui?.Model.IsOpen==true)return true;
             if(!ClosedInsertScope.IsFacilityCandidate(__1)||__1.contentWindow!.IsVisible()||__0.slotPriorityFunc!=null||
                 __0.parentInventory is not GameGridInventory source)return true;
             if(_deferred?.Matches(__0,__1)!=true)
@@ -86,6 +79,6 @@ internal static class FacilityDropPreview
             __result=null;
             return false;
         }
-        catch(Exception ex){SortErrorRecord.External("facility-drop-preview",ex,true);return true;}
+        catch(Exception ex){_deferred=null;InputRecovery.PatchFault("facility-drop-preview",ex);return true;}
     }
 }

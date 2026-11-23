@@ -83,7 +83,7 @@ namespace UnityEngine
         {DiscoveryCalls++;var list=new List<T>();var seen=new HashSet<GameObject>();var stack=new Stack<GameObject>();stack.Push(this);while(stack.Count>0){var at=stack.Pop();if(!seen.Add(at)||(!includeInactive&&!at.activeInHierarchy))continue;list.AddRange(at.components.Values.OfType<T>());foreach(var child in at.Children)stack.Push(child);}return list.ToArray();}
     }
     public class MonoBehaviour:Object { }
-    public enum KeyCode {None=0,Backspace=8,Return=13,Escape=27,Space=32,A=97,B=98,C=99,R=114,Z=122,F1=282,F6=287,F7=288,F8=289,F9=290,F10=291,RightShift=303,LeftShift=304,RightControl=305,LeftControl=306,RightAlt=307,LeftAlt=308,RightCommand=309,LeftCommand=310,AltGr=313,Mouse0=323,Mouse1=324,Mouse2=325,Mouse3=326,Mouse4=327,JoystickButton0=330}
+    public enum KeyCode {None=0,Backspace=8,Return=13,Escape=27,Space=32,A=97,B=98,C=99,R=114,Z=122,F1=282,F6=287,F7=288,F8=289,F9=290,F10=291,RightShift=303,LeftShift=304,RightControl=305,LeftControl=306,RightAlt=307,LeftAlt=308,RightCommand=309,LeftCommand=310,LeftWindows=311,RightWindows=312,AltGr=313,Mouse0=323,Mouse1=324,Mouse2=325,Mouse3=326,Mouse4=327,JoystickButton0=330}
     public readonly record struct Vector2(float x,float y);
     public readonly record struct Vector3(float x,float y,float z=0){public static implicit operator Vector2(Vector3 v)=>new(v.x,v.y);}
     public readonly record struct Rect(float x,float y,float width,float height)
@@ -102,6 +102,7 @@ namespace UnityEngine
         public static HashSet<KeyCode> Held=new(),Down=new();public static Vector3 mousePosition;public static Vector2 mouseScrollDelta;
         public static string inputString="",compositionString="";public static IMECompositionMode imeCompositionMode;public static bool MouseDown,MouseUp;public static bool anyKey=>Held.Count>0||MouseDown;
         public static bool GetKey(KeyCode k)=>Held.Contains(k);public static bool GetKeyDown(KeyCode k)=>Down.Contains(k);
+        public static bool GetMouseButton(int b)=>Held.Contains((KeyCode)((int)KeyCode.Mouse0+b));
         public static bool GetMouseButtonDown(int b)=>MouseDown;public static bool GetMouseButtonUp(int b)=>MouseUp;
         public static void Frame(params KeyCode[] keys){Time.frameCount++;Down=new(keys);Held=new(keys);MouseDown=MouseUp=false;}
     }

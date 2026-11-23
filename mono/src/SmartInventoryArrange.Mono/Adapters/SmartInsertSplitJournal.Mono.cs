@@ -18,9 +18,13 @@ internal static class SmartInsertSplitBegin
 
     private static void Prefix(GameItem __instance,int requestedAmount)
     {
-        var move=SmartInsertSplitJournal.Active;
-        if(StartupCompatibility.Available(CompatFeature.MakeRoom)&&move!=null&&ReferenceEquals(move.Request.Item,__instance)&&requestedAmount>0&&requestedAmount<move.OriginalCount)
-            move.SplitAmount=requestedAmount;
+        try
+        {
+            var move=SmartInsertSplitJournal.Active;
+            if(StartupCompatibility.Available(CompatFeature.MakeRoom)&&move!=null&&ReferenceEquals(move.Request.Item,__instance)&&requestedAmount>0&&requestedAmount<move.OriginalCount)
+                move.SplitAmount=requestedAmount;
+        }
+        catch(Exception ex){InputRecovery.PatchFault("split-journal-input",ex);}
     }
 }
 [HarmonyPatch(typeof(GameItem),nameof(GameItem.GetSplitItem))]
@@ -35,8 +39,12 @@ internal static class SmartInsertSplitCreated
     internal static GameItem CreateSplit(string identifier,bool isOwned)
     {
         var created=DirectoryMaster.Item(identifier,isOwned);
-        var move=SmartInsertSplitJournal.Active;
-        if(StartupCompatibility.Available(CompatFeature.MakeRoom)&&move!=null&&move.SplitAmount>0)move.SplitInstance=created;
+        try
+        {
+            var move=SmartInsertSplitJournal.Active;
+            if(StartupCompatibility.Available(CompatFeature.MakeRoom)&&move!=null&&move.SplitAmount>0)move.SplitInstance=created;
+        }
+        catch(Exception ex){InputRecovery.PatchFault("split-journal-created",ex);}
         return created;
     }
     // Inspect the body after ordinary third-party transpilers have run.

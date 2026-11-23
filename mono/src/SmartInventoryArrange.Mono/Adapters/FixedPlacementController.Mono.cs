@@ -16,6 +16,7 @@ internal static partial class FixedPlacementController
     private static CancellationTokenSource? _requestCancellation;
     internal static bool Busy=>_running||_worker is {IsCompleted:false};
     internal static bool Enabled=>SettingsRuntime.FixedPlacement&&SmartArrangeMod.Lifecycle.Enabled;
+    internal static bool CanSchedule=>!OpenInventoryBatch.AlreadyRunning;
     internal static void Cancel(){Interlocked.Increment(ref _epoch);_requestCancellation?.Cancel();}
 
     internal static bool EligibleItem(GameItem item)=>!ExpandedStorageHost.Is(item)&&item.unitCount>0&&item.MayRemove()&&item.MaxNumRemove()>=item.unitCount&&!NativeRules.IsAnchored(item);
@@ -32,7 +33,7 @@ internal static partial class FixedPlacementController
 
     internal static void Start(Request r)
     {
-        if(SmartArrangeMod.Busy||ArrangeUndo.Running||ArrangeUndo.NativeSorting||OpenInventoryBatch.PendingCount>0)
+        if(!CanSchedule)
         {
             ArrangeFeedback.PlacementNotice("已有整理任务在执行，物品留在原处。","An arrangement is already running; items stayed in place.");
             return;
@@ -45,7 +46,7 @@ internal static partial class FixedPlacementController
         if(!ReferenceEquals(r.Source,r.Inventory))PostInsertArrange.PrioritizePlayer(r.Source);
         _requestCancellation=new();
         _running=true;
-        try{GameWork.StartCoroutine(Execute(r,_requestCancellation.Token));}
+        try{GameWork.StartCoroutine(Execute(r,_requestCancellation.Token),()=>{_requestCancellation=null;_running=false;});}
         catch(Exception ex){_requestCancellation=null;_running=false;Failed(ex);}
     }
 
@@ -157,16 +158,17 @@ internal static class FixedPlacementDrop
     // only expose EndDrag(); leave their native drag and other patches alone.
 
     private static readonly System.Reflection.FieldInfo Dragged=AccessTools.Field(typeof(ItemMouseDragHandler),"currentItem");
+    private sealed record Claimed(FixedPlacementController.Request Request,GameInventory? Inventory,GameItem? Item,SlotMarker? Slot);
     [HarmonyPriority(Priority.First)]
-    private static void Prefix(ItemMouseDragHandler __instance,ref bool __0,int ___currentRemove,
-        ref GameInventory? ___lastInventory,ref GameItem? ___lastItem,ref SlotMarker? ___lastSlot,
-        out FixedPlacementController.Request? __state)
+    private static void Prefix(ItemMouseDragHandler __instance,ref bool __0,object[] __args,bool __runOriginal,int ___currentRemove,
+        ref GameInventory? ___lastInventory,ref GameItem? ___lastItem,ref SlotMarker? ___lastSlot,out Claimed? __state)
     {
         __state=null;
-        if(__0||ItemMultiSelectHandler.current?.IsGroupDragging==true||!FixedPlacementController.Enabled||(!Input.GetKey(KeyCode.LeftAlt)&&!Input.GetKey(KeyCode.RightAlt))||
-           !Application.isFocused||SettingsRuntime.Gui?.Model.IsOpen==true)return;
         try
         {
+            if(!__runOriginal||__0||__args is not {Length:1}||!__instance.IsDraggingItem||ItemMultiSelectHandler.current?.IsGroupDragging==true||
+               !FixedPlacementController.Enabled||!Application.isFocused||SettingsRuntime.Gui?.Model.IsOpen==true||
+               !InputRecovery.Read().Alt||!FixedPlacementController.CanSchedule)return;
             var dragged=Dragged.GetValue(__instance) as GameItemElement;
             if(dragged?.parentInventory is not GameGridInventory||___currentRemove<1)return;
             Vector2 mouse=Input.mousePosition;
@@ -182,12 +184,33 @@ internal static class FixedPlacementDrop
             if(pressed.Count==0)return;
             if(hit!=null&&pressed.Contains(hit)&&hit.identifier==dragged.identifier&&hit.MayStack(dragged)&&
                 hit.GetStackSlot(dragged) is {numTransfer:>0} stack&&ReferenceEquals(stack.targetItem,hit))return;
-            __state=FixedPlacementController.Capture(grid,dragged,shape,___currentRemove,pressed);
-            __0=true;___lastInventory=null;___lastItem=null;___lastSlot=null;
+            var request=FixedPlacementController.Capture(grid,dragged,shape,___currentRemove,pressed);
+            __state=new(request,___lastInventory,___lastItem,___lastSlot);
+            // Harmony also snapshots arguments for observers of the legacy
+            // EndDrag signature. Keep that argument array in sync: a later
+            // prefix accepting __args can otherwise write back the old false.
+            __0=true;__args[0]=true;___lastInventory=null;___lastItem=null;___lastSlot=null;
         }
-        catch(Exception ex){SortErrorRecord.External("fixed-placement-drop",ex,true);}
+        catch(Exception ex){InputRecovery.PatchFault("fixed-placement-drop",ex);}
     }
 
-    private static void Postfix(FixedPlacementController.Request? __state)
-    {if(__state!=null)FixedPlacementController.Start(__state);}
+    private static void Postfix(ItemMouseDragHandler __instance,Claimed? __state,bool __runOriginal)
+    {
+        try
+        {
+            // EndDrag performs original visuals and isDragging cleanup;
+            // OnEventRelease then calls the native reset for currentItem.
+            if(__state!=null&&__runOriginal&&!__instance.IsDraggingItem)FixedPlacementController.Start(__state.Request);
+        }
+        catch(Exception ex){InputRecovery.PatchFault("fixed-placement-dispatch",ex);}
+    }
+
+    private static void Finalizer(Claimed? __state,bool __runOriginal,
+        ref GameInventory? ___lastInventory,ref GameItem? ___lastItem,ref SlotMarker? ___lastSlot)
+    {
+        if(__state==null||__runOriginal)return;
+        // Another prefix skipped the original after our prefix ran. Do not
+        // schedule, and leave their non-null replacements undisturbed.
+        ___lastInventory??=__state.Inventory;___lastItem??=__state.Item;___lastSlot??=__state.Slot;
+    }
 }
