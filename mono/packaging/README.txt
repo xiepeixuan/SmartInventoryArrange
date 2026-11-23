@@ -1,7 +1,4 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.69-test.1
-本地测试版：F6 新增按原因显示的兼容性诊断；求解器减少分配，排法不变。只记录手动整理计时（Timing/clicks-*.csv），不记录自动整理、选页或腾位的计时。
-Local test: clearer compatibility diagnostics and lower solver allocations. Manual arrange timing only, under Timing/clicks-*.csv.
-
+智能仓库排列 / Smart Inventory Arrange — 3.17.68
 F6 可开启「放入仓库时按内容选页」（默认关闭）。拖到多页仓库的容器图标或关着的储物设施时，只优先选择能直接放入的同种页、相近页；放不下时走原有流程。不会为了选页挪动已有物品。
 
 自动腾位更快：模组启用后会在后台预热，重复拖放仍放不下时会复用结果。
