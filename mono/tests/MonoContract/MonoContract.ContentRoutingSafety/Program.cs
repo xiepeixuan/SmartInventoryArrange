@@ -121,7 +121,13 @@ public static class ContentRoutingChecks
             int NamedFixtures(string directory)
             {
                 var parser=NamedTabCatalog.Default;
-                var input=Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(Path.Combine(directory,"named-parser-input.json")));
+                static Newtonsoft.Json.Linq.JArray Corpus(string resource)
+                {
+                    using var stream=typeof(ContentRoutingChecks).Assembly.GetManifestResourceStream(resource)!;
+                    using var reader=new StreamReader(stream);
+                    return Newtonsoft.Json.Linq.JArray.Parse(reader.ReadToEnd());
+                }
+                var input=Corpus("NamedTabOriginalNames");
                 var parsed=new List<object>();
                 int parseMismatches=0;
                 foreach(var row in input)
@@ -144,6 +150,38 @@ public static class ContentRoutingChecks
                     foreach(var row in parsed)file.WriteLine(JsonConvert.SerializeObject(row,serializer));
                 Need(parsed.Count>=300&&parseMismatches==0,"name parser gold mismatch count "+parseMismatches);
                 Need(!parser.Parse("random\ud83d").Useful,"twelve UTF-16 cut must not break caption parsing");
+
+                var authored=Corpus("NamedTabNaturalNames");
+                var authoredRows=new List<object>();
+                int authoredMiss=0;
+                foreach(var row in authored)
+                {
+                    string caption=(string)row["caption"]!;
+                    var name=parser.Parse(caption);
+                    string[] tags=row["expectedTags"]!.Select(t=>(string)t!).ToArray();
+                    string[] items=row["expectedItems"]!.Select(t=>(string)t!).ToArray();
+                    bool checkItems=(bool)row["checkExactItems"]!,fallback=(bool)row["expectedFallback"]!;
+                    bool ok=name.Tags.SequenceEqual(tags)&&(!checkItems||name.Items.SequenceEqual(items))&&name.Fallback==fallback;
+                    if(!ok)authoredMiss++;
+                    authoredRows.Add(new{locale=(string)row["locale"]!,caption,expectedTags=tags,actualTags=name.Tags,
+                        expectedItems=items,actualItems=name.Items,checkItems,expectedFallback=fallback,actualFallback=name.Fallback,ok});
+                }
+                using(var file=new StreamWriter(Path.Combine(directory,"named-real-parser-results.jsonl")))
+                    foreach(var row in authoredRows)file.WriteLine(JsonConvert.SerializeObject(row,serializer));
+                Need(authored.Count>=200&&authoredMiss==0,"authored caption mismatches="+authoredMiss);
+                Console.WriteLine($"NAMED_REAL_PARSER PASS {authored.Count}/{authored.Count} mismatches={authoredMiss}");
+
+                // A dictionary without longer labels isolates the suffix
+                // grammar from any built-in longer term (e.g. 枪械).
+                var suffixOnly=new NamedTabCatalog(new StringReader("category\tFOOD\tfixture\tzh\t食\n"));
+                var suffixes=new[]{"物","品","类","支","械","材","具","料","用品","库","柜","箱","区","類","庫","櫃","區"};
+                foreach(string suffix in suffixes)
+                {
+                    Need(suffixOnly.Parse("食"+suffix+"2").Tags.SequenceEqual(new[]{"FOOD"}),"listed suffix "+suffix);
+                    Need(!suffixOnly.Parse("未知食"+suffix).Useful,"no embedded single word "+suffix);
+                    Need(!suffixOnly.Parse("食"+suffix+"灯").Useful,"whole-token suffix "+suffix);
+                }
+                Console.WriteLine($"NAMED_SUFFIX PASS spellings={suffixes.Length} checks={suffixes.Length*3}");
 
                 var captionsBoard=Setup();
                 captionsBoard.Tabs.SetCaption(0,"Food");
