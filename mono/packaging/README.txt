@@ -1,4 +1,4 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.69
+智能仓库排列 / Smart Inventory Arrange — 3.17.70
 大型容器整理减少临时内存分配，整理结果不变。遇到兼容性故障时，F6 顶部会说明原因，并可复制诊断。
 Less temporary memory during large-container sorting, with the same results. If a compatibility issue is detected, F6 explains the issue and lets you copy diagnostics.
 
