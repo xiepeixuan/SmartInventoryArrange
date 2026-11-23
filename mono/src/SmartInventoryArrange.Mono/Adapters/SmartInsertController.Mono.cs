@@ -45,6 +45,7 @@ internal static class SmartInsertController
     private static void LogQueuedCancellation(SmartInsertRequest request,string reason)
     {
 
+        if(request.ContentRoute is {} routing){routing.Timing.CancelReason=reason;routing.Timing.Done("cancelled",request.Work);}
         LastOutcome="cancelled";var error=new SortErrorRecord(source:"smart-insert"){Stage="smart-insert-queued"};
         SmartInsertFeedback.Cancel(request.Feedback);
         error.Write(new OperationCanceledException(reason),warning:true,category:"cancelled");
@@ -129,7 +130,7 @@ internal static class SmartInsertController
             _running=false;_runningRoute=false;_activeRoute=null;
             request.ContentRoute?.Stop();SmartInsertFeedback.Cancelled(request.Feedback,false);
         });}
-        catch(Exception ex){_running=false;_runningRoute=false;_activeRoute=null;SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
+        catch(Exception ex){_running=false;_runningRoute=false;_activeRoute=null;request.ContentRoute?.Timing.Done("start-failed",request.Work);SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
     }
     private static bool Eligible(SmartInsertRequest r,bool committing=false)
         =>EligibilityFailure(r,committing)==null;
@@ -207,8 +208,9 @@ internal static class SmartInsertController
                 Check();
                 if(budget.BeginFrame(CaptureFrameClock.Delta(),false,Input.mouseScrollDelta.y!=0))
                 {
+                    long started=content==null?0:PageRouteTiming.Start();
                     try{done=budget.RunSlice(steps);}
-                    finally{budget.EndFrame();}
+                    finally{budget.EndFrame();content?.Timing.Slice(started);}
                 }
                 if(!done)yield return 0;
             }
@@ -267,7 +269,7 @@ internal static class SmartInsertController
                             (ex is PageRouteGesture.Conflict||ex.Message.StartsWith("Insert snapshot rejected:",StringComparison.Ordinal)||
                                 ex.Message.StartsWith("Closed-page fingerprint",StringComparison.Ordinal))&&
                             EligibilityFailure(seed)==null)
-                        {retry=true;break;}
+                        {retry=true;content.Timing.Retrying(ex.Message);break;}
                         if(!more)break;
                         yield return attempt.Current;
                     }
@@ -429,7 +431,15 @@ internal static class SmartInsertController
             error.Stage="smart-insert-"+stage+" rollback="+(transfer?.RollbackStatus??"not-started");
             error.Write(ex,warning:LastOutcome=="cancelled",category:LastOutcome);
             if(LastOutcome=="cancelled")MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage={stage}, reason={OneLine(ex.Message)}");
-            if(LastOutcome=="cancelled")SmartInsertFeedback.Cancelled(request.Feedback,content?.AcceptedUnits>0);
+            if(LastOutcome=="cancelled")
+            {
+                SmartInsertFeedback.Cancelled(request.Feedback,content?.AcceptedUnits>0);
+                if(content!=null)
+                {
+                    content.Timing.CancelReason=ex.Message;
+                    if(request.Feedback!=null&&ReferenceEquals(SmartInsertFeedback.Completed,request.Feedback))content.Timing.Prompt="routing-cancelled";
+                }
+            }
             else SmartInsertFeedback.Failed(request.Feedback,transfer?.RollbackStatus=="restored-verified");
             if(content!=null)
                 try{ClosedInsertOperation.CompleteRouting(content,request,false);}
@@ -439,6 +449,7 @@ internal static class SmartInsertController
         void Log(string outcome,SmartInventoryArrange.Core.InsertPlan? plan)
         {
             reported=true;
+            content?.Timing.Done(outcome,request.Work);
 
             string nodes=plan?.Nodes.ToString()??((stage is "solve" or "commit")?"unknown":"0"),attempts=plan?.Attempts.ToString()??((stage is "solve" or "commit")?"unknown":"0");
             string poses=outcome=="no-layout"&&models!=null?string.Join("|",models.Take(4).Select(i=>string.Join("/",i.Orientations.Select(o=>$"{o.Mask.Width}x{o.Mask.Height}@{o.GameOrientation}")))):"-";

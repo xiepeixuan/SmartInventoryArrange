@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblyName>SmartInventoryArrange.Mono</AssemblyName>
     <RootNamespace>SmartInventoryArrange</RootNamespace>
-    <Version>3.17.70</Version>
+    <Version>3.17.71-test.1</Version>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Deterministic>true</Deterministic>
@@ -29,6 +29,7 @@
     <Compile Include="../Compatibility/**/*.cs" Link="Compatibility/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="Adapters/**/*.cs" />
     <EmbeddedResource Include="Adapters/FixedRuleCatalog.json" LogicalName="SmartInventoryArrange.FixedRuleCatalog.json" />
+    <EmbeddedResource Include="Adapters/NamedTabVocabulary.tsv" LogicalName="SmartInventoryArrange.NamedTabVocabulary.tsv" />
     <EmbeddedResource Include="Adapters/ItemNameSources.json" LogicalName="SmartInventoryArrange.ItemNameSources.json" />
     <Compile Include="../Serialization/**/*.cs" Link="Serialization/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="../PortedShared/Models/directional21.json" LogicalName="SmartInventoryArrange.directional21.json" />

@@ -11,7 +11,7 @@ internal sealed record SmartInsertItem(GameItem Item,GameGridInventory Source,in
 internal sealed record SmartInsertRequest(OpenInventories.Target Target,SmartInsertItem[] Items,long Epoch,long Lifecycle,bool DefaultOrientation,bool KeepContainers,InsertUndo Undo,SmartInsertFeedback.Attempt? Feedback=null)
 {
     internal Cell? DropAnchor {get;init;}
-    internal InsertWork Work {get;}=new(0);
+    internal InsertWork Work {get;init;}=new(0);
     internal InsertBudgetTable.Rule SelectBudget(int usable,int pages)
     {
         var rule=InsertBudgetTable.Get(usable,pages);

@@ -65,7 +65,10 @@ internal sealed partial class UnifiedSettingsGui
         float closedTextX=ChildX+MarkerGutter,closedWidth=Right-closedTextX;
         float closedHeight=H(SettingsRuntime.HiddenInsertHint,closedWidth);
         V("insert-hidden-hint",closedTextX,y,closedWidth,closedHeight);y+=closedHeight+FunctionGap;
-        Feature(SettingsAction.ContentRouting,SettingsRuntime.ContentRoutingHint,"page-route-hint");y+=FunctionGap;
+        Feature(SettingsAction.ContentRouting,SettingsRuntime.ContentRoutingHint,"page-route-hint");
+        y+=ChildGap;A(SettingsAction.ReferenceTabNames,ChildX,y,ChildWidth);y+=RowHeight+HintGap;
+        float namesHeight=H(SettingsRuntime.ReferenceTabNamesHint,closedWidth);
+        V("page-name-hint",closedTextX,y,closedWidth,namesHeight);y+=namesHeight+FunctionGap;
         Feature(SettingsAction.AfterInsert,AfterInsertHint,"after-hint");y+=ChildGap;
         y=LayoutAfterScopes(y,s=>W(s));y+=FunctionGap;
         Feature(SettingsAction.FixedPlacement,FixedPlacementHint,"alt-hint");G("keys-group");
@@ -163,6 +166,8 @@ internal sealed partial class UnifiedSettingsGui
         Experiment(SettingsAction.AutoInsert,InsertCaption,SettingsRuntime.AutoInsert);Hint("insert-hint",InsertHint);
         Control(SettingsAction.AutoInsertHidden,SettingsRuntime.HiddenInsertCaption,SettingsRuntime.IncludeHiddenPages);
         Control(SettingsAction.ContentRouting,SettingsRuntime.ContentRoutingCaption,SettingsRuntime.RouteByContents);Hint("page-route-hint",SettingsRuntime.ContentRoutingHint);
+        Control(SettingsAction.ReferenceTabNames,SettingsRuntime.ReferenceTabNamesCaption,SettingsRuntime.ReferenceTabNames);
+        Hint("page-name-hint",SettingsRuntime.ReferenceTabNamesHint);
         Hint("insert-hidden-hint",SettingsRuntime.HiddenInsertHint);
         Experiment(SettingsAction.AfterInsert,AfterInsertCaption,SettingsRuntime.ArrangeAfterInsert);Hint("after-hint",AfterInsertHint);
         DrawAfterScopes();

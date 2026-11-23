@@ -116,12 +116,25 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(int w in new[]{1280,47
  Check(!SettingsRuntime.RouteByContents&&UnifiedSettingsGui.ActionEnabled(SettingsAction.ContentRouting),"default off, independent of make-room "+key);
  Click(routeControl);Check(SettingsRuntime.RouteByContents&&SettingsRuntime.Config!.Saved["StoragePageRoutingByContents"]=="True","routing override persists "+key);
  Draw("page-routing-"+key+"-on");
+ var nameControl=UnifiedSettingsGui.Bounds(SettingsAction.ReferenceTabNames);Rect nameHint=View("page-name-hint");
+ var nameTexts=Ops().Where(o=>(string?)o["kind"]=="text").ToArray();
+ var nameCaption=nameTexts.Single(o=>(string?)o["text"]==SettingsRuntime.ReferenceTabNamesCaption);
+ var nameLines=nameTexts.Where(o=>Within(OpRect(o),nameHint)).OrderBy(o=>OpRect(o).y).ToArray();
+ Check(SettingsRuntime.ReferenceTabNames&&UnifiedSettingsGui.ActionEnabled(SettingsAction.ReferenceTabNames),"name routing defaults on when parent enabled "+key);
+ Check(Clean(string.Concat(nameLines.Select(o=>(string?)o["text"])))==Clean(SettingsRuntime.ReferenceTabNamesHint),"full persistent name-routing description "+key);
+ Check(Within(OpRect(nameCaption),nameControl)&&Within(nameControl,panel)&&Within(nameHint,panel),"name-routing controls visible "+key);
+ Check(nameLines.Append(nameCaption).All(o=>GlyphWidth((string)o["text"]!,(int)o["size"]!)<=OpRect(o).width+.11f),"name-routing glyphs fit "+key);
+ Check(routeHint.y+routeHint.height<=nameControl.y+.1f&&nameControl.y+nameControl.height<=nameHint.y+.1f&&nameHint.y+nameHint.height<=after.y+.1f,"name routing no overlap "+key);
+ Click(nameControl);Check(!SettingsRuntime.ReferenceTabNames&&SettingsRuntime.Config!.Saved["StoragePageRoutingTabNames"]=="False","name choice persisted "+key);
+ SettingsRuntime.SetRouteByContents(false);Draw("tab-names-"+key+"-disabled");
+ Click(nameControl);Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.ReferenceTabNames)&&!SettingsRuntime.ReferenceTabNames,"disabled child retains saved choice "+key);
+ SettingsRuntime.SetRouteByContents(true);Draw();
  Click(child);Check(!SettingsRuntime.IncludeHiddenPages,"disabled hit does not update configuration "+key);
  SettingsRuntime.SetAutoInsert(true);Inspect(true);
  Click(child);Check(SettingsRuntime.IncludeHiddenPages,"actual mouse click opts in "+key);
  Check(SettingsRuntime.Config!.Saved["SmartInsertHiddenPagesOptIn"]=="True","explicit opt-in persisted "+key);
  gui.Activate(SettingsAction.Defaults);
- Check(!SettingsRuntime.IncludeHiddenPages&&!SettingsRuntime.AutoInsert&&!SettingsRuntime.RouteByContents,"restore defaults leaves auto settings unchecked "+key);
+ Check(!SettingsRuntime.IncludeHiddenPages&&!SettingsRuntime.AutoInsert&&!SettingsRuntime.RouteByContents&&SettingsRuntime.ReferenceTabNames,"restore defaults leaves auto settings unchecked "+key);
 }
 GUIStyle.MeasureText=null;mod.OnDisable();Console.WriteLine($"SETTINGS_VISUAL PASS checks={checks}/{checks} languages=3 scales=1,0.8 minFont=10 hiddenLocales=3 hiddenViewport=1280x720 hiddenScale=0.8 configUnchanged=True hover=True disabled=True controls=True exit=0");
 

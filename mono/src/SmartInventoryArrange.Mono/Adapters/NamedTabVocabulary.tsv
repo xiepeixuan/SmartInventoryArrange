@@ -1,0 +1,2099 @@
+# kind	ItemId-or-tag	source	language	word
+fallback	-	colloquial	en	everything else
+fallback	-	colloquial	en	misc
+fallback	-	colloquial	en	miscellaneous
+fallback	-	colloquial	en	other
+fallback	-	colloquial	en	others
+category	ALCOHOL	colloquial	en	alcohol
+category	ALCOHOL	colloquial	en	beverage
+category	ALCOHOL	colloquial	en	booze
+category	ALCOHOL	colloquial	en	drink
+category	ALCOHOL	colloquial	en	liquor
+category	AMMUNITION	colloquial	en	ammo
+category	AMMUNITION	colloquial	en	bullet
+category	AMMUNITION	colloquial	en	munition
+category	BASIC_MATERIAL	colloquial	en	crafting
+category	BASIC_MATERIAL	colloquial	en	material
+category	BASIC_MATERIAL	colloquial	en	raw materials
+category	BREVAGE	colloquial	en	beverage
+category	BREVAGE	colloquial	en	drink
+category	ENERGY_CELL	colloquial	en	battery
+category	FIREARM	colloquial	en	armory
+category	FIREARM	colloquial	en	armoury
+category	FIREARM	colloquial	en	firearm
+category	FIREARM	colloquial	en	gun
+category	FIREARM	colloquial	en	weapon
+category	FOOD	colloquial	en	eats
+category	FOOD	colloquial	en	food
+category	FOOD	colloquial	en	groceries
+category	FOOD	colloquial	en	meal
+category	FRESH_FOOD	colloquial	en	fresh food
+category	FRESH_FOOD	colloquial	en	fruit
+category	FRESH_FOOD	colloquial	en	produce
+category	MATERIAL	colloquial	en	crafting
+category	MATERIAL	colloquial	en	material
+category	MATERIAL	colloquial	en	raw materials
+category	MEDICAL	colloquial	en	first aid
+category	MEDICAL	colloquial	en	med
+category	MEDICAL	colloquial	en	medication
+category	MEDICAL	colloquial	en	medicine
+category	MEDICAL_TOOL	colloquial	en	first aid
+category	MEDICAL_TOOL	colloquial	en	med
+category	MEDICAL_TOOL	colloquial	en	medication
+category	MEDICAL_TOOL	colloquial	en	medicine
+category	MELEE_WEAPON	colloquial	en	armory
+category	MELEE_WEAPON	colloquial	en	armoury
+category	MELEE_WEAPON	colloquial	en	weapon
+category	MODIFIED_SEED	colloquial	en	seed
+category	MUNITION	colloquial	en	ammo
+category	MUNITION	colloquial	en	bullet
+category	MUNITION	colloquial	en	munition
+category	REFINED_MATERIAL	colloquial	en	crafting
+category	REFINED_MATERIAL	colloquial	en	material
+category	REFINED_MATERIAL	colloquial	en	raw materials
+category	SEED	colloquial	en	seed
+category	WATER	colloquial	en	beverage
+category	WATER	colloquial	en	drink
+category	WATER	colloquial	en	drinking water
+category	WATER_RATION	colloquial	en	beverage
+category	WATER_RATION	colloquial	en	drink
+category	WATER_RATION	colloquial	en	drinking water
+category	WEAPON	colloquial	en	armory
+category	WEAPON	colloquial	en	armoury
+category	WEAPON	colloquial	en	weapon
+item	internal_springs	colloquial	en	internal spring
+item	internal_springs	colloquial	en	spring
+item	internal_springs_improved	colloquial	en	internal spring
+item	internal_springs_improved	colloquial	en	spring
+fallback	-	colloquial	ru	другое
+fallback	-	colloquial	ru	остальное
+fallback	-	colloquial	ru	прочее
+fallback	-	colloquial	ru	разное
+category	ALCOHOL	colloquial	ru	алкоголь
+category	ALCOHOL	colloquial	ru	напитки
+category	ALCOHOL	colloquial	ru	напиток
+category	ALCOHOL	colloquial	ru	питье
+category	ALCOHOL	colloquial	ru	питьё
+category	ALCOHOL	colloquial	ru	спиртное
+category	AMMUNITION	colloquial	ru	боеприпасы
+category	AMMUNITION	colloquial	ru	патрон
+category	AMMUNITION	colloquial	ru	патроны
+category	AMMUNITION	colloquial	ru	пули
+category	BASIC_MATERIAL	colloquial	ru	материал
+category	BASIC_MATERIAL	colloquial	ru	материалы
+category	BASIC_MATERIAL	colloquial	ru	сырье
+category	BASIC_MATERIAL	colloquial	ru	сырьё
+category	BREVAGE	colloquial	ru	напитки
+category	BREVAGE	colloquial	ru	напиток
+category	BREVAGE	colloquial	ru	питье
+category	BREVAGE	colloquial	ru	питьё
+category	ENERGY_CELL	colloquial	ru	аккумулятор
+category	ENERGY_CELL	colloquial	ru	батареи
+category	ENERGY_CELL	colloquial	ru	батарея
+category	ENERGY_CELL	colloquial	ru	элементы питания
+category	FIREARM	colloquial	ru	огнестрел
+category	FIREARM	colloquial	ru	оружейная
+category	FIREARM	colloquial	ru	оружие
+category	FIREARM	colloquial	ru	пушки
+category	FIREARM	colloquial	ru	стволы
+category	FOOD	colloquial	ru	еда
+category	FOOD	colloquial	ru	пища
+category	FOOD	colloquial	ru	провизия
+category	FOOD	colloquial	ru	продукты
+category	FRESH_FOOD	colloquial	ru	овощи
+category	FRESH_FOOD	colloquial	ru	свежая еда
+category	FRESH_FOOD	colloquial	ru	фрукт
+category	FRESH_FOOD	colloquial	ru	фрукты
+category	MATERIAL	colloquial	ru	материал
+category	MATERIAL	colloquial	ru	материалы
+category	MATERIAL	colloquial	ru	сырье
+category	MATERIAL	colloquial	ru	сырьё
+category	MEDICAL	colloquial	ru	аптечка
+category	MEDICAL	colloquial	ru	лекарства
+category	MEDICAL	colloquial	ru	мед
+category	MEDICAL	colloquial	ru	медикаменты
+category	MEDICAL	colloquial	ru	медицина
+category	MEDICAL_TOOL	colloquial	ru	аптечка
+category	MEDICAL_TOOL	colloquial	ru	лекарства
+category	MEDICAL_TOOL	colloquial	ru	мед
+category	MEDICAL_TOOL	colloquial	ru	медикаменты
+category	MEDICAL_TOOL	colloquial	ru	медицина
+category	MELEE_WEAPON	colloquial	ru	оружейная
+category	MELEE_WEAPON	colloquial	ru	оружие
+category	MODIFIED_SEED	colloquial	ru	семена
+category	MODIFIED_SEED	colloquial	ru	семя
+category	MUNITION	colloquial	ru	боеприпасы
+category	MUNITION	colloquial	ru	патрон
+category	MUNITION	colloquial	ru	патроны
+category	MUNITION	colloquial	ru	пули
+category	REFINED_MATERIAL	colloquial	ru	материал
+category	REFINED_MATERIAL	colloquial	ru	материалы
+category	REFINED_MATERIAL	colloquial	ru	сырье
+category	REFINED_MATERIAL	colloquial	ru	сырьё
+category	SEED	colloquial	ru	семена
+category	SEED	colloquial	ru	семя
+category	WATER	colloquial	ru	вода
+category	WATER	colloquial	ru	воду
+category	WATER	colloquial	ru	напитки
+category	WATER	colloquial	ru	напиток
+category	WATER	colloquial	ru	питье
+category	WATER	colloquial	ru	питьевая вода
+category	WATER	colloquial	ru	питьё
+category	WATER_RATION	colloquial	ru	вода
+category	WATER_RATION	colloquial	ru	воду
+category	WATER_RATION	colloquial	ru	напитки
+category	WATER_RATION	colloquial	ru	напиток
+category	WATER_RATION	colloquial	ru	питье
+category	WATER_RATION	colloquial	ru	питьевая вода
+category	WATER_RATION	colloquial	ru	питьё
+category	WEAPON	colloquial	ru	оружейная
+category	WEAPON	colloquial	ru	оружие
+item	internal_springs	colloquial	ru	пружин
+item	internal_springs	colloquial	ru	пружина
+item	internal_springs	colloquial	ru	пружины
+item	internal_springs_improved	colloquial	ru	пружин
+item	internal_springs_improved	colloquial	ru	пружина
+item	internal_springs_improved	colloquial	ru	пружины
+fallback	-	colloquial	zh	兜底
+fallback	-	colloquial	zh	其他
+fallback	-	colloquial	zh	其余
+fallback	-	colloquial	zh	其它
+fallback	-	colloquial	zh	其餘
+fallback	-	colloquial	zh	杂
+fallback	-	colloquial	zh	杂物
+fallback	-	colloquial	zh	杂项
+fallback	-	colloquial	zh	雜
+fallback	-	colloquial	zh	雜物
+fallback	-	colloquial	zh	雜項
+category	ALCOHOL	colloquial	zh	喝
+category	ALCOHOL	colloquial	zh	喝的
+category	ALCOHOL	colloquial	zh	酒
+category	ALCOHOL	colloquial	zh	酒水
+category	ALCOHOL	colloquial	zh	飲品
+category	ALCOHOL	colloquial	zh	飲料
+category	ALCOHOL	colloquial	zh	饮品
+category	ALCOHOL	colloquial	zh	饮料
+category	AMMUNITION	colloquial	zh	子弹
+category	AMMUNITION	colloquial	zh	子彈
+category	AMMUNITION	colloquial	zh	弹
+category	AMMUNITION	colloquial	zh	弹药
+category	AMMUNITION	colloquial	zh	彈
+category	AMMUNITION	colloquial	zh	彈藥
+category	BASIC_MATERIAL	colloquial	zh	原料
+category	BASIC_MATERIAL	colloquial	zh	建材
+category	BASIC_MATERIAL	colloquial	zh	材料
+category	BASIC_MATERIAL	colloquial	zh	素材
+category	BREVAGE	colloquial	zh	喝
+category	BREVAGE	colloquial	zh	喝的
+category	BREVAGE	colloquial	zh	飲品
+category	BREVAGE	colloquial	zh	飲料
+category	BREVAGE	colloquial	zh	饮品
+category	BREVAGE	colloquial	zh	饮料
+category	ENERGY_CELL	colloquial	zh	电池
+category	ENERGY_CELL	colloquial	zh	電池
+category	FIREARM	colloquial	zh	兵器
+category	FIREARM	colloquial	zh	枪
+category	FIREARM	colloquial	zh	枪械
+category	FIREARM	colloquial	zh	槍
+category	FIREARM	colloquial	zh	槍械
+category	FIREARM	colloquial	zh	武器
+category	FOOD	colloquial	zh	主食
+category	FOOD	colloquial	zh	吃
+category	FOOD	colloquial	zh	吃喝
+category	FOOD	colloquial	zh	吃的
+category	FOOD	colloquial	zh	粮
+category	FOOD	colloquial	zh	粮食
+category	FOOD	colloquial	zh	糧
+category	FOOD	colloquial	zh	食
+category	FOOD	colloquial	zh	食品
+category	FRESH_FOOD	colloquial	zh	果蔬
+category	FRESH_FOOD	colloquial	zh	水果
+category	FRESH_FOOD	colloquial	zh	生鮮
+category	FRESH_FOOD	colloquial	zh	生鲜
+category	MATERIAL	colloquial	zh	原料
+category	MATERIAL	colloquial	zh	建材
+category	MATERIAL	colloquial	zh	材料
+category	MATERIAL	colloquial	zh	素材
+category	MEDICAL	colloquial	zh	医疗
+category	MEDICAL	colloquial	zh	医药
+category	MEDICAL	colloquial	zh	药
+category	MEDICAL	colloquial	zh	药品
+category	MEDICAL	colloquial	zh	药水
+category	MEDICAL	colloquial	zh	藥
+category	MEDICAL	colloquial	zh	藥品
+category	MEDICAL	colloquial	zh	藥水
+category	MEDICAL	colloquial	zh	醫療
+category	MEDICAL	colloquial	zh	醫藥
+category	MEDICAL_TOOL	colloquial	zh	医疗
+category	MEDICAL_TOOL	colloquial	zh	医药
+category	MEDICAL_TOOL	colloquial	zh	药
+category	MEDICAL_TOOL	colloquial	zh	药品
+category	MEDICAL_TOOL	colloquial	zh	药水
+category	MEDICAL_TOOL	colloquial	zh	藥
+category	MEDICAL_TOOL	colloquial	zh	藥品
+category	MEDICAL_TOOL	colloquial	zh	藥水
+category	MEDICAL_TOOL	colloquial	zh	醫療
+category	MEDICAL_TOOL	colloquial	zh	醫藥
+category	MELEE_WEAPON	colloquial	zh	兵器
+category	MELEE_WEAPON	colloquial	zh	武器
+category	MODIFIED_SEED	colloquial	zh	种子
+category	MODIFIED_SEED	colloquial	zh	種子
+category	MUNITION	colloquial	zh	子弹
+category	MUNITION	colloquial	zh	子彈
+category	MUNITION	colloquial	zh	弹
+category	MUNITION	colloquial	zh	弹药
+category	MUNITION	colloquial	zh	彈
+category	MUNITION	colloquial	zh	彈藥
+category	REFINED_MATERIAL	colloquial	zh	原料
+category	REFINED_MATERIAL	colloquial	zh	建材
+category	REFINED_MATERIAL	colloquial	zh	材料
+category	REFINED_MATERIAL	colloquial	zh	素材
+category	SEED	colloquial	zh	种子
+category	SEED	colloquial	zh	種子
+category	WATER	colloquial	zh	喝
+category	WATER	colloquial	zh	喝的
+category	WATER	colloquial	zh	水
+category	WATER	colloquial	zh	飲品
+category	WATER	colloquial	zh	飲料
+category	WATER	colloquial	zh	飲水
+category	WATER	colloquial	zh	饮品
+category	WATER	colloquial	zh	饮料
+category	WATER	colloquial	zh	饮水
+category	WATER_RATION	colloquial	zh	喝
+category	WATER_RATION	colloquial	zh	喝的
+category	WATER_RATION	colloquial	zh	水
+category	WATER_RATION	colloquial	zh	飲品
+category	WATER_RATION	colloquial	zh	飲料
+category	WATER_RATION	colloquial	zh	飲水
+category	WATER_RATION	colloquial	zh	饮品
+category	WATER_RATION	colloquial	zh	饮料
+category	WATER_RATION	colloquial	zh	饮水
+category	WEAPON	colloquial	zh	兵器
+category	WEAPON	colloquial	zh	武器
+item	internal_springs	colloquial	zh	內部彈簧
+item	internal_springs	colloquial	zh	内部弹簧
+item	internal_springs	colloquial	zh	弹簧
+item	internal_springs	colloquial	zh	弹簧组
+item	internal_springs	colloquial	zh	彈簧
+item	internal_springs	colloquial	zh	彈簧組
+item	internal_springs_improved	colloquial	zh	內部彈簧
+item	internal_springs_improved	colloquial	zh	内部弹簧
+item	internal_springs_improved	colloquial	zh	弹簧
+item	internal_springs_improved	colloquial	zh	弹簧组
+item	internal_springs_improved	colloquial	zh	彈簧
+item	internal_springs_improved	colloquial	zh	彈簧組
+category	ACCESS_CARD	game-category	en	Access Card
+category	ALARM_MODULE	game-category	en	Alarm Module
+category	ALCOHOL	game-category	en	Alcohol
+category	AMMUNITION	game-category	en	Ammunition
+category	ARMOR	game-category	en	Armor
+category	ART	game-category	en	Art
+category	BASIC_MATERIAL	game-category	en	Basic Material
+category	BREVAGE	game-category	en	Beverage
+category	CHEMICAL_SUPPLIES	game-category	en	Chemical Supply
+category	CONTRABAND	game-category	en	Contraband
+category	DOCUMENT	game-category	en	Document
+category	ENERGY_CELL	game-category	en	Energy Cell
+category	EVAPORATOR_MODULE	game-category	en	Evaporator Module
+category	FARMING_SUPPLIES	game-category	en	Farming Supply
+category	FILTER	game-category	en	Filter
+category	FIREARM	game-category	en	Firearm
+category	FOOD	game-category	en	Food
+category	FRESH_FOOD	game-category	en	Fresh Food
+category	GUN_MOD	game-category	en	Gun Mod
+category	HIGHEND	game-category	en	High-End
+category	HOUSEHOLD_GOOD	game-category	en	Household Good
+category	HYDROPONIC_MODULE	game-category	en	Hydroponic Module
+category	JUNK	game-category	en	Junk
+category	LOTTERY	game-category	en	Lottery
+category	LOWTECH	game-category	en	Low-Tech
+category	LUXURY_ITEM	game-category	en	Luxury Item
+category	MACHINE	game-category	en	Machine
+category	MAKESHIFT	game-category	en	Makeshift
+category	MATERIAL	game-category	en	Material
+category	MEDICAL	game-category	en	Medical
+category	MEDICAL_TOOL	game-category	en	Medical Tool
+category	MELEE_WEAPON	game-category	en	Melee Weapon
+category	MIDLINE	game-category	en	Midline
+category	MODDABLE	game-category	en	Moddable
+category	MODIFIED_SEED	game-category	en	Modified Seed
+category	MODULE	game-category	en	Modules
+category	MUNITION	game-category	en	Munition
+category	NARCOTIC	game-category	en	Narcotic
+category	NODE	game-category	en	Node
+category	NOT_FOR_RESALE	game-category	en	Not For Resale
+category	ORGAN	game-category	en	Organ
+category	OXYGEN_SUPPLY	game-category	en	Oxygen Supply
+category	POISON	game-category	en	Poison
+category	PRINTER_MODULE	game-category	en	Printer Module
+category	PROCESSED_FOOD	game-category	en	Processed Food
+category	RARE	game-category	en	Rare
+category	REFINED_MATERIAL	game-category	en	Refined Material
+category	RESTRICTED_1	game-category	en	Restricted I
+category	RESTRICTED_2	game-category	en	Restricted II
+category	RESTRICTED_3	game-category	en	Restricted III
+category	SEED	game-category	en	Seed
+category	STORAGE	game-category	en	Storage
+category	SUBSTANCE	game-category	en	Substance
+category	SUPPLY_CRATE	game-category	en	Supply Crate
+category	TOOL	game-category	en	Tool
+category	TREAT	game-category	en	Treat
+category	WATER	game-category	en	Water
+category	WATER_PURIFICATION_SUPPLY	game-category	en	Water Purification Supply
+category	WATER_RATION	game-category	en	Water Ration
+category	WEAPON	game-category	en	Weapon
+category	ACCESS_CARD	game-category	ru	Карта доступа
+category	ALARM_MODULE	game-category	ru	Модуль сигнализации
+category	ALCOHOL	game-category	ru	Алкоголь
+category	AMMUNITION	game-category	ru	Боеприпасы
+category	ARMOR	game-category	ru	Броня
+category	ART	game-category	ru	Предмет искусства
+category	BASIC_MATERIAL	game-category	ru	Обычный материал
+category	BREVAGE	game-category	ru	Напиток
+category	CHEMICAL_SUPPLIES	game-category	ru	Химические припасы
+category	CONTRABAND	game-category	ru	Контрабанда
+category	DOCUMENT	game-category	ru	Документ
+category	ENERGY_CELL	game-category	ru	Энергоэлемент
+category	EVAPORATOR_MODULE	game-category	ru	Модуль испарителя
+category	FARMING_SUPPLIES	game-category	ru	Сельскохозяйственные припасы
+category	FILTER	game-category	ru	Фильтр
+category	FIREARM	game-category	ru	Огнестрельное оружие
+category	FOOD	game-category	ru	Еда
+category	FRESH_FOOD	game-category	ru	Свежие продукты
+category	GUN_MOD	game-category	ru	Модификация для оружия
+category	HIGHEND	game-category	ru	Высокотехнологичное устройство
+category	HOUSEHOLD_GOOD	game-category	ru	Предмет быта
+category	HYDROPONIC_MODULE	game-category	ru	Модуль гидропоники
+category	JUNK	game-category	ru	Хлам
+category	LOTTERY	game-category	ru	Лотерея
+category	LOWTECH	game-category	ru	Низкотехнологичное устройство
+category	LUXURY_ITEM	game-category	ru	Предмет роскоши
+category	MACHINE	game-category	ru	Устройство
+category	MAKESHIFT	game-category	ru	Самопал
+category	MATERIAL	game-category	ru	Материал
+category	MEDICAL	game-category	ru	Лекарство
+category	MEDICAL_TOOL	game-category	ru	Медицинский инструмент
+category	MELEE_WEAPON	game-category	ru	Оружие ближнего боя
+category	MIDLINE	game-category	ru	Среднее качество
+category	MODDABLE	game-category	ru	Можно модифицировать
+category	MODIFIED_SEED	game-category	ru	Модифицированные семена
+category	MODULE	game-category	ru	Модули
+category	MUNITION	game-category	ru	Военное снаряжение
+category	NARCOTIC	game-category	ru	Наркотик
+category	NODE	game-category	ru	Узел
+category	NOT_FOR_RESALE	game-category	ru	Не для перепродажи
+category	ORGAN	game-category	ru	Орган
+category	OXYGEN_SUPPLY	game-category	ru	Кислород
+category	POISON	game-category	ru	Яд
+category	PRINTER_MODULE	game-category	ru	Модуль принтера
+category	PROCESSED_FOOD	game-category	ru	Переработанные продукты
+category	RARE	game-category	ru	Редкость
+category	REFINED_MATERIAL	game-category	ru	Очищенный материал
+category	RESTRICTED_1	game-category	ru	С ограниченным доступом I
+category	RESTRICTED_2	game-category	ru	С ограниченным доступом II
+category	RESTRICTED_3	game-category	ru	С ограниченным доступом III
+category	SEED	game-category	ru	Семена
+category	STORAGE	game-category	ru	Хранилище
+category	SUBSTANCE	game-category	ru	Вещество
+category	SUPPLY_CRATE	game-category	ru	Ящик с припасами
+category	TOOL	game-category	ru	Инструмент
+category	TREAT	game-category	ru	Угощение
+category	WATER	game-category	ru	Вода
+category	WATER_PURIFICATION_SUPPLY	game-category	ru	Припасы для очистки воды
+category	WATER_RATION	game-category	ru	Порция воды
+category	WEAPON	game-category	ru	Оружие
+category	ACCESS_CARD	game-category	zh	识别卡
+category	ALARM_MODULE	game-category	zh	警报模组
+category	ALCOHOL	game-category	zh	酒精
+category	AMMUNITION	game-category	zh	弹药
+category	ARMOR	game-category	zh	护甲
+category	ART	game-category	zh	艺术品
+category	BASIC_MATERIAL	game-category	zh	基础材料
+category	BREVAGE	game-category	zh	饮料
+category	CHEMICAL_SUPPLIES	game-category	zh	化学用品
+category	CONTRABAND	game-category	zh	违禁品
+category	DOCUMENT	game-category	zh	文档
+category	ENERGY_CELL	game-category	zh	能量电池
+category	EVAPORATOR_MODULE	game-category	zh	蒸馏器模组
+category	FARMING_SUPPLIES	game-category	zh	农业用品
+category	FILTER	game-category	zh	过滤器
+category	FIREARM	game-category	zh	枪械
+category	FOOD	game-category	zh	食物
+category	FRESH_FOOD	game-category	zh	新鲜食物
+category	GUN_MOD	game-category	zh	枪械模组
+category	HIGHEND	game-category	zh	高端
+category	HOUSEHOLD_GOOD	game-category	zh	日用品
+category	HYDROPONIC_MODULE	game-category	zh	水培模组
+category	JUNK	game-category	zh	垃圾
+category	LOTTERY	game-category	zh	彩票
+category	LOWTECH	game-category	zh	低科技
+category	LUXURY_ITEM	game-category	zh	奢侈品
+category	MACHINE	game-category	zh	机器
+category	MAKESHIFT	game-category	zh	简易自制
+category	MATERIAL	game-category	zh	材料
+category	MEDICAL	game-category	zh	医疗品
+category	MEDICAL_TOOL	game-category	zh	医疗工具
+category	MELEE_WEAPON	game-category	zh	近战武器
+category	MIDLINE	game-category	zh	中级
+category	MODDABLE	game-category	zh	可改装
+category	MODIFIED_SEED	game-category	zh	改良种子
+category	MODULE	game-category	zh	模组
+category	MUNITION	game-category	zh	军需品
+category	NARCOTIC	game-category	zh	麻醉品
+category	NODE	game-category	zh	节点
+category	NOT_FOR_RESALE	game-category	zh	非卖品
+category	ORGAN	game-category	zh	器官
+category	OXYGEN_SUPPLY	game-category	zh	氧气供应
+category	POISON	game-category	zh	毒药
+category	PRINTER_MODULE	game-category	zh	打印机模组
+category	PROCESSED_FOOD	game-category	zh	加工食品
+category	RARE	game-category	zh	稀有
+category	REFINED_MATERIAL	game-category	zh	精炼材料
+category	RESTRICTED_1	game-category	zh	一级管制
+category	RESTRICTED_2	game-category	zh	二级管制
+category	RESTRICTED_3	game-category	zh	三级管制
+category	SEED	game-category	zh	种子
+category	STORAGE	game-category	zh	储藏
+category	SUBSTANCE	game-category	zh	烟酒类
+category	SUPPLY_CRATE	game-category	zh	物资箱
+category	TOOL	game-category	zh	工具
+category	TREAT	game-category	zh	零食
+category	WATER	game-category	zh	水
+category	WATER_PURIFICATION_SUPPLY	game-category	zh	净水用品
+category	WATER_RATION	game-category	zh	水配给
+category	WEAPON	game-category	zh	武器
+item	100ml_cylinder	game-item	en	100ml Graduated Cylinder
+item	1ml_dropper	game-item	en	1ml Dropper
+item	25ml_cylinder	game-item	en	25ml Graduated Cylinder
+item	50ml_cylinder	game-item	en	50ml Graduated Cylinder
+item	5ml_dropper	game-item	en	5ml Dropper
+item	advanced_flux_agent	game-item	en	Flux Smelting Agent (Advanced)
+item	alarm_module_transmitter	game-item	en	Alarm Transmitter Module
+item	aloe_vera	game-item	en	Aloe Vera Branch
+item	aloe_vera_gel	game-item	en	Bottle of Aloe Vera Gel
+item	ammo_box	game-item	en	Ammo Box (Unpackaged)
+item	ammo_display	game-item	en	Ammo Display
+item	animal_cage	game-item	en	Animal Cage
+item	antique_grenade	game-item	en	Antique Fragmentation Grenade
+item	aquascan	game-item	en	AquaScan
+item	armor_lining	game-item	en	Kotton Lining
+item	armor_titan10	game-item	en	Titanite Serie X Armor Plate
+item	armor_titan10h	game-item	en	Titanite Serie X (H) Armor Plate
+item	armor_titan10l	game-item	en	Titanite Serie X (L) Armor Plate
+item	armor_titan10s	game-item	en	Titanite Serie X (S) Armor Plate
+item	armor_titan9	game-item	en	Titanite Serie IX Armor Plate
+item	aug_chip	game-item	en	Augmentation Chip
+item	aug_id_guide	game-item	en	Augmented Identification Guide
+item	aug_scanner	game-item	en	Aug Scanner
+item	auto_butcher	game-item	en	Auto Butcher
+item	back_inv_save_bag	game-item	en	Back Inv Save Bag
+item	backpack_large	game-item	en	Backpack (Large)
+item	backpack_large_military	game-item	en	Large Military Backpack
+item	backpack_large_modular	game-item	en	Large Modular Backpack
+item	backpack_medium	game-item	en	Backpack (Basic)
+item	backpack_medium_military	game-item	en	Backpack (Army-Issue)
+item	backpack_medium_modular	game-item	en	Modular Backpack
+item	backpack_small	game-item	en	Backpack (Small)
+item	backpack_small_modular	game-item	en	Small Modular Backpack
+item	bandage_item	game-item	en	Basic Bandage
+item	barrel	game-item	en	Attachable Extended Barrel
+item	beerCase	game-item	en	Red Imp Beer Case
+item	beis_icecream	game-item	en	Bei's Premium Vanilla Icecream
+item	bicarsole_pill_bottle	game-item	en	Bicarsole Pill Bottle
+item	bipod	game-item	en	Bipod
+item	birth_control_pill	game-item	en	Birth Control Pill
+item	black_injector	game-item	en	Synaprest Injector
+item	black_lamp	game-item	en	Black Lamp
+item	blank_keycard	game-item	en	Disposable Keycard (Blank)
+item	blank_module	game-item	en	Blank Module
+item	blender	game-item	en	Blender
+item	blood_bag	game-item	en	Blood Bag
+item	bloomberry_seed	game-item	en	Bloomberry Seed
+item	blue_blood_bag	game-item	en	Bag of "Blue Blood"
+item	bottle_hot_sauce	game-item	en	Hot Sauce
+item	bottle_printer	game-item	en	Bottle Printer
+item	bottled_water	game-item	en	Bottle of Water (Standard)
+item	bottled_water_premium	game-item	en	Bottle of Spring Water
+item	box_cutter	game-item	en	Box Cutter
+item	box_dispenser	game-item	en	Box Dispenser
+item	box_nail	game-item	en	Box of nails
+item	box_tampon	game-item	en	Box of PAX Tampons
+item	business_permit	game-item	en	Business Permit
+item	c4	game-item	en	Plastic Explosive
+item	c4_set	game-item	en	Plastic Explosive (Armed)
+item	caffeine_pill	game-item	en	Caffeine Pill
+item	canister_mbs	game-item	en	MBS Nerve Gas
+item	card_brewer	game-item	en	Business Card (Red Imp Brewery)
+item	card_chem	game-item	en	Business Card (Chemist)
+item	card_mining	game-item	en	Business Card (GP Mining Coop)
+item	card_pharma	game-item	en	Business Card (Pharmacist)
+item	card_rev	game-item	en	Business Card (Green)
+item	cassette1	game-item	en	Music Cassette - Perseverance (Pristine)
+item	cassette10	game-item	en	Music Cassette - Long Star River (Pristine)
+item	cassette10d	game-item	en	Music Cassette - Long Star River (Corrupted)
+item	cassette10l	game-item	en	Music Cassette - Long Star River (Damaged)
+item	cassette11	game-item	en	Music Cassette - Deluge (Pristine)
+item	cassette11d	game-item	en	Music Cassette - Deluge (Corrupted)
+item	cassette11l	game-item	en	Music Cassette - Deluge (Damaged)
+item	cassette12	game-item	en	Music Cassette - Spellsinger Radio Edition (Pristine)
+item	cassette12d	game-item	en	Music Cassette - Spellsinger Radio Edition (Corrupted)
+item	cassette12l	game-item	en	Music Cassette - Spellsinger Radio Edition (Damaged)
+item	cassette13	game-item	en	Music Cassette - Golden Lotus (Pristine)
+item	cassette13d	game-item	en	Music Cassette - Golden Lotus (Corrupted)
+item	cassette13l	game-item	en	Music Cassette - Golden Lotus (Damaged)
+item	cassette14	game-item	en	Music Cassette - Junkyard Jockey (Pristine)
+item	cassette14d	game-item	en	Music Cassette - Junkyard Jockey (Corrupted)
+item	cassette14l	game-item	en	Music Cassette - Junkyard Jockey (Damaged)
+item	cassette1d	game-item	en	Music Cassette - Perseverance (Corrupted)
+item	cassette1l	game-item	en	Music Cassette - Perseverance (Damaged)
+item	cassette2	game-item	en	Music Cassette - Datasphere (Pristine)
+item	cassette2d	game-item	en	Music Cassette - Datasphere (Corrupted)
+item	cassette2l	game-item	en	Music Cassette - Datasphere (Damaged)
+item	cassette3	game-item	en	Music Cassette - High Stakes (Pristine)
+item	cassette3d	game-item	en	Music Cassette - High Stakes (Corrupted)
+item	cassette3l	game-item	en	Music Cassette - High Stakes (Damaged)
+item	cassette4	game-item	en	Music Cassette - Stardust (Pristine)
+item	cassette4d	game-item	en	Music Cassette - Stardust (Corrupted)
+item	cassette4l	game-item	en	Music Cassette - Stardust (Damaged)
+item	cassette5	game-item	en	Music Cassette - Afterglow (Pristine)
+item	cassette5d	game-item	en	Music Cassette - Afterglow (Corrupted)
+item	cassette5l	game-item	en	Music Cassette - Afterglow (Damaged)
+item	cassette6	game-item	en	Music Cassette - Spaceflight (Pristine)
+item	cassette6d	game-item	en	Music Cassette - Spaceflight (Corrupted)
+item	cassette6l	game-item	en	Music Cassette - Spaceflight (Damaged)
+item	cassette7	game-item	en	Music Cassette - Dark Matter (Pristine)
+item	cassette7d	game-item	en	Music Cassette - Dark Matter (Corrupted)
+item	cassette7l	game-item	en	Music Cassette - Dark Matter (Damaged)
+item	cassette8	game-item	en	Music Cassette - A Bao A Qu (Pristine)
+item	cassette8d	game-item	en	Music Cassette - A Bao A Qu (Corrupted)
+item	cassette8l	game-item	en	Music Cassette - A Bao A Qu (Damaged)
+item	cassette9	game-item	en	Music Cassette - The Wailing (Pristine)
+item	cassette9d	game-item	en	Music Cassette - The Wailing (Corrupted)
+item	cassette9l	game-item	en	Music Cassette - The Wailing (Damaged)
+item	cassette_player	game-item	en	Cassette Player
+item	cat_bar	game-item	en	Cat Chocolate Bar
+item	caviar	game-item	en	Caviar
+item	chem_finisher	game-item	en	Chem Finisher
+item	chem_module	game-item	en	Chemical Equipment Module
+item	chem_scanner	game-item	en	Composition Spectrometer
+item	chemistry_guide	game-item	en	Chemistry Manual
+item	cigarette_color	game-item	en	Hemingway Color Checker
+item	cigarette_guide	game-item	en	Hemingway Identification Guide
+item	cmd_keycard	game-item	en	Disposable Keycard (Command)
+item	codebook	game-item	en	Codebook
+item	coffee_bean	game-item	en	Coffee Beans
+item	combat_knife	game-item	en	Combat Knife
+item	combat_machete	game-item	en	Combat Machete
+item	common_chemical	game-item	en	Chemical Supplies (Common)
+item	common_electronic	game-item	en	Electronic Parts (Common)
+item	common_medical	game-item	en	Medical Supplies (Common)
+item	common_ore	game-item	en	Metal Ore
+item	compensator	game-item	en	Compensator
+item	crowbar	game-item	en	Crowbar
+item	crypto_module_cmd	game-item	en	Cryptographic Desequencer Chip (Command)
+item	crypto_module_eng	game-item	en	Cryptographic Desequencer Chip (Engineering)
+item	crypto_module_med	game-item	en	Cryptographic Desequencer Chip (Medical)
+item	crypto_module_sec	game-item	en	Cryptographic Desequencer Chip (Security)
+item	crypto_module_ser	game-item	en	Cryptographic Desequencer Chip (Service)
+item	crypto_module_sup	game-item	en	Cryptographic Desequencer Chip (Supply)
+item	cup_noodle	game-item	en	Instant Ramen
+item	current_converter	game-item	en	Current Converter
+item	deal_maker	game-item	en	Deal Maker
+item	debris_pile1	game-item	en	Pile of Debris
+item	debris_pile2	game-item	en	Pile of Debris
+item	debris_pile3	game-item	en	Pile of Debris
+item	deed	game-item	en	Deed
+item	desequencer	game-item	en	Cryptographic Desequencer
+item	dossier	game-item	en	Dossier
+item	drain	game-item	en	Water Drain
+item	dream_cap	game-item	en	Dream Cap
+item	dream_cap_seed	game-item	en	Dream Cap Spores
+item	dream_dust	game-item	en	Vial of "Dream Dust"
+item	eel_fillet	game-item	en	Eel Fillet
+item	empty_beer_bottle	game-item	en	Empty Beer Bottle
+item	energy_credit	game-item	en	Energy Cell
+item	energy_credit_breeder	game-item	en	Self Charging Energy Cell
+item	energy_credit_dis	game-item	en	Disposable Battery
+item	energy_credit_ext	game-item	en	Energy Cell (Mk. II)
+item	energy_credit_hyp	game-item	en	Hypertech Power Cell
+item	energy_drink	game-item	en	Energy Drink
+item	eng_box	game-item	en	Engineering Foundry Supply Crate
+item	eng_keycard	game-item	en	Disposable Keycard (Engineering)
+item	evaporator	game-item	en	Evaporator
+item	evaporator_module_solvent_recovery	game-item	en	Evaporator Solvent Recovery Module
+item	evidence_box	game-item	en	Security Department Evidence Locker
+item	exchange_directive	game-item	en	Underground Exchange Directive
+item	exotic_fuel	game-item	en	Exotic Fuel Cell
+item	expedition_box	game-item	en	Expedition Supply Box
+item	expedition_log	game-item	en	Expedition Log
+item	fanny_pack	game-item	en	Fanny Pack
+item	fanta_pill	game-item	en	Phanta Pill
+item	farm_module_dream_cap	game-item	en	Dream Cap Neutralizer Hydroponic Module
+item	farm_module_fillerweed_production	game-item	en	Fillerweed Production Hydroponic Module
+item	farm_module_hydroreed_filter	game-item	en	Hydroreed Filter Hydroponic Module
+item	farm_module_kotton_loom	game-item	en	Kotton Auto Loom Hydroponic Module
+item	farm_module_nightmare_cap	game-item	en	Dream Cap Nightmare Hydroponic Module
+item	farm_module_nutrifruit	game-item	en	Nutrifruit Hydroponic Module
+item	farm_module_smuggler	game-item	en	Hydroponic Smuggler Module
+item	fat_meat	game-item	en	Animal Fat
+item	faucet	game-item	en	Water Faucet
+item	feces_large	game-item	en	Animal Feces (Large)
+item	feces_medium	game-item	en	Animal Feces
+item	feces_small	game-item	en	Animal Feces (Small)
+item	fillerweed	game-item	en	Fillerweed
+item	fillerweed_seed	game-item	en	Fillerweed Seed
+item	firstaid_box	game-item	en	First Aid Kit
+item	fish_fillet	game-item	en	Fish Fillet
+item	fish_scrap	game-item	en	Fish Scrap
+item	fixalin_pill_bottle	game-item	en	Fixalin Pill Bottle
+item	flashbang_grenade	game-item	en	Flashbang Grenade
+item	flashlight	game-item	en	Flashlight
+item	flux_agent	game-item	en	Flux Smelting Agent (Basic)
+item	food_stamp	game-item	en	Food Stamp
+item	fridge	game-item	en	Fridge
+item	fuel_guide	game-item	en	Plasma Cartridge Appraisal Guide
+item	furnace	game-item	en	Furnace
+item	furnace_module_blast	game-item	en	Furnace Module (Blast)
+item	furnace_module_junk	game-item	en	Furnace Module (Junk Processing)
+item	galaxy_blend	game-item	en	Galaxy Blend
+item	gamblers_coin	game-item	en	Gambler's Coin
+item	gene_scanner	game-item	en	Gene Scanner
+item	gl	game-item	en	Underbarrel 25mm Grenade Launcher
+item	glass_shard	game-item	en	Glass Shard
+item	glass_shard_shiv	game-item	en	Glass Shiv
+item	glock_receiver	game-item	en	Sentinel Mk. III.
+item	grip	game-item	en	Foregrip
+item	grip_gel	game-item	en	Tactile Memory Grip Gel
+item	gun_part	game-item	en	Gun Parts
+item	gutterflow_pellet	game-item	en	Gutterflow Pellet
+item	hand	game-item	en	Cybernetic Hand
+item	hand_guide	game-item	en	Cybernetic Hand Appraisal Guide
+item	handmade_pistol	game-item	en	Nestfire Compact
+item	handmade_pistol_frame	game-item	en	Nestfire Compact Frame
+item	handnote	game-item	en	Handnote
+item	hatchet	game-item	en	Hatchet
+item	heating_plate	game-item	en	Heating Plate
+item	heavy_handmade_pistol	game-item	en	Ironcraft 10
+item	heavy_handmade_pistol_frame	game-item	en	Ironcraft 10 Frame
+item	heavy_handmade_pistol_s	game-item	en	Ironcraft 10S
+item	heavy_pistol_ammo	game-item	en	10mm Ammunition
+item	heavy_pistol_ammo_nl	game-item	en	10mm Ammunition (Non-Lethal)
+item	heavy_pistol_ammo_p	game-item	en	10mm Ammunition (AP)
+item	hemostatic_agent	game-item	en	Bottle of Hemostatic Powder
+item	hemostatic_bandage_item	game-item	en	Hemostatic Bandage
+item	hidden_save_bag	game-item	en	Hidden Save Bag
+item	hydroponic	game-item	en	Hydroponic System
+item	hydroponic_guide	game-item	en	Hydroponic Farming Manual
+item	hydroreed_filter	game-item	en	Hydroreed Filter
+item	hydroreed_seed	game-item	en	Hydroreed Seed
+item	hypertech_bay	game-item	en	Hypertech Storage Bay
+item	hypertech_electronic	game-item	en	Electronic Parts (Hypertech)
+item	industrial_fish_feed	game-item	en	Industrial Fish Feed
+item	ingot_book	game-item	en	Metallurgy Manual
+item	injector_guide	game-item	en	Immunivax Assessment Guide
+item	inspection_book	game-item	en	Inspection Guide Handbook
+item	intake_hopper	game-item	en	Intake Hopper
+item	intel_sec	game-item	en	Security Record
+item	internal_springs	game-item	en	High Durability Internal Springs
+item	internal_springs_improved	game-item	en	Improved Internal Springs
+item	joe_card	game-item	en	Business Card (Joe Wild)
+item	junk	game-item	en	Junk
+item	kids_backpack	game-item	en	Kid's Backpack
+item	kids_backpack_large	game-item	en	Kid's Backpack (Large)
+item	kitchen_cleaver	game-item	en	Meat Cleaver
+item	kitchen_knife	game-item	en	Kitchen Knife
+item	kotton_fabric	game-item	en	Kotton Fabric
+item	kotton_fiber	game-item	en	Kotton Fiber
+item	kotton_seed	game-item	en	Kotton Seed
+item	labeler	game-item	en	Labeler
+item	labeler_blue	game-item	en	Blue Labeler
+item	large_bottled_water	game-item	en	Bottle of Water (Large)
+item	large_fish_fillet	game-item	en	Large Fish Fillet
+item	large_purple_injector	game-item	en	Immunivax Injector
+item	large_storage_bay	game-item	en	Large Storage Bay
+item	laser	game-item	en	Laser Sight
+item	laser2	game-item	en	Target Acquisition Device
+item	laser_toy	game-item	en	Toy Laser Pointer
+item	li_eat_snackbar	game-item	en	Li-Eat Snack Bar
+item	liquid_luck	game-item	en	Liquid Luck
+item	livestock_feed_dispenser	game-item	en	Livestock Feed Dispenser
+item	loan_contract	game-item	en	Loan Contract
+item	lockpicks	game-item	en	Set of Lockpicks
+item	logo_checker	game-item	en	Republic Logo Checker
+item	lootbox_large	game-item	en	Loots
+item	lootbox_medium	game-item	en	Loots
+item	lootbox_small	game-item	en	Loots
+item	lottery_info	game-item	en	Lower Levels Lottery Information
+item	lottery_ticket	game-item	en	Lottery Ticket
+item	lottery_ticket_old	game-item	en	Old Lottery Ticket
+item	lou_bomb	game-item	en	Armed Plastic Explosive
+item	lou_etched_round	game-item	en	10mm Ammunition
+item	lou_old_orders	game-item	en	Old Republic Orders
+item	luxury_supply_crate	game-item	en	Care Package for Eleanor
+item	machine_bay	game-item	en	Machine Bay
+item	machine_bay_ext	game-item	en	Machine Bay (Expanded)
+item	mag_10mm	game-item	en	10mm Magazine
+item	mag_10mm_ext	game-item	en	Extended 10mm Magazine
+item	mag_10mm_high	game-item	en	High Capacity 10mm Magazine
+item	mag_10mm_smg	game-item	en	10mm SMG Magazine
+item	mag_10mm_smg_box	game-item	en	10mm SMG Box Magazine
+item	mag_10mm_smg_high	game-item	en	10mm High Capacity SMG Magazine
+item	mag_22	game-item	en	.22 Magazine
+item	mag_22_ext	game-item	en	Extended .22 Magazine
+item	mag_22_high	game-item	en	High Capacity .22 Magazine
+item	magnifier	game-item	en	Magnifying Glass
+item	makeshift_reactor	game-item	en	Makeshift Micro Nuclear Reactor
+item	makeshift_storage_bay	game-item	en	Makeshift Storage Bay
+item	marking_pen	game-item	en	Marking Pen
+item	match_barrel	game-item	en	Match Grade Barrel
+item	meal_cap	game-item	en	Meal Cap
+item	meat_scrap	game-item	en	Offal
+item	med_bottle_blue	game-item	en	Bottle of Basic Solution
+item	med_bottle_orange	game-item	en	Bottle of Reducing Agent
+item	med_bottle_red	game-item	en	Bottle of Acidic Solution
+item	med_bottle_small_pink	game-item	en	Bottle of Lipobond Agent
+item	med_bottle_violet	game-item	en	Bottle of N-Methylol Base
+item	med_box	game-item	en	Medical Bay Supply Crate
+item	med_keycard	game-item	en	Disposable Keycard (Medical)
+item	mentor_contract	game-item	en	Lease Agreement
+item	metal_ingot	game-item	en	Metal Ingot
+item	metal_scanner	game-item	en	Scav Scanner
+item	mind_reprogrammer	game-item	en	Mind Reprogrammer
+item	mini_bottle	game-item	en	Bottle of Water (Micro)
+item	mirage_projector	game-item	en	Mirage Projector
+item	module_bay_expansion_kit	game-item	en	Module Bay Expansion Kit
+item	module_extractor	game-item	en	Module Extractor (Basic)
+item	module_extractor_advanced	game-item	en	Module Extractor (Advanced)
+item	moisture_farm	game-item	en	Moisture Farm
+item	molotov_cocktail	game-item	en	Molotov Cocktail
+item	morsel	game-item	en	Morsel
+item	mouse_trap	game-item	en	Mouse Trap
+item	neuroactive_perfume	game-item	en	SYNC Neuroactive Perfume
+item	newspaper	game-item	en	Newspaper
+item	nightmare_cap	game-item	en	Nightmare Cap
+item	nightmare_dust	game-item	en	Vial of "Nightmare Dust"
+item	node_medium	game-item	en	Node (Medium)
+item	node_small	game-item	en	Node (Small)
+item	nuclear_waste	game-item	en	Radioactive Waste
+item	nudka	game-item	en	Nudka
+item	nutrient_tablet	game-item	en	Hydroponic Nutrient Tablet
+item	nutrient_tablet_container	game-item	en	Hydroponic Nutrient Tablet Bottle
+item	nutrifruit	game-item	en	Nutrifruit
+item	nutrifruit_seed	game-item	en	Nutrifruit Seed
+item	nutrifruit_seed_packet	game-item	en	Packet of Nutrifruit Seeds
+item	nuts_metal	game-item	en	Metal Screws
+item	ocutol_pill_bottle	game-item	en	Ocutol Pill Bottle
+item	organ_heart	game-item	en	Heart
+item	organ_kidney	game-item	en	Kidney
+item	organ_liver	game-item	en	Liver
+item	organ_lung	game-item	en	Lung
+item	organ_transport_container	game-item	en	Organ Transport Container
+item	outlet_hopper	game-item	en	Outlet Hopper
+item	oxycodone_pill_bottle	game-item	en	Oxycodone Pill Bottle
+item	pack_condom	game-item	en	Box of REX Condoms
+item	packet_red_cigarette	game-item	en	Pack of Hemingway Cigarettes
+item	paper_towel	game-item	en	Roll of Paper Towels
+item	permit_gun_1	game-item	en	Class I Weapon Permit
+item	permit_gun_2	game-item	en	Class II Weapon Permit
+item	permit_gun_3	game-item	en	Class III Weapon Permit
+item	phagimycin_pill	game-item	en	Phagimycin Pill
+item	phagimycin_pill_bottle	game-item	en	Phagimycin Pill Bottle
+item	pheromone_perfume	game-item	en	L'ESSENCE Pheromone Perfume
+item	pill_bottle	game-item	en	Pill Bottle
+item	pink_alt_injector	game-item	en	Nomore Injector
+item	pink_injector	game-item	en	Oxymore Injector
+item	pipe_weapon	game-item	en	Lead Pipe
+item	pistol_switch	game-item	en	Pistol Auto Sear
+item	plant_analyser	game-item	en	Plant Analyzer
+item	plasma_fuel	game-item	en	Plasma Cartridge
+item	plastic_bag	game-item	en	bag
+item	portable_water_purifier	game-item	en	HydraTech Micro Water Purifier
+item	postit	game-item	en	Postit
+item	pouch_general	game-item	en	Pouch
+item	pouch_general_large	game-item	en	Large Pouch
+item	pouch_hydration	game-item	en	Hydration Pouch
+item	pouch_injector	game-item	en	Injector Pouch
+item	pouch_injector_large	game-item	en	Large Injector Pouch
+item	pouch_injector_large_double	game-item	en	Large Double Stacked Injector Pouch
+item	pouch_medical	game-item	en	Medical Pouch
+item	powerblock	game-item	en	PowerBloc
+item	printed_gun	game-item	en	Liberator 3D Printed Pistol
+item	printer	game-item	en	3D Printer
+item	printer_chip_10_mag	game-item	en	3D Printer Chip (x2 10MM Magazine)
+item	printer_chip_10_mag_ext	game-item	en	3D Printer Chip (x1 Ext. 10MM Mag.)
+item	printer_chip_10_mag_high	game-item	en	3D Printer Chip (x1 High Cap. 10MM Mag.)
+item	printer_chip_22_mag	game-item	en	3D Printer Chip (x2 .22 Magazine)
+item	printer_chip_22_mag_ext	game-item	en	3D Printer Chip (x2 Ext. .22 Mag.)
+item	printer_chip_22_mag_high	game-item	en	3D Printer Chip (x2 High Cap. .22 Mag.)
+item	printer_chip_gun_part	game-item	en	Gun Part 3D Printer Chip
+item	printer_chip_handmade_pistol_frame	game-item	en	Nestfire Compact Frame 3D Printer Chip
+item	printer_chip_hatchet	game-item	en	3D Printer Chip (x4 Hatchet)
+item	printer_chip_heavy_handmade_pistol_frame	game-item	en	Ironcraft 10 Frame 3D Printer Chip
+item	printer_chip_internal_springs_improved	game-item	en	3D Printer Chip (x4 Improved Internal Springs)
+item	printer_chip_kitchen_cleaver	game-item	en	3D Printer Chip (x4 Meat Cleaver)
+item	printer_chip_kitchen_knife	game-item	en	3D Printer Chip (x4 Kitchen Knife)
+item	printer_chip_laser_sight	game-item	en	3D Printer Chip (x2 Laser Sight)
+item	printer_chip_makeshift_rds	game-item	en	3D Printer Chip (x4 Makeshift RDS)
+item	printer_chip_makeshift_toy_laser	game-item	en	3D Printer Chip (x4 Toy Laser Pointer)
+item	printer_chip_pistol	game-item	en	.22 Pistol 3D Printer Chip
+item	printer_chip_pistol_double	game-item	en	3D Printer Chip (x2 .22 Pistol)
+item	printer_chip_rds	game-item	en	3D Printer Chip (x2 RDS)
+item	printer_chip_silencer	game-item	en	3D Printer Chip (x2 Silencer)
+item	printer_chip_small_bottle	game-item	en	3D Printer Chip (x6 Small Plastic Bottle)
+item	printer_module_cnc	game-item	en	Computer Numerical Control Module
+item	printer_module_melee_batch	game-item	en	Melee Batch Module
+item	printer_module_metal	game-item	en	Metal Printer Module
+item	printer_plastic	game-item	en	3D Printing Filament
+item	processed_cheese	game-item	en	Processed Cheese
+item	processed_juice	game-item	en	Puice
+item	processed_meat	game-item	en	Peat
+item	processed_milk	game-item	en	Pilk
+item	procurement_slip	game-item	en	Procurement Slip
+item	pure_white_injector	game-item	en	Naloxgone Injector
+item	rare_electronic	game-item	en	Electronic Parts (Rare)
+item	rare_ore	game-item	en	Rare Metal Ore
+item	ras	game-item	en	Recirculating Aquaculture System
+item	ras_water_tank	game-item	en	RAS Water Tank
+item	rat	game-item	en	Rat
+item	raw_meat	game-item	en	Raw Meat (Standard)
+item	rds	game-item	en	Red Dot Sight
+item	rds_makeshift	game-item	en	Makeshift Red Dot Sight
+item	recharger	game-item	en	Recharger
+item	red_beer	game-item	en	Red Imp Beer
+item	republic_transmitter	game-item	en	Republic Transmitter
+item	restricted_chemical	game-item	en	Chemical Supplies (Restricted)
+item	restricted_medical	game-item	en	Medical Supplies (Restricted)
+item	revolver	game-item	en	Lancewell Revolver
+item	revolver_long	game-item	en	Lancewell 7" Revolver
+item	revolver_short	game-item	en	Lancewell Snub Nose Revolver
+item	revolver_short_tac	game-item	en	Lancewell Snub Nose Tactical
+item	ribwich	game-item	en	Packaged Rib Sandwich
+item	ribwich_guide	game-item	en	Ribwich Appraisal Guide
+item	rubbing_alcohol	game-item	en	Rubbing Alcohol
+item	safe	game-item	en	Safe
+item	salve	game-item	en	Nightingale's Salve
+item	satchel	game-item	en	Satchel (Small)
+item	save_bag	game-item	en	Save Bag
+item	scav_token	game-item	en	Scavenger's Token
+item	sci_keycard	game-item	en	Disposable Keycard (Research)
+item	scrap_metal	game-item	en	Scrap Metal
+item	scratcher	game-item	en	Scratcher Ticket
+item	scratcher_stack	game-item	en	Stack of Scratcher Tickets (5)
+item	screwdriver	game-item	en	Screwdriver
+item	sec_box	game-item	en	Security Department Supply Crate
+item	sec_card	game-item	en	Security Business Card
+item	sec_keycard	game-item	en	Disposable Keycard (Security)
+item	sec_slip	game-item	en	Incident Slip
+item	security_alarm	game-item	en	Alarm System
+item	self_refilling_neuroactive_perfume	game-item	en	SYNC Self-Refilling Neuroactive Perfume
+item	ser_keycard	game-item	en	Disposable Keycard (Service)
+item	serum_green	game-item	en	Livestock Immunity Serum
+item	serum_red	game-item	en	Livestock Steroid Serum
+item	service_box	game-item	en	Service Department Supply Crate
+item	shampoo	game-item	en	Bottle of 4 In 1 Wash
+item	short_stock	game-item	en	Buckler Stock
+item	shotgun	game-item	en	Rampart Dual-Action Shotgun
+item	showcase_save_bag	game-item	en	Hidden Save Bag
+item	sign_expedition	game-item	en	Expedition Sign
+item	sign_firearm	game-item	en	Firearm Neon Sign
+item	sign_firearm_heavy	game-item	en	Heavy Firearm Neon Sign
+item	sign_food	game-item	en	Food Neon Sign
+item	sign_household	game-item	en	Household Item Neon Sign
+item	sign_material	game-item	en	Material Neon Sign
+item	sign_medical	game-item	en	Medical Neon Sign
+item	sign_ruined_machine	game-item	en	Scrap Machine Sign
+item	sign_water	game-item	en	Water Neon Sign
+item	silencer	game-item	en	Suppressor
+item	silencer2	game-item	en	Night Owl Suppressor
+item	silencer_makeshift	game-item	en	Makeshift Suppressor
+item	skincare_cream	game-item	en	ETERNAL Rejuvenation Serum
+item	skinning_knife	game-item	en	Skinning Knife
+item	slip	game-item	en	Slip
+item	small_bottled_water	game-item	en	Bottle of Water (Small)
+item	small_eel_fillet	game-item	en	Small Eel Fillet
+item	small_fish_fillet	game-item	en	Small Fish Fillet
+item	small_morsel	game-item	en	Small Morsel
+item	small_pistol_ammo	game-item	en	.22 SR Ammunition
+item	small_pistol_ammo_nl	game-item	en	.22 SR Ammunition (Non-Lethal)
+item	small_pistol_ammo_p	game-item	en	.22 SR Ammunition (AP)
+item	small_raw_meat	game-item	en	Raw Meat (Small)
+item	smelling_salt	game-item	en	Smelling Salts
+item	smg	game-item	en	Peacemaker Heavy SMG
+item	smoke_grenade	game-item	en	Smoke Grenade
+item	smuggler_bay	game-item	en	Smuggler's Bay
+item	smuggler_bay_mini	game-item	en	Mini Smuggler's Bay
+item	smuggler_bay_mod	game-item	en	Smuggler's Bay (Modified)
+item	soda_red	game-item	en	Soda
+item	sold_save_bag	game-item	en	Hidden Save Bag
+item	spectral_analyser	game-item	en	Spectral Analyser
+item	stamp_guide	game-item	en	Food Stamp Identification Handbook
+item	steel_sheet	game-item	en	Steel Sheet
+item	stock	game-item	en	Guardian Stock
+item	storage_bay	game-item	en	Storage Bay
+item	storage_bay_chem	game-item	en	Chemist Storage Bay
+item	storage_bay_expansion_kit	game-item	en	Storage Bay Expansion Kit
+item	storage_bay_gun	game-item	en	Gunsmith Storage Bay
+item	storage_bay_large	game-item	en	Storage Bay (Extended)
+item	storage_coordinator	game-item	en	Storage Coordinator
+item	stun_baton	game-item	en	Stun Baton
+item	stun_gun	game-item	en	PulseGuard Stun Gun
+item	sturgeon_roe	game-item	en	Sturgeon Roe
+item	sup_keycard	game-item	en	Disposable Keycard (Supply)
+item	surgery_tool	game-item	en	Surgery Toolset
+item	system_capped_neural_core	game-item	en	Neural Core Module (Capped)
+item	system_module_corrupt	game-item	en	Corrupted Module
+item	system_module_eco	game-item	en	Eco Module
+item	system_module_efficiancy	game-item	en	Efficiency Module
+item	system_module_fineness	game-item	en	Refinement Module
+item	system_module_overclock	game-item	en	Overclock Module
+item	system_module_performance	game-item	en	Performance Module
+item	system_module_quality	game-item	en	Quality Module
+item	system_module_ruined	game-item	en	Ruined Module
+item	system_module_streamlining	game-item	en	Streamlining Module
+item	system_uncapped_neural_core	game-item	en	Neural Core Module (Uncapped)
+item	tazer	game-item	en	Tazer
+item	technician_backpack	game-item	en	Technician Backpack
+item	test_gizmo	game-item	en	Test Gizmo
+item	test_water	game-item	en	Test Water
+item	test_water2	game-item	en	Test Water 2 (Blue Base)
+item	test_water3	game-item	en	Test Water 3 (Red Base)
+item	tilapia_skin_graft	game-item	en	Tilapia Skin Graft
+item	tiny_fish_fillet	game-item	en	Tiny Fish Fillet
+item	toilet_paper	game-item	en	Roll of Toilet Paper
+item	toolbox	game-item	en	Toolbox
+item	toothpaste	game-item	en	Tube of Toothpaste
+item	topical_bandage_item	game-item	en	Topical Medication Bandage
+item	trash_pile	game-item	en	Trash Pile
+item	trashcan	game-item	en	Trash Can
+item	trigger_group	game-item	en	Tuned Trigger Group
+item	turbo_booster	game-item	en	Disposable Turbo Booster
+item	turbo_booster_adv	game-item	en	Advanced Turbo Booster
+item	turbo_booster_hypertech	game-item	en	Hypertech Turbo Booster
+item	tutorial_book	game-item	en	Mentor's Handbook
+item	unlicensed_phagimycin_pill	game-item	en	Unlicensed Phagimycin Pill
+item	unlicensed_phagimycin_pill_bottle	game-item	en	Unlicensed Phagimycin Pill Bottle
+item	uv_filter	game-item	en	UV Lamp
+item	vacuum_robot	game-item	en	Cleaner Robot
+item	vending_fountain	game-item	en	Vending Fountain
+item	vending_fountain_core	game-item	en	Vending Fountain Core
+item	vending_machine	game-item	en	Vending Machine
+item	vending_machine_core	game-item	en	Vending Machine Core
+item	wanted_paper	game-item	en	Security Wanted List
+item	water_filter	game-item	en	Water Filter
+item	water_filter_adv	game-item	en	Advanced Water Filter
+item	water_guide	game-item	en	Water Trading Manual
+item	water_jug	game-item	en	Jug of Water
+item	water_pitcher	game-item	en	Water Pitcher
+item	water_purifier	game-item	en	Water Purifier
+item	water_ration	game-item	en	Sealed Water Ration (Standard)
+item	water_ration_small	game-item	en	Sealed Water Ration (Small)
+item	water_tablet	game-item	en	Water Purification Tablet
+item	water_tablet_container	game-item	en	Bottle of Water Purification Tablets
+item	water_tank	game-item	en	Water Tank
+item	water_test_container	game-item	en	Water Testing Kit
+item	water_test_strip	game-item	en	Water Testing Strip
+item	welder	game-item	en	Plasma Cutter
+item	wine_berry	game-item	en	BloomBerry
+item	wine_book	game-item	en	BloomBerry Wine Fermenting Guide
+item	wine_bottle	game-item	en	Wine Bottle
+item	wine_rack	game-item	en	AgeWell
+item	wine_superyeast	game-item	en	Super Yeast
+item	wine_yeast	game-item	en	Yeast
+item	wine_yeast_infinite	game-item	en	Yeast Bioreactor
+item	wine_yeast_red	game-item	en	Synthetic Yeast
+item	wire	game-item	en	Wire
+item	wire_cutter	game-item	en	Wire Cutter
+item	wrench_orange	game-item	en	Wrench
+item	xray_scanner	game-item	en	Portable XRay Scanner
+item	zerochew	game-item	en	ZeroChew Tab
+item	zyanide_pill	game-item	en	Zyanide Pill
+item	100ml_cylinder	game-item	ru	Мерный цилиндр (100 мл)
+item	1ml_dropper	game-item	ru	Пипетка (1 мл)
+item	25ml_cylinder	game-item	ru	Мерный цилиндр (25 мл)
+item	50ml_cylinder	game-item	ru	Мерный цилиндр (50 мл)
+item	5ml_dropper	game-item	ru	Пипетка (5 мл)
+item	advanced_flux_agent	game-item	ru	Флюс для плавки (улучшенный)
+item	alarm_module_transmitter	game-item	ru	Модуль оповещения о тревоге
+item	aloe_vera	game-item	ru	Aloe Vera Branch
+item	aloe_vera_gel	game-item	ru	Bottle of Aloe Vera Gel
+item	ammo_box	game-item	ru	Ammo Box (Unpackaged)
+item	ammo_display	game-item	ru	Счётчик заряда
+item	animal_cage	game-item	ru	Клетка для животных
+item	antique_grenade	game-item	ru	Antique Fragmentation Grenade
+item	aquascan	game-item	ru	Аквасканер
+item	armor_lining	game-item	ru	Подкладка из коттона
+item	armor_titan10	game-item	ru	Titanite Serie X Armor Plate
+item	armor_titan10h	game-item	ru	Titanite Serie X (H) Armor Plate
+item	armor_titan10l	game-item	ru	Titanite Serie X (L) Armor Plate
+item	armor_titan10s	game-item	ru	Titanite Serie X (S) Armor Plate
+item	armor_titan9	game-item	ru	Titanite Serie IX Armor Plate
+item	aug_chip	game-item	ru	Augmentation Chip
+item	aug_id_guide	game-item	ru	Руководство по идентификации аугментированных
+item	aug_scanner	game-item	ru	Сканер аугментики
+item	auto_butcher	game-item	ru	Автобойня
+item	back_inv_save_bag	game-item	ru	Back Inv Save Bag
+item	backpack_large	game-item	ru	Рюкзак (большой)
+item	backpack_large_military	game-item	ru	Большой военный рюкзак
+item	backpack_large_modular	game-item	ru	Large Modular Backpack
+item	backpack_medium	game-item	ru	Рюкзак (обычный)
+item	backpack_medium_military	game-item	ru	Рюкзак (армейский)
+item	backpack_medium_modular	game-item	ru	Modular Backpack
+item	backpack_small	game-item	ru	Рюкзак (маленький)
+item	backpack_small_modular	game-item	ru	Small Modular Backpack
+item	bandage_item	game-item	ru	Обычный бинт
+item	barrel	game-item	ru	Съёмный удлинённый ствол
+item	beerCase	game-item	ru	Ящик пива «Красный бес»
+item	beis_icecream	game-item	ru	Премиальное ванильное мороженое Bei's
+item	bicarsole_pill_bottle	game-item	ru	Bicarsole Pill Bottle
+item	bipod	game-item	ru	Сошка
+item	birth_control_pill	game-item	ru	Противозачаточные таблетки
+item	black_injector	game-item	ru	Инъектор Синапреста
+item	black_lamp	game-item	ru	Чёрная лампа
+item	blank_keycard	game-item	ru	Одноразовая ключ-карта (пустая)
+item	blank_module	game-item	ru	Пустой модуль
+item	blender	game-item	ru	Блендер
+item	blood_bag	game-item	ru	Пакет с кровью
+item	bloomberry_seed	game-item	ru	Семена цветоягоды
+item	blue_blood_bag	game-item	ru	Пакет с «голубой кровью»
+item	bottle_hot_sauce	game-item	ru	Острый соус
+item	bottle_printer	game-item	ru	Бутылочный принтер
+item	bottled_water	game-item	ru	Бутылка воды (средняя)
+item	bottled_water_premium	game-item	ru	Бутылка родниковой воды
+item	box_cutter	game-item	ru	Канцелярский нож
+item	box_dispenser	game-item	ru	Box Dispenser
+item	box_nail	game-item	ru	Box of nails
+item	box_tampon	game-item	ru	Коробка тампонов PAX
+item	business_permit	game-item	ru	Разрешение на ведение бизнеса
+item	c4	game-item	ru	Пластичная взрывчатка
+item	c4_set	game-item	ru	Пластичная взрывчатка (взведённая)
+item	caffeine_pill	game-item	ru	Таблетка кофеина
+item	canister_mbs	game-item	ru	Нервно-паралитический газ МБС
+item	card_brewer	game-item	ru	Визитка пивоварни «Красный бес»
+item	card_chem	game-item	ru	Визитка химика
+item	card_mining	game-item	ru	Визитка кооператива GP Mining
+item	card_pharma	game-item	ru	Визитка фармацевта
+item	card_rev	game-item	ru	Зелёная визитка
+item	cassette1	game-item	ru	Кассета с музыкой — Perseverance (в безупречном состоянии)
+item	cassette10	game-item	ru	Кассета с музыкой — Long Star River (в безупречном состоянии)
+item	cassette10d	game-item	ru	Кассета с музыкой — Long Star River (испорченная)
+item	cassette10l	game-item	ru	Кассета с музыкой — Long Star River (повреждённая)
+item	cassette11	game-item	ru	Кассета с музыкой — Deluge (в безупречном состоянии)
+item	cassette11d	game-item	ru	Кассета с музыкой — Deluge (испорченная)
+item	cassette11l	game-item	ru	Кассета с музыкой — Deluge (повреждённая)
+item	cassette12	game-item	ru	Кассета с музыкой — Spellsinger Radio Edition (в безупречном состоянии)
+item	cassette12d	game-item	ru	Кассета с музыкой — Spellsinger Radio Edition (испорченная)
+item	cassette12l	game-item	ru	Кассета с музыкой — Spellsinger Radio Edition (повреждённая)
+item	cassette13	game-item	ru	Кассета с музыкой — Golden Lotus (в безупречном состоянии)
+item	cassette13d	game-item	ru	Кассета с музыкой — Golden Lotus (испорченная)
+item	cassette13l	game-item	ru	Кассета с музыкой — Golden Lotus (повреждённая)
+item	cassette14	game-item	ru	Кассета с музыкой — Junkyard Jockey (в безупречном состоянии)
+item	cassette14d	game-item	ru	Кассета с музыкой — Junkyard Jockey (испорченная)
+item	cassette14l	game-item	ru	Кассета с музыкой — Junkyard Jockey (повреждённая)
+item	cassette1d	game-item	ru	Кассета с музыкой — Perseverance (испорченная)
+item	cassette1l	game-item	ru	Кассета с музыкой — Perseverance (повреждённая)
+item	cassette2	game-item	ru	Кассета с музыкой — Datasphere (в безупречном состоянии)
+item	cassette2d	game-item	ru	Кассета с музыкой — Datasphere (испорченная)
+item	cassette2l	game-item	ru	Кассета с музыкой — Datasphere (повреждённая)
+item	cassette3	game-item	ru	Кассета с музыкой — High Stakes (в безупречном состоянии)
+item	cassette3d	game-item	ru	Кассета с музыкой — High Stakes (испорченная)
+item	cassette3l	game-item	ru	Кассета с музыкой — High Stakes (повреждённая)
+item	cassette4	game-item	ru	Кассета с музыкой — Stardust (в безупречном состоянии)
+item	cassette4d	game-item	ru	Кассета с музыкой — Stardust (испорченная)
+item	cassette4l	game-item	ru	Кассета с музыкой — Stardust (повреждённая)
+item	cassette5	game-item	ru	Кассета с музыкой — Afterglow (в безупречном состоянии)
+item	cassette5d	game-item	ru	Кассета с музыкой — Afterglow (испорченная)
+item	cassette5l	game-item	ru	Кассета с музыкой — Afterglow (повреждённая)
+item	cassette6	game-item	ru	Кассета с музыкой — Spaceflight (в безупречном состоянии)
+item	cassette6d	game-item	ru	Кассета с музыкой — Spaceflight (испорченная)
+item	cassette6l	game-item	ru	Кассета с музыкой — Spaceflight (повреждённая)
+item	cassette7	game-item	ru	Кассета с музыкой — Dark Matter (в безупречном состоянии)
+item	cassette7d	game-item	ru	Кассета с музыкой — Dark Matter (испорченная)
+item	cassette7l	game-item	ru	Кассета с музыкой — Dark Matter (повреждённая)
+item	cassette8	game-item	ru	Кассета с музыкой — A Bao A Qu (в безупречном состоянии)
+item	cassette8d	game-item	ru	Кассета с музыкой — A Bao A Qu (испорченная)
+item	cassette8l	game-item	ru	Кассета с музыкой — A Bao A Qu (повреждённая)
+item	cassette9	game-item	ru	Кассета с музыкой — The Wailing (в безупречном состоянии)
+item	cassette9d	game-item	ru	Кассета с музыкой — The Wailing (испорченная)
+item	cassette9l	game-item	ru	Кассета с музыкой — The Wailing (повреждённая)
+item	cassette_player	game-item	ru	Кассетный проигрыватель
+item	cat_bar	game-item	ru	Шоколадный батончик CAT
+item	caviar	game-item	ru	Икра
+item	chem_finisher	game-item	ru	Упаковщик химической продукции
+item	chem_module	game-item	ru	Модуль для химического оборудования
+item	chem_scanner	game-item	ru	Спектрометр
+item	chemistry_guide	game-item	ru	Руководство по химии
+item	cigarette_color	game-item	ru	Цветовая шкала для проверки сигарет HEMINGWAY
+item	cigarette_guide	game-item	ru	Руководство по оценке сигарет HEMINGWAY
+item	cmd_keycard	game-item	ru	Одноразовая ключ-карта руководства станции
+item	codebook	game-item	ru	Codebook
+item	coffee_bean	game-item	ru	Кофейные зёрна
+item	combat_knife	game-item	ru	Боевой нож
+item	combat_machete	game-item	ru	Боевое мачете
+item	common_chemical	game-item	ru	Химические припасы (обычные)
+item	common_electronic	game-item	ru	Электронные компоненты (обычные)
+item	common_medical	game-item	ru	Медицинские припасы (обычные)
+item	common_ore	game-item	ru	Металлическая руда
+item	compensator	game-item	ru	Компенсатор
+item	crowbar	game-item	ru	Лом
+item	crypto_module_cmd	game-item	ru	Чип для криптографического десеквенсора (руководство станции)
+item	crypto_module_eng	game-item	ru	Чип для криптографического десеквенсора (Инженерный отдел)
+item	crypto_module_med	game-item	ru	Чип для криптографического десеквенсора (Медицинский отдел)
+item	crypto_module_sec	game-item	ru	Чип для криптографического десеквенсора (Служба безопасности)
+item	crypto_module_ser	game-item	ru	Чип для криптографического десеквенсора (Отдел обслуживания)
+item	crypto_module_sup	game-item	ru	Чип для криптографического десеквенсора (Отдел поставок)
+item	cup_noodle	game-item	ru	Лапша быстрого приготовления
+item	current_converter	game-item	ru	Преобразователь тока
+item	deal_maker	game-item	ru	Deal Maker
+item	debris_pile1	game-item	ru	Куча мусора
+item	debris_pile2	game-item	ru	Куча мусора
+item	debris_pile3	game-item	ru	Куча мусора
+item	deed	game-item	ru	Право собственности
+item	desequencer	game-item	ru	Криптографический десеквенсор
+item	dossier	game-item	ru	Папка
+item	drain	game-item	ru	Слив
+item	dream_cap	game-item	ru	Сонник
+item	dream_cap_seed	game-item	ru	Споры сонника
+item	dream_dust	game-item	ru	Флакон «пыли сновидений»
+item	eel_fillet	game-item	ru	Филе угря
+item	empty_beer_bottle	game-item	ru	Пустая пивная бутылка
+item	energy_credit	game-item	ru	Энергоэлемент
+item	energy_credit_breeder	game-item	ru	Самозарядный энергоэлемент
+item	energy_credit_dis	game-item	ru	Одноразовая батарея
+item	energy_credit_ext	game-item	ru	Энергоэлемент второго поколения
+item	energy_credit_hyp	game-item	ru	Гипертех-энергоячейка
+item	energy_drink	game-item	ru	Энергетик
+item	eng_box	game-item	ru	Ящик с припасами для инженерной мастерской
+item	eng_keycard	game-item	ru	Одноразовая ключ-карта инженера
+item	evaporator	game-item	ru	Испаритель
+item	evaporator_module_solvent_recovery	game-item	ru	Модуль восстановления растворителя для испарителя
+item	evidence_box	game-item	ru	Ящик для вещдоков Службы безопасности
+item	exchange_directive	game-item	ru	Директива Подземного обменника
+item	exotic_fuel	game-item	ru	Exotic Fuel Cell
+item	expedition_box	game-item	ru	Ящик с припасами для экспедиции
+item	expedition_log	game-item	ru	Экспедиционный журнал
+item	fanny_pack	game-item	ru	Поясная сумка
+item	fanta_pill	game-item	ru	Таблетка Фенты
+item	farm_module_dream_cap	game-item	ru	Модуль нейтрализации сонников
+item	farm_module_fillerweed_production	game-item	ru	Модуль для производства набей-травы
+item	farm_module_hydroreed_filter	game-item	ru	Модуль с фильтром из гидротростника
+item	farm_module_kotton_loom	game-item	ru	Автоматический ткацкий станок для коттона
+item	farm_module_nightmare_cap	game-item	ru	Модуль кошмаризации сонников
+item	farm_module_nutrifruit	game-item	ru	Модуль для выращивания нутрифруктов
+item	farm_module_smuggler	game-item	ru	Модуль контрабандиста-гидропонщика
+item	fat_meat	game-item	ru	Животный жир
+item	faucet	game-item	ru	Водопроводный кран
+item	feces_large	game-item	ru	Экскременты животных (большая куча)
+item	feces_medium	game-item	ru	Помёт животных
+item	feces_small	game-item	ru	Экскременты животных (маленькая кучка)
+item	fillerweed	game-item	ru	Набей-трава
+item	fillerweed_seed	game-item	ru	Семена набей-травы
+item	firstaid_box	game-item	ru	First Aid Kit
+item	fish_fillet	game-item	ru	Рыбное филе
+item	fish_scrap	game-item	ru	Рыбные отходы
+item	fixalin_pill_bottle	game-item	ru	Fixalin Pill Bottle
+item	flashbang_grenade	game-item	ru	Светошумовая граната
+item	flashlight	game-item	ru	Фонарик
+item	flux_agent	game-item	ru	Флюс для плавки (обычный)
+item	food_stamp	game-item	ru	Продуктовая карточка
+item	fridge	game-item	ru	Холодильник
+item	fuel_guide	game-item	ru	Руководство по оценке плазменных картриджей
+item	furnace	game-item	ru	Горн
+item	furnace_module_blast	game-item	ru	Модуль для горна (поддув)
+item	furnace_module_junk	game-item	ru	Модуль для горна (переработка хлама)
+item	galaxy_blend	game-item	ru	Паста «Галактика»
+item	gamblers_coin	game-item	ru	Монета игрока
+item	gene_scanner	game-item	ru	Генетический сканер
+item	gl	game-item	ru	Подствольный 25-мм гранатомёт
+item	glass_shard	game-item	ru	Осколок стекла
+item	glass_shard_shiv	game-item	ru	Самодельный стеклянный ножик
+item	glock_receiver	game-item	ru	Sentinel Mk. III.
+item	grip	game-item	ru	Передняя рукоятка
+item	grip_gel	game-item	ru	Накладки из геля с памятью формы
+item	gun_part	game-item	ru	Детали оружия
+item	gutterflow_pellet	game-item	ru	Канализационные гранулы
+item	hand	game-item	ru	Кибернетическая рука
+item	hand_guide	game-item	ru	Руководство по оценке кибернетической руки
+item	handmade_pistol	game-item	ru	Nestfire Compact
+item	handmade_pistol_frame	game-item	ru	Рама Nestfire Compact
+item	handnote	game-item	ru	Заметка
+item	hatchet	game-item	ru	Топорик
+item	heating_plate	game-item	ru	Термоплита
+item	heavy_handmade_pistol	game-item	ru	Айронкрафт 10
+item	heavy_handmade_pistol_frame	game-item	ru	Рама Айронкрафт 10
+item	heavy_handmade_pistol_s	game-item	ru	Ironcraft 10S
+item	heavy_pistol_ammo	game-item	ru	Патроны калибра 10 мм
+item	heavy_pistol_ammo_nl	game-item	ru	Нелетальные патроны калибра 10 мм
+item	heavy_pistol_ammo_p	game-item	ru	Патроны 10 мм (бронебойные)
+item	hemostatic_agent	game-item	ru	Bottle of Hemostatic Powder
+item	hemostatic_bandage_item	game-item	ru	Гемостатический бинт
+item	hidden_save_bag	game-item	ru	Hidden Save Bag
+item	hydroponic	game-item	ru	Гидропонная система
+item	hydroponic_guide	game-item	ru	Инструкция по гидропонному фермерству
+item	hydroreed_filter	game-item	ru	Фильтр из гидротростника
+item	hydroreed_seed	game-item	ru	Семена гидротростника
+item	hypertech_bay	game-item	ru	Гипертех-шкаф
+item	hypertech_electronic	game-item	ru	Электронные компоненты (гипертех)
+item	industrial_fish_feed	game-item	ru	Корм промышленного производства для рыб
+item	ingot_book	game-item	ru	Инструкция по металлургии
+item	injector_guide	game-item	ru	Руководство по оценке инъекторов Иммунивакса
+item	inspection_book	game-item	ru	Inspection Guide Handbook
+item	intake_hopper	game-item	ru	Приёмный бункер
+item	intel_sec	game-item	ru	Документ Службы безопасности
+item	internal_springs	game-item	ru	Высокопрочные внутренние пружины
+item	internal_springs_improved	game-item	ru	Улучшенные внутренние пружины
+item	joe_card	game-item	ru	Визитка Джо Уайлда
+item	junk	game-item	ru	Хлам
+item	kids_backpack	game-item	ru	Детский рюкзак
+item	kids_backpack_large	game-item	ru	Детский рюкзак (большой)
+item	kitchen_cleaver	game-item	ru	Топорик для мяса
+item	kitchen_knife	game-item	ru	Кухонный нож
+item	kotton_fabric	game-item	ru	Коттоновая ткань
+item	kotton_fiber	game-item	ru	Коттоновое волокно
+item	kotton_seed	game-item	ru	Семена коттона
+item	labeler	game-item	ru	Принтер этикеток
+item	labeler_blue	game-item	ru	Синий принтер этикеток
+item	large_bottled_water	game-item	ru	Бутылка воды (большая)
+item	large_fish_fillet	game-item	ru	Большое рыбное филе
+item	large_purple_injector	game-item	ru	Инъектор Иммунивакса
+item	large_storage_bay	game-item	ru	Large Storage Bay
+item	laser	game-item	ru	Лазерный прицел
+item	laser2	game-item	ru	Устройство захвата цели
+item	laser_toy	game-item	ru	Игрушечная лазерная указка
+item	li_eat_snackbar	game-item	ru	Батончик Li-Eat
+item	liquid_luck	game-item	ru	Жидкая удача
+item	livestock_feed_dispenser	game-item	ru	Кормушка для скота
+item	loan_contract	game-item	ru	Loan Contract
+item	lockpicks	game-item	ru	Set of Lockpicks
+item	logo_checker	game-item	ru	Образец символа Республики
+item	lootbox_large	game-item	ru	Loots
+item	lootbox_medium	game-item	ru	Loots
+item	lootbox_small	game-item	ru	Loots
+item	lottery_info	game-item	ru	Информация о лотерее Нижних уровней
+item	lottery_ticket	game-item	ru	Лотерейный билет
+item	lottery_ticket_old	game-item	ru	Старый лотерейный билет
+item	lou_bomb	game-item	ru	Активированная пластичная взрывчатка
+item	lou_etched_round	game-item	ru	Патроны калибра 10 мм
+item	lou_old_orders	game-item	ru	Старый приказ Республики
+item	luxury_supply_crate	game-item	ru	Посылка для Элеоноры
+item	machine_bay	game-item	ru	Хранилище для устройств
+item	machine_bay_ext	game-item	ru	Хранилище для устройств (увеличенное)
+item	mag_10mm	game-item	ru	Магазин 10 мм
+item	mag_10mm_ext	game-item	ru	Увеличенный магазин 10 мм
+item	mag_10mm_high	game-item	ru	Магазин большой ёмкости 10 мм
+item	mag_10mm_smg	game-item	ru	Магазин для ПП 10 мм
+item	mag_10mm_smg_box	game-item	ru	Коробчатый магазин для ПП 10 мм
+item	mag_10mm_smg_high	game-item	ru	Магазин большой ёмкости для ПП 10 мм
+item	mag_22	game-item	ru	Магазин .22
+item	mag_22_ext	game-item	ru	Увеличенный магазин .22
+item	mag_22_high	game-item	ru	Магазин большой ёмкости .22
+item	magnifier	game-item	ru	Увеличительное стекло
+item	makeshift_reactor	game-item	ru	Маленький самодельный ядерный реактор
+item	makeshift_storage_bay	game-item	ru	Самодельный шкаф
+item	marking_pen	game-item	ru	Маркер
+item	match_barrel	game-item	ru	Матчевый ствол
+item	meal_cap	game-item	ru	Съедобник
+item	meat_scrap	game-item	ru	Субпродукты
+item	med_bottle_blue	game-item	ru	Бутылка щелочного раствора
+item	med_bottle_orange	game-item	ru	Бутылка восстановителя
+item	med_bottle_red	game-item	ru	Бутылка кислотного раствора
+item	med_bottle_small_pink	game-item	ru	Бутылка жиросвязывающего агента
+item	med_bottle_violet	game-item	ru	Бутылка N-метилолового основания
+item	med_box	game-item	ru	Ящик с припасами для медицинского отсека
+item	med_keycard	game-item	ru	Одноразовая ключ-карта медработника
+item	mentor_contract	game-item	ru	Договор аренды
+item	metal_ingot	game-item	ru	Слиток металла
+item	metal_scanner	game-item	ru	Сканер мусора
+item	mind_reprogrammer	game-item	ru	Перепрограмматор разума
+item	mini_bottle	game-item	ru	Бутылка воды (микро)
+item	mirage_projector	game-item	ru	Проектор «Мираж»
+item	module_bay_expansion_kit	game-item	ru	Набор расширения отсека для модулей
+item	module_extractor	game-item	ru	Извлекатель модулей (обычный)
+item	module_extractor_advanced	game-item	ru	Извлекатель модулей (улучшенный)
+item	moisture_farm	game-item	ru	Конденсатор влаги
+item	molotov_cocktail	game-item	ru	Molotov Cocktail
+item	morsel	game-item	ru	Кусочек
+item	mouse_trap	game-item	ru	Мышеловка
+item	neuroactive_perfume	game-item	ru	Нейроактивные духи SYNC
+item	newspaper	game-item	ru	Газета
+item	nightmare_cap	game-item	ru	Кошмарник
+item	nightmare_dust	game-item	ru	Флакон «пыли кошмаров»
+item	node_medium	game-item	ru	Узел (средний)
+item	node_small	game-item	ru	Узел (малый)
+item	nuclear_waste	game-item	ru	Радиоактивные отходы
+item	nudka	game-item	ru	Нудка
+item	nutrient_tablet	game-item	ru	Таблетка удобрения для гидропоники
+item	nutrient_tablet_container	game-item	ru	Флакон таблеток удобрения для гидропоники
+item	nutrifruit	game-item	ru	Нутрифрукты
+item	nutrifruit_seed	game-item	ru	Семена нутрифруктов
+item	nutrifruit_seed_packet	game-item	ru	Пакет семян нутрифрукта
+item	nuts_metal	game-item	ru	Металлические винты
+item	ocutol_pill_bottle	game-item	ru	Ocutol Pill Bottle
+item	organ_heart	game-item	ru	Heart
+item	organ_kidney	game-item	ru	Kidney
+item	organ_liver	game-item	ru	Liver
+item	organ_lung	game-item	ru	Lung
+item	organ_transport_container	game-item	ru	Organ Transport Container
+item	outlet_hopper	game-item	ru	Выпускной бункер
+item	oxycodone_pill_bottle	game-item	ru	Oxycodone Pill Bottle
+item	pack_condom	game-item	ru	Пачка презервативов REX
+item	packet_red_cigarette	game-item	ru	Пачка сигарет HEMINGWAY
+item	paper_towel	game-item	ru	Рулон бумажных полотенец
+item	permit_gun_1	game-item	ru	Разрешение на оружие 1-го класса
+item	permit_gun_2	game-item	ru	Разрешение на оружие 2-го класса
+item	permit_gun_3	game-item	ru	Разрешение на оружие 3-го класса
+item	phagimycin_pill	game-item	ru	Таблетка фагимицина
+item	phagimycin_pill_bottle	game-item	ru	Phagimycin Pill Bottle
+item	pheromone_perfume	game-item	ru	Духи с феромонами L'ESSENCE
+item	pill_bottle	game-item	ru	Pill Bottle
+item	pink_alt_injector	game-item	ru	Инъектор Оксинета
+item	pink_injector	game-item	ru	Инъектор Оксимора
+item	pipe_weapon	game-item	ru	Свинцовая труба
+item	pistol_switch	game-item	ru	Шептало автоматического огня для пистолета
+item	plant_analyser	game-item	ru	Анализатор растений
+item	plasma_fuel	game-item	ru	Плазменный картридж
+item	plastic_bag	game-item	ru	bag
+item	portable_water_purifier	game-item	ru	Миниатюрный очиститель воды от HydraTech
+item	postit	game-item	ru	Стикер
+item	pouch_general	game-item	ru	Pouch
+item	pouch_general_large	game-item	ru	Large Pouch
+item	pouch_hydration	game-item	ru	Hydration Pouch
+item	pouch_injector	game-item	ru	Injector Pouch
+item	pouch_injector_large	game-item	ru	Large Injector Pouch
+item	pouch_injector_large_double	game-item	ru	Large Double Stacked Injector Pouch
+item	pouch_medical	game-item	ru	Medical Pouch
+item	powerblock	game-item	ru	Силовой блок
+item	printed_gun	game-item	ru	Напечатанный на 3D-принтере пистолет «Освободитель»
+item	printer	game-item	ru	3D-принтер
+item	printer_chip_10_mag	game-item	ru	Чип для 3D-принтера (2 магазина 10 мм)
+item	printer_chip_10_mag_ext	game-item	ru	Чип для 3D-принтера (1 увеличенный магазин 10 мм)
+item	printer_chip_10_mag_high	game-item	ru	Чип для 3D-принтера (1 магазин 10 мм большой ёмкости)
+item	printer_chip_22_mag	game-item	ru	Чип для 3D-принтера (2 магазина .22)
+item	printer_chip_22_mag_ext	game-item	ru	Чип для 3D-принтера (2 увеличенных магазина .22)
+item	printer_chip_22_mag_high	game-item	ru	Чип для 3D-принтера (2 магазина .22 большой ёмкости)
+item	printer_chip_gun_part	game-item	ru	Чип для 3D-принтера (детали оружия)
+item	printer_chip_handmade_pistol_frame	game-item	ru	Чип для 3D-принтера (рама Nestfire Compact)
+item	printer_chip_hatchet	game-item	ru	Чип для 3D-принтера (4 топорика)
+item	printer_chip_heavy_handmade_pistol_frame	game-item	ru	Чип для 3D-принтера (рама Айронкрафт 10)
+item	printer_chip_internal_springs_improved	game-item	ru	Чип для 3D-принтера (4 комплекта улучшенных внутренних пружин)
+item	printer_chip_kitchen_cleaver	game-item	ru	Чип для 3D-принтера (4 топорика для мяса)
+item	printer_chip_kitchen_knife	game-item	ru	Чип для 3D-принтера (4 кухонных ножа)
+item	printer_chip_laser_sight	game-item	ru	Чип для 3D-принтера (2 лазерных прицела)
+item	printer_chip_makeshift_rds	game-item	ru	Чип для 3D-принтера (4 самодельных коллиматорных прицела)
+item	printer_chip_makeshift_toy_laser	game-item	ru	Чип для 3D-принтера (4 игрушечные лазерные указки)
+item	printer_chip_pistol	game-item	ru	Чип для 3D-принтера (пистолет калибра .22)
+item	printer_chip_pistol_double	game-item	ru	Чип для 3D-принтера. (2пистолета калибра .22)
+item	printer_chip_rds	game-item	ru	Чип для 3D-принтера (2 коллиматорных прицела)
+item	printer_chip_silencer	game-item	ru	Чип для 3D-принтера (2 глушителя)
+item	printer_chip_small_bottle	game-item	ru	Чип для 3D-принтера (6 маленьких пластиковых бутылок)
+item	printer_module_cnc	game-item	ru	Модуль числового программного управления
+item	printer_module_melee_batch	game-item	ru	Модуль увеличения партии холодного оружия
+item	printer_module_metal	game-item	ru	Модуль печати из металла
+item	printer_plastic	game-item	ru	Нить для 3D-принтера
+item	processed_cheese	game-item	ru	Переработанный сыр
+item	processed_juice	game-item	ru	PUICE
+item	processed_meat	game-item	ru	PEAT
+item	processed_milk	game-item	ru	PILK
+item	procurement_slip	game-item	ru	Записка с заказом
+item	pure_white_injector	game-item	ru	Инъектор Нелоксона
+item	rare_electronic	game-item	ru	Электронные компоненты (редкие)
+item	rare_ore	game-item	ru	Редкая металлическая руда
+item	ras	game-item	ru	Система замкнутого цикла для аквакультуры
+item	ras_water_tank	game-item	ru	Бак для СЗЦ
+item	rat	game-item	ru	Крыса
+item	raw_meat	game-item	ru	Кусок сырого мяса
+item	rds	game-item	ru	Коллиматорный прицел
+item	rds_makeshift	game-item	ru	Самодельный коллиматорный прицел
+item	recharger	game-item	ru	Зарядник
+item	red_beer	game-item	ru	Пиво «Красный бес»
+item	republic_transmitter	game-item	ru	Передатчик Республики
+item	restricted_chemical	game-item	ru	Химические припасы (ограниченного доступа)
+item	restricted_medical	game-item	ru	Медицинские припасы (ограниченного доступа)
+item	revolver	game-item	ru	Револьвер «Лансвелл»
+item	revolver_long	game-item	ru	Lancewell 7" Revolver
+item	revolver_short	game-item	ru	Lancewell Snub Nose Revolver
+item	revolver_short_tac	game-item	ru	Lancewell Snub Nose Tactical
+item	ribwich	game-item	ru	Сэндвич RIBWICH в упаковке
+item	ribwich_guide	game-item	ru	Руководство по оценке сэндвичей RIBWICH
+item	rubbing_alcohol	game-item	ru	Медицинский спирт
+item	safe	game-item	ru	Safe
+item	salve	game-item	ru	Сестринская мазь
+item	satchel	game-item	ru	Сумка через плечо (маленькая)
+item	save_bag	game-item	ru	Save Bag
+item	scav_token	game-item	ru	Значок мусорщика
+item	sci_keycard	game-item	ru	Одноразовая ключ-карта исследователя
+item	scrap_metal	game-item	ru	Металлолом
+item	scratcher	game-item	ru	Лотерейный билет
+item	scratcher_stack	game-item	ru	Стопка лотерейных билетов (5 шт.)
+item	screwdriver	game-item	ru	Отвёртка
+item	sec_box	game-item	ru	Ящик с припасами Службы безопасности
+item	sec_card	game-item	ru	Security Business Card
+item	sec_keycard	game-item	ru	Одноразовая ключ-карта Службы безопасности
+item	sec_slip	game-item	ru	Талон с данными об инциденте
+item	security_alarm	game-item	ru	Система сигнализации
+item	self_refilling_neuroactive_perfume	game-item	ru	Самонаполняющиеся нейроактивные духи SYNC
+item	ser_keycard	game-item	ru	Одноразовая ключ-карта Отдела обслуживания
+item	serum_green	game-item	ru	Иммунная сыворотка для скота
+item	serum_red	game-item	ru	Стероидная сыворотка для скота
+item	service_box	game-item	ru	Ящик с припасами Отдела обслуживания
+item	shampoo	game-item	ru	Бутылка средства 4 в 1
+item	short_stock	game-item	ru	Ложе «Щит»
+item	shotgun	game-item	ru	Самозарядный дробовик «Рампарт»
+item	showcase_save_bag	game-item	ru	Hidden Save Bag
+item	sign_expedition	game-item	ru	Знак «Экспедиция»
+item	sign_firearm	game-item	ru	Неоновая вывеска «Огнестрельное оружие»
+item	sign_firearm_heavy	game-item	ru	Неоновая вывеска «Тяжёлое оружие»
+item	sign_food	game-item	ru	Неоновая вывеска «Продукты»
+item	sign_household	game-item	ru	Неоновая вывеска «Товары для дома»
+item	sign_material	game-item	ru	Неоновая вывеска «Материалы»
+item	sign_medical	game-item	ru	Неоновая вывеска «Медицина»
+item	sign_ruined_machine	game-item	ru	Scrap Machine Sign
+item	sign_water	game-item	ru	Неоновая вывеска «Вода»
+item	silencer	game-item	ru	Глушитель
+item	silencer2	game-item	ru	Глушитель «Сова»
+item	silencer_makeshift	game-item	ru	Самодельный глушитель
+item	skincare_cream	game-item	ru	Омолаживающая сыворотка ETERNAL
+item	skinning_knife	game-item	ru	Нож для свежевания
+item	slip	game-item	ru	Талон
+item	small_bottled_water	game-item	ru	Бутылка воды (малая)
+item	small_eel_fillet	game-item	ru	Маленькое филе угря
+item	small_fish_fillet	game-item	ru	Маленькое рыбное филе
+item	small_morsel	game-item	ru	Маленький кусочек
+item	small_pistol_ammo	game-item	ru	Патроны .22 SR
+item	small_pistol_ammo_nl	game-item	ru	Нелетальные патроны .22 SR
+item	small_pistol_ammo_p	game-item	ru	Бронебойные патроны .22 SR
+item	small_raw_meat	game-item	ru	Маленький кусочек сырого мяса
+item	smelling_salt	game-item	ru	Нюхательное средство
+item	smg	game-item	ru	Тяжёлый пистолет-пулемёт «Миротворец»
+item	smoke_grenade	game-item	ru	Дымовая граната
+item	smuggler_bay	game-item	ru	Тайник
+item	smuggler_bay_mini	game-item	ru	Миниатюрный тайник
+item	smuggler_bay_mod	game-item	ru	Тайник (улучшенный)
+item	soda_red	game-item	ru	Содовая
+item	sold_save_bag	game-item	ru	Hidden Save Bag
+item	spectral_analyser	game-item	ru	Spectral Analyser
+item	stamp_guide	game-item	ru	Памятка по идентификации продуктовых карточек
+item	steel_sheet	game-item	ru	Steel Sheet
+item	stock	game-item	ru	Ложе «Хранитель»
+item	storage_bay	game-item	ru	Шкаф
+item	storage_bay_chem	game-item	ru	Шкаф химика
+item	storage_bay_expansion_kit	game-item	ru	Набор расширения шкафа
+item	storage_bay_gun	game-item	ru	Шкаф оружейника
+item	storage_bay_large	game-item	ru	Шкаф (увеличенный)
+item	storage_coordinator	game-item	ru	Координатор хранилищ
+item	stun_baton	game-item	ru	Шоковая дубинка
+item	stun_gun	game-item	ru	Электрошокер «ПульсГард»
+item	sturgeon_roe	game-item	ru	Икра осетра
+item	sup_keycard	game-item	ru	Одноразовая ключ-карта Отдела поставок
+item	surgery_tool	game-item	ru	Хирургический набор
+item	system_capped_neural_core	game-item	ru	Модуль с нейронным ядром (ограниченный)
+item	system_module_corrupt	game-item	ru	Повреждённый модуль
+item	system_module_eco	game-item	ru	Модуль экологичности
+item	system_module_efficiancy	game-item	ru	Модуль эффективности
+item	system_module_fineness	game-item	ru	Модуль усовершенствования
+item	system_module_overclock	game-item	ru	Модуль разгона
+item	system_module_performance	game-item	ru	Модуль показателей
+item	system_module_quality	game-item	ru	Модуль качества
+item	system_module_ruined	game-item	ru	Сломанный модуль
+item	system_module_streamlining	game-item	ru	Модуль упрощения
+item	system_uncapped_neural_core	game-item	ru	Модуль с нейронным ядром (неограниченный)
+item	tazer	game-item	ru	Электрошокер
+item	technician_backpack	game-item	ru	Technician Backpack
+item	test_gizmo	game-item	ru	Test Gizmo
+item	test_water	game-item	ru	Test Water
+item	test_water2	game-item	ru	Test Water 2 (Blue Base)
+item	test_water3	game-item	ru	Test Water 3 (Red Base)
+item	tilapia_skin_graft	game-item	ru	Кожа тиляпии, готовая к пересадке
+item	tiny_fish_fillet	game-item	ru	Крошечное рыбное филе
+item	toilet_paper	game-item	ru	Рулон туалетной бумаги
+item	toolbox	game-item	ru	Ящик для инструментов
+item	toothpaste	game-item	ru	Тюбик зубной пасты
+item	topical_bandage_item	game-item	ru	Бинт с заживляющим средством
+item	trash_pile	game-item	ru	Trash Pile
+item	trashcan	game-item	ru	Мусорка
+item	trigger_group	game-item	ru	Настроенный спусковой механизм
+item	turbo_booster	game-item	ru	Одноразовый турбоусилитель
+item	turbo_booster_adv	game-item	ru	Продвинутый турбоусилитель
+item	turbo_booster_hypertech	game-item	ru	Гипертех-турбоусилитель
+item	tutorial_book	game-item	ru	Блокнот Наставника
+item	unlicensed_phagimycin_pill	game-item	ru	Таблетка самодельного фагимицина
+item	unlicensed_phagimycin_pill_bottle	game-item	ru	Unlicensed Phagimycin Pill Bottle
+item	uv_filter	game-item	ru	УФ-лампа
+item	vacuum_robot	game-item	ru	Робот-уборщик
+item	vending_fountain	game-item	ru	Автомат по продаже воды
+item	vending_fountain_core	game-item	ru	Центральный блок автомата по продаже воды
+item	vending_machine	game-item	ru	Торговый автомат
+item	vending_machine_core	game-item	ru	Центральный блок торгового автомата
+item	wanted_paper	game-item	ru	Список разыскиваемых Службой безопасности
+item	water_filter	game-item	ru	Фильтр для воды
+item	water_filter_adv	game-item	ru	Продвинутый фильтр для воды
+item	water_guide	game-item	ru	Инструкция по торговле водой
+item	water_jug	game-item	ru	Канистра воды
+item	water_pitcher	game-item	ru	Кувшин для воды
+item	water_purifier	game-item	ru	Очиститель воды
+item	water_ration	game-item	ru	Стандартная порция воды в герметичной упаковке
+item	water_ration_small	game-item	ru	Маленькая порция воды в герметичной упаковке
+item	water_tablet	game-item	ru	Таблетка для очистки воды
+item	water_tablet_container	game-item	ru	Бутылочка таблеток для очистки воды
+item	water_tank	game-item	ru	Резервуар для воды
+item	water_test_container	game-item	ru	Набор для тестирования воды
+item	water_test_strip	game-item	ru	Тест-полоска для воды
+item	welder	game-item	ru	Плазменный резак
+item	wine_berry	game-item	ru	Цветоягода
+item	wine_book	game-item	ru	Руководство по изготовлению вина из цветоягод
+item	wine_bottle	game-item	ru	Винная бутылка
+item	wine_rack	game-item	ru	Устаритель
+item	wine_superyeast	game-item	ru	Супер-дрожжи
+item	wine_yeast	game-item	ru	Дрожжи
+item	wine_yeast_infinite	game-item	ru	Биореактор для дрожжей
+item	wine_yeast_red	game-item	ru	Синтетические дрожжи
+item	wire	game-item	ru	Провода
+item	wire_cutter	game-item	ru	Кусачки для проводов
+item	wrench_orange	game-item	ru	Wrench
+item	xray_scanner	game-item	ru	Портативный рентген
+item	zerochew	game-item	ru	Таблетка Античавка
+item	zyanide_pill	game-item	ru	Таблетка зианида
+item	100ml_cylinder	game-item	zh	100毫升量筒
+item	1ml_dropper	game-item	zh	1毫升滴管
+item	25ml_cylinder	game-item	zh	25毫升量筒
+item	50ml_cylinder	game-item	zh	50毫升量筒
+item	5ml_dropper	game-item	zh	5毫升滴管
+item	advanced_flux_agent	game-item	zh	助熔剂（高级）
+item	alarm_module_transmitter	game-item	zh	警报传输模组
+item	aloe_vera	game-item	zh	Aloe Vera Branch
+item	aloe_vera_gel	game-item	zh	Bottle of Aloe Vera Gel
+item	ammo_box	game-item	zh	Ammo Box (Unpackaged)
+item	ammo_display	game-item	zh	弹药显示器
+item	animal_cage	game-item	zh	动物笼
+item	antique_grenade	game-item	zh	Antique Fragmentation Grenade
+item	aquascan	game-item	zh	水质扫描仪
+item	armor_lining	game-item	zh	韧棉衬垫
+item	armor_titan10	game-item	zh	Titanite Serie X Armor Plate
+item	armor_titan10h	game-item	zh	Titanite Serie X (H) Armor Plate
+item	armor_titan10l	game-item	zh	Titanite Serie X (L) Armor Plate
+item	armor_titan10s	game-item	zh	Titanite Serie X (S) Armor Plate
+item	armor_titan9	game-item	zh	Titanite Serie IX Armor Plate
+item	aug_chip	game-item	zh	Augmentation Chip
+item	aug_id_guide	game-item	zh	改造体鉴别指南
+item	aug_scanner	game-item	zh	改造体扫描仪
+item	auto_butcher	game-item	zh	自动屠宰机
+item	back_inv_save_bag	game-item	zh	Back Inv Save Bag
+item	backpack_large	game-item	zh	背包（大）
+item	backpack_large_military	game-item	zh	大型军用背包
+item	backpack_large_modular	game-item	zh	Large Modular Backpack
+item	backpack_medium	game-item	zh	背包（基础）
+item	backpack_medium_military	game-item	zh	背包（军用）
+item	backpack_medium_modular	game-item	zh	Modular Backpack
+item	backpack_small	game-item	zh	背包（小）
+item	backpack_small_modular	game-item	zh	Small Modular Backpack
+item	bandage_item	game-item	zh	基础绷带
+item	barrel	game-item	zh	外接式加长枪管
+item	beerCase	game-item	zh	红魔鬼啤酒箱
+item	beis_icecream	game-item	zh	贝氏优质香草冰淇淋
+item	bicarsole_pill_bottle	game-item	zh	Bicarsole Pill Bottle
+item	bipod	game-item	zh	两脚架
+item	birth_control_pill	game-item	zh	避孕药
+item	black_injector	game-item	zh	赛纳普斯注射器
+item	black_lamp	game-item	zh	暗灯
+item	blank_keycard	game-item	zh	一次性钥匙卡（空白）
+item	blank_module	game-item	zh	空白模组
+item	blender	game-item	zh	搅拌机
+item	blood_bag	game-item	zh	血袋
+item	bloomberry_seed	game-item	zh	荧光莓种子
+item	blue_blood_bag	game-item	zh	一袋“蓝血”
+item	bottle_hot_sauce	game-item	zh	辣酱
+item	bottle_printer	game-item	zh	水瓶打印机
+item	bottled_water	game-item	zh	瓶装水（标准）
+item	bottled_water_premium	game-item	zh	瓶装泉水
+item	box_cutter	game-item	zh	美工刀
+item	box_dispenser	game-item	zh	Box Dispenser
+item	box_nail	game-item	zh	Box of nails
+item	box_tampon	game-item	zh	一盒帕克斯卫生棉条
+item	business_permit	game-item	zh	营业许可证
+item	c4	game-item	zh	塑性炸药
+item	c4_set	game-item	zh	塑性炸药（已激活）
+item	caffeine_pill	game-item	zh	咖啡因药片
+item	canister_mbs	game-item	zh	MBS神经毒气
+item	card_brewer	game-item	zh	名片（红魔鬼酿酒厂）
+item	card_chem	game-item	zh	名片（化学家）
+item	card_mining	game-item	zh	名片（GP采矿合作社）
+item	card_pharma	game-item	zh	名片（药商）
+item	card_rev	game-item	zh	名片（绿）
+item	cassette1	game-item	zh	音乐磁带 - 毅力 （完好）
+item	cassette10	game-item	zh	音乐磁带 - Long Star River （完好）
+item	cassette10d	game-item	zh	音乐磁带 - Long Star River （损坏）
+item	cassette10l	game-item	zh	音乐磁带 - Long Star River （受损）
+item	cassette11	game-item	zh	音乐磁带 - Deluge （完好）
+item	cassette11d	game-item	zh	音乐磁带 - Deluge （损坏）
+item	cassette11l	game-item	zh	音乐磁带 - Deluge （受损）
+item	cassette12	game-item	zh	音乐磁带 - Spellsinger Radio Edition （完好）
+item	cassette12d	game-item	zh	音乐磁带 - Spellsinger Radio Edition （损坏）
+item	cassette12l	game-item	zh	音乐磁带 - Spellsinger Radio Edition （受损）
+item	cassette13	game-item	zh	音乐磁带 - Golden Lotus （完好）
+item	cassette13d	game-item	zh	音乐磁带 - Golden Lotus （损坏）
+item	cassette13l	game-item	zh	音乐磁带 - Golden Lotus （受损）
+item	cassette14	game-item	zh	音乐磁带 - Junkyard Jockey （完好）
+item	cassette14d	game-item	zh	音乐磁带 - Junkyard Jockey （损坏）
+item	cassette14l	game-item	zh	音乐磁带 - Junkyard Jockey （受损）
+item	cassette1d	game-item	zh	音乐磁带 - 毅力 （损坏）
+item	cassette1l	game-item	zh	音乐磁带 - 毅力 （受损）
+item	cassette2	game-item	zh	音乐磁带 - 数据领域 （完好）
+item	cassette2d	game-item	zh	音乐磁带 - 数据领域 （损坏）
+item	cassette2l	game-item	zh	音乐磁带 - 数据领域 （受损）
+item	cassette3	game-item	zh	音乐磁带 - 高风险 （完好）
+item	cassette3d	game-item	zh	音乐磁带 - 高风险 （损坏）
+item	cassette3l	game-item	zh	音乐磁带 - 高风险 （受损）
+item	cassette4	game-item	zh	音乐磁带 - 星尘 （完好）
+item	cassette4d	game-item	zh	音乐磁带 - 星尘 （损坏）
+item	cassette4l	game-item	zh	音乐磁带 - 星尘 （受损）
+item	cassette5	game-item	zh	音乐磁带 - 余晖 （完好）
+item	cassette5d	game-item	zh	音乐磁带 - 余晖 （损坏）
+item	cassette5l	game-item	zh	音乐磁带 - 余晖 （受损）
+item	cassette6	game-item	zh	音乐磁带 - 太空飞行 （完好）
+item	cassette6d	game-item	zh	音乐磁带 - 太空飞行 （损坏）
+item	cassette6l	game-item	zh	音乐磁带 - 太空飞行 （受损）
+item	cassette7	game-item	zh	音乐磁带 - 暗物质 （完好）
+item	cassette7d	game-item	zh	音乐磁带 - 暗物质 （损坏）
+item	cassette7l	game-item	zh	音乐磁带 - 暗物质 （受损）
+item	cassette8	game-item	zh	音乐磁带 - A Bao A Qu （完好）
+item	cassette8d	game-item	zh	音乐磁带 - A Bao A Qu （损坏）
+item	cassette8l	game-item	zh	音乐磁带 - A Bao A Qu （受损）
+item	cassette9	game-item	zh	音乐磁带 - The Wailing （完好）
+item	cassette9d	game-item	zh	音乐磁带 - The Wailing （损坏）
+item	cassette9l	game-item	zh	音乐磁带 - The Wailing （受损）
+item	cassette_player	game-item	zh	磁带播放器
+item	cat_bar	game-item	zh	猫咪巧克力棒
+item	caviar	game-item	zh	鱼子酱
+item	chem_finisher	game-item	zh	化学制剂成型机
+item	chem_module	game-item	zh	化学设备模组
+item	chem_scanner	game-item	zh	成分光谱仪
+item	chemistry_guide	game-item	zh	化学手册
+item	cigarette_color	game-item	zh	海明威色卡
+item	cigarette_guide	game-item	zh	海明威鉴定指南
+item	cmd_keycard	game-item	zh	一次性钥匙卡（指挥）
+item	codebook	game-item	zh	Codebook
+item	coffee_bean	game-item	zh	咖啡豆
+item	combat_knife	game-item	zh	战斗匕首
+item	combat_machete	game-item	zh	战斗砍刀
+item	common_chemical	game-item	zh	化学用品（普通）
+item	common_electronic	game-item	zh	电子元件（普通）
+item	common_medical	game-item	zh	医疗用品（普通）
+item	common_ore	game-item	zh	金属矿石
+item	compensator	game-item	zh	补偿器
+item	crowbar	game-item	zh	撬棍
+item	crypto_module_cmd	game-item	zh	密码解序器芯片（指挥）
+item	crypto_module_eng	game-item	zh	密码解序器芯片（工程）
+item	crypto_module_med	game-item	zh	密码解序器芯片（医疗）
+item	crypto_module_sec	game-item	zh	密码解序器芯片（治安）
+item	crypto_module_ser	game-item	zh	密码解序器芯片（服务）
+item	crypto_module_sup	game-item	zh	密码解序器芯片（补给）
+item	cup_noodle	game-item	zh	速食拉面
+item	current_converter	game-item	zh	电流转换器
+item	deal_maker	game-item	zh	Deal Maker
+item	debris_pile1	game-item	zh	杂物堆
+item	debris_pile2	game-item	zh	杂物堆
+item	debris_pile3	game-item	zh	杂物堆
+item	deed	game-item	zh	房契
+item	desequencer	game-item	zh	密码解序器
+item	dossier	game-item	zh	档案箱
+item	drain	game-item	zh	排水口
+item	dream_cap	game-item	zh	梦帽菇
+item	dream_cap_seed	game-item	zh	梦帽菇孢子
+item	dream_dust	game-item	zh	一小瓶“梦尘”
+item	eel_fillet	game-item	zh	鳗鱼肉片
+item	empty_beer_bottle	game-item	zh	空啤酒瓶
+item	energy_credit	game-item	zh	能量电池
+item	energy_credit_breeder	game-item	zh	自充电能量电池
+item	energy_credit_dis	game-item	zh	一次性电池
+item	energy_credit_ext	game-item	zh	能量电池（2型）
+item	energy_credit_hyp	game-item	zh	超科技能源单元
+item	energy_drink	game-item	zh	能量饮料
+item	eng_box	game-item	zh	工程铸造厂物资箱
+item	eng_keycard	game-item	zh	一次性钥匙卡（工程）
+item	evaporator	game-item	zh	蒸发器
+item	evaporator_module_solvent_recovery	game-item	zh	蒸发器溶剂回收模组
+item	evidence_box	game-item	zh	治安部物证柜
+item	exchange_directive	game-item	zh	地下交易所清单
+item	exotic_fuel	game-item	zh	Exotic Fuel Cell
+item	expedition_box	game-item	zh	探险补给箱
+item	expedition_log	game-item	zh	探险日志
+item	fanny_pack	game-item	zh	腰包
+item	fanta_pill	game-item	zh	芬太片
+item	farm_module_dream_cap	game-item	zh	梦帽菇中和水培模组
+item	farm_module_fillerweed_production	game-item	zh	填料草增产水培模组
+item	farm_module_hydroreed_filter	game-item	zh	水培芦苇滤芯模组
+item	farm_module_kotton_loom	game-item	zh	韧棉自动织造水培模组
+item	farm_module_nightmare_cap	game-item	zh	梦帽菇梦魇化水培模组
+item	farm_module_nutrifruit	game-item	zh	营养果水培模组
+item	farm_module_smuggler	game-item	zh	水培走私模组
+item	fat_meat	game-item	zh	动物脂肪
+item	faucet	game-item	zh	水龙头
+item	feces_large	game-item	zh	动物粪便（大）
+item	feces_medium	game-item	zh	动物粪便
+item	feces_small	game-item	zh	动物粪便（小）
+item	fillerweed	game-item	zh	填料草
+item	fillerweed_seed	game-item	zh	填料草种子
+item	firstaid_box	game-item	zh	First Aid Kit
+item	fish_fillet	game-item	zh	鱼肉片
+item	fish_scrap	game-item	zh	鱼类边角料
+item	fixalin_pill_bottle	game-item	zh	Fixalin Pill Bottle
+item	flashbang_grenade	game-item	zh	闪光弹
+item	flashlight	game-item	zh	手电筒
+item	flux_agent	game-item	zh	助熔剂（基础）
+item	food_stamp	game-item	zh	食品券
+item	fridge	game-item	zh	冰箱
+item	fuel_guide	game-item	zh	等离子燃料匣鉴定指南
+item	furnace	game-item	zh	熔炉
+item	furnace_module_blast	game-item	zh	熔炉模组（高炉）
+item	furnace_module_junk	game-item	zh	熔炉模组（垃圾处理）
+item	galaxy_blend	game-item	zh	繁星果糊
+item	gamblers_coin	game-item	zh	赌徒硬币
+item	gene_scanner	game-item	zh	基因扫描仪
+item	gl	game-item	zh	25毫米下挂式榴弹发射器
+item	glass_shard	game-item	zh	碎玻璃
+item	glass_shard_shiv	game-item	zh	玻璃刀
+item	glock_receiver	game-item	zh	哨兵3型。
+item	grip	game-item	zh	前握把
+item	grip_gel	game-item	zh	触感记忆握把凝胶
+item	gun_part	game-item	zh	枪械零件
+item	gutterflow_pellet	game-item	zh	污泥饲料粒
+item	hand	game-item	zh	仿生机械手
+item	hand_guide	game-item	zh	仿生机械手鉴定指南
+item	handmade_pistol	game-item	zh	“巢火”紧凑型手枪
+item	handmade_pistol_frame	game-item	zh	“巢火”紧凑型手枪框架
+item	handnote	game-item	zh	手写便签
+item	hatchet	game-item	zh	短柄斧
+item	heating_plate	game-item	zh	加热板
+item	heavy_handmade_pistol	game-item	zh	“铁铸10”手枪
+item	heavy_handmade_pistol_frame	game-item	zh	“铁铸10”手枪框架
+item	heavy_handmade_pistol_s	game-item	zh	Ironcraft 10S
+item	heavy_pistol_ammo	game-item	zh	10毫米弹药
+item	heavy_pistol_ammo_nl	game-item	zh	10毫米弹药（非致命）
+item	heavy_pistol_ammo_p	game-item	zh	10毫米弹药（穿甲弹）
+item	hemostatic_agent	game-item	zh	Bottle of Hemostatic Powder
+item	hemostatic_bandage_item	game-item	zh	止血绷带
+item	hidden_save_bag	game-item	zh	Hidden Save Bag
+item	hydroponic	game-item	zh	水培系统
+item	hydroponic_guide	game-item	zh	水培农业手册
+item	hydroreed_filter	game-item	zh	水培芦苇滤芯
+item	hydroreed_seed	game-item	zh	水培芦苇种子
+item	hypertech_bay	game-item	zh	超科技储藏区
+item	hypertech_electronic	game-item	zh	电子元件（超科技）
+item	industrial_fish_feed	game-item	zh	工业鱼饲料
+item	ingot_book	game-item	zh	冶金手册
+item	injector_guide	game-item	zh	免疫宁检测指南
+item	inspection_book	game-item	zh	Inspection Guide Handbook
+item	intake_hopper	game-item	zh	进料斗
+item	intel_sec	game-item	zh	治安部档案
+item	internal_springs	game-item	zh	高耐久内部弹簧组
+item	internal_springs_improved	game-item	zh	改良内部弹簧组
+item	joe_card	game-item	zh	名片（乔·王尔德）
+item	junk	game-item	zh	垃圾
+item	kids_backpack	game-item	zh	儿童背包
+item	kids_backpack_large	game-item	zh	儿童背包（大）
+item	kitchen_cleaver	game-item	zh	切肉刀
+item	kitchen_knife	game-item	zh	厨刀
+item	kotton_fabric	game-item	zh	韧棉织物
+item	kotton_fiber	game-item	zh	韧棉纤维
+item	kotton_seed	game-item	zh	韧棉种子
+item	labeler	game-item	zh	标签打印机
+item	labeler_blue	game-item	zh	蓝色标签打印机
+item	large_bottled_water	game-item	zh	瓶装水（大）
+item	large_fish_fillet	game-item	zh	鱼肉片（大）
+item	large_purple_injector	game-item	zh	免疫宁注射器
+item	large_storage_bay	game-item	zh	Large Storage Bay
+item	laser	game-item	zh	激光瞄准器
+item	laser2	game-item	zh	目标捕获装置
+item	laser_toy	game-item	zh	玩具激光笔
+item	li_eat_snackbar	game-item	zh	轻食能量棒
+item	liquid_luck	game-item	zh	液体好运
+item	livestock_feed_dispenser	game-item	zh	牲畜饲料分配器
+item	loan_contract	game-item	zh	Loan Contract
+item	lockpicks	game-item	zh	Set of Lockpicks
+item	logo_checker	game-item	zh	共和国标志校验卡
+item	lootbox_large	game-item	zh	Loots
+item	lootbox_medium	game-item	zh	Loots
+item	lootbox_small	game-item	zh	Loots
+item	lottery_info	game-item	zh	下层区彩票说明
+item	lottery_ticket	game-item	zh	彩票
+item	lottery_ticket_old	game-item	zh	旧彩票
+item	lou_bomb	game-item	zh	已激活的塑性炸药
+item	lou_etched_round	game-item	zh	10毫米弹药
+item	lou_old_orders	game-item	zh	共和国旧军令
+item	luxury_supply_crate	game-item	zh	给埃莉诺的慰问包裹
+item	machine_bay	game-item	zh	机器区
+item	machine_bay_ext	game-item	zh	机器区（扩建）
+item	mag_10mm	game-item	zh	10毫米弹匣
+item	mag_10mm_ext	game-item	zh	加长10毫米弹匣
+item	mag_10mm_high	game-item	zh	大容量10毫米弹匣
+item	mag_10mm_smg	game-item	zh	10毫米冲锋枪弹匣
+item	mag_10mm_smg_box	game-item	zh	10毫米冲锋枪箱式弹匣
+item	mag_10mm_smg_high	game-item	zh	大容量10毫米冲锋枪弹匣
+item	mag_22	game-item	zh	.22弹匣
+item	mag_22_ext	game-item	zh	加长.22弹匣
+item	mag_22_high	game-item	zh	大容量.22弹匣
+item	magnifier	game-item	zh	放大镜
+item	makeshift_reactor	game-item	zh	简易微型核反应堆
+item	makeshift_storage_bay	game-item	zh	简易储藏区
+item	marking_pen	game-item	zh	标记笔
+item	match_barrel	game-item	zh	比赛级枪管
+item	meal_cap	game-item	zh	食用帽菇
+item	meat_scrap	game-item	zh	动物下水
+item	med_bottle_blue	game-item	zh	碱性溶液瓶
+item	med_bottle_orange	game-item	zh	还原剂瓶
+item	med_bottle_red	game-item	zh	酸性溶液瓶
+item	med_bottle_small_pink	game-item	zh	脂合剂瓶
+item	med_bottle_violet	game-item	zh	N-羟甲基碱溶液瓶
+item	med_box	game-item	zh	医疗舱物资箱
+item	med_keycard	game-item	zh	一次性钥匙卡（医疗）
+item	mentor_contract	game-item	zh	租赁协议
+item	metal_ingot	game-item	zh	金属锭
+item	metal_scanner	game-item	zh	拾荒扫描仪
+item	mind_reprogrammer	game-item	zh	心智重编程器
+item	mini_bottle	game-item	zh	瓶装水（微型）
+item	mirage_projector	game-item	zh	幻影投影仪
+item	module_bay_expansion_kit	game-item	zh	模组舱扩建套件
+item	module_extractor	game-item	zh	模组提取器（基础）
+item	module_extractor_advanced	game-item	zh	模组提取器（高级）
+item	moisture_farm	game-item	zh	水分收集器
+item	molotov_cocktail	game-item	zh	Molotov Cocktail
+item	morsel	game-item	zh	一口食物
+item	mouse_trap	game-item	zh	捕鼠夹
+item	neuroactive_perfume	game-item	zh	“同步”神经活性香水
+item	newspaper	game-item	zh	报纸
+item	nightmare_cap	game-item	zh	梦魇帽菇
+item	nightmare_dust	game-item	zh	一小瓶“梦魇尘”
+item	node_medium	game-item	zh	节点（中）
+item	node_small	game-item	zh	节点（小）
+item	nuclear_waste	game-item	zh	放射性废料
+item	nudka	game-item	zh	努特加
+item	nutrient_tablet	game-item	zh	水培营养片
+item	nutrient_tablet_container	game-item	zh	水培营养片药瓶
+item	nutrifruit	game-item	zh	营养果
+item	nutrifruit_seed	game-item	zh	营养果种子
+item	nutrifruit_seed_packet	game-item	zh	一包营养果种子
+item	nuts_metal	game-item	zh	金属螺丝
+item	ocutol_pill_bottle	game-item	zh	Ocutol Pill Bottle
+item	organ_heart	game-item	zh	Heart
+item	organ_kidney	game-item	zh	Kidney
+item	organ_liver	game-item	zh	Liver
+item	organ_lung	game-item	zh	Lung
+item	organ_transport_container	game-item	zh	Organ Transport Container
+item	outlet_hopper	game-item	zh	出料斗
+item	oxycodone_pill_bottle	game-item	zh	Oxycodone Pill Bottle
+item	pack_condom	game-item	zh	一盒瑞克斯避孕套
+item	packet_red_cigarette	game-item	zh	一包海明威香烟
+item	paper_towel	game-item	zh	一卷纸巾
+item	permit_gun_1	game-item	zh	I级武器许可证
+item	permit_gun_2	game-item	zh	II级武器许可证
+item	permit_gun_3	game-item	zh	III级武器许可证
+item	phagimycin_pill	game-item	zh	噬菌霉素片
+item	phagimycin_pill_bottle	game-item	zh	Phagimycin Pill Bottle
+item	pheromone_perfume	game-item	zh	“本源”费洛蒙香水
+item	pill_bottle	game-item	zh	Pill Bottle
+item	pink_alt_injector	game-item	zh	奥克莫吸注射器
+item	pink_injector	game-item	zh	奥克西莫注射器
+item	pipe_weapon	game-item	zh	铅管
+item	pistol_switch	game-item	zh	手枪自动阻铁
+item	plant_analyser	game-item	zh	植物分析仪
+item	plasma_fuel	game-item	zh	等离子燃料匣
+item	plastic_bag	game-item	zh	bag
+item	portable_water_purifier	game-item	zh	海德拉科技微型净水器
+item	postit	game-item	zh	便签
+item	pouch_general	game-item	zh	Pouch
+item	pouch_general_large	game-item	zh	Large Pouch
+item	pouch_hydration	game-item	zh	Hydration Pouch
+item	pouch_injector	game-item	zh	Injector Pouch
+item	pouch_injector_large	game-item	zh	Large Injector Pouch
+item	pouch_injector_large_double	game-item	zh	Large Double Stacked Injector Pouch
+item	pouch_medical	game-item	zh	Medical Pouch
+item	powerblock	game-item	zh	能量阵列
+item	printed_gun	game-item	zh	“解放者”3D打印手枪
+item	printer	game-item	zh	3D打印机
+item	printer_chip_10_mag	game-item	zh	3D打印机芯片（x2 10毫米弹匣）
+item	printer_chip_10_mag_ext	game-item	zh	3D打印机芯片（x1 加长10毫米弹匣）
+item	printer_chip_10_mag_high	game-item	zh	3D打印机芯片（x1 大容量10毫米弹匣）
+item	printer_chip_22_mag	game-item	zh	3D打印机芯片（x2 .22弹匣）
+item	printer_chip_22_mag_ext	game-item	zh	3D打印机芯片（x2 加长.22弹匣）
+item	printer_chip_22_mag_high	game-item	zh	3D打印机芯片（x2 大容量.22弹匣）
+item	printer_chip_gun_part	game-item	zh	3D打印机芯片（枪械零件）
+item	printer_chip_handmade_pistol_frame	game-item	zh	3D打印机芯片（“巢火”紧凑型手枪框架）
+item	printer_chip_hatchet	game-item	zh	3D打印机芯片（短柄斧×4）
+item	printer_chip_heavy_handmade_pistol_frame	game-item	zh	3D打印机芯片（“铁铸10”手枪框架）
+item	printer_chip_internal_springs_improved	game-item	zh	3D打印机芯片（改良内部弹簧组×4）
+item	printer_chip_kitchen_cleaver	game-item	zh	3D打印机芯片（切肉刀×4）
+item	printer_chip_kitchen_knife	game-item	zh	3D打印机芯片（厨刀×4）
+item	printer_chip_laser_sight	game-item	zh	3D打印机芯片（x2 激光瞄准器）
+item	printer_chip_makeshift_rds	game-item	zh	3D打印机芯片（x4 简易红点瞄准镜）
+item	printer_chip_makeshift_toy_laser	game-item	zh	3D打印机芯片（x4 玩具激光笔）
+item	printer_chip_pistol	game-item	zh	.22手枪3D打印机芯片
+item	printer_chip_pistol_double	game-item	zh	3D打印机芯片（.22手枪×2）
+item	printer_chip_rds	game-item	zh	3D打印机芯片（x2 红点瞄准镜）
+item	printer_chip_silencer	game-item	zh	3D打印机芯片（x2 消音器）
+item	printer_chip_small_bottle	game-item	zh	3D打印机芯片（x6 小塑料瓶）
+item	printer_module_cnc	game-item	zh	计算机数控模组
+item	printer_module_melee_batch	game-item	zh	近战武器批量打印模组
+item	printer_module_metal	game-item	zh	金属打印模组
+item	printer_plastic	game-item	zh	3D打印耗材
+item	processed_cheese	game-item	zh	合成奶酪
+item	processed_juice	game-item	zh	代糖果汁
+item	processed_meat	game-item	zh	“泥炭”合成肉
+item	processed_milk	game-item	zh	碳酸代乳
+item	procurement_slip	game-item	zh	采购凭单
+item	pure_white_injector	game-item	zh	纳洛通注射器
+item	rare_electronic	game-item	zh	电子元件（稀有）
+item	rare_ore	game-item	zh	稀有金属矿石
+item	ras	game-item	zh	循环水养殖系统
+item	ras_water_tank	game-item	zh	循环水养殖系统水箱
+item	rat	game-item	zh	老鼠
+item	raw_meat	game-item	zh	生肉（标准）
+item	rds	game-item	zh	红点瞄准镜
+item	rds_makeshift	game-item	zh	简易红点瞄准镜
+item	recharger	game-item	zh	充能器
+item	red_beer	game-item	zh	红魔鬼啤酒
+item	republic_transmitter	game-item	zh	共和国发射器
+item	restricted_chemical	game-item	zh	化学用品（管制）
+item	restricted_medical	game-item	zh	医疗用品（管制）
+item	revolver	game-item	zh	兰斯维尔左轮手枪
+item	revolver_long	game-item	zh	Lancewell 7" Revolver
+item	revolver_short	game-item	zh	Lancewell Snub Nose Revolver
+item	revolver_short_tac	game-item	zh	Lancewell Snub Nose Tactical
+item	ribwich	game-item	zh	袋装肋排三明治
+item	ribwich_guide	game-item	zh	肋明治鉴定指南
+item	rubbing_alcohol	game-item	zh	医用酒精
+item	safe	game-item	zh	Safe
+item	salve	game-item	zh	南丁格尔软膏
+item	satchel	game-item	zh	挎包（小）
+item	save_bag	game-item	zh	Save Bag
+item	scav_token	game-item	zh	拾荒者信物
+item	sci_keycard	game-item	zh	一次性钥匙卡（研发）
+item	scrap_metal	game-item	zh	废金属
+item	scratcher	game-item	zh	刮刮乐彩票
+item	scratcher_stack	game-item	zh	一叠刮刮乐彩票（5张）
+item	screwdriver	game-item	zh	螺丝刀
+item	sec_box	game-item	zh	治安部物资箱
+item	sec_card	game-item	zh	Security Business Card
+item	sec_keycard	game-item	zh	一次性钥匙卡（治安）
+item	sec_slip	game-item	zh	事件回执单
+item	security_alarm	game-item	zh	警报系统
+item	self_refilling_neuroactive_perfume	game-item	zh	“同步”自动补充神经活性香水
+item	ser_keycard	game-item	zh	一次性钥匙卡（服务）
+item	serum_green	game-item	zh	牲畜免疫血清
+item	serum_red	game-item	zh	牲畜类固醇血清
+item	service_box	game-item	zh	后勤服务部物资箱
+item	shampoo	game-item	zh	一瓶四合一洗涤剂
+item	short_stock	game-item	zh	“小圆盾”枪托
+item	shotgun	game-item	zh	“壁垒”双动式霰弹枪
+item	showcase_save_bag	game-item	zh	Hidden Save Bag
+item	sign_expedition	game-item	zh	探险招募牌
+item	sign_firearm	game-item	zh	枪械霓虹灯牌
+item	sign_firearm_heavy	game-item	zh	重型枪械霓虹灯牌
+item	sign_food	game-item	zh	食品霓虹灯牌
+item	sign_household	game-item	zh	日用品霓虹灯牌
+item	sign_material	game-item	zh	材料霓虹灯牌
+item	sign_medical	game-item	zh	医疗霓虹灯牌
+item	sign_ruined_machine	game-item	zh	Scrap Machine Sign
+item	sign_water	game-item	zh	水霓虹灯牌
+item	silencer	game-item	zh	消音器
+item	silencer2	game-item	zh	夜枭消音器
+item	silencer_makeshift	game-item	zh	简易消音器
+item	skincare_cream	game-item	zh	“永恒”焕活精华液
+item	skinning_knife	game-item	zh	剥皮刀
+item	slip	game-item	zh	凭单
+item	small_bottled_water	game-item	zh	瓶装水（小）
+item	small_eel_fillet	game-item	zh	鳗鱼肉片（小）
+item	small_fish_fillet	game-item	zh	鱼肉片（小）
+item	small_morsel	game-item	zh	一小口食物
+item	small_pistol_ammo	game-item	zh	.22 SR弹药
+item	small_pistol_ammo_nl	game-item	zh	.22 SR弹药（非致命）
+item	small_pistol_ammo_p	game-item	zh	.22 SR弹药（穿甲）
+item	small_raw_meat	game-item	zh	生肉（小）
+item	smelling_salt	game-item	zh	嗅盐
+item	smg	game-item	zh	“和平使者”重型冲锋枪
+item	smoke_grenade	game-item	zh	烟雾弹
+item	smuggler_bay	game-item	zh	走私者暗格
+item	smuggler_bay_mini	game-item	zh	迷你走私储藏区
+item	smuggler_bay_mod	game-item	zh	走私者暗格（改进）
+item	soda_red	game-item	zh	汽水
+item	sold_save_bag	game-item	zh	Hidden Save Bag
+item	spectral_analyser	game-item	zh	Spectral Analyser
+item	stamp_guide	game-item	zh	食品券鉴定手册
+item	steel_sheet	game-item	zh	Steel Sheet
+item	stock	game-item	zh	“守护者”枪托
+item	storage_bay	game-item	zh	储藏区
+item	storage_bay_chem	game-item	zh	化学师储藏区
+item	storage_bay_expansion_kit	game-item	zh	储藏区扩建套件
+item	storage_bay_gun	game-item	zh	枪械师储藏区
+item	storage_bay_large	game-item	zh	储藏区（扩建）
+item	storage_coordinator	game-item	zh	储物协调器
+item	stun_baton	game-item	zh	眩晕警棍
+item	stun_gun	game-item	zh	“脉冲卫士”电击枪
+item	sturgeon_roe	game-item	zh	鲟鱼卵
+item	sup_keycard	game-item	zh	一次性钥匙卡（补给）
+item	surgery_tool	game-item	zh	外科手术工具套装
+item	system_capped_neural_core	game-item	zh	神经核心模组（受限）
+item	system_module_corrupt	game-item	zh	损坏模组
+item	system_module_eco	game-item	zh	环保模组
+item	system_module_efficiancy	game-item	zh	效率模组
+item	system_module_fineness	game-item	zh	精炼模组
+item	system_module_overclock	game-item	zh	超频模组
+item	system_module_performance	game-item	zh	性能模组
+item	system_module_quality	game-item	zh	质量模组
+item	system_module_ruined	game-item	zh	报废模组
+item	system_module_streamlining	game-item	zh	优化模组
+item	system_uncapped_neural_core	game-item	zh	神经核心模组（无限制）
+item	tazer	game-item	zh	电击枪
+item	technician_backpack	game-item	zh	Technician Backpack
+item	test_gizmo	game-item	zh	Test Gizmo
+item	test_water	game-item	zh	Test Water
+item	test_water2	game-item	zh	Test Water 2 (Blue Base)
+item	test_water3	game-item	zh	Test Water 3 (Red Base)
+item	tilapia_skin_graft	game-item	zh	罗非鱼植皮片
+item	tiny_fish_fillet	game-item	zh	鱼肉片（极小）
+item	toilet_paper	game-item	zh	一卷厕纸
+item	toolbox	game-item	zh	工具箱
+item	toothpaste	game-item	zh	一支牙膏
+item	topical_bandage_item	game-item	zh	外用药膏绷带
+item	trash_pile	game-item	zh	Trash Pile
+item	trashcan	game-item	zh	垃圾桶
+item	trigger_group	game-item	zh	精调扳机组
+item	turbo_booster	game-item	zh	一次性涡轮增压器
+item	turbo_booster_adv	game-item	zh	高级涡轮增压器
+item	turbo_booster_hypertech	game-item	zh	超科技涡轮增压器
+item	tutorial_book	game-item	zh	导师手册
+item	unlicensed_phagimycin_pill	game-item	zh	无证噬菌霉素片
+item	unlicensed_phagimycin_pill_bottle	game-item	zh	Unlicensed Phagimycin Pill Bottle
+item	uv_filter	game-item	zh	紫外线灯
+item	vacuum_robot	game-item	zh	清洁机器人
+item	vending_fountain	game-item	zh	自动售水机
+item	vending_fountain_core	game-item	zh	自动售水机核心
+item	vending_machine	game-item	zh	自动售货机
+item	vending_machine_core	game-item	zh	自动售货机核心
+item	wanted_paper	game-item	zh	治安部通缉名单
+item	water_filter	game-item	zh	滤水器
+item	water_filter_adv	game-item	zh	高级滤水器
+item	water_guide	game-item	zh	水资源交易手册
+item	water_jug	game-item	zh	桶装水
+item	water_pitcher	game-item	zh	水罐
+item	water_purifier	game-item	zh	净水器
+item	water_ration	game-item	zh	密封水配给包（标准）
+item	water_ration_small	game-item	zh	密封水配给包（小）
+item	water_tablet	game-item	zh	净水药片
+item	water_tablet_container	game-item	zh	一瓶净水药片
+item	water_tank	game-item	zh	储水罐
+item	water_test_container	game-item	zh	水质检测试剂盒
+item	water_test_strip	game-item	zh	水质检测试纸
+item	welder	game-item	zh	等离子切割机
+item	wine_berry	game-item	zh	荧光莓
+item	wine_book	game-item	zh	荧光莓果酿发酵指南
+item	wine_bottle	game-item	zh	酒瓶
+item	wine_rack	game-item	zh	催陈器
+item	wine_superyeast	game-item	zh	超级酵母
+item	wine_yeast	game-item	zh	酵母
+item	wine_yeast_infinite	game-item	zh	酵母生物反应器
+item	wine_yeast_red	game-item	zh	合成酵母
+item	wire	game-item	zh	线缆
+item	wire_cutter	game-item	zh	剪线钳
+item	wrench_orange	game-item	zh	Wrench
+item	xray_scanner	game-item	zh	便携式X射线扫描仪
+item	zerochew	game-item	zh	一板零嚼
+item	zyanide_pill	game-item	zh	山奈德片

@@ -20,7 +20,7 @@ internal static class SettingsRuntime
     internal static void SetArrangeAfterInsert(bool value){try{_afterInsert!.Set(value);}finally{if(!value)PostInsertArrange.Clear();}}
     internal static bool FixedPlacement=>(_fixedPlacement?.Value??false)&&StartupCompatibility.Available(CompatFeature.AltPlacement);
     internal static void SetFixedPlacement(bool value){_fixedPlacement!.Set(value);if(!value)FixedPlacementController.Cancel();}
-    private static ConfigEntry<bool>? _closedAutoInsert,_contentRouting;
+    private static ConfigEntry<bool>? _closedAutoInsert,_contentRouting,_referenceTabNames;
     internal static bool ContentRoutingAvailable=>StartupCompatibility.Available(CompatFeature.ContentRouting);
     internal static bool RouteByContents=>(_contentRouting?.Value??false)&&ContentRoutingAvailable;
     internal static string ContentRoutingCaption=>GameLanguage.Russian?"Выбирать вкладку по содержимому":
@@ -30,6 +30,18 @@ internal static class SettingsRuntime
         "Prefer tabs with the same item, then similar categories; otherwise follow the game's rules.";
     internal static void SetRouteByContents(bool value)
     {try{_contentRouting!.Set(value);}finally{SmartInsertController.Cancel("page-routing-option-changed");}}
+    internal static bool ReferenceTabNames=>_referenceTabNames?.Value??true;
+    internal static string ReferenceTabNamesCaption=>GameLanguage.Russian?"Учитывать названия вкладок":
+        GameLanguage.Chinese?"参考标签页名字":"Use tab names";
+    internal static string ReferenceTabNamesHint=>GameLanguage.Russian?"Названия вкладок учитываются: например, во вкладку «Еда» в первую очередь попадёт еда.":
+        GameLanguage.Chinese?"会参考标签页名字，例如命名为“食物”的页会优先放食物。":
+        "Use tab names as a guide: for example, food goes to a tab named “Food” first.";
+    internal static void SetReferenceTabNames(bool value)
+    {
+        bool changed=ReferenceTabNames!=value;
+        try{_referenceTabNames!.Set(value);}
+        finally{if(changed&&RouteByContents)SmartInsertController.Cancel("page-name-option-changed");}
+    }
     internal static bool IncludeHiddenPages=>_closedAutoInsert?.Value??false;
     internal static string HiddenInsertCaption=>GameLanguage.Russian?"Также закрытые контейнеры и другие вкладки":
         GameLanguage.Chinese?"关着的容器也腾位":"Also closed containers and other tabs";
@@ -90,6 +102,8 @@ internal static class SettingsRuntime
             ()=>HiddenInsertCaption,()=>HiddenInsertHint,false);
         _contentRouting=config.Define("StoragePageRoutingByContents",false,"Arrangement",
             ()=>ContentRoutingCaption,()=>ContentRoutingHint,false);
+        _referenceTabNames=config.Define("StoragePageRoutingTabNames",true,"Arrangement",
+            ()=>ReferenceTabNamesCaption,()=>ReferenceTabNamesHint,false);
         MigrateAutoInsertOptIn(config);
     }
     // Native mod-data marker, not a visible setting. Never rerun after the user opts in.
