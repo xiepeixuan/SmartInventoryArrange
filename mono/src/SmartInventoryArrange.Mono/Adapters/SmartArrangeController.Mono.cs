@@ -39,6 +39,9 @@ internal static class SmartArrangeMod
 
     internal static void Run(GameGridInventory inventory, bool preserveContainers = false, Func<bool>? stillEligible = null, int batchIndex = 0, int batchTotal = 0, ArrangeUndo.Group? undoGroup=null)
     {
+#if SIA_TEST_MANUAL_TIMING
+        long clickStarted=System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
         NativeIdentity.AssertMainThread();
         if (!Lifecycle.Enabled) return;
         if(!StartupCompatibility.Use(CompatFeature.Scheduling))
@@ -52,12 +55,21 @@ internal static class SmartArrangeMod
         Busy = true;
         OrientationIntro.Preempt();SettingsIntro.Preempt();
         var notice=ArrangeFeedback.Begin(batchIndex,batchTotal);
+#if SIA_TEST_MANUAL_TIMING
+        notice.ClickTiming=new(clickStarted,batchIndex,batchTotal,defaultOrientation,preserveContainers);
+#endif
         var error=new SortErrorRecord(preserveContainers,batchIndex,batchTotal,batchTotal>0?"shortcut":"context-menu");
         long generation=Lifecycle.Generation;
         var export=MonoDiagnostics.CreateExport();
         bool keepContainers=ShouldKeepContainers(preserveContainers);
         try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,error,export,defaultOrientation,undoGroup,baselineFrameMs));}
-        catch(Exception ex){Busy=false;Search.Reset();error.Write(ex);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);}
+        catch(Exception ex)
+        {
+            Busy=false;Search.Reset();error.Write(ex);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);
+#if SIA_TEST_MANUAL_TIMING
+            notice.ClickTiming?.Finish(notice.Outcome);
+#endif
+        }
     }
 
     internal static void RunAfterInsert(PostInsertArrange.Job job,ArrangeUndo.Group undoGroup)
@@ -118,6 +130,9 @@ internal static class SmartArrangeMod
                 if(!done)yield return null;
             }
 
+#if SIA_TEST_MANUAL_TIMING
+            if(tx!=null)notice.ClickTiming?.Captured(tx);
+#endif
             Exception? preparationFailure=null;
             try
             {
@@ -152,6 +167,9 @@ internal static class SmartArrangeMod
             {
                 if(_worker!=null&&!_worker.IsCompleted){_orphanedWorker=true;Busy=true;}
                 else{_worker=null;Busy=false;if(!Lifecycle.IsCurrent(generation))Search.Reset();}
+#if SIA_TEST_MANUAL_TIMING
+                if(Lifecycle.IsCurrent(generation))notice.ClickTiming?.Finish(notice.Outcome);
+#endif
                 OrientationIntro.ArrangementFinished(defaultOrientation,notice.Outcome);
                 if(Lifecycle.IsCurrent(generation))
                 {
@@ -204,6 +222,9 @@ internal static class SmartArrangeMod
         // cancellation or the main-thread request log can touch this controller.
         Task<GlobalArrangeController.Request?> preparation;
 
+#if SIA_TEST_MANUAL_TIMING
+        notice.ClickTiming?.SolveStarted();
+#endif
         bool afterInsert=automatic!=null;
         try
         {
@@ -259,6 +280,9 @@ internal static class SmartArrangeMod
         Track(task);
         while (!task.IsCompleted){yield return null;if(automatic!=null)StopIfChanged();}
         Track(null);
+#if SIA_TEST_MANUAL_TIMING
+        notice.ClickTiming?.SolveFinished();
+#endif
 
 
         try
@@ -311,7 +335,13 @@ internal static class SmartArrangeMod
             applicationStarted=true;error.Stage="commit";
             if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Batch target no longer eligible at commit.");
             if(automatic!=null)PostInsertArrange.Applying=true;
+#if SIA_TEST_MANUAL_TIMING
+            notice.ClickTiming?.CommitStarted();
+#endif
             tx.Apply(result.Placements);
+#if SIA_TEST_MANUAL_TIMING
+            notice.ClickTiming?.CommitFinished();
+#endif
             applied=true;error.Stage="post-commit";
             WriteResult(tx,result.Placements,"applied");
             if(!layered)search.Complete(request!,tx.Problem,result.Placements);
