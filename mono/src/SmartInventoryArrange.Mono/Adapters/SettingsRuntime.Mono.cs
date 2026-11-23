@@ -114,9 +114,9 @@ internal static class SettingsRuntime
         }
         catch(Exception ex){MonoLog.Warning("Auto-insert opt-in migration could not be persisted; retry on next initialization: "+ex.Message);}
     }
-    internal static void Enable(){if(Config==null)throw new InvalidOperationException("Settings config missing.");GameLanguage.Reset();Gui=new UnifiedSettingsGui(Config);FixedRules.SaveInitial();OrientationIntro.Initialize();SettingsIntro.Initialize(Gui.Model);ReleaseNotice.Initialize();}
-    internal static void Disable(){FacilityDropPreview.Clear();CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("mod-disabled");InsertFailureMemo.Cache.Clear();Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
-    internal static void SceneChanged(){FacilityDropPreview.Clear();CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("scene-changed");InsertFailureMemo.Cache.Clear();Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
+    internal static void Enable(){InputRecovery.FocusChanged();if(Config==null)throw new InvalidOperationException("Settings config missing.");GameLanguage.Reset();Gui=new UnifiedSettingsGui(Config);FixedRules.SaveInitial();OrientationIntro.Initialize();SettingsIntro.Initialize(Gui.Model);ReleaseNotice.Initialize();}
+    internal static void Disable(){InputRecovery.FocusChanged();DropGestureLifetime.Clear();CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("mod-disabled");InsertFailureMemo.Cache.Clear();Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
+    internal static void SceneChanged(){InputRecovery.FocusChanged();DropGestureLifetime.Clear();CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("scene-changed");InsertFailureMemo.Cache.Clear();Gui?.SceneChanged();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}
     internal static void SetDefaultOrientation(bool value)
     {
         bool changed=DefaultOrientation!=value;
@@ -156,11 +156,25 @@ public sealed class SmartSettingsDriver : MonoBehaviour
     {
         if(!SmartArrangeMod.Lifecycle.Enabled)return;
         var first=OnFirstUpdate;OnFirstUpdate=null;first?.Invoke();
-        try {CaptureFrameClock.SampleIdle();GameLanguage.Tick();SettingsRuntime.Gui?.Update();SmartInsertController.Tick();OpenInventoryBatch.Tick();double now=SmartInsertFeedback.Now;PostInsertArrange.Tick(now);OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
-        catch(Exception ex){OpenInventoryBatch.Clear();SortErrorRecord.External("settings-batch-update",ex);}
+        GameWork.ReapStopped();
+        try{CaptureFrameClock.SampleIdle();GameLanguage.Tick();}catch(Exception ex){InputRecovery.PatchFault("input-frame-sample",ex);}
+        try{SettingsRuntime.Gui?.Update();}catch(Exception ex){InputRecovery.PatchFault("settings-update",ex);}
+        try{SmartInsertController.Tick();OpenInventoryBatch.Tick();PostInsertArrange.Tick(SmartInsertFeedback.Now);}
+        catch(Exception ex){OpenInventoryBatch.Clear();InputRecovery.PatchFault("settings-batch-update",ex);}
+        try{double now=SmartInsertFeedback.Now;OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
+        catch(Exception ex){InputRecovery.PatchFault("notice-update",ex);}
     }
     private void OnGUI(){SettingsRuntime.Gui?.Draw();SmartInsertStatusGui.Draw();}
-    private void OnApplicationFocus(bool focused){if(!focused)SettingsRuntime.Gui?.SearchFocusLost();OrientationIntro.FocusChanged(focused);SettingsIntro.FocusChanged();ReleaseNotice.FocusChanged();}
+    private void OnApplicationFocus(bool focused)
+    {
+        InputRecovery.FocusChanged();
+        if(!focused)
+        {
+            DropGestureLifetime.Clear();
+            try{SettingsRuntime.Gui?.FocusLost();}catch(Exception ex){InputRecovery.PatchFault("settings-focus",ex);}
+        }
+        OrientationIntro.FocusChanged(focused);SettingsIntro.FocusChanged();ReleaseNotice.FocusChanged();
+    }
 }
 
 // IMGUI is draw-only. Guard native pointer handlers so a settings click cannot
@@ -179,7 +193,21 @@ internal static class SettingsPointerGuard
         var names=new HashSet<string>(new[]{"OnPointerClick","OnPointerDoubleClick","OnPointerDown","OnPointerUp","OnInitializePotentialDrag","OnBeginDrag","OnDrag","OnEndDrag","OnDrop","OnScroll"},StringComparer.Ordinal);
         return typeof(TreeNodeRender).GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.DeclaredOnly).Where(m=>names.Contains(m.Name));
     }
-    private static bool Prefix()=>!((SettingsRuntime.Gui?.BlocksPointer??false)||OrientationIntro.BlocksPointer||SettingsIntro.BlocksPointer||ReleaseNotice.BlocksPointer);
+    private static bool Prefix(System.Reflection.MethodBase __originalMethod)
+    {
+        try
+        {
+            if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused)return true;
+            if(__originalMethod.Name is "OnPointerUp" or "OnDrag" or "OnEndDrag" or "OnDrop")
+            {
+                if(ItemMouseDragHandler.current?.IsDraggingItem==true||ItemMultiSelectHandler.current?.IsGroupDragging==true)return true;
+                // Hovering an overlay is not capture of a native gesture's release.
+                return !(SettingsRuntime.Gui?.BlocksPointerTail==true||OrientationIntro.BlocksPointerTail||SettingsIntro.BlocksPointerTail||ReleaseNotice.BlocksPointerTail);
+            }
+            return !(SettingsRuntime.Gui?.BlocksPointer==true||OrientationIntro.BlocksPointer||SettingsIntro.BlocksPointer||ReleaseNotice.BlocksPointer);
+        }
+        catch(Exception ex){InputRecovery.PatchFault("settings-pointer",ex);return true;}
+    }
 }
 [HarmonyPatch(typeof(WindowsHandler),nameof(WindowsHandler.Cancel))]
 internal static class SettingsEscapeGuard
@@ -192,7 +220,11 @@ internal static class SettingsEscapeGuard
 
     private static bool Prefix(ref bool __result)
     {
-        if(!(SettingsRuntime.Gui?.BlocksCancel??false))return true;
-        __result=true;return false;
+        try
+        {
+            if(!Application.isFocused||SettingsRuntime.Gui?.BlocksCancel!=true)return true;
+            __result=true;return false;
+        }
+        catch(Exception ex){InputRecovery.PatchFault("settings-escape",ex);return true;}
     }
 }

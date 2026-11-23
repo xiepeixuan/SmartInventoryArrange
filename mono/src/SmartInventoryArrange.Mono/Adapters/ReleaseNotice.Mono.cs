@@ -10,7 +10,7 @@ internal static class ReleaseNotice
     private static bool _loaded,_checked,_pending,_active,_painted,_pressed;
     private static double _remaining,_lastNow=-1;
     private static Rect _close;
-    private static int _width,_height,_blockedFrame=-1;
+    private static int _width,_height,_blockedFrame=-1,_lastPaintFrame=-1;
 
     private static bool Surface=>_loaded&&SettingsRuntime.ShowReleaseNotices&&OrientationIntro.SurfaceAvailable&&
         ItemMultiSelectHandler.current?.IsGroupDragging!=true&&PostInsertArrange.PendingCount==0&&!PostInsertArrange.Active&&
@@ -47,11 +47,12 @@ internal static class ReleaseNotice
             "New: Choose storage tabs by contents.\nDrop items onto a storage unit or container icon to prefer tabs with the same item, then similar categories. If none can take the items, the game places them as usual. Existing items are not moved. Toggle it in F6 → Automatic features.";
     }
 
-    internal static void Painted(Rect close){_painted=true;_close=close;_width=Screen.width;_height=Screen.height;}
-    internal static void FocusChanged(){_lastNow=-1;_painted=false;_pressed=false;}
+    internal static void Painted(Rect close){_painted=true;_lastPaintFrame=Time.frameCount;_close=close;_width=Screen.width;_height=Screen.height;}
+    internal static void FocusChanged(){_lastNow=-1;_painted=false;_blockedFrame=_lastPaintFrame=-1;_pressed=false;}
     private static Vector2 Mouse(){var p=Input.mousePosition;return new(p.x,Screen.height-p.y);}
-    private static bool CanClose=>_active&&Surface&&_width==Screen.width&&_height==Screen.height&&_close.width>0;
-    internal static bool BlocksPointer=>_blockedFrame==Time.frameCount||CanClose&&(_pressed||_close.Contains(Mouse()));
+    private static bool CanClose=>_active&&Surface&&_width==Screen.width&&_height==Screen.height&&_close.width>0&&_lastPaintFrame>=0&&Time.frameCount-_lastPaintFrame<=2;
+    internal static bool BlocksPointerTail=>SmartArrangeMod.Lifecycle.Enabled&&Application.isFocused&&_blockedFrame==Time.frameCount;
+    internal static bool BlocksPointer=>BlocksPointerTail||CanClose&&_close.Contains(Mouse());
     internal static void Update(double now)
     {
         if(!_active)return;
@@ -62,17 +63,17 @@ internal static class ReleaseNotice
         _painted=false;
         if(_remaining<=0){Preempt();return;}
         if(!CanClose){_pressed=false;return;}
-        if(Input.GetMouseButtonDown(0)&&_close.Contains(Mouse()))_pressed=true;
-        if(_pressed)_blockedFrame=Time.frameCount;
+        if(Input.GetMouseButtonDown(0))
+        {_pressed=_close.Contains(Mouse());if(_pressed)_blockedFrame=Time.frameCount;}
+        else if(!Input.GetMouseButton(0)&&!Input.GetMouseButtonUp(0))_pressed=false;
         if(Input.GetMouseButtonUp(0)&&_pressed)
         {
             _pressed=false;
-            if(_close.Contains(Mouse()))Preempt();
+            if(_close.Contains(Mouse())){_blockedFrame=Time.frameCount;Preempt();}
         }
     }
     internal static void Preempt()
     {
-        if(_pressed)_blockedFrame=Time.frameCount;
-        _active=_painted=_pressed=false;_remaining=0;_lastNow=-1;_close=default;
+        _active=_painted=_pressed=false;_remaining=0;_lastNow=-1;_lastPaintFrame=-1;_close=default;
     }
 }

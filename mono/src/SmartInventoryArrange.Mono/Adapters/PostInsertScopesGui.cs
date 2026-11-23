@@ -46,10 +46,10 @@ internal sealed partial class UnifiedSettingsGui
         string? hit=Panel().Contains(Mouse())?PostInsertScopes.Definitions.FirstOrDefault(d=>AfterScopeBounds(d.Key).Contains(Mouse()))?.Key:null;
         if(Input.GetMouseButtonDown(0))
         {_afterScopePressed=hit??"";_afterScopePressWidth=Screen.width;_afterScopePressHeight=Screen.height;}
-        if(_afterScopePressed.Length>0)_blockedPointerFrame=Time.frameCount;
         if(!Input.GetMouseButtonUp(0))return false;
         string pressed=_afterScopePressed;_afterScopePressed="";
         if(pressed.Length==0||pressed!=hit||Screen.width!=_afterScopePressWidth||Screen.height!=_afterScopePressHeight)return false;
+        _blockedPointerFrame=Time.frameCount;
         try{PostInsertScopes.Set(pressed,!PostInsertScopes.Enabled(pressed));Save();}
         catch(Exception ex){_status=T("保存失败；本次会话仍生效。","Save failed; session settings remain active.");MonoLog.Warning("Post-insert scope: "+ex.Message);}
         return true;

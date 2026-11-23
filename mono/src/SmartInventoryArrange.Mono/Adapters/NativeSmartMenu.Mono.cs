@@ -44,7 +44,7 @@ internal static class NativeSmartMenu
     internal static bool TryOpen(ItemContextHandler owner)
     {
         if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu))return false;
-        try {if(MenuAccess.Window(owner)==null || MenuAccess.Source(owner)==null)return false;Open(owner);return IsCurrent(owner); } catch(Exception ex) { SortErrorRecord.External("menu-injection",ex);return false; }
+        try {if(MenuAccess.Window(owner)==null || MenuAccess.Source(owner)==null)return false;Open(owner);return IsCurrent(owner); } catch(Exception ex) { InputRecovery.PatchFault("menu-injection",ex);return false; }
     }
     internal static void Open(ItemContextHandler owner)
     {
@@ -128,7 +128,11 @@ internal static class ContextInitPatch
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.Menu,__exception,__originalMethod);
 
-    private static void Postfix(ItemContextHandler __instance,bool __result) { if(__result)NativeSmartMenu.TryOpen(__instance); }
+    private static void Postfix(ItemContextHandler __instance,bool __result)
+    {
+        try{if(__result)NativeSmartMenu.TryOpen(__instance);}
+        catch(Exception ex){InputRecovery.PatchFault("context-menu-init",ex);}
+    }
 }
 [HarmonyPatch(typeof(ItemContextHandler),"TriggerButton")]
 internal static class ContextTriggerPatch
@@ -141,16 +145,17 @@ internal static class ContextTriggerPatch
 
     private static bool Prefix(ItemContextHandler __instance,RichTextElement button)
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu)||!NativeSmartMenu.IsCurrent(__instance))return true;
-        if(SettingsRuntime.Gui?.BlocksPointer??false)return false;
-        bool preserve=ReferenceEquals(button,NativeSmartMenu.PreserveButton);
-        if(!preserve&&!ReferenceEquals(button,NativeSmartMenu.Button))return true;
         try
         {
-            var inventory=MenuAccess.Inventory(__instance);MenuAccess.Window(__instance)?.Hide();
-            if(inventory!=null)SmartArrangeMod.Run(inventory,preserve);
+            if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu)||!NativeSmartMenu.IsCurrent(__instance))return true;
+            bool preserve=ReferenceEquals(button,NativeSmartMenu.PreserveButton);
+            if(!preserve&&!ReferenceEquals(button,NativeSmartMenu.Button))return true;
+            if(SettingsRuntime.Gui?.BlocksPointer==true)return false;
+            var inventory=MenuAccess.Inventory(__instance);
+            if(inventory==null)return true;
+            MenuAccess.Window(__instance)?.Hide();SmartArrangeMod.Run(inventory,preserve);
+            return false;
         }
-        catch(Exception ex){SortErrorRecord.External("context-menu-dispatch",ex);var notice=ArrangeFeedback.Begin();ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);}
-        return false;
+        catch(Exception ex){InputRecovery.PatchFault("context-menu-dispatch",ex);return true;}
     }
 }

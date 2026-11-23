@@ -138,7 +138,7 @@ internal sealed partial class UnifiedSettingsGui
             RuleLink("yes",yesX,footer,yesWidth,yes,()=>{FixedRules.Reset();_removedRows.Clear();_shownTypes.Clear();_shownTypes.UnionWith(FixedRules.DefaultTypes);_resetConfirm=false;});
             RuleLink("no",noX,footer,noWidth,no,()=>_resetConfirm=false,false);savedX=noX+noWidth+LinkGap;
         }
-        RuleText(savedX,footer,Right-savedX,RowHeight,_status.Length>0&&_status!=T("修改后自动保存","Changes are saved automatically")?_status:T("修改后自动保存","Changes are saved automatically"),Muted,_heading);
+        RuleText(savedX,footer,Right-savedX,RowHeight,FooterStatus.Length>0?FooterStatus:T("修改后自动保存","Changes are saved automatically"),Muted,_heading);
         if(_chooseType)DrawTypePicker(groupY+GroupHeight+GroupAfter);
     }
     private string[] TypeChoices()=>FixedRules.AvailableTypes
@@ -162,16 +162,15 @@ internal sealed partial class UnifiedSettingsGui
                 _shownTypes.Add(type);if(!FixedRules.Categories.Contains(type))FixedRules.ToggleCategory(type);EndSearchInput();_chooseType=false;});
         }
     }
-    private void UpdateFixedPage()
+    private void UpdateFixedPage(InputModifiers mods)
     {
-        if(Model.Capture!=SettingsBinding.None){CaptureKey();return;}
-        bool open=Model.Open.Bound&&Input.GetKeyDown(Model.Open.Key)&&Model.Open==new SettingsHotkey(Model.Open.Key,Ctrl,Alt,Shift);
-        if(open){Close();return;}
+        if(Model.Capture!=SettingsBinding.None){CaptureKey(mods);return;}
+        if(Pressed(Model.Open)&&mods.Matches(Model.Open)){InputRecovery.ClearHint();Close();return;}
+        ReportIgnored("modifiers-mismatch",mods);
         if(!Input.GetKey(KeyCode.Escape))_imeEscapeConsumed=false;
         if(Input.GetKeyDown(KeyCode.Escape)&&!OwnsSearchKeyboard){_blockedCancelFrame=Time.frameCount;LeaveFixedPage();return;}
         if(Input.GetMouseButtonDown(0)&&(!_searchFieldReady||!_searchField.Contains(Mouse())))EndSearchInput(keepField:true);
         if(!(_rulePanel.Contains(Mouse())))return;
-        _blockedPointerFrame=Time.frameCount;
         float wheel=Input.mouseScrollDelta.y;
         if(wheel!=0){if(_chooseType)_typeScroll-=wheel*PickerWheelRows;else if(_chipViewport.Contains(Mouse())&&_chipMax>0)_chipScroll=Math.Max(0,Math.Min(_chipMax,_chipScroll-wheel*TagStep));else _ruleScroll-=wheel*ListRowHeight;_rulePressed="";}
         var hit=_ruleHits.LastOrDefault(h=>h.Rect.Contains(Mouse()));
@@ -180,6 +179,7 @@ internal sealed partial class UnifiedSettingsGui
         {
             string pressed=_rulePressed;_rulePressed="";
             if(pressed.Length==0||pressed!=hit.Key||Screen.width!=_pressWidth||Screen.height!=_pressHeight)return;
+            _blockedPointerFrame=Time.frameCount;
             try{hit.Click();}catch(Exception ex){_status=T("保存失败；本次会话仍生效。","Save failed; session settings remain active.");MonoLog.Warning("Fixed settings: "+ex.Message);}
         }
     }

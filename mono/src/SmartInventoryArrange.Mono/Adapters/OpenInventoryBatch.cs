@@ -132,13 +132,14 @@ internal static class OpenInventoryBatch
     private static bool _underMouse,_preserve;
     private static ArrangeUndo.Group? _undoGroup;
     internal static int PendingCount=>Pending.Count;
+    internal static bool AlreadyRunning=>SmartArrangeMod.Busy||ArrangeUndo.Running||ArrangeUndo.NativeSorting||PendingCount>0;
     internal static void Clear(){Pending.Clear();_generation++;_index=_total=0;_undoGroup=null;}
     internal static void Start()
     {
         NativeIdentity.AssertMainThread();
         if(!SmartArrangeMod.Lifecycle.Enabled||!SettingsRuntime.ArrangeHotkeyEnabled)return;
         if(!StartupCompatibility.Use(CompatFeature.Scheduling)){CompatibilityMessages.Show(CompatFeature.Scheduling);return;}
-        if(SmartArrangeMod.Busy||ArrangeUndo.Running||ArrangeUndo.NativeSorting||Pending.Count>0){ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running.");SettingsRuntime.Status(GameLanguage.Text("已有整理任务正在执行。","An arrangement is already running."));return;}
+        if(AlreadyRunning){ArrangeFeedback.Notice("已有整理任务正在执行。","An arrangement is already running.");SettingsRuntime.Status(GameLanguage.Text("已有整理任务正在执行。","An arrangement is already running."));return;}
         _preserve=SettingsRuntime.ShortcutPreserve;
         _underMouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;
         IReadOnlyList<OpenInventories.Target> targets;

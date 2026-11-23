@@ -56,7 +56,8 @@ internal static class SmartArrangeMod
         long generation=Lifecycle.Generation;
         var export=MonoDiagnostics.CreateExport();
         bool keepContainers=ShouldKeepContainers(preserveContainers);
-        try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,error,export,defaultOrientation,undoGroup,baselineFrameMs));}
+        try{GameWork.StartCoroutine(CaptureAndApply(inventory,keepContainers,preserveContainers,generation,stillEligible,notice,error,export,defaultOrientation,undoGroup,baselineFrameMs),
+            ()=>{Busy=false;Search.Reset();ArrangeFeedback.Finish(notice,ArrangeOutcome.Cancelled);});}
         catch(Exception ex){Busy=false;Search.Reset();error.Write(ex);ArrangeFeedback.Finish(notice,ArrangeOutcome.Failed);}
     }
 
@@ -69,7 +70,7 @@ internal static class SmartArrangeMod
             bool defaultOrientation=SettingsRuntime.DefaultOrientation;
             double baselineFrameMs=CaptureFrameClock.Baseline();
             var error=new SortErrorRecord(job.Preserve,source:"post-insert-arrange");
-            GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,error,null,defaultOrientation,undoGroup,baselineFrameMs,job));
+            GameWork.StartCoroutine(CaptureAndApply(job.Grid,job.Keep,job.Preserve,job.Generation,()=>PostInsertArrange.Eligible(job),notice,error,null,defaultOrientation,undoGroup,baselineFrameMs,job),()=>job.Finished=true);
         }
         catch(Exception ex){job.Finished=true;SortErrorRecord.External("post-insert-start",ex);}
     }
