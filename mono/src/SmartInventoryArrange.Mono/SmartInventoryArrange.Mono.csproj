@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblyName>SmartInventoryArrange.Mono</AssemblyName>
     <RootNamespace>SmartInventoryArrange</RootNamespace>
-    <Version>3.17.68</Version>
+    <Version>3.17.69-test.1</Version>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Deterministic>true</Deterministic>
@@ -15,6 +15,9 @@
     <DebugType>portable</DebugType>
     <MonoGameDir Condition="'$(MonoGameDir)' == ''">$(PROBABLY_STOLEN_MONO_DIR)</MonoGameDir>
     <MonoManagedDir Condition="'$(MonoManagedDir)' == '' and '$(MonoGameDir)' != ''">$(MonoGameDir)/Probably Stolen_Data/Managed</MonoManagedDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Version)' == '3.17.69-test.1'">
+    <DefineConstants>$(DefineConstants);SIA_TEST_MANUAL_TIMING</DefineConstants>
   </PropertyGroup>
   <!-- Native Mono game references only; no NuGet runtime dependency or automatic installation. -->
   <Target Name="RequireVerifiedMonoMigration" BeforeTargets="PrepareForBuild;ResolveAssemblyReferences">
