@@ -1,5 +1,6 @@
 using System.Threading;
 using SmartInventoryArrange.Migration.Runtime;
+using SmartInventoryArrange.Core;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 namespace SmartInventoryArrange;
@@ -51,18 +52,12 @@ public sealed class SmartArrangeMonoMod : IMod
     {
         if(!StartupCompatibility.Available(CompatFeature.Scheduling))return;
         _prewarm=new CancellationTokenSource();
-        var lifetime=_prewarm.Token;
         try
         {
-            if(ModHelper.RunInBackground(MonoDiagnostics.ModId,hostToken =>
-            {
-                using var linked=CancellationTokenSource.CreateLinkedTokenSource(lifetime,hostToken);
-                if(linked.IsCancellationRequested)return;
-                try{if(StartupCompatibility.Available(CompatFeature.MakeRoom))_=InsertStartupPrewarm.Run(linked.Token);}
-                catch(OperationCanceledException) when(linked.IsCancellationRequested){return;}
-                catch(Exception ex){MonoLog.Warning("Make-room prewarm skipped: "+ex.GetType().Name);}
-                if(!linked.IsCancellationRequested)_=global::SmartInventoryArrange.Core.StartupPrewarm.Run(linked.Token);
-            },null))return;
+            // Check patch compatibility on the host thread, then hand off a
+            // worker whose entire call graph is detached managed code.
+            var job=new SolverPrewarmJob(_prewarm.Token,StartupCompatibility.Available(CompatFeature.MakeRoom));
+            if(ModHelper.RunInBackground(MonoDiagnostics.ModId,job.Run,null))return;
         }
         catch(Exception ex){MonoLog.Warning("Startup prewarm skipped: "+ex.Message);}
         _prewarm.Dispose();_prewarm=null;
