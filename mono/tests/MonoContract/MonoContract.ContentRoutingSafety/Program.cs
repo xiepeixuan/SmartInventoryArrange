@@ -471,12 +471,12 @@ public static class ContentRoutingChecks
                     Need(Landed(inv,subject)==(enabled?2:1),"single timing during complete native deposit");
                     return (elapsed,Math.Max(input,profile.MaxSlice),enabled?Csv().Split(',')[10]:"native");
                 }
-                (double elapsed,double main,string stages) legacy,candidate;
-                if(k%2==0){legacy=Single(false);candidate=Single(true);}
-                else{candidate=Single(true);legacy=Single(false);}
+                (double elapsed,double main,string stages) legacyResult,candidateResult;
+                if(k%2==0){legacyResult=Single(false);candidateResult=Single(true);}
+                else{candidateResult=Single(true);legacyResult=Single(false);}
                 single.Add(JsonConvert.SerializeObject(new{round=k,facility=k%2==0,
-                    legacy=new{legacy.elapsed,legacy.main,legacy.stages},
-                    candidate=new{candidate.elapsed,candidate.main,candidate.stages}}));
+                    legacy=new{legacyResult.elapsed,legacyResult.main,legacyResult.stages},
+                    candidate=new{candidateResult.elapsed,candidateResult.main,candidateResult.stages}}));
             }
             if(Environment.GetEnvironmentVariable("SIA_ROUTE_SINGLE_OUTPUT") is {} singleOut)File.WriteAllLines(singleOut,single);
             var perf=new List<(int Frames,double Total,double MaxSlice)>();
