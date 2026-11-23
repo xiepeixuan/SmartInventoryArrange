@@ -1,0 +1,2807 @@
+[
+ {
+  "locale": "zh",
+  "caption": "药物",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "藥品區",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "药柜2",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "藥箱備用",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "药箱03",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "药类",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "藥具",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "药用品",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "藥庫",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "醫療用品",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "医療用品1",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "应急医疗",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "醫護備用",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "藥劑12",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "医疗工具",
+  "expectedTags": [
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "常备药水",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "净水用品",
+  "expectedTags": [
+   "WATER_PURIFICATION_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "净水耗材",
+  "expectedTags": [
+   "WATER_PURIFICATION_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "淨水材料3",
+  "expectedTags": [
+   "WATER_PURIFICATION_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "急救柜/饮用水",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "藥品與工具",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL",
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "药物/種子",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL",
+   "MODIFIED_SEED",
+   "SEED"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "枪支",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "枪械",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "枪库",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "槍櫃2",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "槍械庫",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "枪枝",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "手槍櫃",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "長槍备份",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "步枪區",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "短枪1",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "狙擊槍柜",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "冲锋枪备用",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "武器库1",
+  "expectedTags": [
+   "FIREARM",
+   "MELEE_WEAPON",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "武器4",
+  "expectedTags": [
+   "FIREARM",
+   "MELEE_WEAPON",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "近战武器",
+  "expectedTags": [
+   "MELEE_WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "槍/防具",
+  "expectedTags": [
+   "ARMOR",
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "軍火",
+  "expectedTags": [
+   "AMMUNITION",
+   "FIREARM",
+   "MELEE_WEAPON",
+   "MUNITION",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "军械库存",
+  "expectedTags": [
+   "AMMUNITION",
+   "FIREARM",
+   "MELEE_WEAPON",
+   "MUNITION",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "軍火+氧气",
+  "expectedTags": [
+   "AMMUNITION",
+   "FIREARM",
+   "MELEE_WEAPON",
+   "MUNITION",
+   "OXYGEN_SUPPLY",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹类",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "彈櫃",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹库3",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹匣",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "彈匣區",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹夹",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "彈夹備品",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "备用弹夾",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹葯储备",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "子彈補給",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹药和枪械配件",
+  "expectedTags": [
+   "AMMUNITION",
+   "GUN_MOD",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "配件",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "槍配件2",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "改枪件",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "枪附件箱",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "枪械模组",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "备用改槍件",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹簧",
+  "expectedTags": [],
+  "expectedItems": [
+   "internal_springs",
+   "internal_springs_improved"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "高耐久内部弹簧组",
+  "expectedTags": [],
+  "expectedItems": [
+   "internal_springs"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "彈簧&扳机",
+  "expectedTags": [],
+  "expectedItems": [
+   "internal_springs",
+   "internal_springs_improved"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹簧／弹匣",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [
+   "internal_springs",
+   "internal_springs_improved"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹力布",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "食材",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "食物2",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "食物9号",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "熟食物资",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "食区3",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "粮柜",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "糧箱2",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "吃的備用",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "粮食储备",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "新鲜食物",
+  "expectedTags": [
+   "FRESH_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水果",
+  "expectedTags": [
+   "FRESH_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "新到果蔬",
+  "expectedTags": [
+   "FRESH_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "生鮮櫃",
+  "expectedTags": [
+   "FRESH_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水果和药水",
+  "expectedTags": [
+   "FRESH_FOOD",
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "营养果",
+  "expectedTags": [],
+  "expectedItems": [
+   "nutrifruit"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "营养果种子",
+  "expectedTags": [],
+  "expectedItems": [
+   "nutrifruit_seed"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "一包营养果种子",
+  "expectedTags": [],
+  "expectedItems": [
+   "nutrifruit_seed_packet"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "加工食品",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "即食食品",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "方便食品2",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "速食品区",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "小零嘴",
+  "expectedTags": [
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "點心櫃",
+  "expectedTags": [
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "储备零食",
+  "expectedTags": [
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "饮用水",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "備用飲用水2",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "直饮水柜",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "純淨水",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水用品",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水柜",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水櫃8",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水箱 / 水配给",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水配给",
+  "expectedTags": [
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "汽水瓶",
+  "expectedTags": [],
+  "expectedItems": [
+   "soda_red"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "饮品区",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "飲料備貨",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "喝的1",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "吃喝",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "FOOD",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "吃喝備品",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "FOOD",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "吃+饮料",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "FOOD",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "食品、饮用水",
+  "expectedTags": [
+   "FOOD",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "食物/零嘴",
+  "expectedTags": [
+   "FOOD",
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "生鮮與酒類",
+  "expectedTags": [
+   "ALCOHOL",
+   "FRESH_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "酒类",
+  "expectedTags": [
+   "ALCOHOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "酒櫃03",
+  "expectedTags": [
+   "ALCOHOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "酒精",
+  "expectedTags": [
+   "ALCOHOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "酿酒類",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "酒水储备",
+  "expectedTags": [
+   "ALCOHOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "原料仓",
+  "expectedTags": [
+   "BASIC_MATERIAL",
+   "MATERIAL",
+   "REFINED_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "材料02",
+  "expectedTags": [
+   "BASIC_MATERIAL",
+   "MATERIAL",
+   "REFINED_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "精炼材料",
+  "expectedTags": [
+   "REFINED_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "基础材料",
+  "expectedTags": [
+   "BASIC_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "矿石箱",
+  "expectedTags": [
+   "BASIC_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "礦料庫",
+  "expectedTags": [
+   "BASIC_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "精煉物料",
+  "expectedTags": [
+   "REFINED_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "加工材料2",
+  "expectedTags": [
+   "REFINED_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "农业用品",
+  "expectedTags": [
+   "FARMING_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "种植用品",
+  "expectedTags": [
+   "FARMING_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "農資箱",
+  "expectedTags": [
+   "FARMING_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "种子库",
+  "expectedTags": [
+   "MODIFIED_SEED",
+   "SEED"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "改良种子",
+  "expectedTags": [
+   "MODIFIED_SEED"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "化工材料",
+  "expectedTags": [
+   "CHEMICAL_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "化學品柜",
+  "expectedTags": [
+   "CHEMICAL_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "维修工具",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "維修用具2",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "工具柜",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "过滤器架",
+  "expectedTags": [
+   "FILTER"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "裝甲櫃",
+  "expectedTags": [
+   "ARMOR"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "护具箱",
+  "expectedTags": [
+   "ARMOR"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "盔甲3",
+  "expectedTags": [
+   "ARMOR"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "蓄電池箱",
+  "expectedTags": [
+   "ENERGY_CELL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "能量电池",
+  "expectedTags": [
+   "ENERGY_CELL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "充电电池1",
+  "expectedTags": [
+   "ENERGY_CELL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "电池/氧气",
+  "expectedTags": [
+   "ENERGY_CELL",
+   "OXYGEN_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "供氧用品2",
+  "expectedTags": [
+   "OXYGEN_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "档案与门卡",
+  "expectedTags": [
+   "ACCESS_CARD",
+   "DOCUMENT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "文件柜2",
+  "expectedTags": [
+   "DOCUMENT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "备用門禁卡",
+  "expectedTags": [
+   "ACCESS_CARD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "机器区",
+  "expectedTags": [],
+  "expectedItems": [
+   "machine_bay"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "模组类",
+  "expectedTags": [
+   "MODULE"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "艺术品柜",
+  "expectedTags": [
+   "ART"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "背包/工具",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "其他备用",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "杂项7",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "zh",
+  "caption": "雜物+其他",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "zh",
+  "caption": "食物+杂项",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "其他034",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "zh",
+  "caption": "杂2",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "zh",
+  "caption": "雜件櫃",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "休息区",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "玩家自留",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "挑食箱",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "弹弓用品",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "药水瓶/枪库",
+  "expectedTags": [
+   "FIREARM",
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "水银专柜",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "小水柜台",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "食材柜",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "磨枪箱",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "标签页08",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "標籤頁5",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "zh",
+  "caption": "8号柜",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Food2",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "food stock",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Cold pantry",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Rations",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Canned food",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Fresh foods",
+  "expectedTags": [
+   "FRESH_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Snack box",
+  "expectedTags": [
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Sweets2",
+  "expectedTags": [
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Potable water",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Water stock",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Water Ration",
+  "expectedTags": [
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Drinks2",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Food and drink",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "FOOD",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Gun Rack",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Gunmods",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Gun parts",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Weapon mods",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Attachments",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Optics crate",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Mag box",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Ammunition",
+  "expectedTags": [
+   "AMMUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Amunition2",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Spare mags",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Ammo clip",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Ordnance",
+  "expectedTags": [
+   "AMMUNITION",
+   "FIREARM",
+   "MELEE_WEAPON",
+   "MUNITION",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "My Arsenal",
+  "expectedTags": [
+   "AMMUNITION",
+   "FIREARM",
+   "MELEE_WEAPON",
+   "MUNITION",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Wepons",
+  "expectedTags": [
+   "FIREARM",
+   "MELEE_WEAPON",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Pistols02",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "SMG spares",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Medkits",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Med kit bag",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Medical gear",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Medecine",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Meds / Armor",
+  "expectedTags": [
+   "ARMOR",
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Body armor2",
+  "expectedTags": [
+   "ARMOR"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Repair kits",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Tooling",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Raw stock",
+  "expectedTags": [
+   "BASIC_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Ore 4",
+  "expectedTags": [
+   "BASIC_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Farm supplies",
+  "expectedTags": [
+   "FARMING_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Chem supplies",
+  "expectedTags": [
+   "CHEMICAL_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Energy cells",
+  "expectedTags": [
+   "ENERGY_CELL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Key cards",
+  "expectedTags": [
+   "ACCESS_CARD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Water filters",
+  "expectedTags": [
+   "WATER_PURIFICATION_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "O2 reserve",
+  "expectedTags": [
+   "OXYGEN_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Docs/Seeds",
+  "expectedTags": [
+   "DOCUMENT",
+   "MODIFIED_SEED",
+   "SEED"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Cold Storage",
+  "expectedTags": [
+   "STORAGE"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Misc7",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "en",
+  "caption": "Other overflow",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Everything else",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "en",
+  "caption": "Misc for now",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Lab A",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Gunman",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Food2go",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Tab 49",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Ammo and optics",
+  "expectedTags": [
+   "AMMUNITION",
+   "GUN_MOD",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "en",
+  "caption": "Nutrifruit7",
+  "expectedTags": [],
+  "expectedItems": [
+   "nutrifruit"
+  ],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Еда2",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Еда и питьё",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "FOOD",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Еда и напитки",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "FOOD",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Консервы",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Сухие пайки",
+  "expectedTags": [
+   "PROCESSED_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Свежие продукты",
+  "expectedTags": [
+   "FRESH_FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Сладости2",
+  "expectedTags": [
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Снеки на потом",
+  "expectedTags": [
+   "TREAT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Запас воды",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Питьевая",
+  "expectedTags": [
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Порция воды",
+  "expectedTags": [
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Напитки 2",
+  "expectedTags": [
+   "ALCOHOL",
+   "BREVAGE",
+   "WATER",
+   "WATER_RATION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Обвесы",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Моды оружия",
+  "expectedTags": [
+   "GUN_MOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Обоймы",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Боеприп.",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Патроныы",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Пули/обвес",
+  "expectedTags": [
+   "AMMUNITION",
+   "GUN_MOD",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Боезапас 1",
+  "expectedTags": [
+   "AMMUNITION",
+   "MUNITION"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Арсенал",
+  "expectedTags": [
+   "AMMUNITION",
+   "FIREARM",
+   "MELEE_WEAPON",
+   "MUNITION",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Аружие",
+  "expectedTags": [
+   "FIREARM",
+   "MELEE_WEAPON",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Оружейка2",
+  "expectedTags": [
+   "FIREARM",
+   "MELEE_WEAPON",
+   "WEAPON"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Пистолеты",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Винтовки",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Дробовики2",
+  "expectedTags": [
+   "FIREARM"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Аптечка 3",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Медтовары",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Медприпасы",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Медицна",
+  "expectedTags": [
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Медицина + броня",
+  "expectedTags": [
+   "ARMOR",
+   "MEDICAL",
+   "MEDICAL_TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Бронежилеты",
+  "expectedTags": [
+   "ARMOR"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Ремкомплект",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Инструменты4",
+  "expectedTags": [
+   "TOOL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Руда в запас",
+  "expectedTags": [
+   "BASIC_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Очищенный материал",
+  "expectedTags": [
+   "REFINED_MATERIAL"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Агроприпасы",
+  "expectedTags": [
+   "FARMING_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Фермерское",
+  "expectedTags": [
+   "FARMING_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Химикаты 2",
+  "expectedTags": [
+   "CHEMICAL_SUPPLIES"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Бумаги и пропуска",
+  "expectedTags": [
+   "ACCESS_CARD",
+   "DOCUMENT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Старые документы",
+  "expectedTags": [
+   "DOCUMENT"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Очистка воды",
+  "expectedTags": [
+   "WATER_PURIFICATION_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Кислород2",
+  "expectedTags": [
+   "OXYGEN_SUPPLY"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Модули 3",
+  "expectedTags": [
+   "MODULE"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Разное17",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "ru",
+  "caption": "Прочее 9",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": true
+ },
+ {
+  "locale": "ru",
+  "caption": "Остальное+еда",
+  "expectedTags": [
+   "FOOD"
+  ],
+  "expectedItems": [],
+  "checkExactItems": false,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Вещи для потом",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Ночная полка",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ },
+ {
+  "locale": "ru",
+  "caption": "Вкладка 10",
+  "expectedTags": [],
+  "expectedItems": [],
+  "checkExactItems": true,
+  "expectedFallback": false
+ }
+]

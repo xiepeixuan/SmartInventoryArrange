@@ -20,6 +20,9 @@ internal sealed class NamedTabCatalog
         internal readonly HashSet<string> Items=new(StringComparer.Ordinal),Tags=new(StringComparer.Ordinal);
         internal bool Fallback;
     }
+    // The only added spellings are the traditional forms of 类 / 库 / 柜 / 区.
+    private static readonly string[] CategorySuffixes=
+        {"物","品","类","類","支","械","材","具","料","用品","库","庫","柜","櫃","箱","区","區"};
     private readonly Dictionary<char,(string Text,Word Entry)[]> _words;
     internal static NamedTabCatalog Default=>Embedded.Value;
     private static readonly Lazy<NamedTabCatalog> Embedded=new(()=>
@@ -119,9 +122,24 @@ internal sealed class NamedTabCatalog
                 int end=i+key.Length;
                 if(end>text.Length||string.CompareOrdinal(text,i,key,0,key.Length)!=0)continue;
                 bool left=i==0||text[i-1]==' ',right=end==text.Length||text[end]==' ';
-                if(key.Length==1&&!(left&&right))continue;
-                if((!left&&IsWestern(key[0])&&IsWestern(text[i-1]))||
-                    (!right&&IsWestern(key[key.Length-1])&&IsWestern(text[end])))continue;
+                // Longer dictionary entries have already been checked. A
+                // one-character category may grow only to a whole token:
+                // keyword + one listed suffix + optional tab number.
+                if(key.Length==1)
+                {
+                    if(!left)continue;
+                    if(!right)
+                    {
+                        int tokenEnd=text.IndexOf(' ',end);
+                        if(tokenEnd<0)tokenEnd=text.Length;
+                        int suffixEnd=tokenEnd;
+                        while(suffixEnd>end&&char.IsDigit(text[suffixEnd-1]))suffixEnd--;
+                        if(suffixEnd>end&&(word.Tags.Count==0||!IsCategorySuffix(text,end,suffixEnd)))continue;
+                        end=tokenEnd;
+                    }
+                }
+                else if((!left&&IsWestern(key[0])&&IsWestern(text[i-1]))||
+                    (!right&&IsWestern(key[key.Length-1])&&IsWestern(text[end])&&!OnlyTabNumber(text,end)))continue;
                 // Explicit catch-all aliases (e.g. "杂物") remain F even
                 // if there is a native label spelled exactly the same.
                 if(word.Fallback)fallback=true;
@@ -134,6 +152,20 @@ internal sealed class NamedTabCatalog
         }
         return new(ids.OrderBy(s=>s,StringComparer.Ordinal).ToArray(),tags.OrderBy(s=>s,StringComparer.Ordinal).ToArray(),
             fallback&&!unknown&&ids.Count==0&&tags.Count==0);
+    }
+
+    private static bool IsCategorySuffix(string text,int start,int end)
+    {
+        foreach(var suffix in CategorySuffixes)
+            if(end-start==suffix.Length&&string.CompareOrdinal(text,start,suffix,0,suffix.Length)==0)return true;
+        return false;
+    }
+
+    private static bool OnlyTabNumber(string text,int at)
+    {
+        if(!char.IsDigit(text[at]))return false;
+        while(++at<text.Length&&char.IsDigit(text[at])){}
+        return at==text.Length||text[at]==' ';
     }
 
     // These are aliases for original English labels, not general stemming.

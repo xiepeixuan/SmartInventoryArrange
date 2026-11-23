@@ -4,63 +4,150 @@ fallback	-	colloquial	en	misc
 fallback	-	colloquial	en	miscellaneous
 fallback	-	colloquial	en	other
 fallback	-	colloquial	en	others
+category	ACCESS_CARD	colloquial	en	key card
+category	ACCESS_CARD	colloquial	en	keycard
 category	ALCOHOL	colloquial	en	alcohol
 category	ALCOHOL	colloquial	en	beverage
 category	ALCOHOL	colloquial	en	booze
 category	ALCOHOL	colloquial	en	drink
+category	ALCOHOL	colloquial	en	food and beverages
+category	ALCOHOL	colloquial	en	food and drink
 category	ALCOHOL	colloquial	en	liquor
 category	AMMUNITION	colloquial	en	ammo
+category	AMMUNITION	colloquial	en	ammo clip
+category	AMMUNITION	colloquial	en	ammo stock
+category	AMMUNITION	colloquial	en	amunition
+category	AMMUNITION	colloquial	en	arsenal
 category	AMMUNITION	colloquial	en	bullet
+category	AMMUNITION	colloquial	en	mag
+category	AMMUNITION	colloquial	en	magazine
 category	AMMUNITION	colloquial	en	munition
+category	AMMUNITION	colloquial	en	ordnance
+category	ARMOR	colloquial	en	armour
+category	ARMOR	colloquial	en	body armor
+category	ARMOR	colloquial	en	protective gear
 category	BASIC_MATERIAL	colloquial	en	crafting
 category	BASIC_MATERIAL	colloquial	en	material
+category	BASIC_MATERIAL	colloquial	en	ore
 category	BASIC_MATERIAL	colloquial	en	raw materials
+category	BASIC_MATERIAL	colloquial	en	raw stock
 category	BREVAGE	colloquial	en	beverage
 category	BREVAGE	colloquial	en	drink
+category	BREVAGE	colloquial	en	food and beverages
+category	BREVAGE	colloquial	en	food and drink
+category	CHEMICAL_SUPPLIES	colloquial	en	chem supplies
+category	CHEMICAL_SUPPLIES	colloquial	en	chemicals
+category	DOCUMENT	colloquial	en	docs
+category	DOCUMENT	colloquial	en	paperwork
 category	ENERGY_CELL	colloquial	en	battery
+category	FARMING_SUPPLIES	colloquial	en	farm supplies
+category	FARMING_SUPPLIES	colloquial	en	farming gear
 category	FIREARM	colloquial	en	armory
 category	FIREARM	colloquial	en	armoury
+category	FIREARM	colloquial	en	arsenal
 category	FIREARM	colloquial	en	firearm
 category	FIREARM	colloquial	en	gun
+category	FIREARM	colloquial	en	long gun
+category	FIREARM	colloquial	en	ordnance
+category	FIREARM	colloquial	en	pistol
+category	FIREARM	colloquial	en	rifle
+category	FIREARM	colloquial	en	shotgun
+category	FIREARM	colloquial	en	sidearm
+category	FIREARM	colloquial	en	smg
 category	FIREARM	colloquial	en	weapon
+category	FIREARM	colloquial	en	wepons
 category	FOOD	colloquial	en	eats
 category	FOOD	colloquial	en	food
+category	FOOD	colloquial	en	food and beverages
+category	FOOD	colloquial	en	food and drink
+category	FOOD	colloquial	en	food stock
+category	FOOD	colloquial	en	foodstuff
 category	FOOD	colloquial	en	groceries
 category	FOOD	colloquial	en	meal
+category	FOOD	colloquial	en	pantry
 category	FRESH_FOOD	colloquial	en	fresh food
 category	FRESH_FOOD	colloquial	en	fruit
 category	FRESH_FOOD	colloquial	en	produce
+category	GUN_MOD	colloquial	en	attachments
+category	GUN_MOD	colloquial	en	gun parts
+category	GUN_MOD	colloquial	en	gunmods
+category	GUN_MOD	colloquial	en	optics
+category	GUN_MOD	colloquial	en	weapon mods
 category	MATERIAL	colloquial	en	crafting
 category	MATERIAL	colloquial	en	material
 category	MATERIAL	colloquial	en	raw materials
 category	MEDICAL	colloquial	en	first aid
 category	MEDICAL	colloquial	en	med
+category	MEDICAL	colloquial	en	med kit
+category	MEDICAL	colloquial	en	med supplies
+category	MEDICAL	colloquial	en	medecine
+category	MEDICAL	colloquial	en	medical gear
+category	MEDICAL	colloquial	en	medical supplies
 category	MEDICAL	colloquial	en	medication
 category	MEDICAL	colloquial	en	medicine
+category	MEDICAL	colloquial	en	medkit
 category	MEDICAL_TOOL	colloquial	en	first aid
 category	MEDICAL_TOOL	colloquial	en	med
+category	MEDICAL_TOOL	colloquial	en	med kit
+category	MEDICAL_TOOL	colloquial	en	med supplies
+category	MEDICAL_TOOL	colloquial	en	medecine
+category	MEDICAL_TOOL	colloquial	en	medical gear
+category	MEDICAL_TOOL	colloquial	en	medical supplies
 category	MEDICAL_TOOL	colloquial	en	medication
 category	MEDICAL_TOOL	colloquial	en	medicine
+category	MEDICAL_TOOL	colloquial	en	medkit
 category	MELEE_WEAPON	colloquial	en	armory
 category	MELEE_WEAPON	colloquial	en	armoury
+category	MELEE_WEAPON	colloquial	en	arsenal
+category	MELEE_WEAPON	colloquial	en	ordnance
 category	MELEE_WEAPON	colloquial	en	weapon
+category	MELEE_WEAPON	colloquial	en	wepons
 category	MODIFIED_SEED	colloquial	en	seed
 category	MUNITION	colloquial	en	ammo
+category	MUNITION	colloquial	en	ammo clip
+category	MUNITION	colloquial	en	ammo stock
+category	MUNITION	colloquial	en	amunition
+category	MUNITION	colloquial	en	arsenal
 category	MUNITION	colloquial	en	bullet
+category	MUNITION	colloquial	en	mag
+category	MUNITION	colloquial	en	magazine
 category	MUNITION	colloquial	en	munition
+category	MUNITION	colloquial	en	ordnance
+category	OXYGEN_SUPPLY	colloquial	en	o2
+category	OXYGEN_SUPPLY	colloquial	en	oxygen
+category	PROCESSED_FOOD	colloquial	en	canned food
+category	PROCESSED_FOOD	colloquial	en	rations
 category	REFINED_MATERIAL	colloquial	en	crafting
 category	REFINED_MATERIAL	colloquial	en	material
 category	REFINED_MATERIAL	colloquial	en	raw materials
 category	SEED	colloquial	en	seed
+category	TOOL	colloquial	en	repair kit
+category	TOOL	colloquial	en	tooling
+category	TREAT	colloquial	en	snack
+category	TREAT	colloquial	en	sweets
 category	WATER	colloquial	en	beverage
 category	WATER	colloquial	en	drink
 category	WATER	colloquial	en	drinking water
+category	WATER	colloquial	en	food and beverages
+category	WATER	colloquial	en	food and drink
+category	WATER	colloquial	en	potable water
+category	WATER	colloquial	en	water reserve
+category	WATER	colloquial	en	water stock
+category	WATER_PURIFICATION_SUPPLY	colloquial	en	water filters
 category	WATER_RATION	colloquial	en	beverage
 category	WATER_RATION	colloquial	en	drink
 category	WATER_RATION	colloquial	en	drinking water
+category	WATER_RATION	colloquial	en	food and beverages
+category	WATER_RATION	colloquial	en	food and drink
+category	WATER_RATION	colloquial	en	potable water
+category	WATER_RATION	colloquial	en	water reserve
+category	WATER_RATION	colloquial	en	water stock
 category	WEAPON	colloquial	en	armory
 category	WEAPON	colloquial	en	armoury
+category	WEAPON	colloquial	en	arsenal
+category	WEAPON	colloquial	en	ordnance
 category	WEAPON	colloquial	en	weapon
+category	WEAPON	colloquial	en	wepons
 item	internal_springs	colloquial	en	internal spring
 item	internal_springs	colloquial	en	spring
 item	internal_springs_improved	colloquial	en	internal spring
@@ -69,34 +156,69 @@ fallback	-	colloquial	ru	другое
 fallback	-	colloquial	ru	остальное
 fallback	-	colloquial	ru	прочее
 fallback	-	colloquial	ru	разное
+category	ACCESS_CARD	colloquial	ru	ключ карты
+category	ACCESS_CARD	colloquial	ru	пропуска
 category	ALCOHOL	colloquial	ru	алкоголь
+category	ALCOHOL	colloquial	ru	еда и напитки
+category	ALCOHOL	colloquial	ru	еда и питье
+category	ALCOHOL	colloquial	ru	еда и питьё
 category	ALCOHOL	colloquial	ru	напитки
 category	ALCOHOL	colloquial	ru	напиток
 category	ALCOHOL	colloquial	ru	питье
 category	ALCOHOL	colloquial	ru	питьё
 category	ALCOHOL	colloquial	ru	спиртное
+category	AMMUNITION	colloquial	ru	арсенал
+category	AMMUNITION	colloquial	ru	боезапас
+category	AMMUNITION	colloquial	ru	боеприп
 category	AMMUNITION	colloquial	ru	боеприпасы
+category	AMMUNITION	colloquial	ru	обойма
+category	AMMUNITION	colloquial	ru	обоймы
 category	AMMUNITION	colloquial	ru	патрон
 category	AMMUNITION	colloquial	ru	патроны
+category	AMMUNITION	colloquial	ru	патроныы
 category	AMMUNITION	colloquial	ru	пули
+category	ARMOR	colloquial	ru	бронежилеты
+category	ARMOR	colloquial	ru	защита
 category	BASIC_MATERIAL	colloquial	ru	материал
 category	BASIC_MATERIAL	colloquial	ru	материалы
+category	BASIC_MATERIAL	colloquial	ru	руда
+category	BASIC_MATERIAL	colloquial	ru	руды
 category	BASIC_MATERIAL	colloquial	ru	сырье
 category	BASIC_MATERIAL	colloquial	ru	сырьё
+category	BREVAGE	colloquial	ru	еда и напитки
+category	BREVAGE	colloquial	ru	еда и питье
+category	BREVAGE	colloquial	ru	еда и питьё
 category	BREVAGE	colloquial	ru	напитки
 category	BREVAGE	colloquial	ru	напиток
 category	BREVAGE	colloquial	ru	питье
 category	BREVAGE	colloquial	ru	питьё
+category	CHEMICAL_SUPPLIES	colloquial	ru	химикаты
+category	CHEMICAL_SUPPLIES	colloquial	ru	химия
+category	DOCUMENT	colloquial	ru	бумаги
+category	DOCUMENT	colloquial	ru	документы
 category	ENERGY_CELL	colloquial	ru	аккумулятор
 category	ENERGY_CELL	colloquial	ru	батареи
 category	ENERGY_CELL	colloquial	ru	батарея
 category	ENERGY_CELL	colloquial	ru	элементы питания
+category	FARMING_SUPPLIES	colloquial	ru	агроприпасы
+category	FARMING_SUPPLIES	colloquial	ru	фермерское
+category	FIREARM	colloquial	ru	арсенал
+category	FIREARM	colloquial	ru	аружие
+category	FIREARM	colloquial	ru	винтовка
+category	FIREARM	colloquial	ru	винтовки
+category	FIREARM	colloquial	ru	дробовики
 category	FIREARM	colloquial	ru	огнестрел
+category	FIREARM	colloquial	ru	оружейка
 category	FIREARM	colloquial	ru	оружейная
 category	FIREARM	colloquial	ru	оружие
+category	FIREARM	colloquial	ru	пистолет
+category	FIREARM	colloquial	ru	пистолеты
 category	FIREARM	colloquial	ru	пушки
 category	FIREARM	colloquial	ru	стволы
 category	FOOD	colloquial	ru	еда
+category	FOOD	colloquial	ru	еда и напитки
+category	FOOD	colloquial	ru	еда и питье
+category	FOOD	colloquial	ru	еда и питьё
 category	FOOD	colloquial	ru	пища
 category	FOOD	colloquial	ru	провизия
 category	FOOD	colloquial	ru	продукты
@@ -104,6 +226,10 @@ category	FRESH_FOOD	colloquial	ru	овощи
 category	FRESH_FOOD	colloquial	ru	свежая еда
 category	FRESH_FOOD	colloquial	ru	фрукт
 category	FRESH_FOOD	colloquial	ru	фрукты
+category	GUN_MOD	colloquial	ru	моды оружия
+category	GUN_MOD	colloquial	ru	обвес
+category	GUN_MOD	colloquial	ru	обвесы
+category	GUN_MOD	colloquial	ru	оружейные моды
 category	MATERIAL	colloquial	ru	материал
 category	MATERIAL	colloquial	ru	материалы
 category	MATERIAL	colloquial	ru	сырье
@@ -113,39 +239,75 @@ category	MEDICAL	colloquial	ru	лекарства
 category	MEDICAL	colloquial	ru	мед
 category	MEDICAL	colloquial	ru	медикаменты
 category	MEDICAL	colloquial	ru	медицина
+category	MEDICAL	colloquial	ru	медицна
+category	MEDICAL	colloquial	ru	медприпасы
+category	MEDICAL	colloquial	ru	медтовары
 category	MEDICAL_TOOL	colloquial	ru	аптечка
 category	MEDICAL_TOOL	colloquial	ru	лекарства
 category	MEDICAL_TOOL	colloquial	ru	мед
 category	MEDICAL_TOOL	colloquial	ru	медикаменты
 category	MEDICAL_TOOL	colloquial	ru	медицина
+category	MEDICAL_TOOL	colloquial	ru	медицна
+category	MEDICAL_TOOL	colloquial	ru	медприпасы
+category	MEDICAL_TOOL	colloquial	ru	медтовары
+category	MELEE_WEAPON	colloquial	ru	арсенал
+category	MELEE_WEAPON	colloquial	ru	аружие
+category	MELEE_WEAPON	colloquial	ru	оружейка
 category	MELEE_WEAPON	colloquial	ru	оружейная
 category	MELEE_WEAPON	colloquial	ru	оружие
 category	MODIFIED_SEED	colloquial	ru	семена
 category	MODIFIED_SEED	colloquial	ru	семя
+category	MUNITION	colloquial	ru	арсенал
+category	MUNITION	colloquial	ru	боезапас
+category	MUNITION	colloquial	ru	боеприп
 category	MUNITION	colloquial	ru	боеприпасы
+category	MUNITION	colloquial	ru	обойма
+category	MUNITION	colloquial	ru	обоймы
 category	MUNITION	colloquial	ru	патрон
 category	MUNITION	colloquial	ru	патроны
+category	MUNITION	colloquial	ru	патроныы
 category	MUNITION	colloquial	ru	пули
+category	OXYGEN_SUPPLY	colloquial	ru	баллоны о2
+category	PROCESSED_FOOD	colloquial	ru	консервы
+category	PROCESSED_FOOD	colloquial	ru	пайки
 category	REFINED_MATERIAL	colloquial	ru	материал
 category	REFINED_MATERIAL	colloquial	ru	материалы
 category	REFINED_MATERIAL	colloquial	ru	сырье
 category	REFINED_MATERIAL	colloquial	ru	сырьё
 category	SEED	colloquial	ru	семена
 category	SEED	colloquial	ru	семя
+category	TOOL	colloquial	ru	инструменты
+category	TOOL	colloquial	ru	ремкомплект
+category	TREAT	colloquial	ru	сладости
+category	TREAT	colloquial	ru	снеки
 category	WATER	colloquial	ru	вода
 category	WATER	colloquial	ru	воду
+category	WATER	colloquial	ru	еда и напитки
+category	WATER	colloquial	ru	еда и питье
+category	WATER	colloquial	ru	еда и питьё
+category	WATER	colloquial	ru	запас воды
 category	WATER	colloquial	ru	напитки
 category	WATER	colloquial	ru	напиток
 category	WATER	colloquial	ru	питье
+category	WATER	colloquial	ru	питьевая
 category	WATER	colloquial	ru	питьевая вода
 category	WATER	colloquial	ru	питьё
+category	WATER_PURIFICATION_SUPPLY	colloquial	ru	очистка воды
 category	WATER_RATION	colloquial	ru	вода
 category	WATER_RATION	colloquial	ru	воду
+category	WATER_RATION	colloquial	ru	еда и напитки
+category	WATER_RATION	colloquial	ru	еда и питье
+category	WATER_RATION	colloquial	ru	еда и питьё
+category	WATER_RATION	colloquial	ru	запас воды
 category	WATER_RATION	colloquial	ru	напитки
 category	WATER_RATION	colloquial	ru	напиток
 category	WATER_RATION	colloquial	ru	питье
+category	WATER_RATION	colloquial	ru	питьевая
 category	WATER_RATION	colloquial	ru	питьевая вода
 category	WATER_RATION	colloquial	ru	питьё
+category	WEAPON	colloquial	ru	арсенал
+category	WEAPON	colloquial	ru	аружие
+category	WEAPON	colloquial	ru	оружейка
 category	WEAPON	colloquial	ru	оружейная
 category	WEAPON	colloquial	ru	оружие
 item	internal_springs	colloquial	ru	пружин
@@ -165,6 +327,11 @@ fallback	-	colloquial	zh	杂项
 fallback	-	colloquial	zh	雜
 fallback	-	colloquial	zh	雜物
 fallback	-	colloquial	zh	雜項
+category	ACCESS_CARD	colloquial	zh	門卡
+category	ACCESS_CARD	colloquial	zh	門禁卡
+category	ACCESS_CARD	colloquial	zh	门卡
+category	ACCESS_CARD	colloquial	zh	门禁卡
+category	ALCOHOL	colloquial	zh	吃喝
 category	ALCOHOL	colloquial	zh	喝
 category	ALCOHOL	colloquial	zh	喝的
 category	ALCOHOL	colloquial	zh	酒
@@ -173,30 +340,95 @@ category	ALCOHOL	colloquial	zh	飲品
 category	ALCOHOL	colloquial	zh	飲料
 category	ALCOHOL	colloquial	zh	饮品
 category	ALCOHOL	colloquial	zh	饮料
+category	AMMUNITION	colloquial	zh	军械
+category	AMMUNITION	colloquial	zh	军火
 category	AMMUNITION	colloquial	zh	子弹
+category	AMMUNITION	colloquial	zh	子弹补给
 category	AMMUNITION	colloquial	zh	子彈
+category	AMMUNITION	colloquial	zh	子彈補給
 category	AMMUNITION	colloquial	zh	弹
+category	AMMUNITION	colloquial	zh	弹匣
+category	AMMUNITION	colloquial	zh	弹夹
+category	AMMUNITION	colloquial	zh	弹夾
 category	AMMUNITION	colloquial	zh	弹药
+category	AMMUNITION	colloquial	zh	弹葯
+category	AMMUNITION	colloquial	zh	弹藥
 category	AMMUNITION	colloquial	zh	彈
+category	AMMUNITION	colloquial	zh	彈匣
+category	AMMUNITION	colloquial	zh	彈夹
+category	AMMUNITION	colloquial	zh	彈夾
+category	AMMUNITION	colloquial	zh	彈药
+category	AMMUNITION	colloquial	zh	彈葯
 category	AMMUNITION	colloquial	zh	彈藥
+category	AMMUNITION	colloquial	zh	軍械
+category	AMMUNITION	colloquial	zh	軍火
+category	ARMOR	colloquial	zh	护具
+category	ARMOR	colloquial	zh	盔甲
+category	ARMOR	colloquial	zh	装甲
+category	ARMOR	colloquial	zh	裝甲
+category	ARMOR	colloquial	zh	護具
+category	ARMOR	colloquial	zh	防具
 category	BASIC_MATERIAL	colloquial	zh	原料
 category	BASIC_MATERIAL	colloquial	zh	建材
 category	BASIC_MATERIAL	colloquial	zh	材料
+category	BASIC_MATERIAL	colloquial	zh	矿料
+category	BASIC_MATERIAL	colloquial	zh	矿石
+category	BASIC_MATERIAL	colloquial	zh	礦料
+category	BASIC_MATERIAL	colloquial	zh	礦石
 category	BASIC_MATERIAL	colloquial	zh	素材
+category	BREVAGE	colloquial	zh	吃喝
 category	BREVAGE	colloquial	zh	喝
 category	BREVAGE	colloquial	zh	喝的
 category	BREVAGE	colloquial	zh	飲品
 category	BREVAGE	colloquial	zh	飲料
 category	BREVAGE	colloquial	zh	饮品
 category	BREVAGE	colloquial	zh	饮料
+category	CHEMICAL_SUPPLIES	colloquial	zh	化学品
+category	CHEMICAL_SUPPLIES	colloquial	zh	化學品
+category	CHEMICAL_SUPPLIES	colloquial	zh	化工品
+category	CHEMICAL_SUPPLIES	colloquial	zh	化工材料
+category	DOCUMENT	colloquial	zh	文件
+category	DOCUMENT	colloquial	zh	档案
+category	DOCUMENT	colloquial	zh	檔案
+category	DOCUMENT	colloquial	zh	資料
+category	DOCUMENT	colloquial	zh	资料
+category	ENERGY_CELL	colloquial	zh	充电电池
+category	ENERGY_CELL	colloquial	zh	充電電池
 category	ENERGY_CELL	colloquial	zh	电池
+category	ENERGY_CELL	colloquial	zh	蓄电池
+category	ENERGY_CELL	colloquial	zh	蓄電池
 category	ENERGY_CELL	colloquial	zh	電池
+category	FARMING_SUPPLIES	colloquial	zh	农用品
+category	FARMING_SUPPLIES	colloquial	zh	农资
+category	FARMING_SUPPLIES	colloquial	zh	种植用品
+category	FARMING_SUPPLIES	colloquial	zh	種植用品
+category	FARMING_SUPPLIES	colloquial	zh	農用品
+category	FARMING_SUPPLIES	colloquial	zh	農資
 category	FIREARM	colloquial	zh	兵器
+category	FIREARM	colloquial	zh	军械
+category	FIREARM	colloquial	zh	军火
+category	FIREARM	colloquial	zh	冲锋枪
+category	FIREARM	colloquial	zh	手枪
+category	FIREARM	colloquial	zh	手槍
 category	FIREARM	colloquial	zh	枪
+category	FIREARM	colloquial	zh	枪枝
 category	FIREARM	colloquial	zh	枪械
 category	FIREARM	colloquial	zh	槍
+category	FIREARM	colloquial	zh	槍枝
 category	FIREARM	colloquial	zh	槍械
+category	FIREARM	colloquial	zh	槍械庫
+category	FIREARM	colloquial	zh	步枪
+category	FIREARM	colloquial	zh	步槍
 category	FIREARM	colloquial	zh	武器
+category	FIREARM	colloquial	zh	狙击枪
+category	FIREARM	colloquial	zh	狙擊槍
+category	FIREARM	colloquial	zh	短枪
+category	FIREARM	colloquial	zh	短槍
+category	FIREARM	colloquial	zh	衝鋒槍
+category	FIREARM	colloquial	zh	軍械
+category	FIREARM	colloquial	zh	軍火
+category	FIREARM	colloquial	zh	長槍
+category	FIREARM	colloquial	zh	长枪
 category	FOOD	colloquial	zh	主食
 category	FOOD	colloquial	zh	吃
 category	FOOD	colloquial	zh	吃喝
@@ -206,70 +438,161 @@ category	FOOD	colloquial	zh	粮食
 category	FOOD	colloquial	zh	糧
 category	FOOD	colloquial	zh	食
 category	FOOD	colloquial	zh	食品
+category	FOOD	colloquial	zh	食材
 category	FRESH_FOOD	colloquial	zh	果蔬
 category	FRESH_FOOD	colloquial	zh	水果
 category	FRESH_FOOD	colloquial	zh	生鮮
 category	FRESH_FOOD	colloquial	zh	生鲜
+category	GUN_MOD	colloquial	zh	改枪件
+category	GUN_MOD	colloquial	zh	改槍件
+category	GUN_MOD	colloquial	zh	枪械配件
+category	GUN_MOD	colloquial	zh	枪配件
+category	GUN_MOD	colloquial	zh	枪附件
+category	GUN_MOD	colloquial	zh	槍械配件
+category	GUN_MOD	colloquial	zh	槍配件
+category	GUN_MOD	colloquial	zh	槍附件
+category	GUN_MOD	colloquial	zh	配件
 category	MATERIAL	colloquial	zh	原料
 category	MATERIAL	colloquial	zh	建材
 category	MATERIAL	colloquial	zh	材料
 category	MATERIAL	colloquial	zh	素材
+category	MEDICAL	colloquial	zh	医护
 category	MEDICAL	colloquial	zh	医疗
+category	MEDICAL	colloquial	zh	医疗用品
+category	MEDICAL	colloquial	zh	医療用品
 category	MEDICAL	colloquial	zh	医药
+category	MEDICAL	colloquial	zh	应急医疗
+category	MEDICAL	colloquial	zh	急救
+category	MEDICAL	colloquial	zh	應急醫療
 category	MEDICAL	colloquial	zh	药
+category	MEDICAL	colloquial	zh	药剂
 category	MEDICAL	colloquial	zh	药品
 category	MEDICAL	colloquial	zh	药水
 category	MEDICAL	colloquial	zh	藥
+category	MEDICAL	colloquial	zh	藥劑
 category	MEDICAL	colloquial	zh	藥品
 category	MEDICAL	colloquial	zh	藥水
+category	MEDICAL	colloquial	zh	醫疗用品
 category	MEDICAL	colloquial	zh	醫療
+category	MEDICAL	colloquial	zh	醫療用品
 category	MEDICAL	colloquial	zh	醫藥
+category	MEDICAL	colloquial	zh	醫護
+category	MEDICAL_TOOL	colloquial	zh	医护
 category	MEDICAL_TOOL	colloquial	zh	医疗
+category	MEDICAL_TOOL	colloquial	zh	医疗用品
+category	MEDICAL_TOOL	colloquial	zh	医療用品
 category	MEDICAL_TOOL	colloquial	zh	医药
+category	MEDICAL_TOOL	colloquial	zh	应急医疗
+category	MEDICAL_TOOL	colloquial	zh	急救
+category	MEDICAL_TOOL	colloquial	zh	應急醫療
 category	MEDICAL_TOOL	colloquial	zh	药
+category	MEDICAL_TOOL	colloquial	zh	药剂
 category	MEDICAL_TOOL	colloquial	zh	药品
 category	MEDICAL_TOOL	colloquial	zh	药水
 category	MEDICAL_TOOL	colloquial	zh	藥
+category	MEDICAL_TOOL	colloquial	zh	藥劑
 category	MEDICAL_TOOL	colloquial	zh	藥品
 category	MEDICAL_TOOL	colloquial	zh	藥水
+category	MEDICAL_TOOL	colloquial	zh	醫疗用品
 category	MEDICAL_TOOL	colloquial	zh	醫療
+category	MEDICAL_TOOL	colloquial	zh	醫療用品
 category	MEDICAL_TOOL	colloquial	zh	醫藥
+category	MEDICAL_TOOL	colloquial	zh	醫護
 category	MELEE_WEAPON	colloquial	zh	兵器
+category	MELEE_WEAPON	colloquial	zh	军械
+category	MELEE_WEAPON	colloquial	zh	军火
 category	MELEE_WEAPON	colloquial	zh	武器
+category	MELEE_WEAPON	colloquial	zh	軍械
+category	MELEE_WEAPON	colloquial	zh	軍火
 category	MODIFIED_SEED	colloquial	zh	种子
 category	MODIFIED_SEED	colloquial	zh	種子
+category	MUNITION	colloquial	zh	军械
+category	MUNITION	colloquial	zh	军火
 category	MUNITION	colloquial	zh	子弹
+category	MUNITION	colloquial	zh	子弹补给
 category	MUNITION	colloquial	zh	子彈
+category	MUNITION	colloquial	zh	子彈補給
 category	MUNITION	colloquial	zh	弹
+category	MUNITION	colloquial	zh	弹匣
+category	MUNITION	colloquial	zh	弹夹
+category	MUNITION	colloquial	zh	弹夾
 category	MUNITION	colloquial	zh	弹药
+category	MUNITION	colloquial	zh	弹葯
+category	MUNITION	colloquial	zh	弹藥
 category	MUNITION	colloquial	zh	彈
+category	MUNITION	colloquial	zh	彈匣
+category	MUNITION	colloquial	zh	彈夹
+category	MUNITION	colloquial	zh	彈夾
+category	MUNITION	colloquial	zh	彈药
+category	MUNITION	colloquial	zh	彈葯
 category	MUNITION	colloquial	zh	彈藥
+category	MUNITION	colloquial	zh	軍械
+category	MUNITION	colloquial	zh	軍火
+category	OXYGEN_SUPPLY	colloquial	zh	供氧用品
+category	OXYGEN_SUPPLY	colloquial	zh	氧气
+category	OXYGEN_SUPPLY	colloquial	zh	氧氣
+category	PROCESSED_FOOD	colloquial	zh	即食食品
+category	PROCESSED_FOOD	colloquial	zh	方便食品
+category	PROCESSED_FOOD	colloquial	zh	速食品
+category	REFINED_MATERIAL	colloquial	zh	加工材料
 category	REFINED_MATERIAL	colloquial	zh	原料
 category	REFINED_MATERIAL	colloquial	zh	建材
 category	REFINED_MATERIAL	colloquial	zh	材料
+category	REFINED_MATERIAL	colloquial	zh	精炼物料
+category	REFINED_MATERIAL	colloquial	zh	精煉物料
 category	REFINED_MATERIAL	colloquial	zh	素材
 category	SEED	colloquial	zh	种子
 category	SEED	colloquial	zh	種子
+category	TOOL	colloquial	zh	修理工具
+category	TOOL	colloquial	zh	維修工具
+category	TOOL	colloquial	zh	維修用具
+category	TOOL	colloquial	zh	维修工具
+category	TREAT	colloquial	zh	小零嘴
+category	TREAT	colloquial	zh	点心
+category	TREAT	colloquial	zh	零嘴
+category	TREAT	colloquial	zh	點心
+category	WATER	colloquial	zh	吃喝
 category	WATER	colloquial	zh	喝
 category	WATER	colloquial	zh	喝的
 category	WATER	colloquial	zh	水
+category	WATER	colloquial	zh	直飲水
+category	WATER	colloquial	zh	直饮水
+category	WATER	colloquial	zh	純淨水
+category	WATER	colloquial	zh	纯净水
 category	WATER	colloquial	zh	飲品
 category	WATER	colloquial	zh	飲料
 category	WATER	colloquial	zh	飲水
+category	WATER	colloquial	zh	飲用水
 category	WATER	colloquial	zh	饮品
 category	WATER	colloquial	zh	饮料
 category	WATER	colloquial	zh	饮水
+category	WATER	colloquial	zh	饮用水
+category	WATER_PURIFICATION_SUPPLY	colloquial	zh	净水材料
+category	WATER_PURIFICATION_SUPPLY	colloquial	zh	净水耗材
+category	WATER_PURIFICATION_SUPPLY	colloquial	zh	淨水材料
+category	WATER_PURIFICATION_SUPPLY	colloquial	zh	淨水耗材
+category	WATER_RATION	colloquial	zh	吃喝
 category	WATER_RATION	colloquial	zh	喝
 category	WATER_RATION	colloquial	zh	喝的
 category	WATER_RATION	colloquial	zh	水
+category	WATER_RATION	colloquial	zh	直飲水
+category	WATER_RATION	colloquial	zh	直饮水
+category	WATER_RATION	colloquial	zh	純淨水
+category	WATER_RATION	colloquial	zh	纯净水
 category	WATER_RATION	colloquial	zh	飲品
 category	WATER_RATION	colloquial	zh	飲料
 category	WATER_RATION	colloquial	zh	飲水
+category	WATER_RATION	colloquial	zh	飲用水
 category	WATER_RATION	colloquial	zh	饮品
 category	WATER_RATION	colloquial	zh	饮料
 category	WATER_RATION	colloquial	zh	饮水
+category	WATER_RATION	colloquial	zh	饮用水
 category	WEAPON	colloquial	zh	兵器
+category	WEAPON	colloquial	zh	军械
+category	WEAPON	colloquial	zh	军火
 category	WEAPON	colloquial	zh	武器
+category	WEAPON	colloquial	zh	軍械
+category	WEAPON	colloquial	zh	軍火
 item	internal_springs	colloquial	zh	內部彈簧
 item	internal_springs	colloquial	zh	内部弹簧
 item	internal_springs	colloquial	zh	弹簧

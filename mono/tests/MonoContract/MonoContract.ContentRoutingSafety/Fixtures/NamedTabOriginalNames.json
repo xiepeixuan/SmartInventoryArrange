@@ -1,0 +1,7866 @@
+[
+ {
+  "caption": "\u98df\u7269",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u98df\u7269 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u98df\u7269\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u98df\u7269\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u98df\u7269",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u98df\u7269\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u7684",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403\u7684 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403\u7684\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403\u7684\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403\u7684",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u7684\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u98df",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u98df ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u98df\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u98df\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u98df",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u98df\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u7cae",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u7cae ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u7cae\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u7cae\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u7cae",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u7cae\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6c34\u679c",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u6c34\u679c ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u6c34\u679c\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u6c34\u679c\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u6c34\u679c",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6c34\u679c\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u85e5\u6c34",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u85e5\u6c34 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u85e5\u6c34\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u85e5\u6c34\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u85e5\u6c34",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u85e5\u6c34\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u836f\u6c34",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u836f\u6c34 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u836f\u6c34\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u836f\u6c34\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u836f\u6c34",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u836f\u6c34\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6c34",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u6c34 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u6c34\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u6c34\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u6c34",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6c34\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f39",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5f39 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5f39\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5f39\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5f39",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f39\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f39\u7c27",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5f39\u7c27 ",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5f39\u7c27\u2728",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5f39\u7c27\u3011",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5f39\u7c27",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f39\u7c27\u2b50",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f48\u7c27",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5f48\u7c27 ",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5f48\u7c27\u2728",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5f48\u7c27\u3011",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5f48\u7c27",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f48\u7c27\u2b50",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6539\u826f\u5185\u90e8\u5f39\u7c27\u7ec4",
+  "tests": [
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u6539\u826f\u5185\u90e8\u5f39\u7c27\u7ec4 ",
+  "tests": [
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u6539\u826f\u5185\u90e8\u5f39\u7c27\u7ec4\u2728",
+  "tests": [
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u6539\u826f\u5185\u90e8\u5f39\u7c27\u7ec4\u3011",
+  "tests": [
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u6539\u826f\u5185\u90e8\u5f39\u7c27\u7ec4",
+  "tests": [
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6539\u826f\u5185\u90e8\u5f39\u7c27\u7ec4\u2b50",
+  "tests": [
+   {
+    "id": "internal_springs_improved",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403&\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403&\u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403&\u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403&\u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403&\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403&\u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403+\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403+\u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403+\u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403+\u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403+\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403+\u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403/\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403/\u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403/\u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403/\u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403/\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403/\u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u548c\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403\u548c\u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403\u548c\u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403\u548c\u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403\u548c\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u548c\u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u4e0e\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403\u4e0e\u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403\u4e0e\u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403\u4e0e\u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403\u4e0e\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u4e0e\u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u3001\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403\u3001\u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403\u3001\u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403\u3001\u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403\u3001\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\u3001\u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403 \u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403 \u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403 \u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403 \u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403 \u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403 \u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\uff0c\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5403\uff0c\u559d ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5403\uff0c\u559d\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5403\uff0c\u559d\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5403\uff0c\u559d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5403\uff0c\u559d\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u836f/\u67aa",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u836f/\u67aa ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u836f/\u67aa\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u836f/\u67aa\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u836f/\u67aa",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u836f/\u67aa\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f39\u836f\uff0f\u67aa\u68b0",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5f39\u836f\uff0f\u67aa\u68b0 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5f39\u836f\uff0f\u67aa\u68b0\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5f39\u836f\uff0f\u67aa\u68b0\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5f39\u836f\uff0f\u67aa\u68b0",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5f39\u836f\uff0f\u67aa\u68b0\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u82b1\u5f0f\u98df",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u82b1\u5f0f\u98df ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u82b1\u5f0f\u98df\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u82b1\u5f0f\u98df\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u82b1\u5f0f\u98df",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u82b1\u5f0f\u98df\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5207\u6c34\u77f3",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5207\u6c34\u77f3 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5207\u6c34\u77f3\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5207\u6c34\u77f3\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5207\u6c34\u77f3",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5207\u6c34\u77f3\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5047\u6742",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5047\u6742 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5047\u6742\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5047\u6742\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5047\u6742",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5047\u6742\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u8425\u517b\u679c",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u8425\u517b\u679c ",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u8425\u517b\u679c\u2728",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u8425\u517b\u679c\u3011",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u8425\u517b\u679c",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u8425\u517b\u679c\u2b50",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u8425\u517b\u679c\u79cd\u5b50",
+  "tests": [
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u8425\u517b\u679c\u79cd\u5b50 ",
+  "tests": [
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u8425\u517b\u679c\u79cd\u5b50\u2728",
+  "tests": [
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u8425\u517b\u679c\u79cd\u5b50\u3011",
+  "tests": [
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u8425\u517b\u679c\u79cd\u5b50",
+  "tests": [
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u8425\u517b\u679c\u79cd\u5b50\u2b50",
+  "tests": [
+   {
+    "id": "nutrifruit_seed",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Food",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " Food ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728Food\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010Food\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606Food",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Food\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Foods",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " Foods ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728Foods\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010Foods\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606Foods",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Foods\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "DRINKS",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " DRINKS ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728DRINKS\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010DRINKS\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606DRINKS",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "DRINKS\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "gun+sPriNGs",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " gun+sPriNGs ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728gun+sPriNGs\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010gun+sPriNGs\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606gun+sPriNGs",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "gun+sPriNGs\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "gUnS",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " gUnS ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728gUnS\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010gUnS\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606gUnS",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "gUnS\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "ammo",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " ammo ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728ammo\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010ammo\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606ammo",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "ammo\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "bullets",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " bullets ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728bullets\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010bullets\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606bullets",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "bullets\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "meds",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " meds ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728meds\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010meds\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606meds",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "meds\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "batteries",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " batteries ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728batteries\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010batteries\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606batteries",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "batteries\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Materials",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " Materials ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728Materials\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010Materials\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606Materials",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Materials\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "nutrifruits",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " nutrifruits ",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728nutrifruits\u2728",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010nutrifruits\u3011",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606nutrifruits",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "nutrifruits\u2b50",
+  "tests": [
+   {
+    "id": "nutrifruit",
+    "tags": [],
+    "strength": 2
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "bottles",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " bottles ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728bottles\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010bottles\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606bottles",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "bottles\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "afood",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " afood ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728afood\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010afood\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606afood",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "afood\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "foodish",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " foodish ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728foodish\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010foodish\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606foodish",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "foodish\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "drugstore",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " drugstore ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728drugstore\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010drugstore\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606drugstore",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "drugstore\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "miscellanyx",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " miscellanyx ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728miscellanyx\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010miscellanyx\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606miscellanyx",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "miscellanyx\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\uff26\uff2f\uff2f\uff24\uff0b\uff44\uff52\uff49\uff4e\uff4b\uff53",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \uff26\uff2f\uff2f\uff24\uff0b\uff44\uff52\uff49\uff4e\uff4b\uff53 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\uff26\uff2f\uff2f\uff24\uff0b\uff44\uff52\uff49\uff4e\uff4b\uff53\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\uff26\uff2f\uff2f\uff24\uff0b\uff44\uff52\uff49\uff4e\uff4b\uff53\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\uff26\uff2f\uff2f\uff24\uff0b\uff44\uff52\uff49\uff4e\uff4b\uff53",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\uff26\uff2f\uff2f\uff24\uff0b\uff44\uff52\uff49\uff4e\uff4b\uff53\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Battery & ammo",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " Battery & ammo ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728Battery & ammo\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010Battery & ammo\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606Battery & ammo",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Battery & ammo\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "ENERGY_CELL"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "First aid",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " First aid ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728First aid\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010First aid\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606First aid",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "First aid\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0415\u0434\u0430",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0415\u0434\u0430 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0415\u0434\u0430\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0415\u0434\u0430\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0415\u0434\u0430",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0415\u0434\u0430\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0415\u0414\u0410+\u0412\u041e\u0414\u0410",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0415\u0414\u0410+\u0412\u041e\u0414\u0410 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0415\u0414\u0410+\u0412\u041e\u0414\u0410\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0415\u0414\u0410+\u0412\u041e\u0414\u0410\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0415\u0414\u0410+\u0412\u041e\u0414\u0410",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0415\u0414\u0410+\u0412\u041e\u0414\u0410\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0444\u0440\u0443\u043a\u0442\u044b",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0444\u0440\u0443\u043a\u0442\u044b ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0444\u0440\u0443\u043a\u0442\u044b\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0444\u0440\u0443\u043a\u0442\u044b\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0444\u0440\u0443\u043a\u0442\u044b",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0444\u0440\u0443\u043a\u0442\u044b\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FRESH_FOOD"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043d\u0430\u043f\u0438\u0442\u043a\u0438",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u043d\u0430\u043f\u0438\u0442\u043a\u0438 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u043d\u0430\u043f\u0438\u0442\u043a\u0438\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u043d\u0430\u043f\u0438\u0442\u043a\u0438\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u043d\u0430\u043f\u0438\u0442\u043a\u0438",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043d\u0430\u043f\u0438\u0442\u043a\u0438\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "BREVAGE"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u041f\u0410\u0422\u0420\u041e\u041d\u042b",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u041f\u0410\u0422\u0420\u041e\u041d\u042b ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u041f\u0410\u0422\u0420\u041e\u041d\u042b\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u041f\u0410\u0422\u0420\u041e\u041d\u042b\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u041f\u0410\u0422\u0420\u041e\u041d\u042b",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u041f\u0410\u0422\u0420\u041e\u041d\u042b\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043e\u0440\u0443\u0436\u0438\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u043e\u0440\u0443\u0436\u0438\u0435 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u043e\u0440\u0443\u0436\u0438\u0435\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u043e\u0440\u0443\u0436\u0438\u0435\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u043e\u0440\u0443\u0436\u0438\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043e\u0440\u0443\u0436\u0438\u0435\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 1
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043f\u0440\u0443\u0436\u0438\u043d\u044b",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u043f\u0440\u0443\u0436\u0438\u043d\u044b ",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u043f\u0440\u0443\u0436\u0438\u043d\u044b\u2728",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u043f\u0440\u0443\u0436\u0438\u043d\u044b\u3011",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u043f\u0440\u0443\u0436\u0438\u043d\u044b",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043f\u0440\u0443\u0436\u0438\u043d\u044b\u2b50",
+  "tests": [
+   {
+    "id": "internal_springs",
+    "tags": [],
+    "strength": 2
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "AMMUNITION"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u041b\u0435\u043a\u0430\u0440\u0441\u0442\u0432\u0430",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u041b\u0435\u043a\u0430\u0440\u0441\u0442\u0432\u0430 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u041b\u0435\u043a\u0430\u0440\u0441\u0442\u0432\u0430\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u041b\u0435\u043a\u0430\u0440\u0441\u0442\u0432\u0430\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u041b\u0435\u043a\u0430\u0440\u0441\u0442\u0432\u0430",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u041b\u0435\u043a\u0430\u0440\u0441\u0442\u0432\u0430\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MEDICAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0421\u044b\u0440\u044c\u0451",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0421\u044b\u0440\u044c\u0451 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0421\u044b\u0440\u044c\u0451\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0421\u044b\u0440\u044c\u0451\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0421\u044b\u0440\u044c\u0451",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0421\u044b\u0440\u044c\u0451\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u044b",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u043f\u0440\u043e\u0434\u0443\u043a\u0442\u044b ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u044b",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u043f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0432\u043e\u0434\u044f\u043d\u043e\u0439",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0432\u043e\u0434\u044f\u043d\u043e\u0439 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0432\u043e\u0434\u044f\u043d\u043e\u0439\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0432\u043e\u0434\u044f\u043d\u043e\u0439\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0432\u043e\u0434\u044f\u043d\u043e\u0439",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0432\u043e\u0434\u044f\u043d\u043e\u0439\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0430\u0431\u0440\u0430\u043a\u0430\u0434\u0430\u0431\u0440\u0430",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0430\u0431\u0440\u0430\u043a\u0430\u0434\u0430\u0431\u0440\u0430 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0430\u0431\u0440\u0430\u043a\u0430\u0434\u0430\u0431\u0440\u0430\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0430\u0431\u0440\u0430\u043a\u0430\u0434\u0430\u0431\u0440\u0430\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0430\u0431\u0440\u0430\u043a\u0430\u0434\u0430\u0431\u0440\u0430",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0430\u0431\u0440\u0430\u043a\u0430\u0434\u0430\u0431\u0440\u0430\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "WATER"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0445\u043b\u0430\u043cx",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0445\u043b\u0430\u043cx ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0445\u043b\u0430\u043cx\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0445\u043b\u0430\u043cx\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0445\u043b\u0430\u043cx",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0445\u043b\u0430\u043cx\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "JUNK"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u041e\u0440\u0443\u0436\u0435\u0439\u043d\u0430\u044f",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u041e\u0440\u0443\u0436\u0435\u0439\u043d\u0430\u044f ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u041e\u0440\u0443\u0436\u0435\u0439\u043d\u0430\u044f\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u041e\u0440\u0443\u0436\u0435\u0439\u043d\u0430\u044f\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u041e\u0440\u0443\u0436\u0435\u0439\u043d\u0430\u044f",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u041e\u0440\u0443\u0436\u0435\u0439\u043d\u0430\u044f\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "WEAPON"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u7ed5\u554a\u545c",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u7ed5\u554a\u545c ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u7ed5\u554a\u545c\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u7ed5\u554a\u545c\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u7ed5\u554a\u545c",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u7ed5\u554a\u545c\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "asdf 999",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " asdf 999 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728asdf 999\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010asdf 999\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606asdf 999",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "asdf 999\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "MATERIAL"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u4e82\u4e03\u516b\u7cdf",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u4e82\u4e03\u516b\u7cdf ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u4e82\u4e03\u516b\u7cdf\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u4e82\u4e03\u516b\u7cdf\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u4e82\u4e03\u516b\u7cdf",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u4e82\u4e03\u516b\u7cdf\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "food & misc",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " food & misc ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728food & misc\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010food & misc\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606food & misc",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "food & misc\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6742\u7269+\u98df\u7269",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u6742\u7269+\u98df\u7269 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u6742\u7269+\u98df\u7269\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u6742\u7269+\u98df\u7269\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u6742\u7269+\u98df\u7269",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6742\u7269+\u98df\u7269\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0435\u0434\u0430+\u0440\u0430\u0437\u043d\u043e\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u0435\u0434\u0430+\u0440\u0430\u0437\u043d\u043e\u0435 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u0435\u0434\u0430+\u0440\u0430\u0437\u043d\u043e\u0435\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u0435\u0434\u0430+\u0440\u0430\u0437\u043d\u043e\u0435\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u0435\u0434\u0430+\u0440\u0430\u0437\u043d\u043e\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0435\u0434\u0430+\u0440\u0430\u0437\u043d\u043e\u0435\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 1
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5176\u4ed6\u5fae\u66e6",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": " \u5176\u4ed6\u5fae\u66e6 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2728\u5176\u4ed6\u5fae\u66e6\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u3010\u5176\u4ed6\u5fae\u66e6\u3011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u2606\u5176\u4ed6\u5fae\u66e6",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u5176\u4ed6\u5fae\u66e6\u2b50",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6742",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u6742 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u6742\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u96dc",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u96dc ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u96dc\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u6742\u7269",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u6742\u7269 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u6742\u7269\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u6742\u9879",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u6742\u9879 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u6742\u9879\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u5176\u4ed6",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u5176\u4ed6 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u5176\u4ed6\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u5176\u5b83",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u5176\u5b83 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u5176\u5b83\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "misc",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " misc ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728misc\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "miscellaneous",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " miscellaneous ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728miscellaneous\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "OTHER",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " OTHER ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728OTHER\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "others",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " others ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728others\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u0440\u0430\u0437\u043d\u043e\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u0440\u0430\u0437\u043d\u043e\u0435 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u0440\u0430\u0437\u043d\u043e\u0435\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u0420\u0430\u0437\u043d\u043e\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u0420\u0430\u0437\u043d\u043e\u0435 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u0420\u0430\u0437\u043d\u043e\u0435\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u043f\u0440\u043e\u0447\u0435\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u043f\u0440\u043e\u0447\u0435\u0435 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u043f\u0440\u043e\u0447\u0435\u0435\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u0434\u0440\u0443\u0433\u043e\u0435",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u0434\u0440\u0443\u0433\u043e\u0435 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u0434\u0440\u0443\u0433\u043e\u0435\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u5176\u4ed6 2",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": " \u5176\u4ed6 2 ",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u2728\u5176\u4ed6 2\u2728",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": true
+ },
+ {
+  "caption": "\u6807\u7b7e\u98751",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6807\u7b7e\u98752",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6807\u7b7e\u98753",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6807\u7b7e\u987512",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6807\u7b7e\u9875123",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6a19\u7c64\u98011",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6a19\u7c64\u98012",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6a19\u7c64\u98013",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6a19\u7c64\u980112",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u6a19\u7c64\u9801123",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Tab 1",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Tab 2",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Tab 3",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Tab 12",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Tab 123",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0412\u043a\u043b\u0430\u0434\u043a\u0430 1",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0412\u043a\u043b\u0430\u0434\u043a\u0430 2",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0412\u043a\u043b\u0430\u0434\u043a\u0430 3",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0412\u043a\u043b\u0430\u0434\u043a\u0430 12",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\u0412\u043a\u043b\u0430\u0434\u043a\u0430 123",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   },
+   {
+    "id": "@fixture",
+    "tags": [
+     "FIREARM"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "\ud83c\udf54\ud83e\udd37",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ },
+ {
+  "caption": "Name\ud83d",
+  "tests": [
+   {
+    "id": "@fixture",
+    "tags": [
+     "FOOD"
+    ],
+    "strength": 0
+   }
+  ],
+  "fallback": false
+ }
+]
