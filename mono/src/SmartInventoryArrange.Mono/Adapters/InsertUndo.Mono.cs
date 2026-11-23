@@ -316,9 +316,6 @@ internal static class NativeInsertUndoCapture
             {
                 route.Received(grid,false);
                 route.AcceptedUnits+=__result;
-                var tab=obs.Request.ClosedScope!.Pages.First(p=>ReferenceEquals(p.Grid,grid)).Tab;
-                route.Timing.Selected.Add("N:"+tab+":native");
-                route.Timing.Native.Add(tab.ToString());
             }
         }
         catch(Exception ex){journal.Invalidate();SortErrorRecord.External("smart-insert-native-undo-observe",ex,true);}

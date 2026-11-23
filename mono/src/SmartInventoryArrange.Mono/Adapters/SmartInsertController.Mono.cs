@@ -45,7 +45,6 @@ internal static class SmartInsertController
     private static void LogQueuedCancellation(SmartInsertRequest request,string reason)
     {
 
-        if(request.ContentRoute is {} routing){routing.Timing.CancelReason=reason;routing.Timing.Done("cancelled",request.Work);}
         LastOutcome="cancelled";var error=new SortErrorRecord(source:"smart-insert"){Stage="smart-insert-queued"};
         SmartInsertFeedback.Cancel(request.Feedback);
         error.Write(new OperationCanceledException(reason),warning:true,category:"cancelled");
@@ -126,7 +125,7 @@ internal static class SmartInsertController
             request=request with{Feedback=SmartInsertFeedback.Queue(request.Target,request.Lifecycle,request.Items.Sum(i=>(long)i.Amount),request.ClosedScope,routing:true)};
         SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Capture);
         try{GameWork.StartCoroutine(Execute(request));}
-        catch(Exception ex){_running=false;_runningRoute=false;_activeRoute=null;request.ContentRoute?.Timing.Done("start-failed",request.Work);SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
+        catch(Exception ex){_running=false;_runningRoute=false;_activeRoute=null;SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
     }
     private static bool Eligible(SmartInsertRequest r,bool committing=false)
         =>EligibilityFailure(r,committing)==null;
@@ -204,9 +203,8 @@ internal static class SmartInsertController
                 Check();
                 if(budget.BeginFrame(CaptureFrameClock.Delta(),false,Input.mouseScrollDelta.y!=0))
                 {
-                    long start=content!=null?PageRouteTiming.Start():0;
                     try{done=budget.RunSlice(steps);}
-                    finally{budget.EndFrame();content?.Timing.Slice(start);}
+                    finally{budget.EndFrame();}
                 }
                 if(!done)yield return 0;
             }
@@ -250,26 +248,27 @@ internal static class SmartInsertController
             {
                 stage="page-routing";
                 var seed=request;
+                bool retried=false;
                 ClosedInsertOperation routed;
                 while(true)
                 {
                     routed=new ClosedInsertOperation(request);
-                    string? retry=null;
+                    bool retry=false;
                     using var attempt=routed.RunByContents(Capture,Check,CommitEligible,worker=>_worker=worker,active=>request=active).GetEnumerator();
                     while(true)
                     {
                         bool more;
                         try{more=attempt.MoveNext();}
-                        catch(OperationCanceledException ex) when(content.Timing.Retries==0&&!content.NativeChanged&&content.AcceptedUnits==0&&
+                        catch(OperationCanceledException ex) when(!retried&&!content.NativeChanged&&content.AcceptedUnits==0&&
                             (ex is PageRouteGesture.Conflict||ex.Message.StartsWith("Insert snapshot rejected:",StringComparison.Ordinal)||
                                 ex.Message.StartsWith("Closed-page fingerprint",StringComparison.Ordinal))&&
                             EligibilityFailure(seed)==null)
-                        {retry=ex.Message;break;}
+                        {retry=true;break;}
                         if(!more)break;
                         yield return attempt.Current;
                     }
-                    if(retry==null)break;
-                    content.Timing.Retrying(retry);
+                    if(!retry)break;
+                    retried=true;
                     // No receipt or native transfer exists yet. Keep the same
                     // work ledger and drag epoch, and rebuild from current pages.
                     request=seed;
@@ -426,15 +425,7 @@ internal static class SmartInsertController
             error.Stage="smart-insert-"+stage+" rollback="+(transfer?.RollbackStatus??"not-started");
             error.Write(ex,warning:LastOutcome=="cancelled",category:LastOutcome);
             if(LastOutcome=="cancelled")MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage={stage}, reason={OneLine(ex.Message)}");
-            if(LastOutcome=="cancelled")
-            {
-                SmartInsertFeedback.Cancelled(request.Feedback,content?.AcceptedUnits>0);
-                if(content!=null)
-                {
-                    content.Timing.CancelReason=ex.Message;
-                    if(request.Feedback!=null&&ReferenceEquals(SmartInsertFeedback.Completed,request.Feedback))content.Timing.Prompt="routing-cancelled";
-                }
-            }
+            if(LastOutcome=="cancelled")SmartInsertFeedback.Cancelled(request.Feedback,content?.AcceptedUnits>0);
             else SmartInsertFeedback.Failed(request.Feedback,transfer?.RollbackStatus=="restored-verified");
             if(content!=null)
                 try{ClosedInsertOperation.CompleteRouting(content,request,false);}
@@ -444,7 +435,6 @@ internal static class SmartInsertController
         void Log(string outcome,SmartInventoryArrange.Core.InsertPlan? plan)
         {
             reported=true;
-            content?.Timing.Done(outcome,request.Work);
 
             string nodes=plan?.Nodes.ToString()??((stage is "solve" or "commit")?"unknown":"0"),attempts=plan?.Attempts.ToString()??((stage is "solve" or "commit")?"unknown":"0");
             string poses=outcome=="no-layout"&&models!=null?string.Join("|",models.Take(4).Select(i=>string.Join("/",i.Orientations.Select(o=>$"{o.Mask.Width}x{o.Mask.Height}@{o.GameOrientation}")))):"-";
