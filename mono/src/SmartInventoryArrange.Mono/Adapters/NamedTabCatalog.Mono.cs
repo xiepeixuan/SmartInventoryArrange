@@ -23,6 +23,8 @@ internal sealed class NamedTabCatalog
     // The only added spellings are the traditional forms of 类 / 库 / 柜 / 区.
     private static readonly string[] CategorySuffixes=
         {"物","品","类","類","支","械","材","具","料","用品","库","庫","柜","櫃","箱","区","區"};
+    private static readonly string[] CategoryModifiers=
+        {"备用","備用","备份","備份","储备","儲備","存放","库存","庫存","专用","專用"};
     private readonly Dictionary<char,(string Text,Word Entry)[]> _words;
     internal static NamedTabCatalog Default=>Embedded.Value;
     private static readonly Lazy<NamedTabCatalog> Embedded=new(()=>
@@ -124,7 +126,7 @@ internal sealed class NamedTabCatalog
                 bool left=i==0||text[i-1]==' ',right=end==text.Length||text[end]==' ';
                 // Longer dictionary entries have already been checked. A
                 // one-character category may grow only to a whole token:
-                // keyword + one listed suffix + optional tab number.
+                // keyword + one listed suffix + optional modifier and tab number.
                 if(key.Length==1)
                 {
                     if(!left)continue;
@@ -157,7 +159,12 @@ internal sealed class NamedTabCatalog
     private static bool IsCategorySuffix(string text,int start,int end)
     {
         foreach(var suffix in CategorySuffixes)
-            if(end-start==suffix.Length&&string.CompareOrdinal(text,start,suffix,0,suffix.Length)==0)return true;
+        {
+            int tail=start+suffix.Length;
+            if(tail>end||string.CompareOrdinal(text,start,suffix,0,suffix.Length)!=0)continue;
+            if(tail==end||CategoryModifiers.Any(m=>end-tail==m.Length&&string.CompareOrdinal(text,tail,m,0,m.Length)==0))
+                return true;
+        }
         return false;
     }
 
@@ -197,22 +204,25 @@ internal static class NamedTabPreference
         IReadOnlyList<(int Tab,PageContentIndex Index)> pages,IReadOnlyDictionary<int,NamedTabCatalog.Name>? names)
     {
         var (same,similar)=PageContentIndex.Rank(id,tags,pages);
-        foreach(var tab in same)yield return (tab,'S');
         if(names==null)
         {
+            foreach(var tab in same)yield return (tab,'S');
             foreach(var tab in similar)yield return (tab,'C');
             yield break;
         }
         var named=pages.Select((p,n)=>(Rank:new PageContentIndex.RankedTab(p.Tab,n,p.Index.Count(id).Instances,p.Index.Similarity(tags)),
-            Name:names[p.Tab]))
-            .Where(x=>x.Rank.Same==0)
-            .Select(x=>(x.Rank,x.Name,Strength:x.Name.Match(id,tags))).ToArray();
-        var preferred=named.Where(x=>x.Strength!=0).OrderByDescending(x=>x.Strength)
+            Name:names[p.Tab])).ToArray();
+        var preferred=named.Where(x=>!x.Name.Fallback).Select(x=>(x.Rank,Strength:x.Name.Match(id,tags)))
+            .Where(x=>x.Strength!=0).OrderByDescending(x=>x.Rank.Same!=0).ThenByDescending(x=>x.Strength)
             .ThenByDescending(x=>x.Rank.Score.Ratio).ThenBy(x=>x.Rank.NativeRank).ToArray();
-        foreach(var tab in preferred)yield return (tab.Rank,'T');
+        var emitted=new HashSet<int>();
+        foreach(var tab in preferred)
+            if(emitted.Add(tab.Rank.Tab))yield return (tab.Rank,'T');
+        foreach(var tab in same)
+            if(emitted.Add(tab.Tab))yield return (tab,'S');
         foreach(var tab in similar)
-            if(!preferred.Any(p=>p.Rank.Tab==tab.Tab))yield return (tab,'C');
+            if(emitted.Add(tab.Tab))yield return (tab,'C');
         foreach(var tab in named)
-            if(tab.Name.Fallback&&!similar.Any(p=>p.Tab==tab.Rank.Tab))yield return (tab.Rank,'F');
+            if(tab.Name.Fallback&&emitted.Add(tab.Rank.Tab))yield return (tab.Rank,'F');
     }
 }

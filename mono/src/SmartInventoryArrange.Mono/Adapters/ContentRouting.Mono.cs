@@ -228,39 +228,44 @@ internal sealed partial class ClosedInsertOperation
         {
             var rankedTabs=tabs.Select(t=>(t.Target.Tab,t.Index)).ToArray();
             var geometry=new Dictionary<int,Page>();
+            var reservedStacks=names==null?null:new Dictionary<GameItem,int>();
             foreach(var group in groups)
             {
                 check();
                 long directCeiling=ledger.Used+perGroup;
-                var itemTags=group.Items.ToDictionary(i=>i.Item,i=>InstanceOrderNative.ReadTypeArray(i.Item));
-                var tags=itemTags.Values.SelectMany(t=>t).Distinct(StringComparer.Ordinal).ToArray();
-                var options=NamedTabPreference.Rank(group.Id,tags,rankedTabs,names).ToArray();
-                if(options.Length==0)continue;
-                var incoming=group.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToArray();
-                foreach(var (match,layer) in options)
+                var batches=names==null?new[]{group.Items}:group.Items.Select(i=>new[]{i});
+                foreach(var batch in batches)
                 {
-                    var tab=byTab[match.Tab];var grid=tab.Target.Grid;
-                    if(!incoming.All(i=>grid.MayHaveValidInventorySlot(i.Item.Item)))continue;
-                    if(!geometry.TryGetValue(match.Tab,out var page))
+                    var itemTags=batch.ToDictionary(i=>i.Item,i=>InstanceOrderNative.ReadTypeArray(i.Item));
+                    var tags=itemTags.Values.SelectMany(t=>t).Distinct(StringComparer.Ordinal).ToArray();
+                    var options=NamedTabPreference.Rank(group.Id,tags,rankedTabs,names).ToArray();
+                    if(options.Length==0)continue;
+                    var incoming=batch.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToArray();
+                    foreach(var (match,layer) in options)
                     {
-                        geometry.Add(match.Tab,page=new(tab.Target,ledger,_request.Items.Length));
-                        foreach(var step in collect(page.ReadRoutingGeometry()))yield return step;
-                    }
-                    var charge=ledger.For((long)page.W*page.H,page.Residents.Length+incoming.Length,ledger.Limit-directCeiling);
-                    Landing[]? chosen=null;
-                    foreach(var step in collect(FindDirect(page,incoming,charge,a=>chosen=a)))yield return step;
-                    if(chosen==null)
-                    {
-                        if(charge.Stopped)break;
-                        continue;
-                    }
-                    foreach(var action in chosen)
-                    {
-                        var item=action.Incoming.Item.Item;
-                        direct.Add((action,layer));reserved.Add(item);routedTags.Add(item,itemTags[item]);
-                        if(action.Pose is {} pose)tab.Index.Add(item.identifier,action.Units,pose.Mask.Area,itemTags[item]);
-                    }
-                    break;
+                        var tab=byTab[match.Tab];var grid=tab.Target.Grid;
+                        if(!incoming.All(i=>grid.MayHaveValidInventorySlot(i.Item.Item)))continue;
+                        if(!geometry.TryGetValue(match.Tab,out var page))
+                        {
+                            geometry.Add(match.Tab,page=new(tab.Target,ledger,_request.Items.Length));
+                            foreach(var step in collect(page.ReadRoutingGeometry()))yield return step;
+                        }
+                        var charge=ledger.For((long)page.W*page.H,page.Residents.Length+incoming.Length,ledger.Limit-directCeiling);
+                        Landing[]? chosen=null;
+                        foreach(var step in collect(FindDirect(page,incoming,charge,a=>chosen=a,reservedStacks)))yield return step;
+                        if(chosen==null)
+                        {
+                            if(charge.Stopped)break;
+                            continue;
+                        }
+                        foreach(var action in chosen)
+                        {
+                            var item=action.Incoming.Item.Item;
+                            direct.Add((action,layer));reserved.Add(item);routedTags.Add(item,itemTags[item]);
+                            if(action.Pose is {} pose)tab.Index.Add(item.identifier,action.Units,pose.Mask.Area,itemTags[item]);
+                        }
+                        break;
+    }
                 }
             }
         }
@@ -284,7 +289,8 @@ internal sealed partial class ClosedInsertOperation
         }
     }
 
-    private static IEnumerable<int> FindDirect(Page page,Incoming[] items,InsertWork.Page charge,Action<Landing[]?> done)
+    private static IEnumerable<int> FindDirect(Page page,Incoming[] items,InsertWork.Page charge,Action<Landing[]?> done,
+        Dictionary<GameItem,int>? priorStackReservations=null)
     {
         var slots=new List<Landing>(items.Length);
         var stackReservations=new Dictionary<GameItem,int>();
@@ -299,7 +305,7 @@ internal sealed partial class ClosedInsertOperation
                 {
                     if(!charge.Try(InsertWork.Stage.LandingProbe))yield break;
                     if(receiver.MayStack(item.Item.Item)&&receiver.GetStackSlot(item.Item.Item) is {} slot&&
-                        ReferenceEquals(slot.targetItem,receiver)&&slot.numTransfer-stackReservations.GetValueOrDefault(receiver)>=item.Units)
+                        ReferenceEquals(slot.targetItem,receiver)&&slot.numTransfer-(priorStackReservations?.GetValueOrDefault(receiver)??0)-stackReservations.GetValueOrDefault(receiver)>=item.Units)
                     {
                         stackReservations[receiver]=stackReservations.GetValueOrDefault(receiver)+item.Units;
                         landing=new(page,item,item.Units,null,receiver);break;
@@ -320,6 +326,9 @@ internal sealed partial class ClosedInsertOperation
                     foreach(var c in pose.Mask.Cells)page.Free[pose.X+c.X,pose.Y+c.Y]=false;
                 yield return 0;
             }
+            if(priorStackReservations!=null)
+                foreach(var reservation in stackReservations)
+                    priorStackReservations[reservation.Key]=priorStackReservations.GetValueOrDefault(reservation.Key)+reservation.Value;
             accepted=true;done(slots.ToArray());
         }
         finally

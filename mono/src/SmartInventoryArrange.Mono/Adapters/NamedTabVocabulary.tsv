@@ -4,6 +4,16 @@ fallback	-	colloquial	en	misc
 fallback	-	colloquial	en	miscellaneous
 fallback	-	colloquial	en	other
 fallback	-	colloquial	en	others
+category	STORAGE	colloquial	zh	背包
+category	STORAGE	colloquial	zh	容器
+category	STORAGE	colloquial	zh	儲物容器
+category	STORAGE	colloquial	zh	储物容器
+category	STORAGE	colloquial	en	backpack
+category	STORAGE	colloquial	en	container
+category	STORAGE	colloquial	ru	рюкзак
+category	STORAGE	colloquial	ru	рюкзаки
+category	STORAGE	colloquial	ru	контейнер
+category	STORAGE	colloquial	ru	контейнеры
 category	ACCESS_CARD	colloquial	en	key card
 category	ACCESS_CARD	colloquial	en	keycard
 category	ALCOHOL	colloquial	en	alcohol
@@ -638,12 +648,9 @@ category	MEDICAL	game-category	en	Medical
 category	MEDICAL_TOOL	game-category	en	Medical Tool
 category	MELEE_WEAPON	game-category	en	Melee Weapon
 category	MIDLINE	game-category	en	Midline
-category	MODDABLE	game-category	en	Moddable
 category	MODIFIED_SEED	game-category	en	Modified Seed
-category	MODULE	game-category	en	Modules
 category	MUNITION	game-category	en	Munition
 category	NARCOTIC	game-category	en	Narcotic
-category	NODE	game-category	en	Node
 category	NOT_FOR_RESALE	game-category	en	Not For Resale
 category	ORGAN	game-category	en	Organ
 category	OXYGEN_SUPPLY	game-category	en	Oxygen Supply
@@ -652,11 +659,7 @@ category	PRINTER_MODULE	game-category	en	Printer Module
 category	PROCESSED_FOOD	game-category	en	Processed Food
 category	RARE	game-category	en	Rare
 category	REFINED_MATERIAL	game-category	en	Refined Material
-category	RESTRICTED_1	game-category	en	Restricted I
-category	RESTRICTED_2	game-category	en	Restricted II
-category	RESTRICTED_3	game-category	en	Restricted III
 category	SEED	game-category	en	Seed
-category	STORAGE	game-category	en	Storage
 category	SUBSTANCE	game-category	en	Substance
 category	SUPPLY_CRATE	game-category	en	Supply Crate
 category	TOOL	game-category	en	Tool
@@ -698,12 +701,9 @@ category	MEDICAL	game-category	ru	Лекарство
 category	MEDICAL_TOOL	game-category	ru	Медицинский инструмент
 category	MELEE_WEAPON	game-category	ru	Оружие ближнего боя
 category	MIDLINE	game-category	ru	Среднее качество
-category	MODDABLE	game-category	ru	Можно модифицировать
 category	MODIFIED_SEED	game-category	ru	Модифицированные семена
-category	MODULE	game-category	ru	Модули
 category	MUNITION	game-category	ru	Военное снаряжение
 category	NARCOTIC	game-category	ru	Наркотик
-category	NODE	game-category	ru	Узел
 category	NOT_FOR_RESALE	game-category	ru	Не для перепродажи
 category	ORGAN	game-category	ru	Орган
 category	OXYGEN_SUPPLY	game-category	ru	Кислород
@@ -712,11 +712,7 @@ category	PRINTER_MODULE	game-category	ru	Модуль принтера
 category	PROCESSED_FOOD	game-category	ru	Переработанные продукты
 category	RARE	game-category	ru	Редкость
 category	REFINED_MATERIAL	game-category	ru	Очищенный материал
-category	RESTRICTED_1	game-category	ru	С ограниченным доступом I
-category	RESTRICTED_2	game-category	ru	С ограниченным доступом II
-category	RESTRICTED_3	game-category	ru	С ограниченным доступом III
 category	SEED	game-category	ru	Семена
-category	STORAGE	game-category	ru	Хранилище
 category	SUBSTANCE	game-category	ru	Вещество
 category	SUPPLY_CRATE	game-category	ru	Ящик с припасами
 category	TOOL	game-category	ru	Инструмент
@@ -758,12 +754,9 @@ category	MEDICAL	game-category	zh	医疗品
 category	MEDICAL_TOOL	game-category	zh	医疗工具
 category	MELEE_WEAPON	game-category	zh	近战武器
 category	MIDLINE	game-category	zh	中级
-category	MODDABLE	game-category	zh	可改装
 category	MODIFIED_SEED	game-category	zh	改良种子
-category	MODULE	game-category	zh	模组
 category	MUNITION	game-category	zh	军需品
 category	NARCOTIC	game-category	zh	麻醉品
-category	NODE	game-category	zh	节点
 category	NOT_FOR_RESALE	game-category	zh	非卖品
 category	ORGAN	game-category	zh	器官
 category	OXYGEN_SUPPLY	game-category	zh	氧气供应
@@ -772,11 +765,7 @@ category	PRINTER_MODULE	game-category	zh	打印机模组
 category	PROCESSED_FOOD	game-category	zh	加工食品
 category	RARE	game-category	zh	稀有
 category	REFINED_MATERIAL	game-category	zh	精炼材料
-category	RESTRICTED_1	game-category	zh	一级管制
-category	RESTRICTED_2	game-category	zh	二级管制
-category	RESTRICTED_3	game-category	zh	三级管制
 category	SEED	game-category	zh	种子
-category	STORAGE	game-category	zh	储藏
 category	SUBSTANCE	game-category	zh	烟酒类
 category	SUPPLY_CRATE	game-category	zh	物资箱
 category	TOOL	game-category	zh	工具

@@ -183,6 +183,18 @@ public static class ContentRoutingChecks
                 }
                 Console.WriteLine($"NAMED_SUFFIX PASS spellings={suffixes.Length} checks={suffixes.Length*3}");
 
+                foreach(string suffix in suffixes)
+                foreach(string modifier in new[]{"备用","備用","备份","備份","储备","儲備","存放","库存","庫存","专用","專用"})
+                {
+                    Need(suffixOnly.Parse("食"+suffix+modifier+"2").Tags.SequenceEqual(new[]{"FOOD"}),"modified suffix "+suffix+modifier);
+                    Need(!suffixOnly.Parse("食"+suffix+modifier+"灯").Useful,"no partial modified suffix "+suffix+modifier);
+                }
+                foreach(var label in new[]{"储藏","Storage","Cold Storage","Module","Modules","Node","Moddable",
+                    "Restricted I","Restricted II","Restricted III","一级管制","二级管制","三级管制","Хранилище","Модули","Узел","Можно модифицировать"})
+                    Need(!parser.Parse(label).Useful,"general category is not a page name: "+label);
+                foreach(var label in new[]{"容器","背包","Containers","Backpacks","Рюкзаки","Контейнеры"})
+                    Need(parser.Parse(label).Tags.Contains("STORAGE"),"explicit storage alias "+label);
+                Need(parser.Parse("藥箱備用").Tags.Contains("MEDICAL"),"traditional suffix and modifier");
                 var captionsBoard=Setup();
                 captionsBoard.Tabs.SetCaption(0,"Food");
                 var hiddenScope=ClosedInsertScope.Capture(captionsBoard.Owner)!;
@@ -201,10 +213,11 @@ public static class ContentRoutingChecks
 
                 var cases=new List<object>();
                 int less=0,offUnits=0,onUnits=0,offMiss=0,onMiss=0,crossed=0,undoPassed=0;
-                string[] scenario={"specific-before-similarity","same-id-first","item-name-before-category-name","named-empty-before-similarity",
+                string[] scenario={"specific-before-similarity","explicit-name-before-nonmatching-same-id","item-name-before-category-name","named-empty-before-similarity",
                     "similar-before-fallback","fallback-only","unknown-and-default-native","native-selected-tie","descending-page-tie",
                     "full-named-page-falls-through","multi-group-two-named-pages","multiple-instances-in-one-group","merge-without-moving-receiver",
-                    "no-inventory-space","native-permission-kept","rename-after-capture","protect-legacy-placement","exact-tag-not-routed"};
+                    "no-inventory-space","native-permission-kept","rename-after-capture","protect-legacy-placement","exact-tag-not-routed",
+                    "matching-and-same-before-exact","fallback-is-not-explicit","same-id-distinct-instance-tags","no-matching-name-keeps-same","magazine-russian-name-before-same"};
                 for(int language=0;language<3;language++)
                 for(int variant=0;variant<2;variant++)
                 for(int facility=0;facility<2;facility++)
@@ -218,15 +231,15 @@ public static class ContentRoutingChecks
                     int width=6+variant*2,height=4;
                     int[] logicalExpected=kind switch
                     {
-                        0 or 2 or 3 or 5 or 7 or 12 or 17=>new[]{1},
-                        1 or 4 or 9 or 14 or 15=>new[]{2},
+                        0 or 1 or 2 or 3 or 5 or 7 or 12 or 17 or 18=>new[]{1},
+                        4 or 9 or 14 or 15 or 19 or 21 or 22=>new[]{2},
                         8=>new[]{PageNo(1)>PageNo(2)?1:2},
-                        10=>new[]{1,2},11=>new[]{1,1},13=>new[]{-1},16=>new[]{0,1},
+                        10 or 20=>new[]{1,2},11=>new[]{1,1},13=>new[]{-1},16=>new[]{0,1},
                         _=>new[]{0}
                     };
                     char expectedLayer=kind switch
                     {
-                        1 or 12=>'S',4 or 9=>'C',5=>'F',6 or 13 or 16=>'N',17=>'-',_=>'T'
+                        19 or 21=>'S',4 or 9=>'C',5=>'F',6 or 13 or 16=>'N',17=>'-',_=>'T'
                     };
                     var paired=new List<(bool Names,object Data,int Units,int Moves,bool Undo,int[] Destinations,string Reason)>();
                     bool pairUndo=true;
@@ -255,7 +268,7 @@ public static class ContentRoutingChecks
                             case 10:Title(1,food[language]);Title(2,gun[language]);added.Add(Item("test_gun","FIREARM+WEAPON",4,2,2,1));break;
                             case 11:Title(1,food[language]);added.Add(Item("nutrifruit","FOOD",4,2));break;
                             case 12:
-                                Title(2,exact[language]);var receiver=Item("nutrifruit","FOOD",width-2,0,units:3);receiver.StackLimit=8;
+                                Title(1,food[language]);Title(2,exact[language]);var receiver=Item("nutrifruit","FOOD",width-2,0,units:3);receiver.StackLimit=8;
                                 Page(1).Add(receiver);added[0].StackLimit=8;break;
                             case 13:Title(1,misc[language]);for(int k=0;k<3;k++)Fill(k);break;
                             case 14:Title(1,exact[language]);Title(2,food[language]);Page(1).Admit=_=>false;break;
@@ -268,6 +281,22 @@ public static class ContentRoutingChecks
                                 Page(1).Admit=i=>i.identifier is "nutrifruit" or "test_unmatched";
                                 break;
                             case 17:Title(2,exact[language]);break;
+                            case 18:Title(1,food[language]);Title(2,exact[language]);StockFood(1,"nutrifruit");break;
+                            case 19:Title(1,misc[language]);StockFood(2,"nutrifruit");break;
+                            case 20:
+                                Title(1,food[language]);Title(2,gun[language]);
+                                added.Add(Item("nutrifruit","FIREARM",4,2));
+                                break;
+                            case 21:
+                                Title(1,misc[language]);Title(2,"食物2");
+                                added[0]=Item("fixture_pistol","FIREARM",0,1,variant+1,1);
+                                Page(2).Add(Item("fixture_pistol","FIREARM",width-2,0,2,1));
+                                break;
+                            case 22:
+                                Title(1,"武器库1");Title(2,"обоймы（弹匣）");
+                                added[0]=Item("mag_10mm_smg","AMMUNITION+MUNITION",0,1,variant+1,1);
+                                Page(1).Add(Item("mag_10mm_smg","AMMUNITION+MUNITION",width-2,0,2,1));
+                                break;
                         }
                         foreach(var item in added)board.Source.Add(item);
                         var existing=board.Pages.SelectMany((p,i)=>p.childItems.Select(x=>(Item:x,Page:i,Shape:UndoInventory.Geometry(x.modifiedShape)))).ToArray();
