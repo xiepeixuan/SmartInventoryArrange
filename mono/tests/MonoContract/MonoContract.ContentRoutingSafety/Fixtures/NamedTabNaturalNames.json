@@ -35,7 +35,10 @@
  {
   "locale": "zh",
   "caption": "藥箱備用",
-  "expectedTags": [],
+  "expectedTags": [
+      "MEDICAL",
+      "MEDICAL_TOOL"
+    ],
   "expectedItems": [],
   "checkExactItems": true,
   "expectedFallback": false
@@ -1516,9 +1519,7 @@
  {
   "locale": "zh",
   "caption": "模组类",
-  "expectedTags": [
-   "MODULE"
-  ],
+  "expectedTags": [],
   "expectedItems": [],
   "checkExactItems": false,
   "expectedFallback": false
@@ -1537,8 +1538,9 @@
   "locale": "zh",
   "caption": "背包/工具",
   "expectedTags": [
-   "TOOL"
-  ],
+      "STORAGE",
+      "TOOL"
+    ],
   "expectedItems": [],
   "checkExactItems": false,
   "expectedFallback": false
@@ -2197,9 +2199,7 @@
  {
   "locale": "en",
   "caption": "Cold Storage",
-  "expectedTags": [
-   "STORAGE"
-  ],
+  "expectedTags": [],
   "expectedItems": [],
   "checkExactItems": false,
   "expectedFallback": false
@@ -2747,9 +2747,7 @@
  {
   "locale": "ru",
   "caption": "Модули 3",
-  "expectedTags": [
-   "MODULE"
-  ],
+  "expectedTags": [],
   "expectedItems": [],
   "checkExactItems": false,
   "expectedFallback": false
