@@ -87,8 +87,10 @@ internal sealed class CrossPageBoard
     {
         if(!Pay(4_400L+450L*mask.Area))return -1;
         int count=0;
-        foreach(var c in mask.Cells)
+        var cells=mask.Cells;
+        for(int k=0;k<cells.Count;k++)
         {
+            var c=cells[k];
             int dx=x+c.X,dy=y+c.Y;
             if((uint)dx>=(uint)_width[page]||(uint)dy>=(uint)_height[page])return -1;
             int occupant=_board[_offset[page]+dy*_width[page]+dx];
@@ -111,14 +113,20 @@ internal sealed class CrossPageBoard
     private bool Paint(int page,ShapeMask shape,int x,int y,int value,int expected,bool write=true)
     {
         if((uint)page>=(uint)_pages)return false;
-        foreach(var c in shape.Cells)
+        var cells=shape.Cells;
+        for(int i=0;i<cells.Count;i++)
         {
+            var c=cells[i];
             int dx=x+c.X,dy=y+c.Y;
             if((uint)dx>=(uint)_width[page]||(uint)dy>=(uint)_height[page]||
                 _board[_offset[page]+dy*_width[page]+dx]!=expected)return false;
         }
         if(write)
-            foreach(var c in shape.Cells)_board[_offset[page]+(y+c.Y)*_width[page]+x+c.X]=value;
+            for(int i=0;i<cells.Count;i++)
+            {
+                var c=cells[i];
+                _board[_offset[page]+(y+c.Y)*_width[page]+x+c.X]=value;
+            }
         return true;
     }
     private bool Find(int page,ShapeMask mask,out int x,out int y)

@@ -8,6 +8,7 @@ internal static class InsertStartupPrewarm
         cancellation.ThrowIfCancellationRequested();
         _=global::SmartInventoryArrange.NamedTabCatalog.Default;
         WarmCrossPage(cancellation);
+        BatchRouting.ExperimentalRoutingScratch.Warm();
         var dot=new ShapeMask(new[]{new Cell(0,0)});
         var bar=new ShapeMask(new[]{new Cell(0,0),new Cell(1,0)});
         ShapeMask Box(int n)=>new(Enumerable.Range(0,n*n).Select(i=>new Cell(i%n,i/n)));

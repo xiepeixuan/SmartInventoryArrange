@@ -13,7 +13,13 @@ internal sealed class NamedTabCatalog
         internal static readonly Name Empty=new(Array.Empty<string>(),Array.Empty<string>(),false);
         internal bool Useful=>Fallback||Items.Length!=0||Tags.Length!=0;
         internal int Match(string id,IReadOnlyList<string> tags)
-            =>Array.IndexOf(Items,id)>=0?2:Tags.Any(tag=>tags.Contains(tag,StringComparer.Ordinal))?1:0;
+        {
+            if(Array.IndexOf(Items,id)>=0)return 2;
+            for(int i=0;i<Tags.Length;i++)
+                for(int j=0;j<tags.Count;j++)
+                    if(Tags[i]==tags[j])return 1;
+            return 0;
+        }
     }
     private sealed class Word
     {

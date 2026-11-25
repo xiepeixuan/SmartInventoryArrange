@@ -14,7 +14,7 @@ internal sealed partial class ClosedInsertOperation
     }
 
     private IEnumerable<int> TryWholeBatch(Func<IEnumerable<int>,IEnumerable<int>> collect,Action check,
-        Func<bool> eligible,Action<Task<InsertPlan>?> track,IReadOnlyList<(Landing Landing,char Layer)> legacy,Action<bool> complete)
+        Func<bool> eligible,Action<Task<InsertPlan>?> track,IReadOnlyList<(Landing Landing,char Layer)> legacy,ExperimentalRoutingScratch scratch,ExperimentalCapture capture,Action<bool> complete)
     {
         var route=_request.ContentRoute!;
         if(!route.BatchRoom||!route.WholeGestureClaimed||!SmartArrangeMonoMod.BatchRoutingReady||_request.Items.Length>BatchPlanner.MaxAtoms||
@@ -28,12 +28,17 @@ internal sealed partial class ClosedInsertOperation
         long workerAllocation=0;
         IEnumerable<int> Prepare()
         {
-            var incoming=_request.Items.Select(i=>new Incoming(i,
-                InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToArray();
+            var incoming=new Incoming[_request.Items.Length];
+            for(int i=0;i<incoming.Length;i++)
+            {
+                var item=_request.Items[i];
+                incoming[i]=capture.Arrivals[i]??=new(item,
+                    InventoryTransaction.CaptureInsertGeometryModel(item.Item,item.Id,_request.DefaultOrientation),item.Amount);
+            }
             var geometry=new InsertWork(50);
             var tabs=new List<ContentTab>();
             var pages=new List<Page>();
-            var receivers=new Dictionary<GameItem,int>();
+            var receivers=capture.Receivers;
             var offset=new List<int>();
             var captions=route.UseNames?NamedTabCaptions.Read(_scope):null;
             int cells=0;
@@ -43,10 +48,9 @@ internal sealed partial class ClosedInsertOperation
                 if(area<=0||area>BatchPlanner.MaxResources-cells||g.childItems.Count>BatchPlanner.MaxResources-cells-area)yield break;
                 if(!geometry.For(area,g.childItems.Count).Try(InsertWork.Stage.PagePrelude,g.childItems.Count))yield break;
                 offset.Add(cells);cells+=(int)area;
-                var tab=new ContentTab(t);tabs.Add(tab);
-                foreach(var step in tab.Read(false))yield return step;
-                var page=new Page(t,geometry,incoming.Length);pages.Add(page);
-                foreach(var step in page.ReadRoutingGeometry())yield return step;
+                int index=pages.Count;
+                foreach(var step in capture.Read(index,t,false))yield return step;
+                tabs.Add(capture.Tabs[index]);pages.Add(capture.Pages[index]);
             }
             foreach(var page in pages)
                 foreach(var item in page.Residents)
@@ -54,9 +58,9 @@ internal sealed partial class ClosedInsertOperation
                     if(cells>=BatchPlanner.MaxResources||!receivers.TryAdd(item,cells))yield break;
                     cells++;
                 }
-            var planner=new BatchPlanner();
+            var planner=scratch.Batch;
             if(!planner.Reset(incoming.Select(i=>i.Units).ToArray(),cells))yield break;
-            var groups=new Dictionary<string,int>(StringComparer.Ordinal);
+            var groups=capture.Groups;
             planner.SetGroups(incoming.Select(i=>
             {
                 var id=i.Item.QueuedIdentifier;
@@ -70,12 +74,12 @@ internal sealed partial class ClosedInsertOperation
             planner.KeepIncomingGroupTogether(residentGroupPages);
             var fits=new TabFit[incoming.Length][];
             var itemTags=new string[incoming.Length][];
-            var lands=new List<Landing>();
-            var maximum=new Dictionary<GameItem,int>();
+            var lands=capture.Offers;
+            var maximum=capture.ReceiverAmounts;
             for(int i=0;i<incoming.Length;i++)
             {
                 planner.BeginAtom(i);
-                var one=incoming[i];var item=one.Item.Item;var tags=itemTags[i]=InstanceOrderNative.ReadTypeArray(item);
+                var one=incoming[i];var item=one.Item.Item;var tags=itemTags[i]=capture.Tags[i]??=InstanceOrderNative.ReadTypeArray(item);
                 if(!planner.Work.Try(Work.Stage.Rank,3_000+800L*pages.Count,ExperimentalCommitReserve))yield break;
                 var ranked=fits[i]=new TabFit[pages.Count];bool hasName=false;
                 for(int j=0;j<pages.Count;j++)
@@ -127,14 +131,15 @@ internal sealed partial class ClosedInsertOperation
                             if(!planner.Work.Try(Work.Stage.NativeProbes,360+90L*o.Mask.Area,ExperimentalCommitReserve))yield break;
                             var maskCells=o.Mask.Cells;
                             bool vacant=true;
-                            foreach(var c in maskCells)
+                            for(int m=0;m<maskCells.Count;m++)
+                            {
+                                var c=maskCells[m];
                                 if(!page.Free[x+c.X,y+c.Y]){vacant=false;break;}
+                            }
                             if(vacant)
                             {
                                 var pose=new Placement(one.Item.Id,x,y,o.GameOrientation,o.Mask,one.Model.PrimaryCategory,o.Rotated);
-                                var resources=new int[maskCells.Count];int k=0;
-                                foreach(var c in maskCells)resources[k++]=offset[j]+(y+c.Y)*page.W+x+c.X;
-                                if(!planner.AddOffer(j,ranked[j],x,y,o.GameOrientation,-1,resources,ExperimentalCommitReserve))yield break;
+                                if(!GeometricOffer(planner,scratch,ranked[j],j,o,offset[j],page.W,x,y))yield break;
                                 lands.Add(new(page,one,one.Units,pose,null));offers++;
                             }
                             yield return 0;
@@ -296,6 +301,19 @@ internal sealed partial class ClosedInsertOperation
         route.UndoSealed=true;route.UsedCaptions=t.Captions?.Captions;
         CompleteRouting(route,experiment,true);
         complete(true);
+    }
+
+    private static bool GeometricOffer(BatchPlanner planner,ExperimentalRoutingScratch scratch,TabFit fit,int page,
+        Orientation orientation,int offset,int width,int x,int y)
+    {
+        var mask=orientation.Mask.Cells;
+        var resources=scratch.ClaimStorage(mask.Count);
+        for(int k=0;k<mask.Count;k++)
+        {
+            var cell=mask[k];
+            resources[k]=offset+(y+cell.Y)*width+x+cell.X;
+        }
+        return planner.AddOffer(page,fit,x,y,orientation.GameOrientation,-1,resources.AsSpan(0,mask.Count),ExperimentalCommitReserve);
     }
 
     private static int CountPages(ulong bits)
