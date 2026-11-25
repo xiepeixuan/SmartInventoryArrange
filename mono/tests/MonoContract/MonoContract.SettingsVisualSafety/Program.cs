@@ -120,21 +120,31 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(int w in new[]{1280,47
  var nameTexts=Ops().Where(o=>(string?)o["kind"]=="text").ToArray();
  var nameCaption=nameTexts.Single(o=>(string?)o["text"]==SettingsRuntime.ReferenceTabNamesCaption);
  var nameLines=nameTexts.Where(o=>Within(OpRect(o),nameHint)).OrderBy(o=>OpRect(o).y).ToArray();
- Check(SettingsRuntime.ReferenceTabNames&&UnifiedSettingsGui.ActionEnabled(SettingsAction.ReferenceTabNames),"name routing defaults on when parent enabled "+key);
+ Check(!SettingsRuntime.ReferenceTabNames&&UnifiedSettingsGui.ActionEnabled(SettingsAction.ReferenceTabNames),"name routing defaults off when parent enabled "+key);
  Check(Clean(string.Concat(nameLines.Select(o=>(string?)o["text"])))==Clean(SettingsRuntime.ReferenceTabNamesHint),"full persistent name-routing description "+key);
  Check(Within(OpRect(nameCaption),nameControl)&&Within(nameControl,panel)&&Within(nameHint,panel),"name-routing controls visible "+key);
  Check(nameLines.Append(nameCaption).All(o=>GlyphWidth((string)o["text"]!,(int)o["size"]!)<=OpRect(o).width+.11f),"name-routing glyphs fit "+key);
  Check(routeHint.y+routeHint.height<=nameControl.y+.1f&&nameControl.y+nameControl.height<=nameHint.y+.1f&&nameHint.y+nameHint.height<=after.y+.1f,"name routing no overlap "+key);
- Click(nameControl);Check(!SettingsRuntime.ReferenceTabNames&&SettingsRuntime.Config!.Saved["StoragePageRoutingTabNames"]=="False","name choice persisted "+key);
+ var batchControl=UnifiedSettingsGui.Bounds(SettingsAction.BatchPageRoom);Rect batchHint=View("page-batch-hint");
+ var batchCaption=nameTexts.Single(o=>(string?)o["text"]==SettingsRuntime.BatchPageRoomCaption);
+ var batchLines=nameTexts.Where(o=>Within(OpRect(o),batchHint)).OrderBy(o=>OpRect(o).y).ToArray();
+ Check(!SettingsRuntime.BatchPageRoom&&UnifiedSettingsGui.ActionEnabled(SettingsAction.BatchPageRoom),"experimental default off "+key);
+ Check(Within(OpRect(batchCaption),batchControl)&&Within(batchHint,panel)&&batchLines.Append(batchCaption)
+    .All(o=>GlyphWidth((string)o["text"]!,(int)o["size"]!)<=OpRect(o).width+.11f),"experimental child fits "+key);
+ Check(Clean(string.Concat(batchLines.Select(o=>(string?)o["text"])))==Clean(SettingsRuntime.BatchPageRoomHint),"localized experimental help "+key);
+ Check(nameHint.y+nameHint.height<=batchControl.y+.1f&&batchControl.y+batchControl.height<=batchHint.y+.1f&&batchHint.y+batchHint.height<=after.y+.1f,"experimental child does not overlap adjacent controls "+key);
+ Click(batchControl);Check(SettingsRuntime.BatchPageRoom&&SettingsRuntime.Config!.Saved["StoragePageRoutingBatchRoomOptIn"]=="True","experimental opt-in persists "+key);
+ Click(nameControl);Check(SettingsRuntime.ReferenceTabNames&&SettingsRuntime.Config!.Saved["StoragePageRoutingTabNames"]=="True","name choice persisted "+key);
  SettingsRuntime.SetRouteByContents(false);Draw("tab-names-"+key+"-disabled");
- Click(nameControl);Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.ReferenceTabNames)&&!SettingsRuntime.ReferenceTabNames,"disabled child retains saved choice "+key);
+ Click(batchControl);Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.BatchPageRoom)&&SettingsRuntime.BatchPageRoom,"disabled experimental child retains choice "+key);
+ Click(nameControl);Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.ReferenceTabNames)&&SettingsRuntime.ReferenceTabNames,"disabled child retains saved choice "+key);
  SettingsRuntime.SetRouteByContents(true);Draw();
  Click(child);Check(!SettingsRuntime.IncludeHiddenPages,"disabled hit does not update configuration "+key);
  SettingsRuntime.SetAutoInsert(true);Inspect(true);
  Click(child);Check(SettingsRuntime.IncludeHiddenPages,"actual mouse click opts in "+key);
  Check(SettingsRuntime.Config!.Saved["SmartInsertHiddenPagesOptIn"]=="True","explicit opt-in persisted "+key);
  gui.Activate(SettingsAction.Defaults);
- Check(!SettingsRuntime.IncludeHiddenPages&&!SettingsRuntime.AutoInsert&&!SettingsRuntime.RouteByContents&&SettingsRuntime.ReferenceTabNames,"restore defaults leaves auto settings unchecked "+key);
+ Check(!SettingsRuntime.IncludeHiddenPages&&!SettingsRuntime.AutoInsert&&!SettingsRuntime.RouteByContents&&!SettingsRuntime.ReferenceTabNames&&!SettingsRuntime.BatchPageRoom,"restore defaults leaves auto settings unchecked "+key);
 }
 GUIStyle.MeasureText=null;mod.OnDisable();Console.WriteLine($"SETTINGS_VISUAL PASS checks={checks}/{checks} languages=3 scales=1,0.8 minFont=10 hiddenLocales=3 hiddenViewport=1280x720 hiddenScale=0.8 configUnchanged=True hover=True disabled=True controls=True exit=0");
 
