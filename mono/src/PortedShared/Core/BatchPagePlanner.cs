@@ -72,6 +72,15 @@ internal sealed class BatchPlanner
     private readonly int[] _pairedLimit=new int[MaxAtoms],_pairedCount=new int[MaxAtoms];
     private readonly bool[] _isPaired=new bool[MaxAtoms];
     private bool _guardSplit;
+    private bool _keepNewGroupTogether;
+    private readonly ulong[] _residentGroupPages=new ulong[MaxAtoms];
+
+    internal void KeepIncomingGroupTogether(ReadOnlySpan<ulong> residentPages)
+    {
+        if(residentPages.Length!=_groupCount)throw new ArgumentException("resident group count");
+        residentPages.CopyTo(_residentGroupPages);
+        _keepNewGroupTogether=true;
+    }
     internal int SplitPruned{get;private set;}
     private int _groupCount;
     private int _atoms,_offers,_usedClaims,_resources,_active=-1;
@@ -94,7 +103,7 @@ internal sealed class BatchPlanner
     {
         Work.Reset();_atoms=units.Length;_offers=_usedClaims=0;_resources=resources;_active=-1;
         _retained=_hasPartial=_halt=_overflow=ValidationPassed=false;Nodes=VerificationCalls=0;
-        _cancelled=null;_basePages=null;_groupCount=0;_guardSplit=false;SplitPruned=0;
+        _cancelled=null;_basePages=null;_groupCount=0;_guardSplit=_keepNewGroupTogether=false;SplitPruned=0;
         if(_atoms>MaxAtoms||resources>MaxResources||_atoms==0||resources<0){_overflow=true;return false;}
         if(!Work.Try(Work.Stage.Input,15_000L+resources*30L+_atoms*250L))return false;
         Array.Clear(_counts,0,_atoms);Array.Fill(_starts,0,0,_atoms);
@@ -235,6 +244,10 @@ internal sealed class BatchPlanner
             ref readonly var o=ref Offers[i];
             if(!Spend(Work.Stage.Claims,300+o.Size*32L))break;
             int g=_groupCount==0?-1:_groups[index];ulong paired=0,bit=1UL<<o.Page;bool newPaired=false;
+            if(_keepNewGroupTogether&&g>=0&&
+                ((_pageMask[g]!=0&&(_pageMask[g]&bit)==0)||
+                 (_residentGroupPages[g]!=0&&(_residentGroupPages[g]&bit)==0)))
+            {SplitPruned++;continue;}
             if(_guardSplit&&_isPaired[index])
             {
                 paired=_pairedMask[g];newPaired=(paired&bit)==0;

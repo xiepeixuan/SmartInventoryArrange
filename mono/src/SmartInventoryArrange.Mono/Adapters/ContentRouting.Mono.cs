@@ -391,6 +391,11 @@ internal sealed partial class ClosedInsertOperation
                 else PostInsertArrange.RoutedReceipt(receipt.Key,request.Lifecycle,routedUndo);
             }
             if(!completed)return;
+            if(route.CrossPageChanges is {Length:>0} moves)
+            {
+                SmartInsertFeedback.CrossPageSuccess(request.Feedback,moves);
+                return;
+            }
             if(route.ChangedPages.Count==0){SmartInsertFeedback.Cancel(request.Feedback);return;}
             route.Timing.Prompt=request.Feedback!=null&&SettingsRuntime.ShowSmartInsertStatus&&SmartInsertFeedback.Visible(request.Feedback)?"routed":"none";
             if(route.UsedCaptions is {} captions)

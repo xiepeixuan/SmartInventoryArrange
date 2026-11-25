@@ -121,6 +121,98 @@ public static class ContentRoutingChecks
                 }
             }
 
+            if(Environment.GetEnvironmentVariable("SIA_CROSS_PAGE_COMPONENTS")=="1")
+            {
+                var board=Setup();
+                var scope=ClosedInsertScope.Capture(board.Owner,null,false)!;
+                var direct=board.Pages[0];var neighbor=board.Pages[1];
+                var only=Item("single","FOOD",0,0);direct.Add(only);
+                var mixedItem=Item("mixed","FOOD",1,0);var other=Item("mixed","FOOD",2,0);direct.Add(mixedItem);direct.Add(other);
+                mixedItem.StackLimit=other.StackLimit=1;
+                Need(CrossPageNativeAdmission.Capture(direct,neighbor,Array.Empty<GraphNodeStorage>(),false,()=>true)==null,"unknown roots stop");
+                Need(CrossPageNativeAdmission.Capture(direct,neighbor,Array.Empty<GraphNodeStorage>(),true,()=>false)==null,"budgeted walk stops without certificate");
+                var roots=CrossPageNativeAdmission.Capture(direct,neighbor,Array.Empty<GraphNodeStorage>(),true,()=>true)!;
+                Need(roots.AllowsWarehouse(scope),"base source uses item-level rule");
+                Need(roots.AllowsBaseMove(only,direct,neighbor,()=>true),"single reachable instance allowed");
+                Need(!roots.AllowsBaseMove(mixedItem,direct,neighbor,()=>true),"mixed state type alone rejected");
+                mixedItem.StackLimit=other.StackLimit=5;
+                Need(roots.AllowsBaseMove(mixedItem,direct,neighbor,()=>true),"native directional stack equivalence allowed");
+                var crafting=CrossPageNativeAdmission.Capture(null,null,new GraphNodeStorage[]{direct},true,()=>true)!;
+                Need(!crafting.AllowsWarehouse(scope),"other native material source rejects warehouse");
+                Need(CrossPageNativeAdmission.MayMoveWhole(only,direct,neighbor),"whole native removal");
+                only.MaxRemovable=0;
+                Need(!CrossPageNativeAdmission.MayMoveWhole(only,direct,neighbor),"partial or prohibited removal refuses");
+                only.MaxRemovable=1;
+                var shape=GridShape.Rect(1,1,0,0);
+                Need(CrossPageNativeAdmission.ExactSlot(only,direct,neighbor,shape,null,1)?.numTransfer==1,"actual exact slot API");
+                neighbor.Admit=_=>false;
+                Need(CrossPageNativeAdmission.ExactSlot(only,direct,neighbor,shape,null,1)==null,"native refusal stays refusal");
+                var p4=new SmartInventoryArrange.Core.BatchRouting.CrossPageBoard();
+                var allCells=new bool[5,2];for(int y=0;y<2;y++)for(int x=0;x<5;x++)allCells[x,y]=true;
+                var dot=new ShapeMask(new[]{new Cell(0,0)});
+                var pair=new ShapeMask(new[]{new Cell(0,0),new Cell(1,0)});
+                Need(p4.Reset(2,2,1,0)&&p4.AddPage(0,allCells)&&p4.AddPage(1,allCells),"detached geometry initializes");
+                Need(p4.AddItem(0,0,1,dot,0,0)&&p4.AddItem(1,1,2,dot,4,1)&&p4.AddItem(2,-1,1,pair,0,0),"geometry indexes original occupants");
+                Need(p4.TryRelief(0,0,1,0,0,0,dot,pair,0,0,false,true,1,out var move)&&move.From==0&&move.To==1,"relief finds detached landing");
+                Need(!p4.TryRelief(0,0,1,0,0,0,dot,pair,0,0,true,true,1,out _),"locked anchor is not moved");
+                Need(p4.TryConsolidate(0,0,1,1,4,1,0,dot,false,true,true,true,1,1,1,2,out _),"pure whole stack candidate");
+                Need(!p4.TryConsolidate(0,0,1,1,4,1,0,dot,false,true,true,true,1,0,1,2,out _),"denied native pair remains denied");
+                Need(!p4.Capped(3,4,1)&&!p4.Capped(3,2,2),"move weights and area capped using smallest usable page");
+                Need(!p4.TryOpenEmpty(2,1,pair,0,true,true,false,1,out _),"E area below threshold rejected");
+                Need(p4.TryOpenEmpty(2,1,pair,0,true,true,false,2,out _),"E area at threshold accepted");
+                for(int fault=0;fault<=4;fault++)CrossWrite(fault);
+                Console.WriteLine($"CROSS_PAGE_COMPONENTS PASS checks={checks} nativeDoubles=True noLiveCommit=True");
+
+                void CrossWrite(int fault)
+                {
+                    var fixture=Setup();
+                    var sourcePage=fixture.Pages[0];var destPage=fixture.Pages[1];
+                    bool merge=fault is 2 or 4;
+                    var resident=Item("p4_lime","FOOD",2,2,units:merge?2:1);sourcePage.Add(resident);
+                    sourcePage.Add(Item("p4_post","DOCUMENT",5,3));
+                    var receiver=Item(merge?"p4_lime":"p4_other","FOOD",7,5);
+                    receiver.StackLimit=10;resident.StackLimit=10;destPage.Add(receiver);
+                    var arrival=Item("p4_new","FOOD",0,0);fixture.Source.Add(arrival);
+                    var s=ClosedInsertScope.Capture(fixture.Owner,null,false)!;
+                    var r=SmartInsertController.Capture(s.NativeOrder[0].Grid,new[]{((GameItem)arrival,1)},s,selectPage:true)!;
+                    Need(r!=null,"capture actual drag request");
+                    var certificate=CrossPageNativeAdmission.Capture(null,null,Array.Empty<GraphNodeStorage>(),true,()=>true)!;
+                    var snaps=new[]{fixture.Source,sourcePage,destPage}.Select(x=>new InsertInventorySnapshot(x)).ToArray();
+                    foreach(var snap in snaps)foreach(var step in snap.Capture()){}
+                    string BeforeOrder()=>string.Join(";",new[]{fixture.Source,sourcePage,destPage}
+                        .Select(g=>string.Join("|",g.childItems.Select(i=>i.uniqueId+":"+i.unitCount+":"+UndoInventory.Geometry(i.modifiedShape)))));
+                    string before=BeforeOrder();
+                    int injected=0;
+                    void Fail()
+                    {
+                        if(injected++==0)throw new InvalidOperationException("injected native cross-page failure");
+                    }
+                    if(fault==1)sourcePage.AfterExpel=x=>{if(x==resident)Fail();};
+                    if(fault==2)receiver.onChangeAmountItemFunc=_=>Fail();
+                    if(fault==3)sourcePage.AfterAccept=x=>{if(x==arrival)Fail();};
+                    var shift=new ClosedInsertOperation.CrossPageLanding(resident,sourcePage,destPage,resident.unitCount,
+                        merge?null:new Placement("resident",1,1,0,dot,"FOOD",false),merge?receiver:null);
+                    var add=new ClosedInsertOperation.CrossPageLanding(arrival,fixture.Source,sourcePage,1,
+                        new Placement("arrival",2,2,0,dot,"FOOD",false),null);
+                    var take=new ClosedInsertOperation(r!).TryCommitCrossPageWitness(certificate,new[]{shift},new[]{add},snaps,
+                        FixedRules.Revision,()=>true,()=>true,2_000_000);
+                    if(fault is 0 or 4)
+                    {
+                        Need(take!=null&&ReferenceEquals(arrival.parentInventory,sourcePage),"all arrivals and moves committed once");
+                        Need(merge?resident.parentInventory==null&&receiver.unitCount==3:
+                            ReferenceEquals(resident.parentInventory,destPage),"old resident moved as a whole");
+                        take!.Undo.Execute(()=>true);
+                        Need(BeforeOrder()==before,"undo restores identities, quantities, poses and page order");
+                    }
+                    else
+                    {
+                        Need(injected>0&&take==null,"real native mutation failure was injected, no partial receipt");
+                        Need(BeforeOrder()==before&&ReferenceEquals(resident.parentInventory,sourcePage),"verified rollback restores original instances and order");
+                    }
+                }
+                return 0;
+            }
+
             if(Environment.GetEnvironmentVariable("SIA_BATCH_ROUTE_ROLLBACK")=="1")
             {
                 bool cold=true;

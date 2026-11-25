@@ -36,12 +36,12 @@ internal static class SettingsRuntime
         try{_batchPageRoom!.Set(enabled);}
         finally{SmartInsertController.Cancel("batch-page-room-option-changed");}
     }
-    internal static string BatchPageRoomCaption=>GameLanguage.Russian?"Освобождать место на похожей вкладке (эксперимент)":
-        GameLanguage.Chinese?"放不下时在同类页腾位（实验）":"Make room on matching tabs (experimental)";
+    internal static string BatchPageRoomCaption=>GameLanguage.Russian?"Распределение между вкладками (эксперимент)":
+        GameLanguage.Chinese?"跨页归类（实验）":"Sort across tabs (experimental)";
     internal static string BatchPageRoomHint=>GameLanguage.Russian?
-        "Эксперимент. Если на вкладке с такими же или похожими предметами нет места, предметы сдвигаются только в пределах этой вкладки. Действие можно отменить.":
-        GameLanguage.Chinese?"实验功能。同种或同类的页放不下时，先在那一页里挪动物品腾出位置，不会挪到别的页。可以撤销。":
-        "Experimental. If a tab with matching or similar items is full, make room by moving items only on that tab. You can undo it.";
+        "Эксперимент. При помещении в хранилище освобождает место на подходящей вкладке, переносит неподходящие предметы и объединяет одинаковые стопки. До 3 предметов за раз. Действие можно отменить.":
+        GameLanguage.Chinese?"实验功能。放入仓库时，必要时在同类页里腾位，或把放错页的少量物品挪到更合适的页，并合并散落的同种堆叠。每次最多挪 3 件，可以撤销。":
+        "Experimental. When dropping into storage, makes room on matching tabs, moves misplaced items to better tabs, or merges matching stacks. Moves up to 3 items per drop. You can undo it.";
     internal static bool ReferenceTabNames=>_referenceTabNames?.Value??false;
     internal static string ReferenceTabNamesCaption=>GameLanguage.Russian?"Учитывать названия вкладок":
         GameLanguage.Chinese?"参考标签页名字":"Use tab names";
@@ -116,7 +116,7 @@ internal static class SettingsRuntime
             ()=>ContentRoutingCaption,()=>ContentRoutingHint,false);
         _referenceTabNames=config.Define("StoragePageRoutingTabNames",false,"Arrangement",
             ()=>ReferenceTabNamesCaption,()=>ReferenceTabNamesHint,false);
-        _batchPageRoom=config.Define("StoragePageRoutingBatchRoomOptIn",false,"Arrangement",()=>BatchPageRoomCaption,()=>BatchPageRoomHint,false);
+        _batchPageRoom=config.Define("StoragePageRoutingCrossPageOptIn",false,"Arrangement",()=>BatchPageRoomCaption,()=>BatchPageRoomHint,false);
         MigrateAutoInsertOptIn(config);
         MigrateTabNamesOptIn(config);
     }

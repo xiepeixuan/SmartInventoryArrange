@@ -493,7 +493,8 @@ internal sealed partial class ClosedInsertOperation
         return null;
     }
     private void Commit(IReadOnlyList<Landing> actions,Choice? choice,InsertInventorySnapshot[] scopes,Func<bool> eligible,
-        bool routeDirect=false,bool reuseUndo=false,long experimentalBytes=0)
+        bool routeDirect=false,bool reuseUndo=false,long experimentalBytes=0,
+        HashSet<GameItem>? crossing=null)
     {
         NativeIdentity.AssertMainThread();
         bool experimental=experimentalBytes>0;
@@ -560,8 +561,13 @@ internal sealed partial class ClosedInsertOperation
                 if(!ReferenceEquals(item.parentInventory,request.Source)||!item.MayRemove()||item.MaxNumRemove()<l.Units||
                     !grid.MayHaveValidInventorySlot(item))throw new InvalidOperationException("Closed insertion source or target changed.");
                 SlotMarker? slot;
-                int receiverBefore=0;
-                if(l.Receiver is {} receiver)
+                int receiverBefore=l.Receiver?.unitCount??0;
+                if(crossing?.Contains(item)==true)
+                {
+                    var shape=l.Pose==null?null:InventoryTransaction.InsertTarget(item,l.Pose,grid);
+                    slot=CrossPageNativeAdmission.ExactSlot(item,request.Source,grid,shape,l.Receiver,l.Units);
+                }
+                else if(l.Receiver is {} receiver)
                 {
                     if(!ReferenceEquals(receiver.parentInventory,grid)||!receiver.MayStack(item))throw new InvalidOperationException("Closed insertion stack target changed.");
                     receiverBefore=receiver.unitCount;slot=receiver.GetStackSlot(item);
@@ -673,7 +679,12 @@ internal sealed partial class ClosedInsertOperation
                     foreach(var entry in scopes.Single(s=>ReferenceEquals(s.Inventory,grid)).Entries)
                         if(UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)entry.Item.modifiedShape=entry.Shape.Clone();
                 }
-                foreach(var s in scopes){s.Inventory.Validate();s.Inventory.ForceRecomputeDynamicBackground();s.AssertOriginal("closed-rollback");}
+                foreach(var s in scopes)
+                {
+                    s.Inventory.Validate();s.Inventory.ForceRecomputeDynamicBackground();
+                    s.AssertOriginal("closed-rollback");
+                    if(crossing!=null)s.RestoreAndVerifyMemberOrder();
+                }
             }
             catch(Exception recovery)
             {
