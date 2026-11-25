@@ -1,6 +1,6 @@
 {
-  "version": "3.17.71",
-  "assemblyVersion": "3.17.71.0",
+  "version": "3.17.72",
+  "assemblyVersion": "3.17.72.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.70",
-  "publishedDllSha256": "9B9774622660937E359623AA0E584DCEA820F0895BFE2BBCE8023A920F54D053",
+  "publishedVersion": "3.17.71",
+  "publishedDllSha256": "51DA29509C30858DDDAA0E42C715E7CDB4666DF85EA2944490EBACDE7045A301",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }
