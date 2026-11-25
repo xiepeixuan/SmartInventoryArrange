@@ -25,7 +25,7 @@ internal static class NamedTabCaptions
     private static MachineryTabs? Tabs(ClosedInsertScope scope)
         =>!scope.Specified&&scope.Window.childElement is MachineryPanelRow row&&
             row.GetPanel("storage")?.content is MachineryTabs tabs&&tabs.count==scope.Pages.Length?tabs:null;
-    internal static Snapshot? Read(ClosedInsertScope scope)
+    internal static Snapshot? Read(ClosedInsertScope scope,bool includeDefaults=false)
     {
         NativeIdentity.AssertMainThread();
         var tabs=Tabs(scope);
@@ -47,6 +47,6 @@ internal static class NamedTabCaptions
             names.Add(page,entry.Name);
             useful|=entry.Name.Useful;
         }
-        return useful?new(captions,names):null;
+        return useful||includeDefaults?new(captions,names):null;
     }
 }

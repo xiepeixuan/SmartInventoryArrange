@@ -262,7 +262,7 @@ internal sealed partial class ClosedInsertOperation
                 catch(OperationCanceledException){throw;}
                 catch(Exception ex){MonoLog.Warning("Experimental batch preparation skipped: "+ex.GetType().Name);yield break;}
                 allocated+=GC.GetAllocatedBytesForCurrentThread()-before;
-                if(allocated+workerAllocation>ExperimentalAllocationLimit-500_000)yield break;
+                if(route.CrossAllocated+allocated+workerAllocation>ExperimentalAllocationLimit-500_000)yield break;
                 if(!more)break;
                 yield return steps.Current;
             }
@@ -278,7 +278,7 @@ internal sealed partial class ClosedInsertOperation
             if(!t.Tags[i].SequenceEqual(t.Actions[i].Incoming.Item.Item.itemTypes as IReadOnlyList<string>??Array.Empty<string>()))yield break;
         var experiment=_request with{Undo=new InsertUndo()};
         var operation=new ClosedInsertOperation(experiment){Plan=t.Room?.Plan};
-        long remainingBytes=ExperimentalAllocationLimit-allocated-workerAllocation-
+        long remainingBytes=ExperimentalAllocationLimit-route.CrossAllocated-allocated-workerAllocation-
             (GC.GetAllocatedBytesForCurrentThread()-confirmStart);
         if(remainingBytes<=0)yield break;
         try{operation.Commit(t.Actions,t.Room,t.Snapshots,eligible,experimentalBytes:remainingBytes); }

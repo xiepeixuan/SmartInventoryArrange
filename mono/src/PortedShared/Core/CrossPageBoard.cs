@@ -29,6 +29,7 @@ internal sealed class CrossPageBoard
     private int _pages,_objects,_cells,_trials;
     private long _limit;
     internal bool Exhausted {get;private set;}
+    internal bool CanTry=>!Exhausted&&_trials<MaxTrials;
     internal long Used {get;private set;}
     internal bool Reset(int pages,int residents,int requests,long spent)
     {
@@ -75,6 +76,33 @@ internal sealed class CrossPageBoard
     internal static bool CraftingEquivalent(int reachableInstances,bool comparedAll,bool stateEquivalent)
         =>comparedAll&&(reachableInstances==1||reachableInstances>1&&stateEquivalent);
     internal int Count(int actor)=>_count[actor];
+    internal bool Charge(long work)=>Pay(work);
+    internal bool TryTrial()=>StartTrial();
+    internal bool Fit(int page,ShapeMask mask,out int x,out int y)=>Find(page,mask,out x,out y);
+    internal bool Put(int page,ShapeMask mask,int x,int y,int actor)=>Paint(page,mask,x,y,actor+1,0);
+    internal bool Lift(int page,ShapeMask mask,int x,int y,int actor)=>Paint(page,mask,x,y,0,actor+1);
+    internal int Area(int page)=>_usable[page];
+
+    internal int Obstacles(int page,ShapeMask mask,int x,int y,Span<int> blockers)
+    {
+        if(!Pay(4_400L+450L*mask.Area))return -1;
+        int count=0;
+        foreach(var c in mask.Cells)
+        {
+            int dx=x+c.X,dy=y+c.Y;
+            if((uint)dx>=(uint)_width[page]||(uint)dy>=(uint)_height[page])return -1;
+            int occupant=_board[_offset[page]+dy*_width[page]+dx];
+            if(occupant<0)return -1;
+            if(occupant==0)continue;
+            int actor=occupant-1;
+            bool duplicate=false;
+            for(int i=0;i<count;i++)duplicate|=blockers[i]==actor;
+            if(duplicate)continue;
+            if(count==blockers.Length)return -1;
+            blockers[count++]=actor;
+        }
+        return count;
+    }
     private bool Pay(long charge)
     {
         if(charge>_limit-Used){Exhausted=true;return false;}

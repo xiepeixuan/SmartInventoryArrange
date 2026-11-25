@@ -32,7 +32,7 @@ internal sealed class PageRouteGesture
     internal readonly List<(int Tab,char Layer)> ChangedPages=new();
     internal string[]? UsedCaptions;
     internal (string Item,int To)[]? CrossPageChanges;
-    internal long AcceptedUnits,DirectWorkNs;
+    internal long AcceptedUnits,DirectWorkNs,CrossAllocated,CrossWorkNs;
     internal bool Posted,UndoSealed,NativeChanged;
     internal InsertInventorySnapshot[]? DirectAfter;
     private readonly System.Threading.CancellationTokenSource _stop=new();
