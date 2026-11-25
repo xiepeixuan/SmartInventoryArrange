@@ -68,15 +68,7 @@ internal sealed partial class InventoryTransaction
                 yield return 0;
                 NativeIdentity.AssertMainThread();
             }
-            // Full capture sorts resident IDs before planning. Keep that exact
-            // order (also when equal item IDs have duplicate native serials).
-            movable.Sort((a,b)=>string.CompareOrdinal(a.Model.StableId,b.Model.StableId));
-            fixedItems.Sort((a,b)=>string.CompareOrdinal(a.StableId,b.StableId));
-            var problem=new LayoutProblem{Width=width,Height=height,Usable=usable,Items=movable.Select(m=>m.Model).ToArray(),Fixed=fixedItems};
-            var originals=movable.Select(m=>m.Pose).ToArray();
-            DeterministicSolver.ValidateProblem(problem);
-            if(!Native34Solver.ValidateLayout(problem,originals))
-                throw new InvalidOperationException("Lightweight inventory geometry is not a legal original layout.");
+            var (problem,originals)=LightInsertModel.Build(width,height,usable,movable,fixedItems);
             complete(new(grid,problem,originals,native,x0,y0,rotation,flipped,preserve,rules,new(width*height,maskCells,anchors,removables,types),byId));
         }
 
