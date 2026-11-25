@@ -5,7 +5,7 @@ namespace SmartInventoryArrange;
 // a new ID; a rebuild or copy edit must not reset the player's seen marker.
 internal static class ReleaseNotice
 {
-    internal const string MarkerFile="release-notice-tab-names-31772-v1.txt";
+    internal const string MarkerFile="release-notice-cross-tab-31773-v1.txt";
     private const double Duration=8;
     private static bool _loaded,_checked,_pending,_active,_painted,_pressed;
     private static double _remaining,_lastNow=-1;
@@ -42,9 +42,9 @@ internal static class ReleaseNotice
             catch(Exception ex){MonoLog.Warning("Release notice suppressed: "+ex.GetType().Name);return "";}
             _active=true;_remaining=Duration;_lastNow=now;
         }
-        return GameLanguage.Russian?"Новое: выбор вкладки по её названию\nНазовите вкладку «Еда» или «Боеприпасы», и игра сначала попробует поместить подходящие предметы туда. По умолчанию выключено: F6 → Автоматические функции → «Выбирать вкладку по содержимому» → «Учитывать названия вкладок».\nФункция только появилась, и некоторые названия могут распознаваться неточно. Если предмет попал не туда, напишите название вкладки и предмета!":
-            GameLanguage.Chinese?"新功能：放入仓库时可参考标签页名字\n把页命名为「食物」或「弹药」，拖入对应物品时就会优先尝试放进那一页。默认关闭，可在 F6 → 自动功能 →「放入仓库时按内容选页」下开启「参考标签页名字」。\n功能刚上线，个别页名可能识别不准。遇到放错页，欢迎留言告诉我页名和物品名！":
-            "New: Use tab names when dropping items into storage\nName a tab “Food” or “Ammo” and matching items will try that tab first. Off by default. Enable “Use tab names” under F6 → Automatic features → “Choose storage tabs by contents”.\nThis feature is new, and some names may not be recognized correctly. If an item lands on the wrong tab, please tell me the tab name and item name!";
+        return GameLanguage.Russian?"Новая функция: распределение между вкладками.\nПо умолчанию выключено. Её можно включить в F6 → Автоматические функции → «Выбирать вкладку по содержимому». При помещении предметов в хранилище функция при необходимости освобождает место на подходящей вкладке, переносит несколько предметов на более подходящие вкладки и объединяет одинаковые стопки с разных вкладок. За одно перемещение переносится не более 3 предметов; действие можно отменить.\nФункция пока экспериментальная. Если возникнут проблемы, напишите в комментариях.":
+            GameLanguage.Chinese?"新实验功能：跨页归类（默认关闭）。\n可在 F6 → 自动功能 →「放入仓库时按内容选页」下开启。放入仓库时，必要时会在同类页里腾位，或把放错页的少量物品挪到更合适的页，并合并散落的同种堆叠。每次最多挪 3 件，可以撤销。\n功能还在实验中，遇到问题欢迎留言反馈。":
+            "New experiment: Sort across tabs.\nOff by default. Enable it in F6 → Automatic features → “Choose storage tabs by contents”. When you drop items into storage, it can make room on a matching tab, move a few misplaced items to more suitable tabs, and merge matching stacks scattered across tabs. It moves at most 3 items per drop and can be undone.\nThis feature is still experimental: if you run into issues, please leave a comment.";
     }
 
     internal static void Painted(Rect close){_painted=true;_lastPaintFrame=Time.frameCount;_close=close;_width=Screen.width;_height=Screen.height;}

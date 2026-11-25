@@ -3,7 +3,7 @@
   <ID>smart_inventory_arrange</ID>
   <Name>Smart Inventory Arrange</Name>
   <Author>xiepeixuan</Author>
-  <ModVersion>3.17.72</ModVersion>
+  <ModVersion>3.17.73</ModVersion>
   <Description>Smart inventory arranging with optional room-making for storage facilities, container icons, and other tabs. Open settings with F6.</Description>
   <GameVersions>
     <Version>0.46D</Version>
