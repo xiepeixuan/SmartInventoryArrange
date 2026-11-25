@@ -1,10 +1,10 @@
 {
-  "version": "3.17.71-test.3",
+  "version": "3.17.71",
   "assemblyVersion": "3.17.71.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "Phase 3 names test, not published.",
+  "userRuntimeFeedback": "P3-1 named tabs only; P3-2 onward and the game self-test are not shipped.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
