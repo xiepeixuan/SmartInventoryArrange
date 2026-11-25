@@ -85,7 +85,7 @@ internal sealed class CrossPageNativeAdmission
         foreach(var peer in same)
         {
             if(!charge())return false;
-            if(!ReferenceEquals(peer,item)&&(!item.MayStack(peer)||!peer.MayStack(item)))return false;
+            if(!ReferenceEquals(peer,item)&&!WarehouseStateEquivalent.Same(item,peer))return false;
         }
         return true;
     }

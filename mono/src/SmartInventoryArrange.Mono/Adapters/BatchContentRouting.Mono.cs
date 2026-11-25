@@ -109,12 +109,9 @@ internal sealed partial class ClosedInsertOperation
                     foreach(var receiver in page.ByType.GetValueOrDefault(item.identifier)??Array.Empty<GameItem>())
                     {
                         if(!planner.Work.Try(Work.Stage.NativeProbes,1_000,ExperimentalCommitReserve))yield break;
-                        if(receiver.MayStack(item)&&receiver.GetStackSlot(item) is {} slot&&ReferenceEquals(slot.targetItem,receiver)&&slot.numTransfer>=one.Units)
+                        if(receiver.mayStackItemFunc!=null&&item.mayStackItemFunc!=null)
                         {
-                            // numTransfer may also be limited by the source pair.
-                            // The maximum of proven pair capacities is an upper bound; atomic
-                            // commit rechecks the actual capacity with preceding merges present.
-                            int resource=receivers[receiver],cap=Math.Max(maximum.GetValueOrDefault(receiver),slot.numTransfer);
+                            int resource=receivers[receiver],cap=Math.Max(maximum.GetValueOrDefault(receiver),one.Units);
                             maximum[receiver]=cap;planner.ReceiverCapacity(resource,cap);
                             if(!planner.AddOffer(j,ranked[j],0,0,0,resource,new[]{resource},ExperimentalCommitReserve))yield break;
                             lands.Add(new(page,one,one.Units,null,receiver));
@@ -128,16 +125,17 @@ internal sealed partial class ClosedInsertOperation
                         for(int x=0;x+o.Mask.Width<=page.W&&offers<6;x++)
                         {
                             if(!planner.Work.Try(Work.Stage.NativeProbes,360+90L*o.Mask.Area,ExperimentalCommitReserve))yield break;
-                            if(o.Mask.Cells.All(c=>page.Free[x+c.X,y+c.Y]))
+                            var maskCells=o.Mask.Cells;
+                            bool vacant=true;
+                            foreach(var c in maskCells)
+                                if(!page.Free[x+c.X,y+c.Y]){vacant=false;break;}
+                            if(vacant)
                             {
                                 var pose=new Placement(one.Item.Id,x,y,o.GameOrientation,o.Mask,one.Model.PrimaryCategory,o.Rotated);
-                                var slot=grid.TryInventorySlot(item,one.Units,InventoryTransaction.InsertTarget(item,pose,grid),item.modifiedState);
-                                if(slot!=null&&slot.targetItem==null&&slot.numTransfer>=one.Units)
-                                {
-                                    var resources=o.Mask.Cells.Select(c=>offset[j]+(y+c.Y)*page.W+x+c.X).ToArray();
-                                    if(!planner.AddOffer(j,ranked[j],x,y,o.GameOrientation,-1,resources,ExperimentalCommitReserve))yield break;
-                                    lands.Add(new(page,one,one.Units,pose,null));offers++;
-                                }
+                                var resources=new int[maskCells.Count];int k=0;
+                                foreach(var c in maskCells)resources[k++]=offset[j]+(y+c.Y)*page.W+x+c.X;
+                                if(!planner.AddOffer(j,ranked[j],x,y,o.GameOrientation,-1,resources,ExperimentalCommitReserve))yield break;
+                                lands.Add(new(page,one,one.Units,pose,null));offers++;
                             }
                             yield return 0;
                         }
@@ -271,6 +269,8 @@ internal sealed partial class ClosedInsertOperation
         check();
         long confirmStart=GC.GetAllocatedBytesForCurrentThread();
         if(t.Captions!=null&&!t.Captions.Current(_scope))yield break;
+        if(t.Actions.Any(a=>!GeneralHelper.MayPlayerInsertInto(a.Page.Target.Grid)||
+            !a.Page.Target.Grid.MayHaveValidInventorySlot(a.Incoming.Item.Item)))yield break;
         foreach(var tab in t.Tabs)tab.AssertCurrent();
         foreach(var page in t.Actions.Select(a=>a.Page).Distinct())page.AssertCurrent();
         t.Room?.Page.Light?.AssertCurrent();

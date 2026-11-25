@@ -129,6 +129,7 @@ public static class ContentRoutingChecks
                 var only=Item("single","FOOD",0,0);direct.Add(only);
                 var mixedItem=Item("mixed","FOOD",1,0);var other=Item("mixed","FOOD",2,0);direct.Add(mixedItem);direct.Add(other);
                 mixedItem.StackLimit=other.StackLimit=1;
+                other.state.dict["DURABILITY"]=new TagState{valueInt=8};
                 Need(CrossPageNativeAdmission.Capture(scope,()=>false)==null,"budgeted walk stops without certificate");
                 var warehouseAdmission=CrossPageNativeAdmission.Capture(scope,()=>true)!;
                 Need(warehouseAdmission.AllowsWarehouse(scope)&&warehouseAdmission.TopologyCurrent(()=>true),"warehouse scope valid without external roots");
@@ -136,13 +137,15 @@ public static class ContentRoutingChecks
                 var outside=Item("single","FOOD",0,0);board.Source.Add(outside);
                 Need(warehouseAdmission.AllowsItemMove(only,direct,neighbor,()=>true),"same ID outside warehouse ignored");
                 Need(!warehouseAdmission.AllowsItemMove(mixedItem,direct,neighbor,()=>true),"mixed state type alone rejected");
-                mixedItem.StackLimit=other.StackLimit=5;
+                other.state.dict.Clear();
+                Need(warehouseAdmission.AllowsItemMove(mixedItem,direct,neighbor,()=>true),"equal nonstack state ignores position and unique ID");
+                mixedItem.StackLimit=other.StackLimit=5;mixedItem.unitCount=other.unitCount=5;
                 Need(warehouseAdmission.AllowsItemMove(mixedItem,direct,neighbor,()=>true),"native directional stack equivalence allowed");
                 only.examineWindow=new PixelWindow();
                 Need(!CrossPageNativeAdmission.MayMoveWhole(only,direct,neighbor),"examine subtree cannot move");
                 only.examineWindow=null;
                 var extraPanel=new GameGridInventory(4,4){Owner=board.Owner};
-                extraPanel.Add(Item("single","FOOD",0,0));
+                var extraPeer=Item("single","FOOD",0,0);extraPeer.state.dict["DURABILITY"]=new TagState{valueInt=8};extraPanel.Add(extraPeer);
                 board.Row.Panels["extra"]=new MachineryPanel("extra",extraPanel);
                 Need(!warehouseAdmission.TopologyCurrent(()=>true),"row changes invalidate certificate");
                 var externalPanel=CrossPageNativeAdmission.Capture(scope,()=>true)!;

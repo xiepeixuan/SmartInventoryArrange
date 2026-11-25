@@ -110,7 +110,7 @@ internal sealed partial class ClosedInsertOperation
 
         // Reuse the unchanged 3.17.72 dry run as the comparison receipt.
         // This is not a second legacy transfer and does not touch any inventory.
-        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady&&ExperimentalHeadroom())
+        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady&&!AlreadyRouted()&&ExperimentalHeadroom())
         {
             bool accepted=false;
             foreach(var step in TryCrossPageBatch(collect,check,eligible,direct,v=>accepted=v))yield return step;
@@ -234,6 +234,21 @@ internal sealed partial class ClosedInsertOperation
         {
             foreach(var tab in tabs)
                 foreach(var step in tab.Read(reset))yield return step;
+        }
+        bool AlreadyRouted()
+        {
+            if(direct.Count!=_request.Items.Length)return false;
+            foreach(var (landing,layer) in direct)
+            {
+                if(layer is not ('S' or 'T'))return false;
+                var id=landing.Incoming.Item.QueuedIdentifier;
+                var target=landing.Page.Target.Grid;
+                if(target.childItems.Any(item=>item.identifier==id))continue;
+                if(_scope.Pages.Any(p=>!ReferenceEquals(p.Grid,target)&&p.Grid.childItems.Any(item=>item.identifier==id))||
+                    direct.Any(x=>x.Landing.Incoming.Item.QueuedIdentifier==id&&!ReferenceEquals(x.Landing.Page.Target.Grid,target)))
+                    return false;
+            }
+            return true;
         }
         IEnumerable<int> PlanDirect(InsertWork ledger,IReadOnlyDictionary<int,NamedTabCatalog.Name>? names)
         {
