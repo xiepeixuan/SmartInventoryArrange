@@ -64,12 +64,6 @@ internal sealed partial class ClosedInsertOperation
         Action<Task<InsertPlan>?> track,Action<SmartInsertRequest> activate)
     {
         var route=_request.ContentRoute!;
-        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady)
-        {
-            bool accepted=false;
-            foreach(var step in TryWholeBatch(collect,check,eligible,track,v=>accepted=v))yield return step;
-            if(accepted){Success=true;yield break;}
-        }
         long phase=PageRouteTiming.Start();
         var tabs=_scope.NativeOrder.Select(p=>new ContentTab(p)).ToArray();
         var byTab=tabs.ToDictionary(p=>p.Target.Tab);
@@ -113,6 +107,15 @@ internal sealed partial class ClosedInsertOperation
 
         route.Timing.Phase("content-direct",phase);
         route.DirectWorkNs=work.Used;
+
+        // Reuse the unchanged 3.17.72 dry run as the comparison receipt.
+        // This is not a second legacy transfer and does not touch any inventory.
+        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady)
+        {
+            bool accepted=false;
+            foreach(var step in TryWholeBatch(collect,check,eligible,track,direct,v=>accepted=v))yield return step;
+            if(accepted){Success=true;yield break;}
+        }
 
         if(direct.Count!=0)
         {

@@ -54,7 +54,7 @@ internal sealed partial class ClosedInsertOperation
         foreach(var move in relocations)
         {
             if(!charge()||!targets.ContainsKey(move.From)||!targets.ContainsKey(move.To)||
-                !owners.Add(move.Item)||move.Units!=move.Item.unitCount||!admission.AllowsBaseMove(move.Item,move.From,move.To,charge)||
+                !owners.Add(move.Item)||move.Units!=move.Item.unitCount||!admission.AllowsItemMove(move.Item,move.From,move.To,charge)||
                 !CrossPageNativeAdmission.MayMoveWhole(move.Item,move.From,move.To))return null;
             if(move.Pose is {} pose&&pose.GameOrientation!=move.Item.modifiedShape.orientation)return null;
             weight+=move.Item.itemTypes.Contains("FIREARM")?3:1;ink+=move.Item.GetModifiedItemSize();

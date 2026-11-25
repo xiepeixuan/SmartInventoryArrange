@@ -60,7 +60,7 @@ public static class ContentRoutingChecks
                 var pages=Enumerable.Range(0,count).Select(_=>new GameGridInventory(w,h){Owner=owner}).ToArray();
                 var tabs=new MachineryTabs{selected=selected};tabs.Tabs.AddRange(pages);
                 var row=new MachineryPanelRow{searchUsingPriority=facility};row.Panels["storage"]=new MachineryPanel("storage",tabs);
-                owner.contentWindow=new PixelWindow{Visible=false,childElement=row};
+                owner.contentWindow=new PixelWindow{Visible=false,childElement=row};owner.children.Add(owner.contentWindow);
                 WindowsHandler.current=new();WindowsHandler.current.visibleWindows.Add(new PixelWindow{Visible=true,childElement=source});
                 return new(owner,source,pages,tabs,row);
             }
@@ -129,16 +129,32 @@ public static class ContentRoutingChecks
                 var only=Item("single","FOOD",0,0);direct.Add(only);
                 var mixedItem=Item("mixed","FOOD",1,0);var other=Item("mixed","FOOD",2,0);direct.Add(mixedItem);direct.Add(other);
                 mixedItem.StackLimit=other.StackLimit=1;
-                Need(CrossPageNativeAdmission.Capture(direct,neighbor,Array.Empty<GraphNodeStorage>(),false,()=>true)==null,"unknown roots stop");
-                Need(CrossPageNativeAdmission.Capture(direct,neighbor,Array.Empty<GraphNodeStorage>(),true,()=>false)==null,"budgeted walk stops without certificate");
-                var roots=CrossPageNativeAdmission.Capture(direct,neighbor,Array.Empty<GraphNodeStorage>(),true,()=>true)!;
-                Need(roots.AllowsWarehouse(scope),"base source uses item-level rule");
-                Need(roots.AllowsBaseMove(only,direct,neighbor,()=>true),"single reachable instance allowed");
-                Need(!roots.AllowsBaseMove(mixedItem,direct,neighbor,()=>true),"mixed state type alone rejected");
+                Need(CrossPageNativeAdmission.Capture(scope,()=>false)==null,"budgeted walk stops without certificate");
+                var warehouseAdmission=CrossPageNativeAdmission.Capture(scope,()=>true)!;
+                Need(warehouseAdmission.AllowsWarehouse(scope)&&warehouseAdmission.TopologyCurrent(()=>true),"warehouse scope valid without external roots");
+                Need(warehouseAdmission.AllowsItemMove(only,direct,neighbor,()=>true),"single warehouse instance allowed");
+                var outside=Item("single","FOOD",0,0);board.Source.Add(outside);
+                Need(warehouseAdmission.AllowsItemMove(only,direct,neighbor,()=>true),"same ID outside warehouse ignored");
+                Need(!warehouseAdmission.AllowsItemMove(mixedItem,direct,neighbor,()=>true),"mixed state type alone rejected");
                 mixedItem.StackLimit=other.StackLimit=5;
-                Need(roots.AllowsBaseMove(mixedItem,direct,neighbor,()=>true),"native directional stack equivalence allowed");
-                var crafting=CrossPageNativeAdmission.Capture(null,null,new GraphNodeStorage[]{direct},true,()=>true)!;
-                Need(!crafting.AllowsWarehouse(scope),"other native material source rejects warehouse");
+                Need(warehouseAdmission.AllowsItemMove(mixedItem,direct,neighbor,()=>true),"native directional stack equivalence allowed");
+                only.examineWindow=new PixelWindow();
+                Need(!CrossPageNativeAdmission.MayMoveWhole(only,direct,neighbor),"examine subtree cannot move");
+                only.examineWindow=null;
+                var extraPanel=new GameGridInventory(4,4){Owner=board.Owner};
+                extraPanel.Add(Item("single","FOOD",0,0));
+                board.Row.Panels["extra"]=new MachineryPanel("extra",extraPanel);
+                Need(!warehouseAdmission.TopologyCurrent(()=>true),"row changes invalidate certificate");
+                var externalPanel=CrossPageNativeAdmission.Capture(scope,()=>true)!;
+                Need(externalPanel.AllowsItemMove(only,direct,neighbor,()=>true),"panel after all tabs cannot interleave");
+                board.Row.NativePanelOrder=new(){direct,extraPanel,neighbor,board.Pages[2]};
+                var interleaved=CrossPageNativeAdmission.Capture(scope,()=>true)!;
+                Need(!interleaved.AllowsItemMove(only,direct,neighbor,()=>true),"same-depth interleaved panel is checked");
+                Need(!externalPanel.TopologyCurrent(()=>true),"same panel identities reordered invalidate certificate");
+                board.Row.NativePanelOrder=null;
+                board.Row.searchUsingPriority=true;
+                Need(CrossPageNativeAdmission.Capture(scope,()=>true)==null,"priority row excluded");
+                board.Row.searchUsingPriority=false;
                 Need(CrossPageNativeAdmission.MayMoveWhole(only,direct,neighbor),"whole native removal");
                 only.MaxRemovable=0;
                 Need(!CrossPageNativeAdmission.MayMoveWhole(only,direct,neighbor),"partial or prohibited removal refuses");
@@ -176,7 +192,7 @@ public static class ContentRoutingChecks
                     var s=ClosedInsertScope.Capture(fixture.Owner,null,false)!;
                     var r=SmartInsertController.Capture(s.NativeOrder[0].Grid,new[]{((GameItem)arrival,1)},s,selectPage:true)!;
                     Need(r!=null,"capture actual drag request");
-                    var certificate=CrossPageNativeAdmission.Capture(null,null,Array.Empty<GraphNodeStorage>(),true,()=>true)!;
+                    var certificate=CrossPageNativeAdmission.Capture(s,()=>true)!;
                     var snaps=new[]{fixture.Source,sourcePage,destPage}.Select(x=>new InsertInventorySnapshot(x)).ToArray();
                     foreach(var snap in snaps)foreach(var step in snap.Capture()){}
                     string BeforeOrder()=>string.Join(";",new[]{fixture.Source,sourcePage,destPage}
