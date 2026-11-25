@@ -16,9 +16,9 @@ internal static class InsertStartupPrewarm
             cancellation.ThrowIfCancellationRequested();
             var cells=new bool[w,h];
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)cells[x,y]=true;
-            var model=new LayoutProblem{Width=w,Height=h,Usable=cells,Items=residents};
-            var before=residents.Select(i=>new Placement(i.StableId,i.OriginalX,i.OriginalY,0,i.OriginalMask!,i.PrimaryCategory,
-                i.Orientations[0].Rotated)).ToArray();
+            var rows=residents.Select(i=>(i,new Placement(i.StableId,i.OriginalX,i.OriginalY,0,i.OriginalMask!,i.PrimaryCategory,
+                i.Orientations[0].Rotated))).ToList();
+            var (model,before)=LightInsertModel.Build(w,h,cells,rows,new List<Placement>());
             var work=new InsertWork(100);
             _=InsertPlanner.Plan(model,before,new[]{add},()=>cancellation.IsCancellationRequested,128,null,pass,work.For(model,1));
         }
