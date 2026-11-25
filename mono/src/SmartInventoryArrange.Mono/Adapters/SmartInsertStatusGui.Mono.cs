@@ -40,12 +40,12 @@ internal static class SmartInsertStatusGui
         if(Event.current?.type!=EventType.Repaint)return;
         double now=SmartInsertFeedback.Now;
         string text=SelectText(now);bool introduction=false,settingsIntroduction=false,release=false;
-        if(text.Length>0){OrientationIntro.Preempt();SettingsIntro.Preempt();ReleaseNotice.Preempt();}
+        if(text.Length>0){OrientationIntro.Preempt();SettingsIntro.Preempt();ReleaseNotice.Suspend();}
         else
         {
             text=SettingsIntro.TryGetText(now);settingsIntroduction=text.Length>0;
             if(!settingsIntroduction)text=OrientationIntro.TryGetText(now);
-            if(text.Length>0)ReleaseNotice.Preempt();
+            if(text.Length>0)ReleaseNotice.Suspend();
             else{text=ReleaseNotice.TryGetText(now);release=text.Length>0;}
             introduction=text.Length>0;
         }
@@ -71,7 +71,7 @@ internal static class SmartInsertStatusGui
                 _closeLabel.normal.textColor=new(.9f,.94f,.96f,1);
                 var close=new Rect(rect.x+rect.width-28,rect.y+4,22,22);
                 GUI.Label(close,"×",_closeLabel);
-                if(release)ReleaseNotice.Painted(close);else if(settingsIntroduction)SettingsIntro.Painted(close);else OrientationIntro.Painted(close);
+                if(release)ReleaseNotice.Painted(rect,close);else if(settingsIntroduction)SettingsIntro.Painted(close);else OrientationIntro.Painted(close);
             }
             else
             {
@@ -79,7 +79,7 @@ internal static class SmartInsertStatusGui
                 if(_selectedInsert)SmartInsertFeedback.Painted(now);
             }
         }
-        catch(Exception ex){if(release)ReleaseNotice.Preempt();else if(settingsIntroduction)SettingsIntro.Preempt();else if(introduction)OrientationIntro.Preempt();if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Automatic insertion status: "+ex.GetType().Name);}}
+        catch(Exception ex){if(release)ReleaseNotice.Suspend();else if(settingsIntroduction)SettingsIntro.Preempt();else if(introduction)OrientationIntro.Preempt();if(!_drawErrorLogged){_drawErrorLogged=true;MonoLog.Warning("Automatic insertion status: "+ex.GetType().Name);}}
         finally{GUI.enabled=enabled;GUI.matrix=matrix;GUI.depth=depth;GUI.color=color;GUI.contentColor=content;}
     }
     internal static void Reset(){_label=_closeLabel=null;IntroNoticeVisual.Reset();LastBounds=default;_drawErrorLogged=false;_watermark=0;}

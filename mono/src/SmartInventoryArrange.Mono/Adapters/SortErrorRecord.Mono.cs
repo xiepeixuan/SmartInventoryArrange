@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 namespace SmartInventoryArrange;
 
@@ -6,6 +7,9 @@ namespace SmartInventoryArrange;
 // log call per block keeps original and recovery exceptions together.
 internal sealed class SortErrorRecord
 {
+    private static readonly Assembly ModAssembly=typeof(SortErrorRecord).Assembly;
+    internal static string BuildVersion {get;}=ModAssembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+        ??ModAssembly.GetName().Version?.ToString()??"unknown";
     internal const string SearchToken="SIA_SORT_ERROR";
     private static readonly string Session=Guid.NewGuid().ToString("N").Substring(0,8);
     private static long _serial;
@@ -21,7 +25,7 @@ internal sealed class SortErrorRecord
         {
             var b=new StringBuilder();
             b.Append(SearchToken).Append(" BEGIN id=").AppendLine(Id);
-            b.AppendLine("version=3.17.63-mono.1");
+            b.Append("version=").AppendLine(BuildVersion);
             b.AppendLine("defaultOrientation="+SettingsRuntime.DefaultOrientation);
             b.Append("category=").Append(category).Append(" stage=").AppendLine(Stage);
             b.Append("source=").Append(_source).Append(" mode=").Append(_mode).Append(" batch=").Append(_index).Append('/').AppendLine(_total.ToString(CultureInfo.InvariantCulture));
