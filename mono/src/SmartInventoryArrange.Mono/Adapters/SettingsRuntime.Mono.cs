@@ -20,7 +20,7 @@ internal static class SettingsRuntime
     internal static void SetArrangeAfterInsert(bool value){try{_afterInsert!.Set(value);}finally{if(!value)PostInsertArrange.Clear();}}
     internal static bool FixedPlacement=>(_fixedPlacement?.Value??false)&&StartupCompatibility.Available(CompatFeature.AltPlacement);
     internal static void SetFixedPlacement(bool value){_fixedPlacement!.Set(value);if(!value)FixedPlacementController.Cancel();}
-    private static ConfigEntry<bool>? _closedAutoInsert,_contentRouting,_referenceTabNames;
+    private static ConfigEntry<bool>? _closedAutoInsert,_contentRouting,_referenceTabNames,_batchPageRoom;
     internal static bool ContentRoutingAvailable=>StartupCompatibility.Available(CompatFeature.ContentRouting);
     internal static bool RouteByContents=>(_contentRouting?.Value??false)&&ContentRoutingAvailable;
     internal static string ContentRoutingCaption=>GameLanguage.Russian?"Выбирать вкладку по содержимому":
@@ -30,6 +30,18 @@ internal static class SettingsRuntime
         "Prefer tabs with the same item, then similar categories; otherwise follow the game's rules.";
     internal static void SetRouteByContents(bool value)
     {try{_contentRouting!.Set(value);}finally{SmartInsertController.Cancel("page-routing-option-changed");}}
+    internal static bool BatchPageRoom=>_batchPageRoom?.Value??false;
+    internal static void SetBatchPageRoom(bool enabled)
+    {
+        try{_batchPageRoom!.Set(enabled);}
+        finally{SmartInsertController.Cancel("batch-page-room-option-changed");}
+    }
+    internal static string BatchPageRoomCaption=>GameLanguage.Russian?"Освобождать место на похожей вкладке (эксперимент)":
+        GameLanguage.Chinese?"放不下时在同类页腾位（实验）":"Make room on matching tabs (experimental)";
+    internal static string BatchPageRoomHint=>GameLanguage.Russian?
+        "Эксперимент. Если на вкладке с такими же или похожими предметами нет места, предметы сдвигаются только в пределах этой вкладки. Действие можно отменить.":
+        GameLanguage.Chinese?"实验功能。同种或同类的页放不下时，先在那一页里挪动物品腾出位置，不会挪到别的页。可以撤销。":
+        "Experimental. If a tab with matching or similar items is full, make room by moving items only on that tab. You can undo it.";
     internal static bool ReferenceTabNames=>_referenceTabNames?.Value??false;
     internal static string ReferenceTabNamesCaption=>GameLanguage.Russian?"Учитывать названия вкладок":
         GameLanguage.Chinese?"参考标签页名字":"Use tab names";
@@ -104,6 +116,7 @@ internal static class SettingsRuntime
             ()=>ContentRoutingCaption,()=>ContentRoutingHint,false);
         _referenceTabNames=config.Define("StoragePageRoutingTabNames",false,"Arrangement",
             ()=>ReferenceTabNamesCaption,()=>ReferenceTabNamesHint,false);
+        _batchPageRoom=config.Define("StoragePageRoutingBatchRoomOptIn",false,"Arrangement",()=>BatchPageRoomCaption,()=>BatchPageRoomHint,false);
         MigrateAutoInsertOptIn(config);
         MigrateTabNamesOptIn(config);
     }

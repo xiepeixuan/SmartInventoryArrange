@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames, BatchPageRoom }
 
 internal sealed partial class UnifiedSettingsGui
 {
@@ -75,7 +75,7 @@ internal sealed partial class UnifiedSettingsGui
     internal static bool ActionEnabled(SettingsAction action)=>
         (action==SettingsAction.AutoInsertStatus||action==SettingsAction.AutoInsertHidden)?SettingsRuntime.AutoInsert:
         action==SettingsAction.ContentRouting?SettingsRuntime.ContentRoutingAvailable:
-        action==SettingsAction.ReferenceTabNames?SettingsRuntime.RouteByContents:
+        action is SettingsAction.ReferenceTabNames or SettingsAction.BatchPageRoom?SettingsRuntime.RouteByContents:
         action==SettingsAction.CopyDiagnostics?StartupCompatibility.HasDiagnostics:
         action==SettingsAction.AfterInsertWait?SettingsRuntime.ArrangeAfterInsert&&PostInsertScopes.AnyContainers:
         action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory?SettingsRuntime.ArrangeAfterInsert:
@@ -106,7 +106,7 @@ internal sealed partial class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen||!Panel().Contains(point))return SettingsAction.None;
-        for(int n=(int)SettingsAction.ReferenceTabNames;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.BatchPageRoom;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
             if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
@@ -216,6 +216,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.FixedPlacement:SettingsRuntime.SetFixedPlacement(!SettingsRuntime.FixedPlacement);Save();break;
             case SettingsAction.AutoInsertHidden:SettingsRuntime.SetIncludeHiddenPages(!SettingsRuntime.IncludeHiddenPages);Save();break;
             case SettingsAction.ContentRouting:SettingsRuntime.SetRouteByContents(!SettingsRuntime.RouteByContents);Save();break;
+            case SettingsAction.BatchPageRoom:SettingsRuntime.SetBatchPageRoom(!SettingsRuntime.BatchPageRoom);Save();break;
             case SettingsAction.ReferenceTabNames:SettingsRuntime.SetReferenceTabNames(!SettingsRuntime.ReferenceTabNames);Save();break;
             case SettingsAction.AutoInsertStatus:SettingsRuntime.SetInsertStatus(!SettingsRuntime.ShowSmartInsertStatus);Save();break;
             case SettingsAction.ReleaseNotices:SettingsRuntime.SetReleaseNotices(!SettingsRuntime.ShowReleaseNotices);Save();break;
@@ -234,7 +235,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.UndoClear:Bind(SettingsBinding.Undo,SettingsHotkey.None);break;
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
-            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetRouteByContents(false);SettingsRuntime.SetReferenceTabNames(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_consumedShortcutFrame=Time.frameCount;if(Save())_status="";break;
+            case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetRouteByContents(false);SettingsRuntime.SetReferenceTabNames(false);if(SettingsRuntime.BatchPageRoom)SettingsRuntime.SetBatchPageRoom(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_consumedShortcutFrame=Time.frameCount;if(Save())_status="";break;
             case SettingsAction.Close:Close();break;
         }
         }
@@ -271,7 +272,7 @@ internal sealed partial class UnifiedSettingsGui
     private void Control(SettingsAction action,string text,bool? value=null,bool radio=false)
     {
         var r=Bounds(action);bool active=ActionEnabled(action),hover=active&&Hovered(r);
-        bool child=action is SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.AfterInsertWait or SettingsAction.AutoInsertHidden or SettingsAction.ReferenceTabNames;
+        bool child=action is SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.AfterInsertWait or SettingsAction.AutoInsertHidden or SettingsAction.ReferenceTabNames or SettingsAction.BatchPageRoom;
         var color=!active?Disabled:child?ChildColor:TextColor;
         if(value.HasValue)
         {

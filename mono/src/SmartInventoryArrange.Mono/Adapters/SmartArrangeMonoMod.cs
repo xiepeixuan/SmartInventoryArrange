@@ -6,6 +6,8 @@ using UnityEngine;
 namespace SmartInventoryArrange;
 public sealed class SmartArrangeMonoMod : IMod
 {
+    private static SolverPrewarmJob? _startupSolver;
+    internal static bool BatchRoutingReady=>_startupSolver?.InsertReady==true;
     private GameObject? _driver;
     private CancellationTokenSource? _prewarm;
     public void Init(ModManifest manifest)
@@ -39,6 +41,7 @@ public sealed class SmartArrangeMonoMod : IMod
     {
         NativeIdentity.AssertMainThread();
         if(!SmartArrangeMod.Lifecycle.Enabled)return;
+        _startupSolver=null;
         _prewarm?.Cancel();_prewarm?.Dispose();_prewarm=null;
         SmartArrangeMod.Lifecycle.Disable(); SmartArrangeMod.ClearLayeredFinalResults(); SmartArrangeMod.Invalidate();
         GameWork.DisposeCoroutines();
@@ -57,7 +60,7 @@ public sealed class SmartArrangeMonoMod : IMod
             // Check patch compatibility on the host thread, then hand off a
             // worker whose entire call graph is detached managed code.
             var job=new SolverPrewarmJob(_prewarm.Token,StartupCompatibility.Available(CompatFeature.MakeRoom));
-            if(ModHelper.RunInBackground(MonoDiagnostics.ModId,job.Run,null))return;
+            if(ModHelper.RunInBackground(MonoDiagnostics.ModId,job.Run,null)){_startupSolver=job;return;}
         }
         catch(Exception ex){MonoLog.Warning("Startup prewarm skipped: "+ex.Message);}
         _prewarm.Dispose();_prewarm=null;

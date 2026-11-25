@@ -68,7 +68,9 @@ internal sealed partial class UnifiedSettingsGui
         Feature(SettingsAction.ContentRouting,SettingsRuntime.ContentRoutingHint,"page-route-hint");
         y+=ChildGap;A(SettingsAction.ReferenceTabNames,ChildX,y,ChildWidth);y+=RowHeight+HintGap;
         float namesHeight=H(SettingsRuntime.ReferenceTabNamesHint,closedWidth);
-        V("page-name-hint",closedTextX,y,closedWidth,namesHeight);y+=namesHeight+FunctionGap;
+        V("page-name-hint",closedTextX,y,closedWidth,namesHeight);y+=namesHeight+ChildGap;A(SettingsAction.BatchPageRoom,ChildX,y,ChildWidth);y+=RowHeight+HintGap;
+        float batchHeight=H(SettingsRuntime.BatchPageRoomHint,closedWidth);
+        V("page-batch-hint",closedTextX,y,closedWidth,batchHeight);y+=batchHeight+FunctionGap;
         Feature(SettingsAction.AfterInsert,AfterInsertHint,"after-hint");y+=ChildGap;
         y=LayoutAfterScopes(y,s=>W(s));y+=FunctionGap;
         Feature(SettingsAction.FixedPlacement,FixedPlacementHint,"alt-hint");G("keys-group");
@@ -168,6 +170,8 @@ internal sealed partial class UnifiedSettingsGui
         Control(SettingsAction.ContentRouting,SettingsRuntime.ContentRoutingCaption,SettingsRuntime.RouteByContents);Hint("page-route-hint",SettingsRuntime.ContentRoutingHint);
         Control(SettingsAction.ReferenceTabNames,SettingsRuntime.ReferenceTabNamesCaption,SettingsRuntime.ReferenceTabNames);
         Hint("page-name-hint",SettingsRuntime.ReferenceTabNamesHint);
+        Control(SettingsAction.BatchPageRoom,SettingsRuntime.BatchPageRoomCaption,SettingsRuntime.BatchPageRoom);
+        Hint("page-batch-hint",SettingsRuntime.BatchPageRoomHint);
         Hint("insert-hidden-hint",SettingsRuntime.HiddenInsertHint);
         Experiment(SettingsAction.AfterInsert,AfterInsertCaption,SettingsRuntime.ArrangeAfterInsert);Hint("after-hint",AfterInsertHint);
         DrawAfterScopes();

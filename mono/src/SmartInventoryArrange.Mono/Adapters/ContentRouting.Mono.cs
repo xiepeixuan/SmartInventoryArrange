@@ -64,6 +64,12 @@ internal sealed partial class ClosedInsertOperation
         Action<Task<InsertPlan>?> track,Action<SmartInsertRequest> activate)
     {
         var route=_request.ContentRoute!;
+        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady)
+        {
+            bool accepted=false;
+            foreach(var step in TryWholeBatch(collect,check,eligible,track,v=>accepted=v))yield return step;
+            if(accepted){Success=true;yield break;}
+        }
         long phase=PageRouteTiming.Start();
         var tabs=_scope.NativeOrder.Select(p=>new ContentTab(p)).ToArray();
         var byTab=tabs.ToDictionary(p=>p.Target.Tab);

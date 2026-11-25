@@ -23,6 +23,8 @@ internal sealed class PageRouteGesture
     internal readonly int Frame=Time.frameCount;
     internal readonly SmartInsertRequest Request;
     internal readonly PageRouteTiming Timing;
+    internal readonly bool BatchRoom=SettingsRuntime.BatchPageRoom;
+    internal bool WholeGestureClaimed;
     internal readonly bool UseNames=SettingsRuntime.ReferenceTabNames;
     internal readonly bool MakeRoom=SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages;
     internal readonly Dictionary<GameGridInventory,bool> Receiving=new();
@@ -88,6 +90,7 @@ internal sealed class PageRouteGesture
             gesture.Timing.Done(originalSucceeded?"native-not-intercepted":"native-error",gesture.Request.Work);
             return;
         }
+        gesture.WholeGestureClaimed=gesture.Intercepted.Count==gesture.Request.Items.Length;
         try{SmartInsertController.QueueContent(gesture.Request with{Items=gesture.Request.Items.Where(i=>gesture.Intercepted.Contains(i.Item)).ToArray()});}
         catch(Exception ex){gesture.Timing.Done("queue-failed",gesture.Request.Work);InputRecovery.PatchFault("storage-routing-queue",ex);}
     }
