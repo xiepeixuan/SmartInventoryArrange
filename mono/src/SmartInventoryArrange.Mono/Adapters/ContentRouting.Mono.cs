@@ -9,10 +9,13 @@ internal sealed partial class ClosedInsertOperation
     // operation and never stored in an ItemId catalogue.
     private sealed class ContentTab
     {
-        internal readonly ClosedInsertScope.Page Target;
+        internal ClosedInsertScope.Page Target {get;private set;}=null!;
         internal PageContentIndex Index {get;private set;}=new();
         private readonly Dictionary<GameItem,(string Id,int UniqueId,int Units,int Area,string[] Tags)> _items=new();
         internal ContentTab(ClosedInsertScope.Page target)=>Target=target;
+        internal void Rebind(ClosedInsertScope.Page target)=>Target=target;
+        internal void ClearBorrowed()
+        {Target=null!;Index.Clear();_items.Clear();}
         internal IEnumerable<int> Read(bool reset)
         {
             if(reset){Index=new PageContentIndex();_items.Clear();}
@@ -112,11 +115,17 @@ internal sealed partial class ClosedInsertOperation
         // This is not a second legacy transfer and does not touch any inventory.
         if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady&&!AlreadyRouted()&&ExperimentalHeadroom())
         {
-            bool accepted=false;
-            foreach(var step in TryCrossPageBatch(collect,check,eligible,direct,v=>accepted=v))yield return step;
-            if(accepted){Success=true;yield break;}
-            foreach(var step in TryWholeBatch(collect,check,eligible,track,direct,v=>accepted=v))yield return step;
-            if(accepted){Success=true;yield break;}
+            var scratch=SmartInventoryArrange.Core.BatchRouting.ExperimentalRoutingScratch.Rent();
+            try
+            {
+                using var capture=ExperimentalCapture.Rent(_scope.Pages.Length,_request.Items.Length);
+                bool accepted=false;
+                foreach(var step in TryCrossPageBatch(collect,check,eligible,direct,scratch,capture,v=>accepted=v))yield return step;
+                if(accepted){Success=true;yield break;}
+                foreach(var step in TryWholeBatch(collect,check,eligible,track,direct,scratch,capture,v=>accepted=v))yield return step;
+                if(accepted){Success=true;yield break;}
+            }
+            finally{scratch.Return();}
         }
 
         if(direct.Count!=0)

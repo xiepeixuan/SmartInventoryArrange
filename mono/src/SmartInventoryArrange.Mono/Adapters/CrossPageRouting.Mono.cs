@@ -5,7 +5,7 @@ namespace SmartInventoryArrange;
 
 internal sealed partial class ClosedInsertOperation
 {
-    private sealed record CrossActor(GameItem Item,string[] Tags,string? Category,int Page,int X,int Y,
+    private readonly record struct CrossActor(GameItem Item,string[] Tags,string? Category,int Page,int X,int Y,
         Orientation[] Poses,int Units,bool Locked,int Weight);
     private sealed record CrossTrial(CrossPageNativeAdmission Admission,CrossPageLanding[] Moves,CrossPageLanding[] Arrivals,
         InsertInventorySnapshot[] Before,int FixedRevision,NamedTabCaptions.Snapshot? Captions,Page[] Pages,ContentTab[] Tabs,char[] Reasons);
@@ -27,7 +27,7 @@ internal sealed partial class ClosedInsertOperation
     }
 
     private IEnumerable<int> TryCrossPageBatch(Func<IEnumerable<int>,IEnumerable<int>> collect,Action check,Func<bool> eligible,
-        IReadOnlyList<(Landing Landing,char Layer)> legacy,Action<bool> complete)
+        IReadOnlyList<(Landing Landing,char Layer)> legacy,ExperimentalRoutingScratch scratch,ExperimentalCapture capture,Action<bool> complete)
     {
         var route=_request.ContentRoute!;
         int n=_request.Items.Length,np=_scope.Pages.Length;
@@ -39,12 +39,13 @@ internal sealed partial class ClosedInsertOperation
         var loadedNames=NamedTabCaptions.Read(_scope,includeDefaults:true);
         if(!CanImprove(loadedNames))yield break;
         long setupStart=GC.GetAllocatedBytesForCurrentThread();
-        var board=new CrossPageBoard();
+        var board=scratch.Board;
         CrossTrial? trial=null;
-        // Released routing is capped at 700ms for hidden pages. Reserve a second
-        // 100ms for the released direct ledger and 50ms for P3; failed P4 trials
-        // share the same 600ms ledger rather than renewing it per page.
-        if(!board.Reset(np,_scope.Pages.Sum(p=>p.Grid.childItems.Count),n,route.DirectWorkNs+850_000_000))yield break;
+        // Preserve up to 600ms of P4 across the whole gesture. The remainder
+        // includes up to 700ms of released fallback, two batches of 100ms
+        // experimental planning and both direct trials on each of two attempts.
+        long prior=route.CrossWorkNs;
+        if(!board.Reset(np,_scope.Pages.Sum(p=>p.Grid.childItems.Count),n,1_400_000_000+prior))yield break;
         route.CrossAllocated+=GC.GetAllocatedBytesForCurrentThread()-setupStart;
         const long sliceReserve=500_000;
         using(var iterator=collect(Prepare()).GetEnumerator())
@@ -60,7 +61,7 @@ internal sealed partial class ClosedInsertOperation
                 finally
                 {
                     route.CrossAllocated+=GC.GetAllocatedBytesForCurrentThread()-start;
-                    route.CrossWorkNs=board.Used;
+                    route.CrossWorkNs=prior+board.Used;
                 }
                 if(route.CrossAllocated>ExperimentalAllocationLimit-sliceReserve||board.Exhausted)yield break;
                 if(!more)break;
@@ -78,13 +79,13 @@ internal sealed partial class ClosedInsertOperation
             foreach(var page in selected.Pages)page.AssertCurrent();
             long remaining=ExperimentalAllocationLimit-route.CrossAllocated-(GC.GetAllocatedBytesForCurrentThread()-commitStart);
             if(remaining<=0)yield break;
-            receipt=TryCommitCrossPageWitness(selected.Admission,selected.Moves,selected.Arrivals,selected.Before,
-                selected.FixedRevision,eligible,()=>board.Charge(12_000),remaining);
+            receipt=TryCommitCrossPageWitnessCore(selected.Admission,selected.Moves,selected.Arrivals,selected.Before,
+                selected.FixedRevision,eligible,()=>board.Charge(12_000),remaining,selected.Pages);
         }
         finally
         {
             route.CrossAllocated+=GC.GetAllocatedBytesForCurrentThread()-commitStart;
-            route.CrossWorkNs=board.Used;
+            route.CrossWorkNs=prior+board.Used;
         }
         if(receipt==null){check();yield break;}
         route.UsedCaptions=selected.Captions?.Captions;
@@ -110,16 +111,15 @@ internal sealed partial class ClosedInsertOperation
             var names=route.UseNames?loadedNames:null;
             var admission=CrossPageNativeAdmission.Capture(_scope,()=>board.Charge(12_000));
             if(admission==null)yield break;
-            var pages=new Page[np];var indices=new ContentTab[np];var trusted=new bool[np];var blank=new bool[np];
-            var actors=new List<CrossActor>(n+physical.Sum(p=>p.Grid.childItems.Count));
-            var ids=new Dictionary<GameItem,int>();
-            var native=new InsertWork(0);
+            var pages=capture.Pages;var indices=capture.Tabs;var trusted=scratch.Trusted;var blank=scratch.Blank;
+            var actors=capture.Actors;
+            var ids=capture.ActorIds;
             for(int i=0;i<n;i++)
             {
                 var q=_request.Items[i];var item=q.Item;
                 if(!board.Charge(135_000)||physical.Any(p=>ReferenceEquals(q.Source,p.Grid)))yield break;
-                var model=InventoryTransaction.CaptureInsertGeometryModel(item,q.Id,_request.DefaultOrientation);
-                var tags=InstanceOrderNative.ReadTypeArray(item);
+                var model=(capture.Arrivals[i]??=new(q,InventoryTransaction.CaptureInsertGeometryModel(item,q.Id,_request.DefaultOrientation),q.Amount)).Model;
+                var tags=capture.Tags[i]??=InstanceOrderNative.ReadTypeArray(item);
                 ids.Add(item,actors.Count);actors.Add(new(item,tags,Primary(tags),-1,0,0,model.Orientations.ToArray(),q.Amount,false,0));
                 if(!board.AddItem(i,-1,q.Amount,model.Orientations[0].Mask,0,0))yield break;
                 yield return 0;
@@ -129,10 +129,8 @@ internal sealed partial class ClosedInsertOperation
                 var page=physical[p];var g=page.Grid;var shape=g.inventoryShape;
                 if((long)shape.width*shape.height<=0||(long)shape.width*shape.height>CrossPageBoard.MaxCells||
                     !board.Charge(110_000+2_400L*shape.width*shape.height+26_000L*g.childItems.Count))yield break;
-                pages[p]=new(page,native,n);indices[p]=new(page);
-                if(!board.AddPage(p,pages[p].Free))yield break;
-                foreach(var step in indices[p].Read(false))yield return step;
-                foreach(var step in pages[p].ReadRoutingGeometry())yield return step;
+                foreach(var step in capture.Read(p,page,true))yield return step;
+                if(!board.AddPage(p,capture.OpenCells[p]!))yield break;
                 int matching=0;
                 var caption=names?.Names.GetValueOrDefault(page.Tab);
                 blank[p]=pages[p].Residents.Length==0&&loadedNames!=null&&
@@ -157,14 +155,12 @@ internal sealed partial class ClosedInsertOperation
                 }
                 trusted[p]=CrossPageBoard.TrustedTitle(matching,pages[p].Residents.Length);
             }
-            var fit=new TabFit[n,np];var allow=new bool[n,np];
-            var room=new CrossPageMove[3];var drop=new CrossPageMove[n];
-            var layers=new char[n];
-            var taken=new HashSet<int>();
-            var spread=new Dictionary<string,ulong>(StringComparer.Ordinal);
-            var changedIds=new HashSet<string>(StringComparer.Ordinal);
-            CrossPageMove[]? bestMoves=null,bestDrops=null;
-            char[]? bestLayers=null;
+            var room=scratch.Moves;var drop=scratch.Drops;
+            var layers=scratch.Layers;
+            var taken=capture.Taken;
+            var spread=capture.Spread;
+            var changedIds=capture.ChangedIds;
+            int bestMoveCount=-1;var bestMoves=scratch.BestMoves;var bestDrops=scratch.BestDrops;var bestLayers=scratch.BestLayers;
             CrossPageScore oldScore=default,bestScore=default;
             foreach(var a in actors.Skip(n))
             {
@@ -179,27 +175,26 @@ internal sealed partial class ClosedInsertOperation
                     if(!board.Charge(22_000))yield break;
                     var label=names?.Names.GetValueOrDefault(physical[p].Tab);
                     int strength=label is {Fallback:false}?label.Match(a.Item.identifier,a.Tags):0;
-                    fit[i,p]=new('N',strength);named|=strength>0;
-                    allow[i,p]=true;
+                    scratch.FitAt(i,p)=new('N',strength);named|=strength>0;
                     yield return 0;
                 }
                 for(int p=0;p<np;p++)
                 {
                     var label=names?.Names.GetValueOrDefault(physical[p].Tab);
                     bool same=indices[p].Index.Count(a.Item.identifier).Instances>0;
-                    int exact=fit[i,p].NameStrength;
+                    int exact=scratch.FitAt(i,p).NameStrength;
                     var similar=indices[p].Index.Similarity(a.Tags);
-                    fit[i,p]=new(exact>0?(same?'B':'T'):same?(named?'s':'S'):
+                    scratch.FitAt(i,p)=new(exact>0?(same?'B':'T'):same?(named?'s':'S'):
                         similar.Suitable?'C':label?.Fallback==true?'F':'N',exact,similar.Ratio);
                 }
                 for(int p=0;p<np;p++)
                 {
-                    var f=fit[i,p];
+                    var f=scratch.FitAt(i,p);
                     if(f.NameStrength==0)continue;
                     int order=0;
                     for(int q=0;q<np;q++)
-                        if(fit[i,q].Layer==f.Layer&&fit[i,q].NameStrength==f.NameStrength&&fit[i,q].Ratio<f.Ratio)order++;
-                    fit[i,p]=f with{SimilarityOrder=order};
+                        if(scratch.FitAt(i,q).Layer==f.Layer&&scratch.FitAt(i,q).NameStrength==f.NameStrength&&scratch.FitAt(i,q).Ratio<f.Ratio)order++;
+                    scratch.FitAt(i,p)=f with{SimilarityOrder=order};
                 }
             }
             foreach(var (landing,_) in legacy)
@@ -207,7 +202,7 @@ internal sealed partial class ClosedInsertOperation
                 var id=landing.Incoming.Item.Item.identifier;
                 int i=ids[landing.Incoming.Item.Item],p=Array.FindIndex(physical,x=>x.Tab==landing.Page.Target.Tab);
                 if(p<0)yield break;
-                oldScore=oldScore.Add(fit[i,p],landing.Units,p);
+                oldScore=oldScore.Add(scratch.FitAt(i,p),landing.Units,p);
                 spread[id]=spread.GetValueOrDefault(id)|(1UL<<p);
             }
 
@@ -257,11 +252,11 @@ internal sealed partial class ClosedInsertOperation
                 }
             }
 
-            var blocked=new int[3];
+            var blocked=scratch.Blocked;
             for(int i=0;i<n&&board.CanTry;i++)
                 for(int p=0;p<np&&board.CanTry;p++)
                 {
-                    if(!allow[i,p]||!Preferred(fit[i,p].Layer))continue;
+                    if(!Preferred(scratch.FitAt(i,p).Layer))continue;
                     foreach(var o in actors[i].Poses)
                         for(int y=0;y+o.Mask.Height<=pages[p].H&&board.CanTry;y++)
                             for(int x=0;x+o.Mask.Width<=pages[p].W&&board.CanTry;x++)
@@ -311,7 +306,7 @@ internal sealed partial class ClosedInsertOperation
                 if(a.Category==null||actors.Skip(n).Any(r=>r.Category==a.Category))continue;
                 for(int p=0;p<np&&board.CanTry;p++)
                 {
-                    if(!blank[p]||!allow[i,p]||Preferred(fit[i,p].Layer)||!board.TryTrial())continue;
+                    if(!blank[p]||Preferred(scratch.FitAt(i,p).Layer)||!board.TryTrial())continue;
                     for(int t=0;t<a.Poses.Length;t++)
                         if(board.Fit(p,a.Poses[t].Mask,out int x,out int y))
                         {
@@ -321,8 +316,8 @@ internal sealed partial class ClosedInsertOperation
                     yield return 0;
                 }
             }
-            if(bestMoves==null||bestDrops==null||bestLayers==null||fixedRevision!=FixedRules.Revision||board.Exhausted)yield break;
-            var moves=bestMoves.Select(z=>Build(z)).ToArray();var arrivals=bestDrops.Select(z=>Build(z)).ToArray();
+            if(bestMoveCount<0||fixedRevision!=FixedRules.Revision||board.Exhausted)yield break;
+            var moves=bestMoves.Take(bestMoveCount).Select(Build).ToArray();var arrivals=bestDrops.Take(n).Select(Build).ToArray();
             var snapshots=moves.Concat(arrivals).SelectMany(m=>new[]{m.From,m.To}).Distinct().Select(g=>new InsertInventorySnapshot(g)).ToArray();
             foreach(var snapshot in snapshots)
             {
@@ -352,7 +347,7 @@ internal sealed partial class ClosedInsertOperation
                 int drops=0,area=0;
                 try
                 {
-                    if(driver>=0&&!Place(forced,empty?'E':fit[driver,forced.To].Layer))return false;
+                    if(driver>=0&&!Place(forced,empty?'E':scratch.FitAt(driver,forced.To).Layer))return false;
                     for(int i=0;i<n;i++)
                     {
                         if(i==driver)continue;
@@ -360,8 +355,8 @@ internal sealed partial class ClosedInsertOperation
                         var a=actors[i];
                         for(int p=0;p<np;p++)
                         {
-                            if(!allow[i,p]||!board.Capped(scope|(1UL<<p),weight,ink))continue;
-                            var f=fit[i,p];
+                            if(!board.Capped(scope|(1UL<<p),weight,ink))continue;
+                            var f=scratch.FitAt(i,p);
                             if(empty&&p==forced.To&&a.Category==actors[driver].Category&&!Preferred(f.Layer))f=new('E');
                             if(f.Layer!='E'&&indices[p].Target.Grid.childItems.Count==0&&!blank[p]&&!f.ExplicitTitle)continue;
                             if(found&&Compare(f,rank)<=0)continue;
@@ -393,7 +388,7 @@ internal sealed partial class ClosedInsertOperation
                     score=score with{Join=joined};
                     if(score.Both+score.Title<oldScore.Both+oldScore.Title||
                         legacy.Count==n&&(score.CompareTo(oldScore)<=0||!empty&&joined==0&&!score.PrimaryImproves(oldScore))||
-                        bestDrops!=null&&score.CompareTo(bestScore)<=0)return false;
+                        bestMoveCount>=0&&score.CompareTo(bestScore)<=0)return false;
                     changedIds.Clear();
                     for(int j=0;j<moves;j++)changedIds.Add(actors[room[j].Item].Item.identifier);
                     for(int i=0;i<drops;i++)changedIds.Add(actors[drop[i].Item].Item.identifier);
@@ -417,7 +412,7 @@ internal sealed partial class ClosedInsertOperation
                         }
                         if(CountPages(now)>Math.Max(1,CountPages(spread.GetValueOrDefault(key))))return false;
                     }
-                    bestMoves=room[..moves];bestDrops=drop[..drops];bestLayers=layers[..drops];bestScore=score;
+                    bestMoveCount=moves;Array.Copy(room,bestMoves,moves);Array.Copy(drop,bestDrops,drops);Array.Copy(layers,bestLayers,drops);bestScore=score;
                     return true;
                 }
                 finally
@@ -443,7 +438,7 @@ internal sealed partial class ClosedInsertOperation
                         if(layer=='E')area+=mask.Area;
                     }
                     scope|=1UL<<z.To;drop[drops]=z;layers[drops++]=layer;
-                    var f=fit[z.Item,z.To];score=score.Add(f with{Layer=layer},z.Units,z.To);
+                    var f=scratch.FitAt(z.Item,z.To);score=score.Add(f with{Layer=layer},z.Units,z.To);
                     return true;
                 }
             }

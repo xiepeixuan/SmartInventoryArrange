@@ -28,6 +28,8 @@ internal sealed class PageContentIndex
     private readonly Dictionary<string,Quantity> _items=new(StringComparer.Ordinal);
     private readonly Dictionary<string,long> _mass=new(StringComparer.Ordinal);
     private long _occupied;
+    private readonly List<string> _canonical=new(8);
+    internal void Clear(){_items.Clear();_mass.Clear();_canonical.Clear();_occupied=0;}
     internal Quantity Count(string itemId)=>_items.GetValueOrDefault(itemId);
     internal static int Weight(string tag)=>tag=="HOUSEHOLD_GOOD"?HouseholdWeight:
         Broad.Contains(tag)?BroadWeight:Detail.Contains(tag)?SpecificWeight:0;
@@ -62,17 +64,24 @@ internal sealed class PageContentIndex
             }
             return;
         }
-        var chosen=tags.Distinct(StringComparer.Ordinal).Where(tag=>Weight(tag)>0).OrderBy(tag=>tag,StringComparer.Ordinal).ToArray();
+        var chosen=_canonical;chosen.Clear();
+        for(int i=0;i<tags.Count;i++)
+        {
+            var tag=tags[i];
+            if(Weight(tag)>0&&!chosen.Contains(tag))chosen.Add(tag);
+        }
+        chosen.Sort(StringComparer.Ordinal);
         int weights=0;
         foreach(var tag in chosen)weights+=Weight(tag);
         long remaining=area;
-        for(int i=0;i<chosen.Length;i++)
+        for(int i=0;i<chosen.Count;i++)
         {
             string tag=chosen[i];
-            long take=i==chosen.Length-1?remaining:area*Weight(tag)/weights;
+            long take=i==chosen.Count-1?remaining:area*Weight(tag)/weights;
             _mass[tag]=_mass.GetValueOrDefault(tag)+take;
             remaining-=take;
         }
+        chosen.Clear();
     }
 
     internal readonly record struct Match(long Matched,long Total)
@@ -87,8 +96,9 @@ internal sealed class PageContentIndex
         foreach(var entry in _mass)
         {
             int level=0;
-            foreach(var incoming in incomingTags)
+            for(int index=0;index<incomingTags.Count;index++)
             {
+                var incoming=incomingTags[index];
                 if(incoming==entry.Key){level=Exact;break;}
                 if(level!=0)continue;
                 foreach(var pair in RelatedTags)

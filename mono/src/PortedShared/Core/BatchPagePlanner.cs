@@ -113,6 +113,7 @@ internal sealed class BatchPlanner
         for(int i=0;i<_atoms;i++){if(units[i]<1)throw new ArgumentException("unit count");_units[i]=units[i];_order[i]=i;}
         return true;
     }
+    internal void ReleaseReferences(){_basePages=null;_cancelled=null;}
     internal void ReceiverCapacity(int resource,int free)
     {
         if((uint)resource>=(uint)_resources||free<0)throw new ArgumentException("receiver capacity");

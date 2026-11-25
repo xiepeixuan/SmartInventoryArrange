@@ -76,7 +76,7 @@ internal sealed partial class ClosedInsertOperation
         }
         // The S/C phase cannot move residents. It only needs geometry and
         // type buckets, not immovability, full solver or failure-memo inputs.
-        internal Page(ClosedInsertScope.Page page,InsertWork work,int incoming)
+        internal Page(ClosedInsertScope.Page page,InsertWork work,int incoming,bool[,]? rentedFree=null)
         {
             Target=page;
             var shape=page.Grid.inventoryShape;
@@ -85,7 +85,7 @@ internal sealed partial class ClosedInsertOperation
             Residents=page.Grid.childItems.ToArray();
             ByType=Residents.GroupBy(x=>x.identifier,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
             Prelude=work.For((long)W*H,Residents.Length+incoming);
-            Free=new bool[W,H];CanMove=Free;
+            Free=rentedFree??new bool[W,H];CanMove=Free;
             for(int y=0;y<H;y++)for(int x=0;x<W;x++)Free[x,y]=shape.Get(x+X,y+Y)==0;
             Usable=InsertBudgetTable.Usable(Free);
             _routingPoses=new(Residents.Length);

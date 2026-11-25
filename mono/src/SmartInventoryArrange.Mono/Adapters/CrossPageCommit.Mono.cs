@@ -34,6 +34,11 @@ internal sealed partial class ClosedInsertOperation
     internal CrossPageReceipt? TryCommitCrossPageWitness(CrossPageNativeAdmission admission,
         IReadOnlyList<CrossPageLanding> relocations,IReadOnlyList<CrossPageLanding> arrivals,
         InsertInventorySnapshot[] before,int fixedRevision,Func<bool> eligible,Func<bool> charge,long allowance)
+        =>TryCommitCrossPageWitnessCore(admission,relocations,arrivals,before,fixedRevision,eligible,charge,allowance,null);
+
+    private CrossPageReceipt? TryCommitCrossPageWitnessCore(CrossPageNativeAdmission admission,
+        IReadOnlyList<CrossPageLanding> relocations,IReadOnlyList<CrossPageLanding> arrivals,
+        InsertInventorySnapshot[] before,int fixedRevision,Func<bool> eligible,Func<bool> charge,long allowance,Page[]? planningPages)
     {
         NativeIdentity.AssertMainThread();
         if(allowance<=0||allowance>2_000_000||relocations.Count>3||arrivals.Count!=_request.Items.Length||
@@ -105,9 +110,15 @@ internal sealed partial class ClosedInsertOperation
         {
             if(landing.Units<=0||landing.Pose==null&&landing.Receiver==null||landing.Pose!=null&&landing.Receiver!=null)return false;
             if(landing.Receiver!=null&&(owners.Contains(landing.Receiver)||ReferenceEquals(landing.Receiver,landing.Item)))return false;
-            if(!pages.TryGetValue(landing.To,out var page))pages.Add(landing.To,page=new Page(targets[landing.To],dummy,arrivals.Count));
-            var model=InventoryTransaction.CaptureInsertGeometryModel(landing.Item,item.Id,_request.DefaultOrientation);
-            actions.Add(new Landing(page,new Incoming(item,model,item.Amount),landing.Units,landing.Pose,landing.Receiver));
+            if(!pages.TryGetValue(landing.To,out var page))
+            {
+                page=planningPages?.FirstOrDefault(x=>ReferenceEquals(x.Target.Grid,landing.To))??
+                    new Page(targets[landing.To],dummy,arrivals.Count);
+                pages.Add(landing.To,page);
+            }
+            // Commit validates the explicit Pose against the actual native slot;
+            // it never consumes a search model or asks for another orientation.
+            actions.Add(new Landing(page,new Incoming(item,null!,item.Amount),landing.Units,landing.Pose,landing.Receiver));
             return true;
         }
     }
