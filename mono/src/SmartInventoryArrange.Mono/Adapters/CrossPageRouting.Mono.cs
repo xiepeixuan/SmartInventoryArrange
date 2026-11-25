@@ -36,6 +36,8 @@ internal sealed partial class ClosedInsertOperation
             n is <1 or >CrossPageBoard.MaxRequests||np is <2 or >CrossPageBoard.MaxPages||
             _request.Items.Select(x=>x.Item).Distinct().Count()!=n)yield break;
 
+        var loadedNames=NamedTabCaptions.Read(_scope,includeDefaults:true);
+        if(!CanImprove(loadedNames))yield break;
         long setupStart=GC.GetAllocatedBytesForCurrentThread();
         var board=new CrossPageBoard();
         CrossTrial? trial=null;
@@ -105,7 +107,6 @@ internal sealed partial class ClosedInsertOperation
         {
             int fixedRevision=FixedRules.Revision;
             var physical=_scope.NativeOrder;
-            var loadedNames=NamedTabCaptions.Read(_scope,includeDefaults:true);
             var names=route.UseNames?loadedNames:null;
             var admission=CrossPageNativeAdmission.Capture(_scope,()=>board.Charge(12_000));
             if(admission==null)yield break;
@@ -179,8 +180,7 @@ internal sealed partial class ClosedInsertOperation
                     var label=names?.Names.GetValueOrDefault(physical[p].Tab);
                     int strength=label is {Fallback:false}?label.Match(a.Item.identifier,a.Tags):0;
                     fit[i,p]=new('N',strength);named|=strength>0;
-                    var g=physical[p].Grid;
-                    allow[i,p]=GeneralHelper.MayPlayerInsertInto(g)&&g.MayHaveValidInventorySlot(a.Item);
+                    allow[i,p]=true;
                     yield return 0;
                 }
                 for(int p=0;p<np;p++)
@@ -232,8 +232,7 @@ internal sealed partial class ClosedInsertOperation
                             if(!board.Charge(42_000+2_900L*actors.Count)||dst==p||
                                 !board.Capped(scope|(1UL<<dst),weight,ink))continue;
                             int relevance=Suitability(a,dst);
-                            if(relevance<=best||!CrossPageNativeAdmission.MayMoveWhole(a.Item,physical[p].Grid,physical[dst].Grid)||
-                                !board.Fit(dst,mask,out int u1,out int v1))continue;
+                            if(relevance<=best||!board.Fit(dst,mask,out int u1,out int v1))continue;
                             best=relevance;q=dst;u=u1;v=v1;
                         }
                         if(q<0||!board.Lift(p,mask,a.X,a.Y,k))return false;
@@ -291,9 +290,7 @@ internal sealed partial class ClosedInsertOperation
                     if(!board.Charge(22_000))break;
                     if(q==p||peer.Locked||peer.Item.identifier!=a.Item.identifier||Suitability(a,q)<3||
                         Suitability(a,q)<Suitability(a,p)||indices[q].Index.Count(a.Item.identifier).Units!=max||
-                        !CrossPageNativeAdmission.MayMoveWhole(a.Item,physical[p].Grid,physical[q].Grid)||
-                        !peer.Item.MayStack(a.Item)||peer.Item.GetStackSlot(a.Item) is not {} slot||
-                        slot.numTransfer<a.Units||!ReferenceEquals(slot.targetItem,peer.Item))continue;
+                        peer.Item.mayStackItemFunc==null||a.Item.mayStackItemFunc==null)continue;
                     ulong scope=(1UL<<p)|(1UL<<q);
                     if(!board.Capped(scope,a.Weight,mask.Area)||!board.TryTrial()||!board.Lift(p,mask,a.X,a.Y,k))continue;
                     room[0]=new(k,p,q,peer.X,peer.Y,0,r,a.Units);
@@ -377,8 +374,7 @@ internal sealed partial class ClosedInsertOperation
                                 if(b.Locked||taken.Contains(k))continue;
                                 bool relocating=false;
                                 for(int j=0;j<moves;j++)relocating|=room[j].Item==k;
-                                if(relocating||!peer.MayStack(a.Item)||peer.GetStackSlot(a.Item) is not {} slot||
-                                    !ReferenceEquals(slot.targetItem,peer)||slot.numTransfer<a.Units)continue;
+                                if(relocating||peer.mayStackItemFunc==null||a.Item.mayStackItemFunc==null)continue;
                                 receiver=k;break;
                             }
                             if(receiver>=0)
@@ -452,12 +448,51 @@ internal sealed partial class ClosedInsertOperation
                 }
             }
         }
+        bool CanImprove(NamedTabCaptions.Snapshot? names)
+        {
+            var residentCategories=new HashSet<string>(StringComparer.Ordinal);
+            bool defaultEmpty=false;
+            var votes=new Dictionary<string,long>(StringComparer.Ordinal);
+            foreach(var page in _scope.Pages)
+            {
+                var items=page.Grid.childItems;
+                if(items.Count==0)
+                {
+                    defaultEmpty|=names!=null&&NamedTabCatalog.IsDefault(NamedTabCatalog.Normalize(names.Captions[page.Tab-1]));
+                    continue;
+                }
+                var label=route.UseNames?names?.Names.GetValueOrDefault(page.Tab):null;
+                int matching=0;
+                votes.Clear();
+                foreach(var item in items)
+                {
+                    var tags=item.itemTypes;
+                    if(label is {Fallback:false}&&label.Match(item.identifier,tags)>0)matching++;
+                    if(Primary(tags) is not {} category)continue;
+                    residentCategories.Add(category);
+                    var shape=item.modifiedShape;
+                    // Page image approximate only; final planning uses the exact mask.
+                    votes[category]=votes.GetValueOrDefault(category)+(long)shape.globalWidth*shape.globalHeight;
+                }
+                bool trusted=matching*10L>=items.Count*3L;
+                if(votes.Count<2)continue;
+                string? dominant=null;long maximum=0;
+                foreach(var vote in votes)
+                    if(vote.Value>maximum){maximum=vote.Value;dominant=vote.Key;}
+                    else if(vote.Value==maximum)dominant=null;
+                if(dominant==null)continue;
+                foreach(var item in items)
+                    if(Primary(item.itemTypes) is {} category&&category!=dominant&&
+                        (!trusted||label==null||label.Match(item.identifier,item.itemTypes)==0))return true;
+            }
+            return defaultEmpty&&_request.Items.Any(x=>Primary(x.Item.itemTypes) is {} c&&!residentCategories.Contains(c));
+        }
         static int Compare(TabFit a,TabFit b)
         {
             static int Rank(char layer)=>layer switch{'B'=>8,'T'=>7,'S'=>6,'C'=>5,'E'=>4,'s'=>3,'F'=>2,_=>1};
             return (Rank(a.Layer),a.NameStrength,a.Ratio).CompareTo((Rank(b.Layer),b.NameStrength,b.Ratio));
         }
         static bool Preferred(char layer)=>layer is 'B' or 'T' or 'S' or 'C';
-        static string? Primary(string[] tags)=>tags.Contains("FIREARM")?"FIREARM":tags.FirstOrDefault();
+        static string? Primary(IReadOnlyList<string> tags)=>tags.Contains("FIREARM")?"FIREARM":tags.FirstOrDefault();
     }
 }

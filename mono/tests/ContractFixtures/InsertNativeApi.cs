@@ -36,7 +36,7 @@ namespace Il2Cpp
             =>contentWindow?.childElement is GameGridInventory grid?grid.MayHaveValidInventorySlot(item):
                 contentWindow?.childElement is MachineryPanelRow row&&row.children.OfType<GameGridInventory>().Any(g=>g.MayHaveValidInventorySlot(item));
         public int StackLimit; public object? mayStackItemFunc=>StackLimit>1?this:null;
-        public bool MayStack(GameItem other)=>!ReferenceEquals(this,other)&&identifier==other.identifier&&StackLimit>unitCount;
+        public bool MayStack(GameItem other)=>!ReferenceEquals(this,other)&&identifier==other.identifier&&StackLimit>1&&other.StackLimit>1;
         public SlotMarker GetStackSlot(GameItem other)=>new(){item=other,targetItem=this,numTransfer=Math.Max(0,StackLimit-unitCount)};
         public Action<GameItem>? onChangeAmountItemFunc;
         public Action<GameItem,GameInventory,SlotMarker>? onSlotChangeAmountItemFunc;

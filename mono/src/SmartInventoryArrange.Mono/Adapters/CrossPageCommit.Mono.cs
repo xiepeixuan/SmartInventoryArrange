@@ -68,7 +68,8 @@ internal sealed partial class ClosedInsertOperation
         {
             if(!charge()||owners.Contains(move.Item)||!sources.Add(move.Item)||!targets.ContainsKey(move.To))return null;
             var item=_request.Items.FirstOrDefault(i=>ReferenceEquals(i.Item,move.Item));
-            if(item==null||targets.ContainsKey(move.From)||!ReferenceEquals(item.Source,move.From)||move.Units!=item.Amount||!ToAction(move,item))return null;
+            if(item==null||targets.ContainsKey(move.From)||!ReferenceEquals(item.Source,move.From)||move.Units!=item.Amount||
+                !GeneralHelper.MayPlayerInsertInto(move.To)||!move.To.MayHaveValidInventorySlot(move.Item)||!ToAction(move,item))return null;
             touched.Add(move.To);
         }
         if(weight>3||touched.Count>3||ink<0||touched.Count==0)return null;
