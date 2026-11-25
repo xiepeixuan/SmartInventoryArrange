@@ -1,10 +1,10 @@
 {
-  "version": "3.17.72",
-  "assemblyVersion": "3.17.72.0",
+  "version": "3.17.73",
+  "assemblyVersion": "3.17.73.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "P3-1 named tabs only; P3-2 onward and the game self-test are not shipped.",
+  "userRuntimeFeedback": "3.17.73 local candidate: experimental cross-tab sorting is off by default; no game self-test.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.71",
-  "publishedDllSha256": "51DA29509C30858DDDAA0E42C715E7CDB4666DF85EA2944490EBACDE7045A301",
+  "publishedVersion": "3.17.72",
+  "publishedDllSha256": "1B3C01DC9084F8EBD28F8A254A82A8DE240290D9C38AED97E8DD47C60B98D9E0",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }
