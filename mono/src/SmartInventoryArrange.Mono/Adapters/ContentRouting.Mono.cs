@@ -110,9 +110,11 @@ internal sealed partial class ClosedInsertOperation
 
         // Reuse the unchanged 3.17.72 dry run as the comparison receipt.
         // This is not a second legacy transfer and does not touch any inventory.
-        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady)
+        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady&&ExperimentalHeadroom())
         {
             bool accepted=false;
+            foreach(var step in TryCrossPageBatch(collect,check,eligible,direct,v=>accepted=v))yield return step;
+            if(accepted){Success=true;yield break;}
             foreach(var step in TryWholeBatch(collect,check,eligible,track,direct,v=>accepted=v))yield return step;
             if(accepted){Success=true;yield break;}
         }
