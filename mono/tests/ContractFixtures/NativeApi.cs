@@ -130,7 +130,8 @@ namespace Il2Cpp {
  {
   public bool searchUsingPriority;
   public Dictionary<string,MachineryPanel> Panels=new();
-  public override List<GraphNodeStorage> children=>Panels.Values.SelectMany(p=>p.content switch{
+  public List<GraphNodeStorage>? NativePanelOrder;
+  public override List<GraphNodeStorage> children=>NativePanelOrder??Panels.Values.SelectMany(p=>p.content switch{
    MachineryTabs tabs=>tabs.Tabs.Select(t=>(GraphNodeStorage)t),
    GameInventory grid=>new GraphNodeStorage[]{grid},
    _=>Array.Empty<GraphNodeStorage>()}).ToList();

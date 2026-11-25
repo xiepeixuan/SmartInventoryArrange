@@ -5,6 +5,7 @@ namespace SmartInventoryArrange.Core.BatchRouting;
 internal readonly record struct TabFit(char Layer,int NameStrength=0,decimal Ratio=0,int SimilarityOrder=0)
 {
     internal const string Order="BTSsCFN";
+    internal bool ExplicitTitle=>NameStrength>0&&Layer is 'B' or 'T';
 }
 internal readonly record struct Rank(long Units,long Same,long Name,long Similar,int Split=0,
     long Both=0,long OtherSame=0,long Fallback=0,long ExactBoth=0,long ExactName=0,long BothSimilarity=0,long NameSimilarity=0):IComparable<Rank>
@@ -68,7 +69,7 @@ internal sealed class BatchPlanner
     private readonly long[] _remainingUnits=new long[MaxAtoms+1];
     private readonly Rank[] _upper=new Rank[MaxAtoms+1];
     private readonly int[] _groups=new int[MaxAtoms];
-    private readonly ulong[] _pageMask=new ulong[MaxAtoms],_pairedMask=new ulong[MaxAtoms];
+    private readonly ulong[] _pageMask=new ulong[MaxAtoms],_pairedMask=new ulong[MaxAtoms],_untitledMask=new ulong[MaxAtoms];
     private readonly int[] _pairedLimit=new int[MaxAtoms],_pairedCount=new int[MaxAtoms];
     private readonly bool[] _isPaired=new bool[MaxAtoms];
     private bool _guardSplit;
@@ -127,6 +128,7 @@ internal sealed class BatchPlanner
             _groups[i]=x;_groupCount=Math.Max(_groupCount,x+1);
         }
         Array.Clear(_pageMask,0,_groupCount);
+        Array.Clear(_untitledMask,0,_groupCount);
     }
     internal void GuardPairedSplit(ReadOnlySpan<ulong> referenceMasks,ReadOnlySpan<bool> comparedAtoms)
     {
@@ -244,8 +246,9 @@ internal sealed class BatchPlanner
             ref readonly var o=ref Offers[i];
             if(!Spend(Work.Stage.Claims,300+o.Size*32L))break;
             int g=_groupCount==0?-1:_groups[index];ulong paired=0,bit=1UL<<o.Page;bool newPaired=false;
-            if(_keepNewGroupTogether&&g>=0&&
-                ((_pageMask[g]!=0&&(_pageMask[g]&bit)==0)||
+            bool untitled=_keepNewGroupTogether&&g>=0&&!o.Fit.ExplicitTitle;
+            if(untitled&&
+                ((_untitledMask[g]!=0&&(_untitledMask[g]&bit)==0)||
                  (_residentGroupPages[g]!=0&&(_residentGroupPages[g]&bit)==0)))
             {SplitPruned++;continue;}
             if(_guardSplit&&_isPaired[index])
@@ -258,7 +261,8 @@ internal sealed class BatchPlanner
             for(;j<o.Size;j++)if(_capacity[_claims[o.Start+j]]<n)break;
             if(j!=o.Size)continue;
             for(j=0;j<o.Size;j++)_capacity[_claims[o.Start+j]]-=n;
-            int extra=0;ulong old=0;
+            int extra=0;ulong old=0,oldUntitled=0;
+            if(untitled){oldUntitled=_untitledMask[g];_untitledMask[g]=oldUntitled|bit;}
             if(newPaired){_pairedMask[g]=paired|bit;_pairedCount[g]++;}
             if(g>=0)
             {
@@ -268,6 +272,7 @@ internal sealed class BatchPlanner
             }
             _choices[index]=i; Visit(depth+1,rank.Add(_units[index],o.Fit,extra),wantProof);
             _choices[index]=-1;if(g>=0)_pageMask[g]=old;
+            if(untitled)_untitledMask[g]=oldUntitled;
             if(newPaired){_pairedMask[g]=paired;_pairedCount[g]--;}
             for(j=0;j<o.Size;j++)_capacity[_claims[o.Start+j]]+=n;
         }

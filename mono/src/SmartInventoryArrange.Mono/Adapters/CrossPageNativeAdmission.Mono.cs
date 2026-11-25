@@ -1,59 +1,58 @@
 namespace SmartInventoryArrange;
 
-// Admission bridge for a future complete P4 witness. A null certificate is
-// not an empty graph: without explicit, complete native roots P4 stays off.
 internal sealed class CrossPageNativeAdmission
 {
-    private readonly HashSet<GraphNodeStorage> _baseNodes;
-    private readonly HashSet<GraphNodeStorage> _otherSources;
+    private readonly ClosedInsertScope _scope;
     private readonly Dictionary<string,List<GameItem>> _byId;
     private readonly Dictionary<GraphNodeStorage,GraphNodeStorage[]> _edges;
 
-    private CrossPageNativeAdmission(HashSet<GraphNodeStorage> baseNodes,HashSet<GraphNodeStorage> otherSources,
-        Dictionary<string,List<GameItem>> byId,Dictionary<GraphNodeStorage,GraphNodeStorage[]> edges)
-    {_baseNodes=baseNodes;_otherSources=otherSources;_byId=byId;_edges=edges;}
+    private CrossPageNativeAdmission(ClosedInsertScope scope,Dictionary<string,List<GameItem>> byId,
+        Dictionary<GraphNodeStorage,GraphNodeStorage[]> edges)
+    {_scope=scope;_byId=byId;_edges=edges;}
 
-    internal static CrossPageNativeAdmission? Capture(GraphNodeStorage? inside,GraphNodeStorage? outside,
-        IReadOnlyList<GraphNodeStorage> otherNativeRoots,bool complete,Func<bool> charge)
+    internal static CrossPageNativeAdmission? Capture(ClosedInsertScope scope,Func<bool> charge)
     {
         NativeIdentity.AssertMainThread();
-        if(!complete)return null;
-        var byId=new Dictionary<string,List<GameItem>>(StringComparer.Ordinal);
+        if(scope.Specified||scope.Pages.Length<2||
+            scope.Window.childElement is not MachineryPanelRow{searchUsingPriority:false} row)return null;
         var edges=new Dictionary<GraphNodeStorage,GraphNodeStorage[]>();
-        var baseNodes=new HashSet<GraphNodeStorage>();
-        var otherNodes=new HashSet<GraphNodeStorage>();
-        if((inside==null)!=(outside==null))return null;
-        if(inside!=null&&(!Walk(inside,baseNodes,byId)||!Walk(outside!,baseNodes,byId)))return null;
-        foreach(var root in otherNativeRoots)
-            if(root==null||!Walk(root,otherNodes,null))return null;
-        return new(baseNodes,otherNodes,byId,edges);
+        if(!Read(scope.Owner,out var ownerChildren)||!ownerChildren.Contains(scope.Window)||
+            !Read(scope.Window,out var windowChildren)||windowChildren.Length!=1||!ReferenceEquals(windowChildren[0],row)||
+            !Read(row,out var panels))return null;
 
-        bool Walk(GraphNodeStorage root,HashSet<GraphNodeStorage> nodes,Dictionary<string,List<GameItem>>? items)
+        int first=panels.Length,last=-1;
+        foreach(var page in scope.Pages)
         {
-            if(!charge())return false;
-            var queue=new Queue<GraphNodeStorage>();
-            if(nodes.Add(root))queue.Enqueue(root);
-            while(queue.Count!=0)
+            if(!charge()||!ReferenceEquals(page.Grid.GetParentItem(),scope.Owner))return null;
+            int i=Array.IndexOf(panels,page.Grid);
+            if(i<0||Array.LastIndexOf(panels,page.Grid)!=i)return null;
+            first=Math.Min(i,first);last=Math.Max(i,last);
+        }
+        // The native queue expands these panel nodes in FIFO order. A panel
+        // between two pages contributes its immediate items at the same depth.
+        // Descendants deeper in the queue cannot interleave with a leaf move.
+        var byId=new Dictionary<string,List<GameItem>>(StringComparer.Ordinal);
+        var seen=new HashSet<GraphNodeStorage>();
+        for(int i=first;i<=last;i++)
+        {
+            if(!seen.Add(panels[i])||!Read(panels[i],out var children))return null;
+            foreach(var child in children)
             {
-                if(!charge())return false;
-                var n=queue.Dequeue();
-                if(items!=null&&n is GameItem i)
-                {
-                    if(!items.TryGetValue(i.identifier,out var same))items.Add(i.identifier,same=new());
-                    same.Add(i);
-                }
-                if(!edges.TryGetValue(n,out var children))
-                {
-                    var actual=n.children;
-                    foreach(var _ in actual)if(!charge())return false;
-                    children=actual.ToArray();edges.Add(n,children);
-                }
-                foreach(var child in children)
-                {
-                    if(child==null||!charge())return false;
-                    if(nodes.Add(child))queue.Enqueue(child);
-                }
+                if(child is not GameItem item)continue;
+                if(!seen.Add(item)||!ReferenceEquals(item.parentInventory,panels[i]))return null;
+                if(!byId.TryGetValue(item.identifier,out var same))byId.Add(item.identifier,same=new());
+                same.Add(item);
             }
+        }
+        return new(scope,byId,edges);
+
+        bool Read(GraphNodeStorage node,out GraphNodeStorage[] children)
+        {
+            children=Array.Empty<GraphNodeStorage>();
+            if(!charge()||edges.ContainsKey(node))return false;
+            var actual=node.children;
+            foreach(var child in actual)if(child==null||!charge())return false;
+            children=actual.ToArray();edges.Add(node,children);
             return true;
         }
     }
@@ -75,18 +74,14 @@ internal sealed class CrossPageNativeAdmission
     internal bool AllowsWarehouse(ClosedInsertScope scope)
     {
         NativeIdentity.AssertMainThread();
-        if(scope.Specified||scope.Facility||scope.Window.childElement is not MachineryPanelRow row||
-            row.searchUsingPriority||_otherSources.Contains(scope.Owner))return false;
-        foreach(var p in scope.Pages)
-            if(_otherSources.Contains(p.Grid)||!ReferenceEquals(p.Grid.GetParentItem(),scope.Owner))return false;
-        return true;
+        return ReferenceEquals(_scope,scope)&&scope.Window.childElement is MachineryPanelRow{searchUsingPriority:false};
     }
 
-    internal bool AllowsBaseMove(GameItem item,GameGridInventory from,GameGridInventory to,Func<bool> charge)
+    internal bool AllowsItemMove(GameItem item,GameGridInventory from,GameGridInventory to,Func<bool> charge)
     {
         NativeIdentity.AssertMainThread();
-        if(!_baseNodes.Contains(from)&&!_baseNodes.Contains(to))return true;
-        if(!_byId.TryGetValue(item.identifier,out var same)||!same.Contains(item))return false;
+        if(!_edges.ContainsKey(from)||!_edges.ContainsKey(to)||!ReferenceEquals(item.parentInventory,from)||
+            !_byId.TryGetValue(item.identifier,out var same)||!same.Contains(item))return false;
         foreach(var peer in same)
         {
             if(!charge())return false;
@@ -99,7 +94,7 @@ internal sealed class CrossPageNativeAdmission
     {
         NativeIdentity.AssertMainThread();
         return !ReferenceEquals(from,to)&&ReferenceEquals(item.parentInventory,from)&&item.unitCount>0&&
-            item.contentWindow==null&&!NativeRules.IsAnchored(item)&&!FixedRules.PreserveGeometry(item)&&
+            item.contentWindow==null&&item.examineWindow==null&&!NativeRules.IsAnchored(item)&&!FixedRules.PreserveGeometry(item)&&
             item.MayRemove()&&item.MaxNumRemove()>=item.unitCount&&GeneralHelper.MayPlayerInsertInto(to)&&
             to.MayHaveValidInventorySlot(item);
     }
@@ -113,7 +108,7 @@ internal sealed class CrossPageNativeAdmission
         SlotMarker? slot;
         if(stack!=null)
         {
-            if(!ReferenceEquals(stack.parentInventory,target)||stack.contentWindow!=null||NativeRules.IsAnchored(stack)||
+            if(!ReferenceEquals(stack.parentInventory,target)||stack.contentWindow!=null||stack.examineWindow!=null||NativeRules.IsAnchored(stack)||
                 FixedRules.PreserveGeometry(stack)||!stack.MayStack(item))return null;
             slot=stack.GetStackSlot(item);
         }

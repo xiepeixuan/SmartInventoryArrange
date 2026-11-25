@@ -14,7 +14,7 @@ internal sealed partial class ClosedInsertOperation
     }
 
     private IEnumerable<int> TryWholeBatch(Func<IEnumerable<int>,IEnumerable<int>> collect,Action check,
-        Func<bool> eligible,Action<Task<InsertPlan>?> track,Action<bool> complete)
+        Func<bool> eligible,Action<Task<InsertPlan>?> track,IReadOnlyList<(Landing Landing,char Layer)> legacy,Action<bool> complete)
     {
         var route=_request.ContentRoute!;
         if(!route.BatchRoom||!route.WholeGestureClaimed||!SmartArrangeMonoMod.BatchRoutingReady||_request.Items.Length>BatchPlanner.MaxAtoms||
@@ -158,9 +158,13 @@ internal sealed partial class ClosedInsertOperation
                     .OrderByDescending(j=>missing.Aggregate(default(Rank),(r,i)=>r.Add(incoming[i].Units,fits[i][j]))).Take(2);
                 bool CanKeepTogether(int atom,int page)
                 {
+                    if(fits[atom][page].ExplicitTitle)return true;
                     var mask=residentGroupPages[planner.GroupOf(atom)];
-                    return (mask==0||(mask&(1UL<<page))!=0)&&!selected.Any(l=>l!=null&&
-                        l.Incoming.Item.QueuedIdentifier==incoming[atom].Item.QueuedIdentifier&&l.Page!=pages[page]);
+                    if(mask!=0&&(mask&(1UL<<page))==0)return false;
+                    for(int i=0;i<selected.Length;i++)
+                        if(selected[i] is {} other&&other.Page!=pages[page]&&planner.GroupOf(i)==planner.GroupOf(atom)&&
+                            !fits[i][pages.IndexOf(other.Page)].ExplicitTitle)return false;
+                    return true;
                 }
                 foreach(int j in bestPages)
                 {
@@ -200,6 +204,33 @@ internal sealed partial class ClosedInsertOperation
             }
             if(selected.Any(l=>l==null))yield break;
             var actions=selected.Select(l=>l!).ToArray();
+            // An explicit name may bypass the group constraint during search.
+            // Do not adopt a new split that the released direct plan would not
+            // make. The unmodified legacy request remains available below.
+            var baseline=(ulong[])residentGroupPages.Clone();
+            var candidate=(ulong[])residentGroupPages.Clone();
+            int baselineTitles=0,candidateTitles=0;
+            foreach(var (landing,_) in legacy)
+            {
+                if(!planner.Work.Try(Work.Stage.Verify,9_000,ExperimentalCommitReserve))yield break;
+                int atom=Array.FindIndex(incoming,x=>ReferenceEquals(x.Item.Item,landing.Incoming.Item.Item));
+                if(atom<0)yield break;
+                int page=tabs.FindIndex(x=>x.Target.Tab==landing.Page.Target.Tab);
+                if(page<0)yield break;
+                baseline[planner.GroupOf(atom)]|=1UL<<page;
+                if(fits[atom][page].ExplicitTitle)baselineTitles+=landing.Units;
+            }
+            for(int i=0;i<actions.Length;i++)
+            {
+                int page=pages.IndexOf(actions[i].Page);
+                candidate[planner.GroupOf(i)]|=1UL<<page;
+                if(fits[i][page].ExplicitTitle)candidateTitles+=actions[i].Units;
+            }
+            if(candidateTitles<baselineTitles)yield break;
+            for(int i=0;i<candidate.Length;i++)
+                if((candidate[i]&(candidate[i]-1))!=0&&
+                    (candidate[i]&~baseline[i])!=0&&CountPages(candidate[i])>CountPages(baseline[i]))yield break;
+
             var snapshots=actions.Select(l=>l.Incoming.Item.Source).Concat(actions.Select(l=>l.Page.Target.Grid))
                 .Distinct().Select(g=>new InsertInventorySnapshot(g)).ToArray();
             foreach(var snapshot in snapshots)
@@ -265,6 +296,13 @@ internal sealed partial class ClosedInsertOperation
         route.UndoSealed=true;route.UsedCaptions=t.Captions?.Captions;
         CompleteRouting(route,experiment,true);
         complete(true);
+    }
+
+    private static int CountPages(ulong bits)
+    {
+        int count=0;
+        for(;bits!=0;bits&=bits-1)count++;
+        return count;
     }
 
     private static (Task<InsertPlan> Task,Func<long> Allocation) BatchLocalPlan(LayoutProblem board,Placement[] originals,
