@@ -30,7 +30,7 @@ internal static class SettingsRuntime
         "Prefer tabs with the same item, then similar categories; otherwise follow the game's rules.";
     internal static void SetRouteByContents(bool value)
     {try{_contentRouting!.Set(value);}finally{SmartInsertController.Cancel("page-routing-option-changed");}}
-    internal static bool ReferenceTabNames=>_referenceTabNames?.Value??true;
+    internal static bool ReferenceTabNames=>_referenceTabNames?.Value??false;
     internal static string ReferenceTabNamesCaption=>GameLanguage.Russian?"Учитывать названия вкладок":
         GameLanguage.Chinese?"参考标签页名字":"Use tab names";
     internal static string ReferenceTabNamesHint=>GameLanguage.Russian?"Названия вкладок учитываются: например, во вкладку «Еда» в первую очередь попадёт еда.":
@@ -102,9 +102,10 @@ internal static class SettingsRuntime
             ()=>HiddenInsertCaption,()=>HiddenInsertHint,false);
         _contentRouting=config.Define("StoragePageRoutingByContents",false,"Arrangement",
             ()=>ContentRoutingCaption,()=>ContentRoutingHint,false);
-        _referenceTabNames=config.Define("StoragePageRoutingTabNames",true,"Arrangement",
+        _referenceTabNames=config.Define("StoragePageRoutingTabNames",false,"Arrangement",
             ()=>ReferenceTabNamesCaption,()=>ReferenceTabNamesHint,false);
         MigrateAutoInsertOptIn(config);
+        MigrateTabNamesOptIn(config);
     }
     // Native mod-data marker, not a visible setting. Never rerun after the user opts in.
     internal const string AutoInsertMigrationFile="settings-auto-insert-opt-in-v1.txt";
@@ -127,6 +128,27 @@ internal static class SettingsRuntime
             MonoLog.Msg("Auto-insert opt-in migration completed; automatic insertion disabled once.");
         }
         catch(Exception ex){MonoLog.Warning("Auto-insert opt-in migration could not be persisted; retry on next initialization: "+ex.Message);}
+    }
+    // 3.17.71 could save the on default without any explicit opt-in.
+    internal const string TabNamesOptInMigrationFile="settings-tab-names-opt-in-v1.txt";
+    private static void MigrateTabNamesOptIn(ModConfig config)
+    {
+        try
+        {
+            if(ModHelper.ModDataFileExists(MonoDiagnostics.ModId,TabNamesOptInMigrationFile)&&
+                ModHelper.ReadModDataFileText(MonoDiagnostics.ModId,TabNamesOptInMigrationFile)=="completed")return;
+        }
+        catch(Exception ex){MonoLog.Warning("Tab names opt-in migration marker read failed: "+ex.GetType().Name);}
+        try
+        {
+            if(ReferenceTabNames)
+            {
+                SetReferenceTabNames(false);
+                config.Save();
+            }
+            ModHelper.WriteModDataFileText(MonoDiagnostics.ModId,TabNamesOptInMigrationFile,"completed");
+        }
+        catch(Exception ex){MonoLog.Warning("Tab names opt-in migration will retry: "+ex.GetType().Name);}
     }
     internal static void Enable(){InputRecovery.FocusChanged();if(Config==null)throw new InvalidOperationException("Settings config missing.");GameLanguage.Reset();Gui=new UnifiedSettingsGui(Config);FixedRules.SaveInitial();OrientationIntro.Initialize();SettingsIntro.Initialize(Gui.Model);ReleaseNotice.Initialize();}
     internal static void Disable(){InputRecovery.FocusChanged();DropGestureLifetime.Clear();CaptureFrameClock.Reset();ReleaseNotice.SceneChanged();PostInsertArrange.Clear();OrientationIntro.ResetTransient();SettingsIntro.ResetTransient();SmartInsertController.Cancel("mod-disabled");InsertFailureMemo.Cache.Clear();Gui?.Dispose();Gui=null;GameLanguage.Reset();OpenInventoryBatch.Clear();ArrangeUndo.Clear();ArrangeFeedback.ResetTransient();SmartInsertFeedback.Cancel();SmartInsertStatusGui.Reset();}

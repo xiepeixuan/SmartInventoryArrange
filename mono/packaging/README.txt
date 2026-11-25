@@ -1,4 +1,4 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.71
+智能仓库排列 / Smart Inventory Arrange — 3.17.72
 本机测试：启用「放入仓库时按内容选页」后可试用「参考标签页名字」。只尝试直接放入，不为了名称挪动仓库里的物品。
 Local test: Enable content-based routing to try named tabs. Naming preferences only affect direct placement.
 大型容器整理减少临时内存分配，整理结果不变。遇到兼容性故障时，F6 顶部会说明原因，并可复制诊断。
