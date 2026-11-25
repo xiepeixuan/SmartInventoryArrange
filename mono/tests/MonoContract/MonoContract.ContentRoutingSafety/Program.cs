@@ -13,6 +13,12 @@ public static class ContentRoutingChecks
 {
     private sealed record Board(GameItem Owner,GameGridInventory Source,GameGridInventory[] Pages,MachineryTabs Tabs,MachineryPanelRow Row);
     private static readonly List<(GameItem Item,GameGridInventory Grid,bool Native)> Receipts=new();
+    private static Func<bool>? RejectBatchAcceptance;
+    private static bool BeforeBatchAccept(ref int __result)
+    {
+        if(RejectBatchAcceptance?.Invoke()!=true)return true;
+        __result=0;return false;
+    }
     private static void Accepted(SlotMarker __instance,int __result)
     {
         if(__result>0&&__instance.item is {} item&&(__instance.targetItem?.parentInventory??__instance.inventory) is GameGridInventory grid)
@@ -112,6 +118,88 @@ public static class ContentRoutingChecks
                 for(int n=0;n<16&&(PostInsertArrange.PendingCount!=0||PostInsertArrange.Active);n++)
                 {
                     PostInsertArrange.Tick(now+n*.7);DrainJobs();
+                }
+            }
+
+            if(Environment.GetEnvironmentVariable("SIA_BATCH_ROUTE_ROLLBACK")=="1")
+            {
+                bool cold=true;
+                Need(!SmartArrangeMonoMod.BatchRoutingReady,"cold path initially unready");
+                string dropBaseline=RunBatchFault(0,false,false);
+                Need(RunBatchFault(0,true,false)==dropBaseline,"cold opt-in uses unchanged fallback");
+                harmony.Patch(AccessTools.Method(typeof(SlotMarker),nameof(SlotMarker.TryAcceptOnce)),
+                    prefix:new HarmonyMethod(typeof(ContentRoutingChecks),nameof(BeforeBatchAccept)));
+                var method=typeof(SmartArrangeMonoMod).GetMethod("StartPrewarm",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                ModHelper.InterceptBackground=run=>{run(default);return true;};
+                method.Invoke(mod,null);
+                Need(SmartArrangeMonoMod.BatchRoutingReady,"synthetic prewarm reaches ready state");
+                cold=false;
+                _=RunBatchFault(0,true,false);
+                for(int step=1;step<=3;step++)
+                    Need(RunBatchFault(step,true,false)==dropBaseline,"failure restores and yields original results at step "+step);
+                Need(RunBatchFault(4,true,false)==dropBaseline,"callback exception restores and legacy results match");
+                Need(RunBatchFault(2,true,true)==RunBatchFault(0,false,true),"stack merge before later failure restores then uses old route");
+                var room=Setup(w:4,h:2);
+                SettingsRuntime.SetReferenceTabNames(false);SettingsRuntime.SetBatchPageRoom(true);
+                SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetIncludeHiddenPages(true);
+                var a=Item("food_resident","FOOD",1,0);var b=Item("food_resident","FOOD",2,1);
+                room.Pages[2].Add(a);room.Pages[2].Add(b);
+                var wide=Item("test_food_wide","FOOD",0,0,2,2);
+                room.Source.Add(wide);
+                room.Pages[0].Admit=i=>i!=wide;room.Pages[1].Admit=i=>i!=wide;
+                string original=Snapshot(room);
+                Group(room,wide);RunPending();
+                Need(Landed(room,wide)==3&&Receipts.Any(x=>ReferenceEquals(x.Item,wide)&&!x.Native),"whole-batch room tried a matching page");
+                Need(ArrangeUndo.StartLatest(),"local moves and landing publish one undo");DrainJobs();
+                Need(Snapshot(room)==original,"local moves and landing undo restores original instances");
+                ModHelper.InterceptBackground=null;
+                Console.WriteLine($"BATCH_ROUTE_ROLLBACK PASS checks={checks}");
+                return 0;
+
+                string RunBatchFault(int fault,bool enabled,bool merge)
+                {
+                    serial=8200;
+                    var board=Setup();
+                    SettingsRuntime.SetReferenceTabNames(false);
+                    SettingsRuntime.SetBatchPageRoom(enabled);
+                    var items=new[]{Item("p3_food","FOOD",1,1,units:merge?2:1),
+                        Item("p3_med","MEDICINE",2,1),Item("p3_metal","MATERIAL",3,1)};
+                    var stack=Item(merge?"p3_food":"old_food","FOOD",7,5,units:merge?2:1);
+                    stack.StackLimit=merge?10:1; items[0].StackLimit=stack.StackLimit;board.Pages[2].Add(stack);
+                    foreach(var x in items)board.Source.Add(x);
+                    string before=Snapshot(board);
+                    int count=0;bool injected=false,restoredBeforeLegacy=false;
+                    int stackBefore=stack.unitCount;
+                    RejectBatchAcceptance=fault==0?null:()=>
+                    {
+                        if(injected&&!restoredBeforeLegacy)
+                        {
+                            Need(Snapshot(board)==before,"all instances restored before first legacy write");
+                            restoredBeforeLegacy=true;
+                            return false;
+                        }
+                        if(fault==4||++count!=fault)return false;
+                        if(merge)Need(stack.unitCount==stackBefore+2,"native stack really merged before injected rejection");
+                        injected=true;
+                        return true;
+                    };
+                    if(fault==4)
+                        foreach(var page in board.Pages)
+                            page.AfterAccept=_=>
+                            {
+                                if(++count!=2)return;
+                                injected=true;
+                                throw new InvalidOperationException("injected native post-accept callback");
+                            };
+                    try{Group(board,items);RunPending();}
+                    finally{RejectBatchAcceptance=null;}
+                    if(fault!=0)Need(injected&&restoredBeforeLegacy,"injection and pre-fallback verification exercised "+fault);
+                    var result=Snapshot(board);
+                    if(fault==0&&enabled&&!cold)
+                        Need(items.All(item=>Receipts.Any(x=>ReferenceEquals(x.Item,item)&&!x.Native)),"warm trial committed every item through its atomic route");
+                    bool undone=ArrangeUndo.StartLatest();DrainJobs();
+                    Need(undone&&Snapshot(board)==before,"one undo restores every original instance");
+                    return result;
                 }
             }
 

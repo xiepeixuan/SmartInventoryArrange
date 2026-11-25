@@ -493,9 +493,11 @@ internal sealed partial class ClosedInsertOperation
         return null;
     }
     private void Commit(IReadOnlyList<Landing> actions,Choice? choice,InsertInventorySnapshot[] scopes,Func<bool> eligible,
-        bool routeDirect=false,bool reuseUndo=false)
+        bool routeDirect=false,bool reuseUndo=false,long experimentalBytes=0)
     {
         NativeIdentity.AssertMainThread();
+        bool experimental=experimentalBytes>0;
+        long allocatedStart=experimental?GC.GetAllocatedBytesForCurrentThread():0;
         var profile=routeDirect?_request.ContentRoute?.Timing:null;
         long stage=profile==null?0:PageRouteTiming.Start();
         var expected=new Dictionary<GameItem,(GameGridInventory? Grid,int Count)>();
@@ -648,10 +650,15 @@ internal sealed partial class ClosedInsertOperation
             if(reuseUndo)
                 _request.ContentRoute!.DirectAfter=scopes.Select(s=>s.VerifiedAfter(observedAfter![s.Inventory],undoEntries!,exactAfter!)).ToArray();
             Boundary("commit-undo-journal");
-            if(_request.ContentRoute==null)
+            if(_request.ContentRoute==null||experimental)
             {
                 _request.Undo.SealClosed(_scope,scopes.Select(s=>s.Inventory));
-                ArrangeUndo.RememberInsertion(_request.Undo,throwOnFailure:true);
+                if(experimental)
+                {
+                    if(GC.GetAllocatedBytesForCurrentThread()-allocatedStart>experimentalBytes)
+                        throw new InvalidOperationException("Experimental batch allocation ceiling exceeded.");
+                }
+                else ArrangeUndo.RememberInsertion(_request.Undo,throwOnFailure:true);
             }
         }
         catch(Exception primary)
@@ -673,6 +680,7 @@ internal sealed partial class ClosedInsertOperation
                 foreach(var s in scopes)ArrangeUndo.Discard(s.Inventory);
                 throw new AggregateException("Closed insertion rollback=failed",primary,recovery);
             }
+            if(experimental)throw new BatchRestored(primary);
             throw new InvalidOperationException("Closed insertion rollback=restored-verified",primary);
         }
         void Boundary(string name)

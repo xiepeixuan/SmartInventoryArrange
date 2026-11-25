@@ -141,7 +141,7 @@ internal static class SmartInsertController
         if(!SmartArrangeMod.Lifecycle.IsCurrent(r.Lifecycle))return "lifecycle-changed";
         if(r.ContentRoute is {} routing)
         {
-            if(!SettingsRuntime.RouteByContents||routing.MakeRoom!=(SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages))
+            if(!SettingsRuntime.RouteByContents||routing.BatchRoom!=SettingsRuntime.BatchPageRoom||routing.MakeRoom!=(SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages))
                 return "page-routing-option-changed";
         }
         else if(!SettingsRuntime.AutoInsert)return "option-disabled";

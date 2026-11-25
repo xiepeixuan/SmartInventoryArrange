@@ -53,7 +53,10 @@ try {
             if($ref -cnotin $hostAllow){throw "Unexpected pre-dispatch work: $ref"}
             $ins.Operand.FullName
         } elseif($ins.Operand -is [DseCecil.TypeReference] -or $ins.Operand -is [DseCecil.CallSite] -or
-                 $ins.Operand -is [DseCecil.FieldReference] -and $ins.Operand.FullName -cne 'System.Threading.CancellationTokenSource SmartInventoryArrange.SmartArrangeMonoMod::_prewarm'){
+                 $ins.Operand -is [DseCecil.FieldReference] -and
+                    $ins.Operand.FullName -cne 'System.Threading.CancellationTokenSource SmartInventoryArrange.SmartArrangeMonoMod::_prewarm' -and
+                    !($ins.OpCode.Name -ceq 'stsfld' -and $body.IndexOf($ins) -gt $i -and
+                      $ins.Operand.FullName -ceq 'SmartInventoryArrange.Core.SolverPrewarmJob SmartInventoryArrange.SmartArrangeMonoMod::_startupSolver')){
             throw "Unexpected pre-dispatch operand: $ins"
         }
     })
