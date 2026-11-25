@@ -32,6 +32,8 @@ internal sealed class InsertUndo
     private readonly Dictionary<GameGridInventory,string> _grids=new();
     private ClosedInsertScope? _closedScope;
     private InsertInventorySnapshot[] _closedAfter=Array.Empty<InsertInventorySnapshot>();
+    private InsertInventorySnapshot[]? _orderedBefore;
+    internal void RequireMemberOrder(InsertInventorySnapshot[] before)=>_orderedBefore=before;
     internal bool AltPlacement {get;init;}
     internal void SealClosed(ClosedInsertScope scope,IEnumerable<GameGridInventory> grids)
     {foreach(var _ in SealClosedSteps(scope,grids)){}}
@@ -241,6 +243,8 @@ internal sealed class InsertUndo
                 grid.onSlotChangeAmountItemFunc?.Invoke(item,grid,slot);
             }
             foreach(var grid in scopes){grid.Validate();grid.ForceRecomputeDynamicBackground();}
+            if(_orderedBefore!=null)
+                foreach(var snapshot in undo?_orderedBefore:_closedAfter)snapshot.RestoreAndVerifyMemberOrder();
         }
         void Verify(bool undo)
         {

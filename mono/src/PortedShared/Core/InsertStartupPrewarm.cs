@@ -5,6 +5,9 @@ internal static class InsertStartupPrewarm
 {
     internal static void Run(CancellationToken cancellation)
     {
+        cancellation.ThrowIfCancellationRequested();
+        _=global::SmartInventoryArrange.NamedTabCatalog.Default;
+        WarmCrossPage(cancellation);
         var dot=new ShapeMask(new[]{new Cell(0,0)});
         var bar=new ShapeMask(new[]{new Cell(0,0),new Cell(1,0)});
         ShapeMask Box(int n)=>new(Enumerable.Range(0,n*n).Select(i=>new Cell(i%n,i/n)));
@@ -27,5 +30,22 @@ internal static class InsertStartupPrewarm
         Run(4,4,new[]{Item("warm-dot-1","warm-dot",dot,1,1),Item("warm-dot-2","warm-dot",dot,1,2),
             Item("warm-dot-3","warm-dot",dot,2,1),Item("warm-dot-4","warm-dot",dot,2,2)},
             Item("warm-large","warm-large",Box(3)),InsertPlanner.Pass.GlobalOnly);
+    }
+    private static void WarmCrossPage(CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        var board=new BatchRouting.CrossPageBoard();
+        var ten=new bool[5,2];
+        for(int y=0;y<2;y++)for(int x=0;x<5;x++)ten[x,y]=true;
+        var dot=new ShapeMask(new[]{new Cell(0,0)});
+        var pair=new ShapeMask(new[]{new Cell(0,0),new Cell(1,0)});
+        if(!board.Reset(2,2,1,0)||!board.AddPage(0,ten)||!board.AddPage(1,ten)||
+            !board.AddItem(0,0,1,dot,0,0)||!board.AddItem(1,1,2,dot,4,1)||!board.AddItem(2,-1,1,pair,0,0)||
+            !board.TryRelief(0,0,1,0,0,0,dot,pair,0,0,false,true,1,out _)||
+            !board.TryConsolidate(0,0,1,1,4,1,0,dot,false,true,true,true,1,2,1,2,out _))
+            throw new InvalidOperationException("Synthetic cross-page warmup failed.");
+        if(!board.Reset(2,0,1,0)||!board.AddPage(0,ten)||!board.AddPage(1,ten)||
+            !board.AddItem(0,-1,1,pair,0,0)||!board.TryOpenEmpty(0,1,pair,0,true,true,false,2,out _))
+            throw new InvalidOperationException("Synthetic empty-page warmup failed.");
     }
 }

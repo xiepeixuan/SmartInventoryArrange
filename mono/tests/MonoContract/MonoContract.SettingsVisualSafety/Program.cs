@@ -133,7 +133,7 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(int w in new[]{1280,47
     .All(o=>GlyphWidth((string)o["text"]!,(int)o["size"]!)<=OpRect(o).width+.11f),"experimental child fits "+key);
  Check(Clean(string.Concat(batchLines.Select(o=>(string?)o["text"])))==Clean(SettingsRuntime.BatchPageRoomHint),"localized experimental help "+key);
  Check(nameHint.y+nameHint.height<=batchControl.y+.1f&&batchControl.y+batchControl.height<=batchHint.y+.1f&&batchHint.y+batchHint.height<=after.y+.1f,"experimental child does not overlap adjacent controls "+key);
- Click(batchControl);Check(SettingsRuntime.BatchPageRoom&&SettingsRuntime.Config!.Saved["StoragePageRoutingBatchRoomOptIn"]=="True","experimental opt-in persists "+key);
+ Click(batchControl);Check(SettingsRuntime.BatchPageRoom&&SettingsRuntime.Config!.Saved["StoragePageRoutingCrossPageOptIn"]=="True","experimental opt-in persists "+key);
  Click(nameControl);Check(SettingsRuntime.ReferenceTabNames&&SettingsRuntime.Config!.Saved["StoragePageRoutingTabNames"]=="True","name choice persisted "+key);
  SettingsRuntime.SetRouteByContents(false);Draw("tab-names-"+key+"-disabled");
  Click(batchControl);Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.BatchPageRoom)&&SettingsRuntime.BatchPageRoom,"disabled experimental child retains choice "+key);

@@ -63,6 +63,11 @@ internal sealed partial class ClosedInsertOperation
                 if(!groups.TryGetValue(id,out int group))groups.Add(id,group=groups.Count);
                 return group;
             }).ToArray());
+            var residentGroupPages=new ulong[groups.Count];
+            for(int j=0;j<pages.Count;j++)
+                foreach(var group in groups)
+                    if(tabs[j].Index.Count(group.Key).Instances>0)residentGroupPages[group.Value]|=1UL<<j;
+            planner.KeepIncomingGroupTogether(residentGroupPages);
             var fits=new TabFit[incoming.Length][];
             var itemTags=new string[incoming.Length][];
             var lands=new List<Landing>();
@@ -151,9 +156,16 @@ internal sealed partial class ClosedInsertOperation
                 if(!route.MakeRoom)yield break;
                 var bestPages=Enumerable.Range(0,pages.Count).Where(j=>missing.All(i=>fits[i][j].Layer is 'B' or 'T' or 'S' or 's' or 'C'))
                     .OrderByDescending(j=>missing.Aggregate(default(Rank),(r,i)=>r.Add(incoming[i].Units,fits[i][j]))).Take(2);
+                bool CanKeepTogether(int atom,int page)
+                {
+                    var mask=residentGroupPages[planner.GroupOf(atom)];
+                    return (mask==0||(mask&(1UL<<page))!=0)&&!selected.Any(l=>l!=null&&
+                        l.Incoming.Item.QueuedIdentifier==incoming[atom].Item.QueuedIdentifier&&l.Page!=pages[page]);
+                }
                 foreach(int j in bestPages)
                 {
                     var page=pages[j];var grid=page.Target.Grid;
+                    if(!missing.All(i=>CanKeepTogether(i,j)))continue;
                     if(!missing.All(i=>grid.MayHaveValidInventorySlot(incoming[i].Item.Item)))continue;
                     if(!planner.Work.Try(Work.Stage.PageRoom,85_000+9_000L*page.Residents.Length+310L*page.W*page.H,ExperimentalCommitReserve))yield break;
                     // Geometry protection is stricter for this experimental path

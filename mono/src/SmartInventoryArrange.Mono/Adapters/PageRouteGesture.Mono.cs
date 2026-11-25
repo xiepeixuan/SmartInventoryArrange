@@ -31,6 +31,7 @@ internal sealed class PageRouteGesture
     internal readonly HashSet<GameItem> Intercepted=new();
     internal readonly List<(int Tab,char Layer)> ChangedPages=new();
     internal string[]? UsedCaptions;
+    internal (string Item,int To)[]? CrossPageChanges;
     internal long AcceptedUnits,DirectWorkNs;
     internal bool Posted,UndoSealed,NativeChanged;
     internal InsertInventorySnapshot[]? DirectAfter;

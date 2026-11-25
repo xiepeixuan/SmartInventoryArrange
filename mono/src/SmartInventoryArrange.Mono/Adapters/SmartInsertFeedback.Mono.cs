@@ -112,6 +112,16 @@ internal static class SmartInsertFeedback
         if(partial){cn+="其余物品留在原处。";en+=" The rest remain at the source.";ru+=" Остальные предметы остались на месте.";}
         Finish(attempt,cn,GameLanguage.Russian?ru:en,3,true);
     }
+    internal static void CrossPageSuccess(Attempt? attempt,IReadOnlyList<(string Item,int To)> moved)
+    {
+        string Safe(string text)=>text.Replace('<','＜').Replace('>','＞').Replace('\r',' ').Replace('\n',' ');
+        string cn=string.Join("、",moved.Select(x=>$"「{Safe(x.Item)}」→ 第 {x.To} 页"));
+        string en=string.Join("; ",moved.Select(x=>$"“{Safe(x.Item)}” → tab {x.To}"));
+        string ru=string.Join("; ",moved.Select(x=>$"«{Safe(x.Item)}» → вкладка {x.To}"));
+        Finish(attempt,$"已跨页移动：{cn}。可以撤销。",$"Moved across tabs: {en}. You can undo this.",4,true,
+            $"Перемещено: {ru}. Действие можно отменить.");
+    }
+
     internal static void RoutedSuccess(Attempt? attempt,string tabs,char layer,bool partial)
     {
         string cn=layer=='S'?"已有同种物品":layer=='C'?"品类相近":"按仓库内容";

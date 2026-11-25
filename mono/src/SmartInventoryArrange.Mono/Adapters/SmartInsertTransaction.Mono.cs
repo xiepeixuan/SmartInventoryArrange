@@ -76,6 +76,17 @@ internal sealed class InsertInventorySnapshot
             !old.SameValues(after._states[e.Item])&&!TemperatureDriftGuard.IsTemperatureOnly(old.Snapshot,after._states[e.Item].Snapshot)))return null;
         return after;
     }
+    internal void RestoreAndVerifyMemberOrder()
+    {
+        var members=Inventory.childItems;
+        if(members.Count!=Entries.Count)throw new InvalidOperationException("Cross-page recovery membership count changed.");
+        var present=members.ToHashSet();
+        if(present.Count!=Entries.Count||Entries.Any(x=>!present.Contains(x.Item)||!ReferenceEquals(x.Item.parentInventory,Inventory)))
+            throw new InvalidOperationException("Cross-page recovery membership identity changed.");
+        for(int i=0;i<Entries.Count;i++)members[i]=Entries[i].Item;
+        if(!members.SequenceEqual(Entries.Select(x=>x.Item)))
+            throw new InvalidOperationException("Cross-page member order was not restored.");
+    }
     internal void AppendFailureFingerprint(InsertFailureFingerprint content)
     {
         content.Add(NativeIdentity.Of(Inventory).ToInt64());content.Add(_geometry);content.Add(Entries.Count);
