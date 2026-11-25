@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames, BatchPageRoom }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames, BatchPageRoom, ReplayReleaseNotice }
 
 internal sealed partial class UnifiedSettingsGui
 {
@@ -206,6 +206,7 @@ internal sealed partial class UnifiedSettingsGui
         {
         switch(action)
         {
+            case SettingsAction.ReplayReleaseNotice:Close();ReleaseNotice.Replay();break;
             case SettingsAction.CopyDiagnostics:CopyDiagnostics();break;
             case SettingsAction.FixedRulesLink:OpenFixedPage();break;
             case SettingsAction.ModeSmart:SettingsRuntime.SetShortcutPreserve(false);Save();break;

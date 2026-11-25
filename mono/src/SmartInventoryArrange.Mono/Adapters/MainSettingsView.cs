@@ -104,6 +104,7 @@ internal sealed partial class UnifiedSettingsGui
         string release=R("有新功能时显示提示","Show new-feature notices","Подсказки о новых возможностях"),once=R("每条只显示一次","Each appears only once","Каждая — только один раз");
         float releaseWidth=MarkerGutter+W(release,SettingsTextRole.Parent),onceX=Padding+releaseWidth+InlineGap;bool onceInline=onceX+W(once)<=Right;
         A(SettingsAction.ReleaseNotices,Padding,y,onceInline?releaseWidth:ContentWidth);V("once",onceInline?onceX:ChildX,onceInline?y:y+RowHeight+HintGap,onceInline?Right-onceX:ChildWidth,onceInline?RowHeight:H(once,ChildWidth));y+=RowHeight+(onceInline?0:HintGap+H(once,ChildWidth));
+        y+=OptionGap;A(SettingsAction.ReplayReleaseNotice,Padding,y,Math.Min(ContentWidth,W(ReplayNoticeCaption)+2*ButtonPadding));y+=RowHeight;
         y+=FooterGap;float restoreWidth=W(T("恢复默认","Reset All"));A(SettingsAction.Defaults,Padding,y,restoreWidth);V("saved",Padding+restoreWidth+LinkGap,y,ContentWidth-restoreWidth-LinkGap-CloseWidth-LinkGap);A(SettingsAction.Close,Right-CloseWidth,y,CloseWidth,CloseHeight);_height=y+CloseHeight+BottomPadding;
     }
     private void MeasureLayout()
@@ -153,13 +154,14 @@ internal sealed partial class UnifiedSettingsGui
     }
     private float VersionWidth()
     {
-        _displayVersion??=((System.Reflection.AssemblyInformationalVersionAttribute?)Attribute.GetCustomAttribute(typeof(UnifiedSettingsGui).Assembly,typeof(System.Reflection.AssemblyInformationalVersionAttribute)))?.InformationalVersion.Split('+')[0]??typeof(UnifiedSettingsGui).Assembly.GetName().Version?.ToString()??"";
+        _displayVersion??=SortErrorRecord.BuildVersion;
         return TextWidth("v"+_displayVersion,SettingsTextRole.Auxiliary);
     }
+    private static string ReplayNoticeCaption=>R("查看最近一次更新说明","View latest update notes","Что нового в последнем обновлении");
     private void DrawMainPage()
     {
         _title!.alignment=TextAnchor.MiddleLeft;FitLabel(Local(Padding,TopPadding,ContentWidth-VersionWidth()-LinkGap,TitleHeight),T("智能仓库排列设置","Smart Inventory Arrange Settings"),TextColor,_title);_title.alignment=TextAnchor.MiddleCenter;
-        _displayVersion??=((System.Reflection.AssemblyInformationalVersionAttribute?)Attribute.GetCustomAttribute(typeof(UnifiedSettingsGui).Assembly,typeof(System.Reflection.AssemblyInformationalVersionAttribute)))?.InformationalVersion.Split('+')[0]??typeof(UnifiedSettingsGui).Assembly.GetName().Version?.ToString()??"";
+        _displayVersion??=SortErrorRecord.BuildVersion;
         FitLabel(Local(Right-VersionWidth(),TopPadding,VersionWidth(),TitleHeight),"v"+_displayVersion,Muted,_heading!);
         DrawCompatibility();
         Group(_view["mode-group"].y,"整理方式","Arrange mode");ModeCard(SettingsAction.ModeSmart,!SettingsRuntime.ShortcutPreserve);ModeCard(SettingsAction.ModePreserve,SettingsRuntime.ShortcutPreserve);
@@ -184,6 +186,7 @@ internal sealed partial class UnifiedSettingsGui
         Group(_view["menu-group"].y,"右键菜单","Right-click Menu");Control(SettingsAction.PreserveEnabled,KeepMenuCaption,SettingsRuntime.PreserveMenuEnabled);Control(SettingsAction.MenuTop,MenuTopCaption,SettingsRuntime.MenuOnTop);
         Group(_view["prompts-group"].y,"提示","Prompts");Control(SettingsAction.Notifications,T("整理时显示提示","Show arrange prompts"),SettingsRuntime.ShowArrangeNotifications);Control(SettingsAction.AutoInsertStatus,R("自动腾位时显示提示","Show make-room prompts","Подсказки при освобождении места"),SettingsRuntime.ShowSmartInsertStatus);
         Control(SettingsAction.ReleaseNotices,R("有新功能时显示提示","Show new-feature notices","Подсказки о новых возможностях"),SettingsRuntime.ShowReleaseNotices);var once=_view["once"];FitLabel(Local(once.x,once.y,once.width,once.height),R("每条只显示一次","Each appears only once","Каждая — только один раз"),Muted,_heading!);
+        Control(SettingsAction.ReplayReleaseNotice,ReplayNoticeCaption);
         TextLink(SettingsAction.Defaults,T("恢复默认","Reset All"));ViewLabel("saved",Model.Capture!=SettingsBinding.None?T("请按键… Esc 取消","Press key… Esc cancels"):T("修改后自动保存","Changes are saved automatically"),Muted,_heading);Control(SettingsAction.Close,T("关闭","Close"));
         var status=FooterStatus;
         if(status.Length>0&&status!=T("修改后自动保存","Changes are saved automatically")){var saved=_view["saved"];Fill(Local(saved.x,saved.y,saved.width,saved.height),Background);FitLabel(Local(saved.x,saved.y,saved.width,saved.height),status,Muted,_heading!);}
