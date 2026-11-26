@@ -1,10 +1,10 @@
 {
-  "version": "3.17.75",
-  "assemblyVersion": "3.17.75.0",
+  "version": "3.17.76",
+  "assemblyVersion": "3.17.76.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.75 candidate: exact item name, compatible same-ID page, category name, mismatched same-ID page.",
+  "userRuntimeFeedback": "3.17.76 candidate: accept synchronous coroutine completion and report safe undo refusals.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.74",
-  "publishedDllSha256": "4CBC2E4091E53229BC102D6A092316C39BFAA74BF645825A3DD95A0C6ADFABAF",
+  "publishedVersion": "3.17.75",
+  "publishedDllSha256": "CBE5B01B0B73E116581E2AE692CAF644931FF00B9236793ECBADD2741A57C6ED",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }
