@@ -11,11 +11,72 @@ internal static class GameWork
     private static readonly HashSet<OwnedRoutine> Coroutines = new();
     private static OwnedRoutine? _advancing;
     private const int MissedFrames=8;
+    private static int _hostFrame=-1,_probeFrame;
+    private static bool _hostPresent,_hostRunning,_loaderStoppedLogged,_suspended;
+    private static bool _noticePending;
+    internal static bool Running
+    {
+        get
+        {
+            if(!SmartArrangeMod.Lifecycle.Enabled)return false;
+            if(_hostFrame!=Time.frameCount)
+            {
+                _hostFrame=Time.frameCount;
+                _hostPresent=ModLoader.Instance!=null;
+                _hostRunning=false;
+                foreach(var mod in ModLoader.Mods)
+                    if(mod.Manifest.ID==MonoDiagnostics.ModId){_hostRunning=mod.IsEnabled;break;}
+                if(!_hostRunning&&!_loaderStoppedLogged)
+                {
+                    _loaderStoppedLogged=true;
+                    MonoLog.Warning($"SIA_HOST_STOPPED running=false loader={_hostPresent}; native actions left alone");
+                }
+                else if(_hostRunning)_loaderStoppedLogged=false;
+            }
+            return _hostRunning;
+        }
+    }
+    internal static bool AutomaticAllowed=>Running&&!_suspended;
+    internal static bool LoaderStopped=>_loaderStoppedLogged;
+    internal static void Enabled()
+    {_hostFrame=-1;_probeFrame=0;_loaderStoppedLogged=_suspended=_noticePending=false;}
+    internal static void Rejected(string api)
+    {
+        if(_suspended)return;
+        _suspended=_noticePending=true;
+        _probeFrame=Time.frameCount+120;
+        MonoLog.Warning($"SIA_HOST_REJECTED api={api} running={Running} loader={_hostPresent} lifecycle={SmartArrangeMod.Lifecycle.Enabled}");
+    }
+    internal static void TickHost()
+    {
+        if(!Running||!_suspended||!StartupCompatibility.Available(CompatFeature.Scheduling))return;
+        if(_noticePending&&Application.isFocused&&SettingsRuntime.Gui?.Model.IsOpen!=true)
+        {
+            _noticePending=false;
+            ArrangeFeedback.CompatibilityNotice("游戏暂时停止了 SIA 的后台任务，自动功能暂停。",
+                "The game has temporarily stopped SIA background tasks. Automatic features are paused.",
+                "Игра временно остановила фоновые задачи SIA. Автоматические функции приостановлены.");
+        }
+        if(!Application.isFocused||Time.frameCount<_probeFrame)return;
+        _probeFrame=Time.frameCount+120;
+        try
+        {
+            if(ModHelper.StartCoroutine(MonoDiagnostics.ModId,Probe())==null||
+                !ModHelper.RunInBackground(MonoDiagnostics.ModId,ProbeBackground,null))return;
+            _suspended=false;
+            MonoLog.Msg("SIA_HOST_RECOVERED");
+        }
+        catch(Exception){/* Keep the episode paused; do not repeat an error each probe. */}
+    }
+    private static IEnumerator Probe(){yield return null;}
+    private static void ProbeBackground(CancellationToken token){}
+    internal sealed class HostRejected : OperationCanceledException
+    {internal HostRejected():base("Game scheduler not accepting SIA work."){}}
 
     internal static Task<T> Run<T>(Func<CancellationToken,T> work)
     {
         if(!StartupCompatibility.Available(CompatFeature.Scheduling))return Task.FromException<T>(new InvalidOperationException("Required game scheduler API is unavailable; see SIA_COMPAT_DISABLED."));
-        return RunHosted(work);
+        return AutomaticAllowed?RunHosted(work):Task.FromException<T>(new HostRejected());
     }
 
     private static Task<T> RunHosted<T>(Func<CancellationToken,T> work)
@@ -51,7 +112,9 @@ internal static class GameWork
                 finally{registration.Dispose();}
             },null))
             {
-                CancelQueued();
+                Rejected("RunInBackground:false");
+                if(Interlocked.CompareExchange(ref state,cancelled,queued)==queued)
+                    completion.TrySetException(new HostRejected());
                 registration.Dispose();
             }
         }
@@ -72,20 +135,23 @@ internal static class GameWork
         previous.Cancel();
     }
 
-    internal static void StartCoroutine(IEnumerator routine,Action? unstarted=null)
+    internal static bool StartCoroutine(IEnumerator routine,Action? unstarted=null)
     {
         if(!StartupCompatibility.Available(CompatFeature.Scheduling))throw new InvalidOperationException("Required game scheduler API is unavailable; see SIA_COMPAT_DISABLED.");
-        StartHosted(routine,unstarted);
+        return StartHosted(routine,unstarted);
     }
 
-    private static void StartHosted(IEnumerator routine,Action? unstarted)
+    private static bool StartHosted(IEnumerator routine,Action? unstarted)
     {
         var owned=new OwnedRoutine(routine,unstarted);
         Coroutines.Add(owned);
         try
         {
-            if(ModHelper.StartCoroutine(MonoDiagnostics.ModId,owned)==null)
-                throw new OperationCanceledException("The game did not start this mod coroutine.");
+            if(!AutomaticAllowed){owned.Dispose();return false;}
+            if(ModHelper.StartCoroutine(MonoDiagnostics.ModId,owned)!=null)return true;
+            Rejected("StartCoroutine:null");
+            owned.Dispose();
+            return false;
         }
         catch
         {
@@ -132,21 +198,24 @@ internal static class GameWork
         internal OwnedRoutine(IEnumerator routine,Action? unstarted){_routine=routine;_unstarted=unstarted;}
         internal CancellationToken Token=>_stop.Token;
         internal bool MissedFrameProgress=>_expectsFrame&&Time.frameCount-_lastAdvance>MissedFrames;
-        public object Current=>_routine?.Current!;
+        private object? _current;
+        public object Current=>_current!;
         public void Reset()=>throw new NotSupportedException();
         public bool MoveNext()
         {
             if(_routine==null)return false;
+            if(!Running){Dispose();return false;}
             var previous=_advancing;_advancing=this;_entered=true;_lastAdvance=Time.frameCount;
             try
             {
                 if(_routine.MoveNext())
                 {
-                    _expectsFrame=_routine.Current is null or 0;
+                    _current=_routine.Current;
+                    _expectsFrame=_current is null or 0;
                     return true;
                 }
             }
-            catch{Dispose();throw;}
+            catch(Exception ex){SortErrorRecord.External("owned-coroutine",ex);}
             finally{_advancing=previous;}
             Dispose();
             return false;
@@ -157,13 +226,11 @@ internal static class GameWork
             if(routine==null)return;
             _routine=null;
             Coroutines.Remove(this);
-            try{_stop.Cancel();}
-            finally
-            {
-                _stop.Dispose();
-                if(!_entered)_unstarted?.Invoke();
-                (routine as IDisposable)?.Dispose();
-            }
+            _current=null;
+            try{_stop.Cancel();}catch(Exception ex){SortErrorRecord.External("owned-coroutine-cancel",ex);}
+            _stop.Dispose();
+            try{if(!_entered)_unstarted?.Invoke();}catch(Exception ex){SortErrorRecord.External("owned-coroutine-unstarted",ex);}
+            try{(routine as IDisposable)?.Dispose();}catch(Exception ex){SortErrorRecord.External("owned-coroutine-dispose",ex);}
         }
     }
 }

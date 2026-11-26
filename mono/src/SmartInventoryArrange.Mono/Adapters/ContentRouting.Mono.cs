@@ -225,7 +225,7 @@ internal sealed partial class ClosedInsertOperation
             Plan=legacy.Plan;
         }
 
-        if(route.AcceptedUnits>0&&!_request.Undo.Invalid&&_request.Undo.Count!=0)
+        if(route.AcceptedUnits>0&&!_request.Undo.SuppressPublication&&!_request.Undo.Invalid&&_request.Undo.Count!=0)
         {
             activate(nativeRequest with{Items=Array.Empty<SmartInsertItem>()});
 
@@ -404,7 +404,7 @@ internal sealed partial class ClosedInsertOperation
             // Undo publication is independent of already committed receipts.
             // Even if it fails, each physical receiving grid still gets queued.
             InsertUndo? routedUndo=null;
-            if(!request.Undo.Invalid&&request.Undo.Count!=0)
+            if(!request.Undo.SuppressPublication&&!request.Undo.Invalid&&request.Undo.Count!=0)
             {
                 try
                 {
@@ -417,7 +417,12 @@ internal sealed partial class ClosedInsertOperation
             foreach(var receipt in route.Receiving)
             {
                 if(receipt.Value)PostInsertArrange.RoomMakingQueued(receipt.Key);
-                else PostInsertArrange.RoutedReceipt(receipt.Key,request.Lifecycle,routedUndo);
+                else PostInsertArrange.RoutedReceipt(receipt.Key,request.Lifecycle,routedUndo,request.Undo.SuppressPublication);
+            }
+            if(request.Undo.SuppressPublication)
+            {
+                SmartInsertFeedback.OutputReceipt(route.AcceptedUnits,request.Feedback?.RequestedUnits??route.Request.Items.Sum(x=>(long)x.Amount));
+                return;
             }
             if(!completed)return;
             if(route.CrossPageChanges is {Length:>0} moves)
@@ -441,7 +446,9 @@ internal sealed partial class ClosedInsertOperation
         if(!completed)return;
         SmartInsertFeedback.Cancel(request.Feedback);
         route.Timing.Prompt="native-failure";
-        FacilityDropNotice.For(route.Request.Items[0].Item,request.ClosedScope!.Owner).ShowFailure();
+        if(!FacilityDropNotice.For(route.Request.Items[0].Item,request.ClosedScope!.Owner).ShowFailure())
+            SmartInsertFeedback.NativeFacilityFailure(GameLanguage.Chinese?"放不下：没有通过原版检查的可用位置。":
+                GameLanguage.Russian?"Нет свободного места, которое допускает игра.":"No valid placement passed the game's checks.");
 
     }
 }

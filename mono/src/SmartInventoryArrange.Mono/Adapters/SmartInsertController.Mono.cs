@@ -34,13 +34,14 @@ internal static class SmartInsertController
         return request with{Epoch=Epoch};
     }
     internal static string LastOutcome {get;private set;}="";
-    internal static void Cancel(string reason="explicit-cancel",bool keepFeedback=false)
+    internal static void Cancel(string reason="explicit-cancel",bool keepFeedback=false,bool silent=false)
     {
         if(PendingCount==0&&!Busy)return;
         var pending=_pending;_cancelReason=reason;Interlocked.Increment(ref _epoch);_pending=null;
         if(!keepFeedback)SmartInsertFeedback.Cancel();
-        if(pending!=null)LogQueuedCancellation(pending,reason);
-        while(Routes.Count!=0)LogQueuedCancellation(Routes.Dequeue(),reason);
+        if(!silent&&pending!=null)LogQueuedCancellation(pending,reason);
+        if(silent)Routes.Clear();
+        else while(Routes.Count!=0)LogQueuedCancellation(Routes.Dequeue(),reason);
     }
     private static void LogQueuedCancellation(SmartInsertRequest request,string reason)
     {
@@ -49,9 +50,9 @@ internal static class SmartInsertController
         LastOutcome="cancelled";var error=new SortErrorRecord(source:"smart-insert"){Stage="smart-insert-queued"};
         SmartInsertFeedback.Cancel(request.Feedback);
         error.Write(new OperationCanceledException(reason),warning:true,category:"cancelled");
-        MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage=queued, requested={request.Items.Length}, inventory={NativeIdentity.Of(request.Target.Inventory)}, reason={OneLine(reason)}");
+        MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage=queued, requested={request.Items.Length}, inventory={NativeIdentity.Of(request.Target.Inventory)}, operation={(request.ContentRoute==null?"make-room":"route")}, reason={OneLine(reason)}, partialDrag={request.Items.Any(i=>i.ExplicitPartial)}");
     }
-    internal static SmartInsertRequest? Capture(GameGridInventory target,IReadOnlyList<(GameItem Item,int Amount)> items,ClosedInsertScope? closed=null,bool selectPage=false)
+    internal static SmartInsertRequest? Capture(GameGridInventory target,IReadOnlyList<(GameItem Item,int Amount)> items,ClosedInsertScope? closed=null,bool selectPage=false,System.Action<string>? reject=null)
     {
         NativeIdentity.AssertMainThread();
         if(!(selectPage?SettingsRuntime.RouteByContents:SettingsRuntime.AutoInsert)||!SmartArrangeMod.Lifecycle.Enabled||items.Count==0||items.Count>256||
@@ -66,8 +67,11 @@ internal static class SmartInsertController
         foreach(var (item,amount) in items)
         {
             if(item==null||!seen.Add(item)||item.parentInventory is not GameGridInventory source||ReferenceEquals(source,target)||closed?.Pages.Any(p=>ReferenceEquals(p.Grid,source))==true||
-                ExpandedStorageHost.Is(item)||!item.MayRemove()||
-                !(closed==null?target.MayHaveValidInventorySlot(item):closed.NativeOrder.Any(p=>p.Grid.MayHaveValidInventorySlot(item))))continue;
+                ExpandedStorageHost.Is(item)){reject?.Invoke("source-identity-or-target");continue;}
+            if(!item.MayRemove()){reject?.Invoke("source-removal-denied");continue;}
+            if(!(closed==null?target.MayHaveValidInventorySlot(item):closed.NativeOrder.Any(p=>p.Grid.MayHaveValidInventorySlot(item))))
+            {reject?.Invoke("page-admission");continue;}
+            bool output=selectPage&&BatchInventoryPolicy.IsOutputArea(source);
             var sourceId=NativeIdentity.Of(source);
             if(!sourceWindows.TryGetValue(sourceId,out var sourceWindow))
             {
@@ -75,19 +79,22 @@ internal static class SmartInsertController
                 // The source never gets sorted by this transaction. A showcase
                 // can allow taking an item even when it cannot be sorted.
                 if(sourceWindow!=null&&(BatchInventoryPolicy.IsMachineModuleArea(source)||
-                    (!BatchInventoryPolicy.IsShowcase(source)&&(!InventorySortHelper.MaySort(source)||!InventorySortHelper.CanSort(source)))))
+                    (!output&&!BatchInventoryPolicy.IsShowcase(source)&&(!InventorySortHelper.MaySort(source)||!InventorySortHelper.CanSort(source)))))
                     sourceWindow=null;
                 sourceWindows.Add(sourceId,sourceWindow);
             }
-            if(sourceWindow==null)continue;
-            int requested=Math.Min(amount,Math.Min(item.unitCount,item.MaxNumRemove()));if(requested<1)continue;
-            requests.Add(new(item,source,requested,item.unitCount,UndoInventory.Geometry(item.modifiedShape),"\u0001insert:"+item.identifier+"\u001f"+item.uniqueId.ToString("D10")+":"+requests.Count.ToString("D4"),sourceWindow));
+            if(sourceWindow==null){reject?.Invoke(windows.Any(t=>ReferenceEquals(t.Inventory,source))?"source-not-sortable-or-output":"source-closed");continue;}
+            int requested=Math.Min(amount,Math.Min(item.unitCount,item.MaxNumRemove()));
+            if(requested!=amount)reject?.Invoke($"partial-drag requested={amount} permitted={requested} count={item.unitCount}");
+            if(requested<1)continue;
+            requests.Add(new(item,source,requested,item.unitCount,UndoInventory.Geometry(item.modifiedShape),"\u0001insert:"+item.identifier+"\u001f"+item.uniqueId.ToString("D10")+":"+requests.Count.ToString("D4"),sourceWindow){OutputSource=output,ExplicitPartial=amount<item.unitCount});
         }
         if(requests.Count==0)return null;
-        return new(visible,requests.ToArray(),Volatile.Read(ref _epoch),SmartArrangeMod.Lifecycle.Generation,SettingsRuntime.DefaultOrientation,SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve),new()){ClosedScope=closed};
+        return new(visible,requests.ToArray(),Volatile.Read(ref _epoch),SmartArrangeMod.Lifecycle.Generation,SettingsRuntime.DefaultOrientation,SmartArrangeMod.ShouldKeepContainers(SettingsRuntime.ShortcutPreserve),new(){SuppressPublication=requests.Any(x=>x.OutputSource)}){ClosedScope=closed};
     }
     internal static void Queue(SmartInsertRequest request)
     {
+        if(!GameWork.AutomaticAllowed)return;
         if(!SettingsRuntime.AutoInsert){request.FacilityNotice?.ShowFailure();return;}
         // Original drag handlers have completed; retain only still-present leftovers.
         var items=request.Items.Where(i=>ReferenceEquals(i.Item.parentInventory,i.Source)&&i.Item.unitCount>0)
@@ -105,22 +112,26 @@ internal static class SmartInsertController
     }
     internal static void QueueContent(SmartInsertRequest request)
     {
-        string? reason=EligibilityFailure(request,checkDrag:false);
-        if(reason!=null){LogQueuedCancellation(request,reason);return;}
+        if(!GameWork.AutomaticAllowed)return;
+        request=RefreshQueuedOutput(request);
+        string? reason=EligibilityFailure(request,checkDrag:false,queued:true);
+        if(reason!=null){LogQueuedCancellation(request,reason);SmartInsertFeedback.ShowCancellationReason(reason);return;}
         Routes.Enqueue(request);
         PostInsertArrange.SuspendForRouting();
     }
 
     internal static void Tick()
     {
+        if(!GameWork.AutomaticAllowed)return;
         if(_worker?.IsCompleted==true&&!_running){if(_worker.IsFaulted)_ = _worker.Exception;_worker=null;}
         if(!SmartArrangeMod.Lifecycle.Enabled||!SettingsRuntime.AutoInsert&&!HasRoutingWork){Cancel("option-or-lifecycle-disabled");return;}
         if(Busy||PendingCount==0||SmartArrangeMod.Busy||ArrangeUndo.Running||ArrangeUndo.NativeSorting||OpenInventoryBatch.PendingCount>0)return;
         if(Routes.Count!=0&&DragInProgress)return;
         var request=Routes.Count!=0?Routes.Dequeue():_pending!;
         if(request.ContentRoute==null)_pending=null;
-        string? reason=EligibilityFailure(request);
-        if(reason!=null){LogQueuedCancellation(request,reason);return;}
+        request=RefreshQueuedOutput(request);
+        string? reason=EligibilityFailure(request,queued:true);
+        if(reason!=null){LogQueuedCancellation(request,reason);SmartInsertFeedback.ShowCancellationReason(reason);return;}
         _running=true;_activeRoute=request.ContentRoute;_runningRoute=_activeRoute!=null;
         if(_runningRoute)
             request=request with{Feedback=SmartInsertFeedback.Queue(request.Target,request.Lifecycle,request.Items.Sum(i=>(long)i.Amount),request.ClosedScope,routing:true)};
@@ -132,10 +143,26 @@ internal static class SmartInsertController
         });}
         catch(Exception ex){_running=false;_runningRoute=false;_activeRoute=null;request.ContentRoute?.Timing.Done("start-failed",request.Work);SmartInsertFeedback.Failed(request.Feedback,false);SortErrorRecord.External("smart-insert-start",ex);}
     }
+    private static SmartInsertRequest RefreshQueuedOutput(SmartInsertRequest r)
+    {
+        SmartInsertItem[]? refresh=null;
+        for(int index=0;index<r.Items.Length;index++)
+        {
+            var i=r.Items[index];
+            if(!i.OutputSource||!ReferenceEquals(i.Item.parentInventory,i.Source)||i.Item.uniqueId!=i.QueuedUniqueId||
+                i.Item.identifier!=i.QueuedIdentifier||!i.Item.MayRemove()||UndoInventory.Geometry(i.Item.modifiedShape)!=i.QueuedGeometry)continue;
+            int now=i.Item.unitCount;
+            int requested=now>i.ObservedCount&&!i.ExplicitPartial?now:i.Amount;
+            if(now==i.ObservedCount||now<requested||i.Item.MaxNumRemove()<requested)continue;
+            (refresh??=(SmartInsertItem[])r.Items.Clone())[index]=i with{ObservedCount=now,Amount=requested};
+        }
+        return refresh==null?r:r with{Items=refresh};
+    }
     private static bool Eligible(SmartInsertRequest r,bool committing=false)
         =>EligibilityFailure(r,committing)==null;
-    private static string? EligibilityFailure(SmartInsertRequest r,bool committing=false,bool checkDrag=true)
+    private static string? EligibilityFailure(SmartInsertRequest r,bool committing=false,bool checkDrag=true,bool queued=false)
     {
+        if(!GameWork.AutomaticAllowed)return "host-not-accepting-work";
         if(!StartupCompatibility.Available(CompatFeature.MakeRoom))return "compatibility-disabled";
         if(r.Epoch!=Volatile.Read(ref _epoch))return "request-invalidated: "+_cancelReason;
         if(!SmartArrangeMod.Lifecycle.IsCurrent(r.Lifecycle))return "lifecycle-changed";
@@ -160,10 +187,14 @@ internal static class SmartInsertController
         foreach(var i in r.Items)
         {
             string? field=(checkedSources==null||checkedSources.Add(i.Source))&&
-                !OpenInventories.Contains(i.SourceWindow,requireSortable:!committing&&!BatchInventoryPolicy.IsShowcase(i.Source))?"source-closed-or-rebound":committing?null:
-                r.ContentRoute!=null&&i.Item.uniqueId!=i.QueuedUniqueId?$"source-uniqueId expected={i.QueuedUniqueId} actual={i.Item.uniqueId}":
-                r.ContentRoute!=null&&i.Item.identifier!=i.QueuedIdentifier?$"source-identifier expected={i.QueuedIdentifier} actual={i.Item.identifier}":
+                !OpenInventories.Contains(i.SourceWindow,requireSortable:false)?"source-closed-or-rebound field=source-window":committing?null:
+                i.Item.uniqueId!=i.QueuedUniqueId?$"source-uniqueId expected={i.QueuedUniqueId} actual={i.Item.uniqueId}":
+                i.Item.identifier!=i.QueuedIdentifier?$"source-identifier expected={i.QueuedIdentifier} actual={i.Item.identifier}":
                 !ReferenceEquals(i.Item.parentInventory,i.Source)?$"source-parent expected={NativeIdentity.Of(i.Source)} actual={NativeIdentity.Of(i.Item.parentInventory)}":i.Item.unitCount!=i.ObservedCount?$"source-count expected={i.ObservedCount} actual={i.Item.unitCount}":
+                !i.Item.MayRemove()?"source-removal-denied field=may-remove":
+                queued&&i.Item.MaxNumRemove()<i.Amount?$"partial-drag requested={i.Amount} permitted={i.Item.MaxNumRemove()}":
+                !i.OutputSource&&!BatchInventoryPolicy.IsShowcase(i.Source)&&(!InventorySortHelper.MaySort(i.Source)||!InventorySortHelper.CanSort(i.Source))?"source-sortability-changed field=may-sort":
+                (queued&&(r.ClosedScope is {} legalScope?!legalScope.NativeOrder.Any(p=>p.Grid.MayHaveValidInventorySlot(i.Item)):!r.Target.Inventory.MayHaveValidInventorySlot(i.Item)))?"page-admission field=may-have-slot":
                 SourcePoseChanged(i);
             static string? SourcePoseChanged(SmartInsertItem item)
             {
@@ -429,11 +460,24 @@ internal static class SmartInsertController
             if(ex is OperationCanceledException)cancellation??=EligibilityFailure(request);
             if(cancellation!=null&&ex is OperationCanceledException)ex=new OperationCanceledException(cancellation,ex);
             error.Stage="smart-insert-"+stage+" rollback="+(transfer?.RollbackStatus??"not-started");
+            if(!GameWork.AutomaticAllowed&&ex is OperationCanceledException)
+            {
+                reported=true;
+                SmartInsertFeedback.Cancel(request.Feedback);
+                if(GameWork.Running&&content?.AcceptedUnits>0)ClosedInsertOperation.CompleteRouting(content,request,false);
+                return;
+            }
             error.Write(ex,warning:LastOutcome=="cancelled",category:LastOutcome);
-            if(LastOutcome=="cancelled")MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage={stage}, reason={OneLine(ex.Message)}");
+            if(LastOutcome=="cancelled")MonoLog.Msg($"SIA_INSERT_CANCEL id={error.Id}, stage={stage}, operation={(content==null?"make-room":"route")}, reason={OneLine(ex.Message)}, partialDrag={request.Items.Any(i=>i.ExplicitPartial)}");
             if(LastOutcome=="cancelled")
             {
-                SmartInsertFeedback.Cancelled(request.Feedback,content?.AcceptedUnits>0);
+                if(content?.AcceptedUnits>0||!request.Undo.SuppressPublication||!SmartInsertFeedback.HasSpecificCancellationReason(ex.Message))
+                    SmartInsertFeedback.Cancelled(request.Feedback,content?.AcceptedUnits>0);
+                else
+                {
+                    SmartInsertFeedback.Cancel(request.Feedback);
+                    SmartInsertFeedback.ShowCancellationReason(ex.Message);
+                }
                 if(content!=null)
                 {
                     content.Timing.CancelReason=ex.Message;
@@ -478,7 +522,7 @@ internal static class SmartInsertSingleDrop
         __state=null;
         try
         {
-            if(!__runOriginal||PageRouteGesture.Active!=null||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
+            if(!GameWork.AutomaticAllowed||!__runOriginal||PageRouteGesture.Active!=null||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
             bool enabled=SettingsRuntime.AutoInsert;
             if(enabled)SmartInsertController.Cancel("new-single-drop");
             if(__args.Length>0&&__args[0] is true||Item.GetValue(__instance) is not GameItem item)
@@ -508,10 +552,11 @@ internal static class SmartInsertSingleDrop
         if(__state==null||!__runOriginal)return;
         var request=__state.Request;
         if(ReferenceEquals(NativeInsertUndoCapture.Active,request))NativeInsertUndoCapture.Active=null;
+        if(!GameWork.Running)return;
         try
         {
             if(request!=null)SmartInsertController.Queue(request);
-            else __state.Preview?.ShowFailure();
+            else __state.Preview?.ShowFailure(onlyIfNativeUnchanged:true);
         }
         catch(Exception ex){InputRecovery.PatchFault("smart-insert-drop-complete",ex);}
     }
@@ -538,7 +583,7 @@ internal static class SmartInsertGroupDrop
         __state=null;
         try
         {
-            if(!__runOriginal||PageRouteGesture.Active!=null||!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
+            if(!GameWork.AutomaticAllowed||!__runOriginal||PageRouteGesture.Active!=null||!SettingsRuntime.AutoInsert||NativeInsertUndoCapture.Active!=null||!SmartArrangeMod.Lifecycle.Enabled)return;
             SmartInsertController.Cancel("new-group-drop");
             var items=((IEnumerable)Selected.GetValue(__instance)!).Cast<GameItem>().ToArray();
             if(items.Length==0||(bool)Precise.Invoke(null,null)!)return;
@@ -583,7 +628,7 @@ internal static class SmartInsertDragStart
     {
         try
         {
-            if(!__runOriginal||!SmartArrangeMod.Lifecycle.Enabled)return;
+            if(!GameWork.AutomaticAllowed||!__runOriginal)return;
             DropGestureLifetime.Clear();SmartInsertFeedback.ClearFacilityFailure();
             FixedPlacementController.Cancel();
             if(SettingsRuntime.RouteByContents)PostInsertArrange.SuspendForRouting();

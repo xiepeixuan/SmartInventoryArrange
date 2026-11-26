@@ -25,6 +25,7 @@ internal sealed class PageRouteGesture
     internal readonly PageRouteTiming Timing;
     internal readonly bool BatchRoom=SettingsRuntime.BatchPageRoom;
     internal bool WholeGestureClaimed;
+    private FacilityDropNotice? _preview;
     internal readonly bool UseNames=SettingsRuntime.ReferenceTabNames;
     internal readonly bool MakeRoom=SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages;
     internal readonly Dictionary<GameGridInventory,bool> Receiving=new();
@@ -56,28 +57,47 @@ internal sealed class PageRouteGesture
     {
         bool facility=ClosedInsertScope.IsFacilityCandidate(owner);
         if(owner.contentWindow?.childElement is not MachineryPanelRow||item.parentInventory is not GameGridInventory source||
-            item.slotPriorityFunc!=null||ReferenceEquals(item,owner)||item.MayTarget(owner)||owner.MayStack(item)||
-            !owner.MayHaveValidInventorySlot(item)||!OpenInventories.Contains(source,requireSortable:false))
+            item.slotPriorityFunc!=null||ReferenceEquals(item,owner)||item.MayTarget(owner)||owner.MayStack(item))
             return null;
         var scope=ClosedInsertScope.Capture(owner,null,facility);
         return scope!=null&&scope.Pages.Length>=2&&scope.Current(requireReady:true)?scope:null;
     }
-    private static bool CanClaim=>Active==null&&NativeInsertUndoCapture.Active==null&&SettingsRuntime.RouteByContents&&
+    private static bool CanClaim=>GameWork.AutomaticAllowed&&Active==null&&NativeInsertUndoCapture.Active==null&&SettingsRuntime.RouteByContents&&
         SmartArrangeMod.Lifecycle.Enabled&&Application.isFocused&&SettingsRuntime.Gui?.Model.IsOpen!=true&&
         SmartInsertController.CanQueueRoute&&StartupCompatibility.Available(CompatFeature.MakeRoom)&&
         !(SettingsRuntime.FixedPlacement&&InputRecovery.Read().Alt);
-    internal static bool CanDeferPreview(GameItem owner,GameItem item)=>CanClaim&&Scope(owner,item)!=null;
+    private static SmartInsertRequest? Preflight(GameItem? owner,IReadOnlyList<(GameItem Item,int Amount)> incoming,out string? reason)
+    {
+        reason=null;
+        if(owner==null||incoming.Count==0||incoming.Count>256||!CanClaim)return null;
+        var scope=Scope(owner,incoming[0].Item);
+        if(scope==null)return null;
+        if(incoming.Any(x=>x.Amount<=0||x.Item.slotPriorityFunc!=null||ReferenceEquals(x.Item,owner)||
+            x.Item.MayTarget(owner)||owner.MayStack(x.Item)))
+        {reason="partial-drag-or-unsupported-drag";return null;}
+        if(incoming.Any(x=>!owner.MayHaveValidInventorySlot(x.Item))){reason="page-admission";return null;}
+        string? detail=null;
+        var request=SmartInsertController.Capture(scope.NativeOrder[0].Grid,incoming,scope,selectPage:true,reject:r=>detail??=r);
+        if(request==null||request.Items.Length!=incoming.Count||request.Items.Where((x,i)=>x.Amount!=incoming[i].Amount).Any())
+        {reason=detail??"partial-drag";return null;}
+        return request;
+    }
+    internal static bool CanDeferPreview(GameItem owner,GameItem item,int amount)=>Preflight(owner,new[]{(item,amount)},out _)!=null;
     internal static PageRouteGesture? Begin(GameItem? owner,IReadOnlyList<(GameItem Item,int Amount)> incoming)
     {
-        if(owner==null||incoming.Count==0||incoming.Count>256||!CanClaim)return null;
         long timingStart=PageRouteTiming.Start();
-        var scope=Scope(owner,incoming[0].Item);
-        if(scope==null||incoming.Any(x=>x.Amount<=0||x.Item.slotPriorityFunc!=null||ReferenceEquals(x.Item,owner)||
-            x.Item.MayTarget(owner)||owner.MayStack(x.Item)||!owner.MayHaveValidInventorySlot(x.Item)))return null;
-        var request=SmartInsertController.Capture(scope.NativeOrder[0].Grid,incoming,scope,selectPage:true);
-        if(request==null||request.Items.Length!=incoming.Count||request.Items.Where((x,i)=>x.Amount!=incoming[i].Amount).Any())return null;
+        var request=Preflight(owner,incoming,out var reason);
+        if(request==null)
+        {
+            if(owner!=null&&reason!=null)
+            {
+                MonoLog.Msg($"SIA_INSERT_CANCEL stage=preflight operation=route reason={reason}");
+                if(incoming.Count==1)FacilityDropPreview.Remember(incoming[0].Item,owner,refresh:true);
+            }
+            return null;
+        }
         var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request),timingStart);
-        FacilityDropPreview.Clear();
+        gesture._preview=FacilityDropPreview.Take(incoming[0].Item,owner);
         Active=gesture;
         return gesture;
     }
@@ -88,12 +108,18 @@ internal sealed class PageRouteGesture
         if(!originalSucceeded||gesture.Intercepted.Count==0)
         {
             // A known target is only claimed after the exact original lookup ran.
+            if(originalSucceeded)gesture._preview?.ShowFailure(onlyIfNativeUnchanged:true);
             gesture.Timing.Done(originalSucceeded?"native-not-intercepted":"native-error",gesture.Request.Work);
             return;
         }
         gesture.WholeGestureClaimed=gesture.Intercepted.Count==gesture.Request.Items.Length;
         try{SmartInsertController.QueueContent(gesture.Request with{Items=gesture.Request.Items.Where(i=>gesture.Intercepted.Contains(i.Item)).ToArray()});}
-        catch(Exception ex){gesture.Timing.Done("queue-failed",gesture.Request.Work);InputRecovery.PatchFault("storage-routing-queue",ex);}
+        catch(Exception ex)
+        {
+            gesture.Timing.Done("queue-failed",gesture.Request.Work);
+            if(GameWork.AutomaticAllowed)SmartInsertFeedback.ShowCancellationReason("queue-failed");
+            InputRecovery.PatchFault("storage-routing-queue",ex);
+        }
     }
 }
 
@@ -109,13 +135,14 @@ internal static class PageRouteSingleDrop
     private static readonly System.Reflection.FieldInfo Owner=AccessTools.Field(typeof(ItemMouseDragHandler),"lastItem");
     private static readonly System.Reflection.FieldInfo Inventory=AccessTools.Field(typeof(ItemMouseDragHandler),"lastInventory");
     private static readonly System.Reflection.FieldInfo Amount=AccessTools.Field(typeof(ItemMouseDragHandler),"currentRemove");
+    internal static int Requested(ItemMouseDragHandler handler)=>Amount.GetValue(handler) is int amount?amount:0;
     [HarmonyPriority(Priority.First)]
     private static void Prefix(ItemMouseDragHandler __instance,bool __0,bool __runOriginal,out PageRouteGesture? __state)
     {
         __state=null;
         try
         {
-            if(!__runOriginal||__0||!SettingsRuntime.RouteByContents)return;
+            if(!GameWork.AutomaticAllowed||!__runOriginal||__0||!SettingsRuntime.RouteByContents)return;
             if(Inventory.GetValue(__instance)!=null||Item.GetValue(__instance) is not GameItem item||
                 Owner.GetValue(__instance) is not GameItem owner||Amount.GetValue(__instance) is not int amount)return;
             __state=PageRouteGesture.Begin(owner,new[]{(item,amount)});
@@ -146,7 +173,7 @@ internal static class PageRouteGroupDrop
         __state=null;
         try
         {
-            if(!__runOriginal||!SettingsRuntime.RouteByContents)return;
+            if(!GameWork.AutomaticAllowed||!__runOriginal||!SettingsRuntime.RouteByContents)return;
             if((bool)Precise.Invoke(null,null)!)return;
             var owner=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
             if(owner==null)return;
@@ -176,7 +203,7 @@ internal static class PageRouteNativeSlot
     {
         try
         {
-            if(PageRouteGesture.Active is not {} g||g.Frame!=Time.frameCount||!Application.isFocused||
+            if(!GameWork.AutomaticAllowed||PageRouteGesture.Active is not {} g||g.Frame!=Time.frameCount||!Application.isFocused||
                 !SmartArrangeMod.Lifecycle.IsCurrent(g.Request.Lifecycle)||!SmartInsertController.RequestCurrent(g.Request.Epoch)||
                 !SettingsRuntime.RouteByContents||!SmartInsertController.CanQueueRoute||
                 !ReferenceEquals(__instance,g.Request.ClosedScope?.Owner)||!g.Request.Items.Any(i=>ReferenceEquals(i.Item,__0)))return true;
