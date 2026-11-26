@@ -49,7 +49,7 @@ internal static class ArrangeFeedback
         if(!SettingsRuntime.ShowArrangeNotifications){ClearOverlay();return;}
         SetNotice(cn,en,false);
     }
-    internal static void UndoRejected(string cn,string en)=>SetNotice(cn,en,true);
+    internal static void UndoRejected(string cn,string en,string ru=""){SetNotice(cn,en,true);_noticeRu=ru;}
     internal static void PlacementNotice(string cn,string en){SetNotice(cn,en,false);_placementNotice=true;}
     internal static void CompatibilityNotice(string cn,string en,string ru)
     {SetNotice(cn,en,false);_noticeRu=ru;_placementNotice=true;_until=Stopwatch.GetTimestamp()+6*Stopwatch.Frequency;}

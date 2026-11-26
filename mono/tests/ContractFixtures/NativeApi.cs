@@ -106,7 +106,7 @@ namespace Il2Cpp {
   bool Overlap(GridShape a,GridShape b)=>a.Cells.Any(c=>b.Get(a.minX+c.X,a.minY+c.Y)!=0);
   public bool CheckShapePlacement(GameItem i,GridShape s,System.Collections.Generic.List<GameItem> ignored){ShapeChecks++;OnShapeCheck?.Invoke();LastIgnored=ignored.ToList();return s.Cells.All(c=>inventoryShape.Get(s.minX+c.X,s.minY+c.Y)==0)&&!childItems.Any(j=>j!=i&&!ignored.Contains(j)&&Overlap(s,j.modifiedShape));}
   public bool CheckInventorySlotStillValid(GameItem i,GridShape s,TagSystem state){SlotChecks++;OnSlotCheck?.Invoke();return !RejectSlot&&!childItems.Any(j=>j!=i&&Overlap(s,j.modifiedShape));}
-  public void Validate(){Validations++;var callback=OnValidate;OnValidate=null;callback?.Invoke();}public void ForceRecomputeDynamicBackground(){}
+  public void Validate(){Validations++;var callback=OnValidate;OnValidate=null;callback?.Invoke();}public int Recomputes;public void ForceRecomputeDynamicBackground(){Recomputes++;}
  }
  public static class InventorySortHelper {
   private static readonly Dictionary<GameGridInventory,List<(GameItem item,GridShape shape)>> undoSnapshots=new();

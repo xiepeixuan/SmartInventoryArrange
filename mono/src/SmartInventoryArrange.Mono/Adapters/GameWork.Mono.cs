@@ -131,14 +131,15 @@ internal static class GameWork
         _probeFrame=Time.frameCount+120;
         try
         {
-            if(ModHelper.StartCoroutine(MonoDiagnostics.ModId,Probe())==null||
+            bool entered=false;
+            if((ModHelper.StartCoroutine(MonoDiagnostics.ModId,Probe(()=>entered=true))==null&&!entered)||
                 !ModHelper.RunInBackground(MonoDiagnostics.ModId,ProbeBackground,null))return;
             _suspended=false;
             MonoLog.Msg("SIA_HOST_RECOVERED");
         }
         catch(Exception){/* Keep the episode paused; do not repeat an error each probe. */}
     }
-    private static IEnumerator Probe(){yield return null;}
+    private static IEnumerator Probe(Action entered){entered();yield return null;}
     private static void ProbeBackground(CancellationToken token){}
     internal sealed class HostRejected : OperationCanceledException
     {internal HostRejected():base("Game scheduler not accepting SIA work."){}}
@@ -218,7 +219,8 @@ internal static class GameWork
         try
         {
             if(!AutomaticAllowed){owned.Dispose();return false;}
-            if(ModHelper.StartCoroutine(MonoDiagnostics.ModId,owned)!=null)return true;
+            // Unity can finish the iterator during StartCoroutine and return no handle.
+            if(ModHelper.StartCoroutine(MonoDiagnostics.ModId,owned)!=null||owned.Entered)return true;
             Rejected("StartCoroutine:null");
             owned.Dispose();
             return false;
@@ -267,6 +269,7 @@ internal static class GameWork
         private bool _entered,_expectsFrame=true;
         internal OwnedRoutine(IEnumerator routine,Action? unstarted){_routine=routine;_unstarted=unstarted;}
         internal CancellationToken Token=>_stop.Token;
+        internal bool Entered=>_entered;
         internal bool MissedFrameProgress=>_expectsFrame&&Time.frameCount-_lastAdvance>MissedFrames;
         private object? _current;
         public object Current=>_current!;

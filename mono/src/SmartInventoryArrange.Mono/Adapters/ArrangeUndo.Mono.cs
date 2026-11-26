@@ -57,17 +57,40 @@ internal sealed class UndoInventory
             NativeRules.IsAnchored(o.item),Types(o.item),o.shape,Geometry(o.shape))).ToArray();
         return Finish(inventory,before);
     }
+    internal sealed class Refused(GameItem item,string identifier,string change) : InvalidOperationException
+    {
+        internal void Report()
+        {
+            string displayName=identifier;
+            try{if(item.GetDisplayName(false) is {Length:>0} name)displayName=name;}
+            catch(Exception){/* A removed item may no longer have a readable display name. */}
+            MonoLog.Warning($"SIA_UNDO_REFUSED item={identifier.Replace('\r',' ').Replace('\n',' ')} change={change}");
+            ArrangeFeedback.UndoRejected($"无法撤销：整理后「{displayName}」有变化，为避免打乱物品，已取消这次撤销。",
+                $"Cannot undo: “{displayName}” changed after sorting. Undo was cancelled to avoid disturbing items.",
+                $"Отмена невозможна: предмет «{displayName}» изменился после сортировки. Отмена прервана, чтобы не нарушить расположение предметов.");
+        }
+    }
     internal void AssertCurrent()
     {
-        if(Geometry(Inventory.inventoryShape)!=_container||Inventory.childItems.Count!=After.Length)
-            throw new InvalidOperationException("Undo rejected: container geometry or membership changed.");
+        if(Geometry(Inventory.inventoryShape)!=_container)
+            throw new InvalidOperationException("Undo rejected: container geometry changed.");
         var members=new HashSet<GameItem>(Inventory.childItems);
         foreach(var e in After)
-            if(!members.Remove(e.Item)||!ReferenceEquals(e.Item.parentInventory,Inventory)||
-                e.Item.identifier!=e.Identifier||e.Item.uniqueId!=e.UniqueId||e.Item.unitCount!=e.Count||
-                e.Item.modifiedShape==null||Geometry(e.Item.modifiedShape)!=e.Geometry||
-                NativeRules.IsAnchored(e.Item)!=e.Anchored||Types(e.Item)!=e.Types)
-                throw new InvalidOperationException("Undo rejected: item membership, pose, count, lock or type changed: "+e.Identifier);
+        {
+            if(!members.Remove(e.Item)||!ReferenceEquals(e.Item.parentInventory,Inventory)||e.Item.uniqueId!=e.UniqueId)
+                throw new Refused(e.Item,e.Identifier,"membership");
+            if(e.Item.modifiedShape==null||Geometry(e.Item.modifiedShape)!=e.Geometry)
+                throw new Refused(e.Item,e.Identifier,"pose");
+            if(e.Item.unitCount!=e.Count)throw new Refused(e.Item,e.Identifier,"count");
+            if(NativeRules.IsAnchored(e.Item)!=e.Anchored)throw new Refused(e.Item,e.Identifier,"lock");
+            if(e.Item.identifier!=e.Identifier||Types(e.Item)!=e.Types)throw new Refused(e.Item,e.Identifier,"type");
+        }
+        if(members.Count!=0)
+        {
+            var extra=Inventory.childItems.First(members.Contains);
+            if(extra==null)throw new InvalidOperationException("Undo rejected: unidentified inventory member.");
+            throw new Refused(extra,extra.identifier,"membership");
+        }
         if(!InventorySortHelper.CanSort(Inventory))throw new InvalidOperationException("Undo rejected: native inventory eligibility changed.");
     }
     internal IEnumerable<int> Precheck()
@@ -273,6 +296,7 @@ internal static class ArrangeUndo
                 // Discard the entire stale group; never resurrect the native undo
                 // snapshot which predates this mod operation.
                 Remove(group);
+                if(!staged&&ex is UndoInventory.Refused refused){refused.Report();return;}
                 var error=new InvalidOperationException("Undo rejected/failed; rollback="+rollback,ex);
                 new SortErrorRecord(source:"undo"){Stage="undo"}.Write(error,recovery:recovery);
                 ArrangeFeedback.Notice("本次撤销未完成，请查看日志。","Undo did not complete; see the log.");

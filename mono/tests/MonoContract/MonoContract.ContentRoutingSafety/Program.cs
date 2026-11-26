@@ -121,6 +121,191 @@ public static class ContentRoutingChecks
                 }
             }
 
+            if(Environment.GetEnvironmentVariable("SIA_SYNCHRONOUS_HOST")=="1")
+            {
+                // The real scheduler calls MoveNext inline; only a yielding iterator gets queued.
+                int ended=0,started=0;
+                object? Inline(IEnumerator routine)
+                {
+                    started++;
+                    if(routine.MoveNext())return MelonCoroutines.Start(routine);
+                    ended++;return null;
+                }
+                ModHelper.InterceptBackground=work=>{work(CancellationToken.None);return true;};
+                void CheckHost(string path)
+                {
+                    GameWork.TickHost();
+                    Need(GameWork.AutomaticAllowed&&!MelonLogger.Lines.Any(l=>l.Contains("SIA_HOST_REJECTED")||l.Contains("SIA_SORT_ERROR"))&&
+                        !ArrangeFeedback.OverlayText(SmartInsertFeedback.Now).Contains("temporarily stopped SIA"),path+" no false rejection, pause, error or prompt");
+                }
+                void FirstStep(string name,Action scenario)
+                {
+                    // JIT can exhaust the normal capture slice on the first run. Retain the
+                    // actual frame budget rather than stubbing it; repeat with fresh fixtures.
+                    for(int attempt=0;attempt<15;attempt++)
+                    {
+                        int before=ended, calls=started;
+                        scenario();
+                        Need(started==calls+1,name+" schedules exactly one job");
+                        CheckHost(name);
+                        if(ended>before){Console.WriteLine("INLINE_FIRST_STEP PASS "+name);return;}
+                    }
+                    Need(false,name+" never completed in its first MoveNext");
+                }
+                ModHelper.InterceptCoroutine=Inline;
+                FirstStep("manual-arrange-cancel-before-capture",()=>
+                {
+                    var b=Setup();b.Source.Add(Item("arrange_subject","MATERIAL",5,4));
+                    int eligible=0;string initial=Snapshot(b);
+                    SmartArrangeMod.Run(b.Source,stillEligible:()=>++eligible==1);
+                    DrainJobs();
+                    Need(!SmartArrangeMod.Busy&&b.Source.Validations==0&&Snapshot(b)==initial&&
+                        ArrangeFeedback.CurrentNotice?.Outcome==ArrangeOutcome.Cancelled,"manual early cancellation is read-only");
+                });
+                FirstStep("post-insert-cancel-before-capture",()=>
+                {
+                    var b=Setup();b.Source.Add(Item("post_insert_subject","FOOD",5,4));
+                    SettingsRuntime.SetArrangeAfterInsert(true);
+                    var job=new PostInsertArrange.Job(b.Source,b.Source.GetParentItem(),SmartArrangeMod.Lifecycle.Generation);
+                    ModHelper.InterceptCoroutine=routine=>{job.Cancel();return Inline(routine);};
+                    string initial=Snapshot(b);
+                    SmartArrangeMod.RunAfterInsert(job,new());DrainJobs();
+                    ModHelper.InterceptCoroutine=Inline;
+                    Need(job.Finished&&job.Outcome==ArrangeOutcome.Cancelled&&b.Source.Validations==0&&Snapshot(b)==initial,"automatic early cancellation is complete and read-only");
+                    job.DisposeCompleted();
+                });
+                foreach(bool automatic in new[]{false,true})
+                {
+                    var b=Setup();b.Source.Add(Item("arrange_subject","MATERIAL",5,4));
+                    var initial=Snapshot(b);int start=started;
+                    if(automatic)
+                    {
+                        SettingsRuntime.SetArrangeAfterInsert(true);
+                        var job=new PostInsertArrange.Job(b.Source,b.Source.GetParentItem(),SmartArrangeMod.Lifecycle.Generation);
+                        SmartArrangeMod.RunAfterInsert(job,new());DrainJobs();
+                        Need(job.Finished&&job.Outcome==ArrangeOutcome.Applied,"automatic result published");
+                        job.DisposeCompleted();
+                    }
+                    else {SmartArrangeMod.Run(b.Source);DrainJobs();}
+                    Need(started==start+1&&!SmartArrangeMod.Busy&&b.Source.Validations>0&&b.Source.Recomputes==b.Source.Validations&&
+                        Snapshot(b)!=initial,"yielding arrangement completes and refreshes, automatic="+automatic);
+                    CheckHost("yielding arrangement");
+                }
+                FirstStep("open-room-making-stack",()=>
+                {
+                    var b=Setup();var target=b.Pages[0];
+                    WindowsHandler.current!.visibleWindows.Add(new PixelWindow{Visible=true,childElement=target});
+                    SettingsRuntime.SetAutoInsert(true);
+                    var donor=Item("stack","MATERIAL",units:2);donor.StackLimit=10;b.Source.Add(donor);
+                    var receiver=Item("stack","MATERIAL",units:2);receiver.StackLimit=10;target.Add(receiver);
+                    var request=SmartInsertController.Capture(target,new[]{((GameItem)donor,2)});
+                    Need(request!=null,"room-making request");
+                    SmartInsertController.Queue(request!);RunPending();SmartInsertController.Tick();
+                    Need(receiver.unitCount==4&&donor.unitCount==0&&!SmartInsertController.Busy&&SmartInsertController.PendingCount==0,"stack received once, no repeat");
+                });
+                typeof(SmartArrangeMonoMod).GetMethod("StartPrewarm",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(mod,null);
+                Need(SmartArrangeMonoMod.BatchRoutingReady,"production planning prewarm ready");
+                foreach(bool experimental in new[]{false,true})
+                FirstStep("page-routing-experiment-"+experimental,()=>
+                {
+                    var b=Setup(facility:!experimental,count:2);
+                    SettingsRuntime.SetBatchPageRoom(experimental);
+                    var donor=Item("fruit","FOOD");b.Source.Add(donor);b.Pages[1].Add(Item("fruit","FOOD"));
+                    int callbacks=0;b.Pages[1].AfterAccept=_=>callbacks++;
+                    Drop(b,donor);RunPending();SmartInsertController.Tick();
+                    Need(Landed(b,donor)==2&&Receipts.Count(x=>ReferenceEquals(x.Item,donor))==1&&!SmartInsertController.Busy&&
+                        SmartInsertController.PendingCount==0&&callbacks==1,"route receives once and the native refresh callback runs once");
+                    SettingsRuntime.SetBatchPageRoom(false);
+                });
+                foreach(bool altCancelled in new[]{true,false})
+                {
+                    Action scenario=()=>
+                    {
+                        var b=Setup();SettingsRuntime.SetFixedPlacement(true);
+                        var item=Item("alt_subject","MATERIAL",1,1);b.Source.Add(item);
+                        EmporiumEntry.Instance=new(){invElement=b.Source};
+                        var target=GridShape.Rect(1,1,2,1);
+                        var initial=Snapshot(b);
+                        if(altCancelled)ModHelper.InterceptCoroutine=routine=>{FixedPlacementController.Cancel();return Inline(routine);};
+                        FixedPlacementController.Start(FixedPlacementController.Capture(b.Source,item,target,1,new()));DrainJobs();
+                        ModHelper.InterceptCoroutine=Inline;
+                        Need(!FixedPlacementController.Busy&&(altCancelled?
+                            Snapshot(b)==initial&&b.Source.Validations==0:
+                            UndoInventory.Geometry(item.modifiedShape)==UndoInventory.Geometry(target)&&
+                            b.Source.Validations>0&&b.Source.Recomputes==b.Source.Validations),"Alt result and refresh, cancelled="+altCancelled);
+                    };
+                    if(altCancelled)FirstStep("alt-cancel-before-capture",scenario);
+                    else {int start=started;scenario();Need(started==start+1,"Alt schedules once");CheckHost("yielding Alt");}
+                }
+                FirstStep("arrange-undo",()=>
+                {
+                    var b=Setup();var item=Item("bottled_water","WATER",1,1);b.Source.Add(item);
+                    var initial=UndoInventory.Capture(b.Source);
+                    item.modifiedShape=GridShape.Rect(1,1,2,1);
+                    ArrangeUndo.Remember(UndoInventory.Finish(b.Source,initial));
+                    Need(ArrangeUndo.StartLatest(),"completed undo still reports accepted");DrainJobs();
+                    Need(!ArrangeUndo.StartLatest()&&item.modifiedShape.minX==1&&b.Source.Validations==1&&b.Source.Recomputes==1,
+                        "undo restored once, validate and background exactly once, journal consumed");
+                });
+                FirstStep("insertion-undo",()=>
+                {
+                    ModHelper.InterceptCoroutine=null;
+                    var b=Setup();var item=Item("fruit","FOOD");b.Source.Add(item);
+                    b.Pages[1].Add(Item("fruit","FOOD"));var initial=Snapshot(b);
+                    Drop(b,item);RunPending();
+                    Need(Landed(b,item)==2,"routed receipt can be undone");
+                    ModHelper.InterceptCoroutine=Inline;
+                    Need(ArrangeUndo.StartLatest(),"synchronous insertion undo is accepted");DrainJobs();
+                    Need(Snapshot(b)==initial&&b.Pages[1].Validations>0&&b.Pages[1].Recomputes>0&&!ArrangeUndo.StartLatest(),
+                        "restore source/target once and consume insertion journal");
+                    // Count only the explicit synchronous undo (the default fixture scheduled the drop).
+                });
+                foreach(string change in new[]{"membership","added-member","pose","count","lock","type"})
+                {
+                    var b=Setup();var item=Item("bottled_water","WATER",1,1);item.Name="Bottled Water (localized)";b.Source.Add(item);
+                    var initial=UndoInventory.Capture(b.Source);
+                    item.modifiedShape=GridShape.Rect(1,1,2,1);
+                    ArrangeUndo.Remember(UndoInventory.Finish(b.Source,initial));
+                    switch(change)
+                    {
+                        case "membership": b.Source.childItems.Remove(item);break;
+                        case "added-member": b.Source.Add(Item("extra_item","WATER",3,1));break;
+                        case "pose": item.modifiedShape.minX=3;break;
+                        case "count": item.unitCount++;break;
+                        case "lock": item.Pinned=true;break;
+                        case "type": item.itemTypes.Add("DRINK");break;
+                    }
+                    string movedId=change=="added-member"?"extra_item":"bottled_water",reason=change=="added-member"?"membership":change;
+                    var staleBefore=Snapshot(b);
+                    Need(ArrangeUndo.StartLatest(),"stale journal consumed by coroutine");DrainJobs();
+                    Need(MelonLogger.Lines.Count(l=>l=="SIA_UNDO_REFUSED item="+movedId+" change="+reason)==1&&
+                        Snapshot(b)==staleBefore&&b.Source.Validations==0&&b.Source.Recomputes==0&&!ArrangeUndo.StartLatest(),change+" refusal is read-only, logs once and consumes stale journal");
+                    foreach(var (locale,messagePart) in new[]{("zh-Hans","无法撤销"),("en","Cannot undo"),("ru","Отмена невозможна")})
+                    {
+                        LocHelper.Code=locale;GameLanguage.Refresh();
+                        var feedback=ArrangeFeedback.OverlayText(SmartInsertFeedback.Now);
+                        Need(feedback.Contains(messagePart)&&(change=="added-member"||feedback.Contains("Bottled Water (localized)")),change+" locale "+locale);
+                    }
+                    LocHelper.Code="en";GameLanguage.Refresh();CheckHost(change);
+                }
+                Setup();
+                int unstarted=0;
+                IEnumerator Immediate(){yield break;}
+                ModHelper.InterceptCoroutine=_=>null;
+                Need(!GameWork.StartCoroutine(Immediate(),()=>unstarted++)&&unstarted==1&&!GameWork.AutomaticAllowed&&
+                    MelonLogger.Lines.Count(l=>l.Contains("SIA_HOST_REJECTED"))==1,"never entered still rejects and releases once");
+                GameWork.TickHost();
+                Need(ArrangeFeedback.OverlayText(SmartInsertFeedback.Now).Contains("temporarily stopped SIA"),"genuine rejection shows notice");
+                Time.frameCount+=121;GameWork.TickHost();
+                Need(!GameWork.AutomaticAllowed,"probe with no entry cannot clear suspension");
+                ModHelper.InterceptCoroutine=probe=>{while(probe.MoveNext()){}return null;};
+                Time.frameCount+=121;GameWork.TickHost();
+                Need(GameWork.AutomaticAllowed&&MelonLogger.Lines.Count(l=>l.Contains("SIA_HOST_RECOVERED"))==1,"probe entry with no handle can clear suspension after successful background probe");
+                Console.WriteLine($"SYNCHRONOUS_HOST PASS checks={checks}");
+                return 0;
+            }
+
+
             if(Environment.GetEnvironmentVariable("SIA_OUTPUT_HOST_RECOVERY")=="1")
             {
                 System.Collections.IEnumerator Throws()

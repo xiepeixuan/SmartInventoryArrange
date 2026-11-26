@@ -1,4 +1,4 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.75
+智能仓库排列 / Smart Inventory Arrange — 3.17.76
 调整：读取标签页名字时，具体物品名优先；通用品类名不会盖过中性页或同类页里已有的同种物品。
 Tab names: exact item names take precedence; a category title no longer beats a neutral or matching tab that already contains the same item.
 
