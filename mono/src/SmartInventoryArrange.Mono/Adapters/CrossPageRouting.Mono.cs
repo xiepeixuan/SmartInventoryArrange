@@ -317,6 +317,14 @@ internal sealed partial class ClosedInsertOperation
                 }
             }
             if(bestMoveCount<0||fixedRevision!=FixedRules.Revision||board.Exhausted)yield break;
+            if(names!=null)
+                foreach(var (landing,_) in legacy)
+                {
+                    if(!board.Charge(8_000))yield break;
+                    int i=ids[landing.Incoming.Item.Item],j=0;
+                    for(;j<n&&bestDrops[j].Item!=i;j++){}
+                    if(j==n||!KeepsNameTier(names,actors[i].Item,actors[i].Tags,landing.Page.Target,physical[bestDrops[j].To]))yield break;
+                }
             var moves=bestMoves.Take(bestMoveCount).Select(Build).ToArray();var arrivals=bestDrops.Take(n).Select(Build).ToArray();
             var snapshots=moves.Concat(arrivals).SelectMany(m=>new[]{m.From,m.To}).Distinct().Select(g=>new InsertInventorySnapshot(g)).ToArray();
             foreach(var snapshot in snapshots)

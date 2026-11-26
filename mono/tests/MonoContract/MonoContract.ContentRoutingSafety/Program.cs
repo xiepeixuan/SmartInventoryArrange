@@ -422,6 +422,67 @@ public static class ContentRoutingChecks
                 }
             }
 
+            if(Environment.GetEnvironmentVariable("SIA_NAME_RANK_MATRIX") is {} matrixPath)
+            {
+                bool compareOlder=Environment.GetEnvironmentVariable("SIA_NAME_RANK_BASELINE")=="1";
+                var settings=typeof(SmartArrangeMonoMod).GetMethod("StartPrewarm",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                ModHelper.InterceptBackground=work=>{work(default);return true;};
+                settings.Invoke(mod,null);
+                Need(SmartArrangeMonoMod.BatchRoutingReady,"production experimental prewarm ready");
+                const string needle="black_injector",fruit="nutrifruit",med="MEDICAL_TOOL",foodTag="FOOD";
+                var dictionary=NamedTabCatalog.Default;
+                var literal=new NamedTabCatalog(new StringReader("item\tblack_injector\tfixture\tzh\t针管"));
+                var scenarios=new[]{
+                    ("neutral-default",needle,med,"标签页1","医疗",1,"S+ > T2"),
+                    ("neutral-unknown",needle,med,"随意命名x","医疗",1,"S+ > T2"),
+                    ("fallback-existing",fruit,foodTag,"杂物","食物",2,"T2 > S− (fallback)"),
+                    ("category-existing",fruit,foodTag,"食物2","食物",1,"S+ > T2"),
+                    ("conflicting-existing",needle,med,"食物","医疗",2,"T2 > S− (other category)"),
+                    ("foreign-specific",needle,med,"免疫宁注射器","医疗",2,"T2 > S− (other item)"),
+                    ("specific-over-neutral",needle,med,"标签页1","赛纳普斯注射器",2,"T1 > S+"),
+                    ("specific-over-compatible",needle,med,"医疗","赛纳普斯注射器",2,"T1 > S+"),
+                    ("compatible-vs-native",fruit,foodTag,"食物2","随意命名x",1,"S+ ties use native order")
+                };
+                string[] frozenTitles={"吃喝","枪库","药柜2","配件","弹匣","武器库1","Potable water","medkits","обоймы","Оружейка2","Misc7","食物2","Raw stock","軍火","饮用水","工具柜"};
+                File.WriteAllLines(Path.Combine(Path.GetDirectoryName(matrixPath)!,"rank-captions.jsonl"),
+                    frozenTitles.Select(caption=>{var name=dictionary.Parse(caption);return JsonConvert.SerializeObject(new{caption,name.Items,name.Tags,name.Fallback});}));
+                using var writer=new StreamWriter(matrixPath);
+                foreach(var (key,id,tag,stockTitle,blankTitle,goldTab,tier) in scenarios)
+                {
+                    if(!compareOlder)
+                    {
+                        var stockIndex=new PageContentIndex();stockIndex.Add(id,1,1,new[]{tag});
+                        var boardIndex=new[]{(1,stockIndex),(2,new PageContentIndex())};
+                        var titles=new Dictionary<int,NamedTabCatalog.Name>{{1,dictionary.Parse(stockTitle)},{2,dictionary.Parse(blankTitle)}};
+                        Need(NamedTabPreference.Rank(id,new[]{tag},boardIndex,titles).First().Tab.Tab==goldTab,"unit tier "+key);
+                        if(id==needle)
+                        {
+                            titles[2]=literal.Parse("针管");
+                            Need(NamedTabPreference.Rank(id,new[]{tag},boardIndex,titles).First().Tab.Tab==2,"literal exact fixture 针管 is T1 "+key);
+                        }
+                    }
+                    foreach(bool exp in new[]{false,true})
+                    foreach(bool names in new[]{false,true})
+                    foreach(bool facility in new[]{false,true})
+                    {
+                        serial=200_000;var board=Setup(facility:facility,count:2,w:6,h:4);
+                        SettingsRuntime.SetBatchPageRoom(exp);SettingsRuntime.SetReferenceTabNames(names);
+                        board.Tabs.SetCaption(0,stockTitle);board.Tabs.SetCaption(1,blankTitle);
+                        var stock=Item(id,tag,4,2);board.Pages[0].Add(stock);
+                        var incoming=Item(id,tag);board.Source.Add(incoming);
+                        var priorGrid=Snapshot(board);var priorPose=UndoInventory.Geometry(stock.modifiedShape);
+                        Drop(board,incoming);RunPending();int landed=Landed(board,incoming);
+                        int want=names?goldTab:1;
+                        if(!compareOlder)Need(landed==want,"runtime "+key+" experiment="+exp+" names="+names+" facility="+facility+" goldTab "+want+" got "+landed);
+                        Need(landed!=0&&ReferenceEquals(stock.parentInventory,board.Pages[0])&&UndoInventory.Geometry(stock.modifiedShape)==priorPose,"full receipt without priorPose move "+key);
+                        bool undo=ArrangeUndo.StartLatest();DrainJobs();
+                        Need(undo&&Snapshot(board)==priorGrid,"undo restores "+key);
+                        writer.WriteLine(JsonConvert.SerializeObject(new{key,id,tier,stockTitle,blankTitle,exp,names,facility,landed,units=1,residentMoves=0,undo}));
+                    }
+                }
+                Console.WriteLine($"NAME_RANK_MATRIX PASS compareOlder={compareOlder} cases={scenarios.Length*8} checks={checks}");
+                return 0;
+            }
             if(Environment.GetEnvironmentVariable("SIA_NAMED_TAB_FIXTURES") is {} namedDirectory)
                 return NamedFixtures(namedDirectory);
 
@@ -538,7 +599,8 @@ public static class ContentRoutingChecks
                     int width=6+variant*2,height=4;
                     int[] logicalExpected=kind switch
                     {
-                        0 or 1 or 2 or 3 or 5 or 7 or 12 or 17 or 18=>new[]{1},
+                        0 or 1 or 2 or 3 or 5 or 7 or 17=>new[]{1},
+                        12 or 18=>new[]{Environment.GetEnvironmentVariable("SIA_NAME_RANK_BASELINE")=="1"?1:2},
                         4 or 9 or 14 or 15 or 19 or 21 or 22=>new[]{2},
                         8=>new[]{PageNo(1)>PageNo(2)?1:2},
                         10 or 20=>new[]{1,2},11=>new[]{1,1},13=>new[]{-1},16=>new[]{0,1},
@@ -667,7 +729,7 @@ public static class ContentRoutingChecks
                         {
                             Need(at.SequenceEqual(expected),scenario[kind]+" "+language+"/"+variant+"/"+facility+": expected "+string.Join("/",expected)+", actual "+string.Join("/",at));
                             if(kind==13||kind==17)Need(reason.Length==0,"failure or exact-tag has no accepted routed layer");
-                            else Need(reason==expectedLayer.ToString(),"timing actual decision layer for "+scenario[kind]+" was "+reason);
+                            else Need(reason==(kind==11&&Environment.GetEnvironmentVariable("SIA_NAME_RANK_BASELINE")!="1"?"S|T":expectedLayer.ToString()),"timing actual decision layer for "+scenario[kind]+" was "+reason);
                             if(kind==5)Need(prompt.Contains(language==0?"兜底页":language==1?"fallback tab":"запасная вкладка",StringComparison.Ordinal),"fallback toast shows reason");
                             if(kind==4)Need(prompt.Contains(language==0?"品类相近":language==1?"similar categories":"похожие категории",StringComparison.Ordinal),"similarity toast shows reason");
                             if(kind==2)Need(prompt.Contains(exact[language],StringComparison.Ordinal),"T toast shows actual name");

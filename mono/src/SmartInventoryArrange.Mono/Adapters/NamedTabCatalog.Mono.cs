@@ -206,6 +206,14 @@ internal sealed class NamedTabCatalog
 
 internal static class NamedTabPreference
 {
+    internal enum NameTier { Other, ConflictingSame, Category, CompatibleSame, Specific }
+    internal static NameTier Tier(NamedTabCatalog.Name name,string id,IReadOnlyList<string> tags,bool same)
+    {
+        int strength=name.Fallback?0:name.Match(id,tags);
+        if(strength==2)return NameTier.Specific;
+        if(same)return !name.Fallback&&(!name.Useful||strength==1)?NameTier.CompatibleSame:NameTier.ConflictingSame;
+        return strength==1?NameTier.Category:NameTier.Other;
+    }
     internal static IEnumerable<(PageContentIndex.RankedTab Tab,char Layer)> Rank(string id,IReadOnlyList<string> tags,
         IReadOnlyList<(int Tab,PageContentIndex Index)> pages,IReadOnlyDictionary<int,NamedTabCatalog.Name>? names)
     {
@@ -218,12 +226,25 @@ internal static class NamedTabPreference
         }
         var named=pages.Select((p,n)=>(Rank:new PageContentIndex.RankedTab(p.Tab,n,p.Index.Count(id).Instances,p.Index.Similarity(tags)),
             Name:names[p.Tab])).ToArray();
-        var preferred=named.Where(x=>!x.Name.Fallback).Select(x=>(x.Rank,Strength:x.Name.Match(id,tags)))
-            .Where(x=>x.Strength!=0).OrderByDescending(x=>x.Rank.Same!=0).ThenByDescending(x=>x.Strength)
+        var titles=named.Where(x=>!x.Name.Fallback).Select(x=>(x.Rank,Strength:x.Name.Match(id,tags)))
+            .Where(x=>x.Strength!=0).OrderByDescending(x=>x.Rank.Same!=0)
             .ThenByDescending(x=>x.Rank.Score.Ratio).ThenBy(x=>x.Rank.NativeRank).ToArray();
         var emitted=new HashSet<int>();
-        foreach(var tab in preferred)
-            if(emitted.Add(tab.Rank.Tab))yield return (tab.Rank,'T');
+
+        // T1: specific names can still direct an item away from a same-ID page.
+        foreach(var x in titles)
+            if(x.Strength==2&&emitted.Add(x.Rank.Tab))yield return (x.Rank,'T');
+        // S+: keep a type together if the existing page is neutral or describes it.
+        foreach(var tab in same)
+        {
+            var name=names[tab.Tab];
+            if(Tier(name,id,tags,true)==NameTier.CompatibleSame&&emitted.Add(tab.Tab))
+                yield return (tab,'S');
+        }
+        // T2: the category only outranks same-ID pages with a conflicting or fallback caption.
+        foreach(var x in titles)
+            if(x.Strength==1&&emitted.Add(x.Rank.Tab))yield return (x.Rank,'T');
+        // Any remaining same-ID page is S−. Exact and compatible pages were emitted above.
         foreach(var tab in same)
             if(emitted.Add(tab.Tab))yield return (tab,'S');
         foreach(var tab in similar)
