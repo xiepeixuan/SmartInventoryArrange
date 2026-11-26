@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -14,6 +15,10 @@ internal static class GameWork
     private static int _hostFrame=-1,_probeFrame;
     private static bool _hostPresent,_hostRunning,_loaderStoppedLogged,_suspended;
     private static bool _noticePending;
+    private static bool _loaderReadFailed,_registryReadFailed,_unknownLogged;
+    private static object? _loaderIdentity,_entry;
+    private static bool _entrySearched;
+    private enum HostState { UnknownLoader, Destroyed, Present, MissingId, Enabled, Disabled }
     internal static bool Running
     {
         get
@@ -22,10 +27,7 @@ internal static class GameWork
             if(_hostFrame!=Time.frameCount)
             {
                 _hostFrame=Time.frameCount;
-                _hostPresent=ModLoader.Instance!=null;
-                _hostRunning=false;
-                foreach(var mod in ModLoader.Mods)
-                    if(mod.Manifest.ID==MonoDiagnostics.ModId){_hostRunning=mod.IsEnabled;break;}
+                RefreshHost();
                 if(!_hostRunning&&!_loaderStoppedLogged)
                 {
                     _loaderStoppedLogged=true;
@@ -36,10 +38,78 @@ internal static class GameWork
             return _hostRunning;
         }
     }
+    private static void RefreshHost()
+    {
+        _hostPresent=false;
+        _hostRunning=true;
+        if(_loaderReadFailed)return;
+        HostState loader;
+        try{loader=ReadLoader();}
+        catch(Exception ex)
+        {
+            _loaderReadFailed=true;
+            UnknownHost("loader-read-"+ex.GetType().Name);
+            return;
+        }
+        if(loader==HostState.Destroyed){_hostRunning=false;return;}
+        if(loader==HostState.UnknownLoader){UnknownHost("loader-not-observable");return;}
+        _hostPresent=true;
+        if(_registryReadFailed)return;
+        HostState state;
+        try{state=ReadEnabled();}
+        catch(Exception ex)
+        {
+            _registryReadFailed=true;
+            UnknownHost("registry-read-"+ex.GetType().Name);
+            return;
+        }
+        if(state==HostState.Disabled)_hostRunning=false;
+        if(state==HostState.MissingId)UnknownHost("mod-id-not-found");
+    }
+
+    // Keep optional game-member resolution inside these non-inlined calls:
+    // if Mono cannot resolve a member while JITing one, RefreshHost can catch it.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static HostState ReadLoader()
+    {
+        var loader=ModLoader.Instance;
+        if(!ReferenceEquals(loader,_loaderIdentity))
+        {
+            _loaderIdentity=loader;
+            _entry=null;
+            _entrySearched=_registryReadFailed=false;
+        }
+        if(ReferenceEquals(loader,null))return HostState.UnknownLoader;
+        return loader==null?HostState.Destroyed:HostState.Present;
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static HostState ReadEnabled()
+    {
+        // Mods returns a shallow copy. Bind once per enabled lifetime/loader;
+        // StopRunningMod updates IsEnabled on the same LoadedMod instance.
+        if(!_entrySearched){_entrySearched=true;_entry=ReadRegistry();}
+        return _entry is LoadedMod mod&&mod.Manifest?.ID==MonoDiagnostics.ModId
+            ? (mod.IsEnabled?HostState.Enabled:HostState.Disabled):HostState.MissingId;
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static object? ReadRegistry()
+    {
+        var mods=ModLoader.Mods;
+        if(mods!=null)
+            for(int i=0;i<mods.Count;i++)
+                if(mods[i]?.Manifest?.ID==MonoDiagnostics.ModId)return mods[i];
+        return null;
+    }
+    private static void UnknownHost(string reason)
+    {
+        if(_unknownLogged)return;
+        _unknownLogged=true;
+        try{MonoLog.Warning("SIA_HOST_STATE_UNAVAILABLE reason="+reason+"; treating mod as running");}catch(Exception){}
+    }
     internal static bool AutomaticAllowed=>Running&&!_suspended;
     internal static bool LoaderStopped=>_loaderStoppedLogged;
     internal static void Enabled()
-    {_hostFrame=-1;_probeFrame=0;_loaderStoppedLogged=_suspended=_noticePending=false;}
+    {_hostFrame=-1;_probeFrame=0;_loaderIdentity=_entry=null;_entrySearched=false;_loaderStoppedLogged=_suspended=_noticePending=_loaderReadFailed=_registryReadFailed=false;}
     internal static void Rejected(string api)
     {
         if(_suspended)return;

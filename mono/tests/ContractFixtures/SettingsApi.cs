@@ -59,7 +59,16 @@ namespace UnityEngine
 {
     [AttributeUsage(AttributeTargets.Class)]public sealed class DefaultExecutionOrder:Attribute {public DefaultExecutionOrder(int order){}}
     public class Object
-    {public static void DontDestroyOnLoad(Object o){}public static void Destroy(Object o){if(o is GameObject g)g.SetActive(false);}}
+    {
+      private bool _destroyed;
+      public static void DontDestroyOnLoad(Object o){}
+      public static void Destroy(Object o){o._destroyed=true;if(o is GameObject g)g.SetActive(false);}
+      public static bool operator ==(Object? left,Object? right)=>ReferenceEquals(left,right)||
+        (left is null&&right!._destroyed)||(right is null&&left!._destroyed);
+      public static bool operator !=(Object? left,Object? right)=>!(left==right);
+      public override bool Equals(object? other)=>ReferenceEquals(this,other);
+      public override int GetHashCode()=>System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+    }
     public sealed class Transform
     {
         private readonly GameObject _owner;public Transform(GameObject owner){_owner=owner;}
