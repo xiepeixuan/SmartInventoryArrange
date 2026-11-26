@@ -1,4 +1,7 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.74
+智能仓库排列 / Smart Inventory Arrange — 3.17.75
+调整：读取标签页名字时，具体物品名优先；通用品类名不会盖过中性页或同类页里已有的同种物品。
+Tab names: exact item names take precedence; a category title no longer beats a neutral or matching tab that already contains the same item.
+
 修复：可取出的机器产出可直接参与按内容选页；这类放入不可撤销。游戏暂时不接受后台任务时，自动功能暂停并提示，恢复后继续。
 Fix: removable machine output can route by storage contents (without player undo). If the game rejects background work, automatic features pause, show a notice, and resume on recovery.
 

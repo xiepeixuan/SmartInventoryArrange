@@ -1,10 +1,10 @@
 {
-  "version": "3.17.74",
-  "assemblyVersion": "3.17.74.0",
+  "version": "3.17.75",
+  "assemblyVersion": "3.17.75.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.74 candidate: output-area routing and scheduler rejection recovery.",
+  "userRuntimeFeedback": "3.17.75 candidate: exact item name, compatible same-ID page, category name, mismatched same-ID page.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.73",
-  "publishedDllSha256": "6132934F051FE8EDB0D9468EB591D460A9CF8F6717A3715CF089497103F344FD",
+  "publishedVersion": "3.17.74",
+  "publishedDllSha256": "4CBC2E4091E53229BC102D6A092316C39BFAA74BF645825A3DD95A0C6ADFABAF",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }

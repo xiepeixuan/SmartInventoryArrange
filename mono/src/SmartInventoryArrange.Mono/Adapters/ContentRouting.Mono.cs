@@ -324,6 +324,18 @@ internal sealed partial class ClosedInsertOperation
         }
     }
 
+    // Experimental witnesses can make room, but must not demote an arrival
+    // that already has a verified direct landing under the user's name policy.
+    private static bool KeepsNameTier(NamedTabCaptions.Snapshot? captions,GameItem item,IReadOnlyList<string> tags,
+        ClosedInsertScope.Page original,ClosedInsertScope.Page proposed)
+    {
+        if(captions==null||original.Tab==proposed.Tab)return true;
+        var id=item.identifier;
+        var from=NamedTabPreference.Tier(captions.Names[original.Tab],id,tags,original.Grid.childItems.Any(x=>x.identifier==id));
+        var to=NamedTabPreference.Tier(captions.Names[proposed.Tab],id,tags,proposed.Grid.childItems.Any(x=>x.identifier==id));
+        return to>=from;
+    }
+
     private static IEnumerable<int> FindDirect(Page page,Incoming[] items,InsertWork.Page charge,Action<Landing[]?> done,
         Dictionary<GameItem,int>? priorStackReservations=null)
     {

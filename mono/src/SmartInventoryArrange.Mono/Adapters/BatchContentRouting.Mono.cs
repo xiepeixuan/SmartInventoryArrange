@@ -219,7 +219,7 @@ internal sealed partial class ClosedInsertOperation
                 int atom=Array.FindIndex(incoming,x=>ReferenceEquals(x.Item.Item,landing.Incoming.Item.Item));
                 if(atom<0)yield break;
                 int page=tabs.FindIndex(x=>x.Target.Tab==landing.Page.Target.Tab);
-                if(page<0)yield break;
+                if(page<0||!KeepsNameTier(captions,landing.Incoming.Item.Item,itemTags[atom],landing.Page.Target,actions[atom].Page.Target))yield break;
                 baseline[planner.GroupOf(atom)]|=1UL<<page;
                 if(fits[atom][page].ExplicitTitle)baselineTitles+=landing.Units;
             }
