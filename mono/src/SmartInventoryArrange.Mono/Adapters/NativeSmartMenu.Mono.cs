@@ -130,7 +130,7 @@ internal static class ContextInitPatch
 
     private static void Postfix(ItemContextHandler __instance,bool __result)
     {
-        try{if(__result)NativeSmartMenu.TryOpen(__instance);}
+        try{if(GameWork.Running&&__result)NativeSmartMenu.TryOpen(__instance);}
         catch(Exception ex){InputRecovery.PatchFault("context-menu-init",ex);}
     }
 }
@@ -147,7 +147,7 @@ internal static class ContextTriggerPatch
     {
         try
         {
-            if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu)||!NativeSmartMenu.IsCurrent(__instance))return true;
+            if(!GameWork.Running||!StartupCompatibility.Available(CompatFeature.Menu)||!NativeSmartMenu.IsCurrent(__instance))return true;
             bool preserve=ReferenceEquals(button,NativeSmartMenu.PreserveButton);
             if(!preserve&&!ReferenceEquals(button,NativeSmartMenu.Button))return true;
             if(SettingsRuntime.Gui?.BlocksPointer==true)return false;

@@ -1,10 +1,10 @@
 {
-  "version": "3.17.73",
-  "assemblyVersion": "3.17.73.0",
+  "version": "3.17.74",
+  "assemblyVersion": "3.17.74.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.73 local candidate: experimental cross-tab sorting is off by default; no game self-test.",
+  "userRuntimeFeedback": "3.17.74 candidate: output-area routing and scheduler rejection recovery.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.72",
-  "publishedDllSha256": "1B3C01DC9084F8EBD28F8A254A82A8DE240290D9C38AED97E8DD47C60B98D9E0",
+  "publishedVersion": "3.17.73",
+  "publishedDllSha256": "6132934F051FE8EDB0D9468EB591D460A9CF8F6717A3715CF089497103F344FD",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }

@@ -10,15 +10,16 @@ internal sealed class FacilityDropNotice
     private readonly GameItem _item,_owner;
     private readonly GameInventory? _source;
     private readonly long _lifecycle;
+    private readonly int _observedCount;
     private bool _shown;
     private FacilityDropNotice(GameItem item,GameItem owner)
-    {_item=item;_owner=owner;_source=item.parentInventory;_lifecycle=SmartArrangeMod.Lifecycle.Generation;}
+    {_item=item;_owner=owner;_source=item.parentInventory;_observedCount=item.unitCount;_lifecycle=SmartArrangeMod.Lifecycle.Generation;}
     internal static FacilityDropNotice For(GameItem item,GameItem owner)=>new(item,owner);
     internal bool Matches(GameItem item,GameItem owner)=>ReferenceEquals(item,_item)&&ReferenceEquals(owner,_owner)&&
         ReferenceEquals(_item.parentInventory,_source)&&SmartArrangeMod.Lifecycle.IsCurrent(_lifecycle);
-    internal bool ShowFailure()
+    internal bool ShowFailure(bool onlyIfNativeUnchanged=false)
     {
-        if(_shown||_source==null||!Matches(_item,_owner)||_item.unitCount<=0||!Application.isFocused||
+        if(_shown||onlyIfNativeUnchanged&&_item.unitCount!=_observedCount||_source==null||!Matches(_item,_owner)||_item.unitCount<=0||!Application.isFocused||
             SettingsRuntime.Gui?.Model.IsOpen==true||ItemMouseDragHandler.current?.IsDraggingItem==true||
             ItemMultiSelectHandler.current?.IsGroupDragging==true)return false;
         _shown=true;
@@ -48,6 +49,8 @@ internal static class FacilityDropPreview
         =>StartupCompatibility.Cleanup(CompatFeature.FacilityDrop,__exception,__originalMethod);
 
     internal static void Clear()=>_deferred=null;
+    internal static void Remember(GameItem item,GameItem owner,bool refresh=false)
+    {if(refresh||_deferred?.Matches(item,owner)!=true)_deferred=FacilityDropNotice.For(item,owner);}
     internal static FacilityDropNotice? Take(GameItem? item,GameItem? owner)
     {
         var deferred=_deferred;_deferred=null;
@@ -57,22 +60,21 @@ internal static class FacilityDropPreview
     {
         try
         {
-            if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||ItemMouseDragHandler.current is not {IsDraggingItem:true} handler||
+            if(!GameWork.AutomaticAllowed||!Application.isFocused||ItemMouseDragHandler.current is not {IsDraggingItem:true} handler||
                 !ReferenceEquals(handler.GetCurrentItem(),__0)||__2)return true;
-            if(SettingsRuntime.RouteByContents&&PageRouteGesture.CanDeferPreview(__1,__0))
+            int amount=PageRouteSingleDrop.Requested(handler);
+            if(SettingsRuntime.RouteByContents&&PageRouteGesture.CanDeferPreview(__1,__0,amount))
             {
+                Remember(__0,__1);
                 OverlayHandler.current?.HideTooltip();__result=null;return false;
             }
             if(!SettingsRuntime.AutoInsert||!SettingsRuntime.IncludeHiddenPages||
                 !StartupCompatibility.Available(CompatFeature.FacilityDrop)||SettingsRuntime.Gui?.Model.IsOpen==true)return true;
             if(!ClosedInsertScope.IsFacilityCandidate(__1)||__1.contentWindow!.IsVisible()||__0.slotPriorityFunc!=null||
-                __0.parentInventory is not GameGridInventory source)return true;
-            if(_deferred?.Matches(__0,__1)!=true)
-            {
-                if(__0.MayTarget(__1)||!ClosedInsertScope.CanDeferFacilityPreview(__1)||
-                    !OpenInventories.Contains(source,requireSortable:false))return true;
-                _deferred=FacilityDropNotice.For(__0,__1);
-            }
+                __0.parentInventory is not GameGridInventory)return true;
+            if(amount<=0||ClosedInsertDrop.Resolve(__1,__0 as GameItemElement,new[]{(__0,amount)}) is not {} request||
+                request.Items.Length!=1||request.Items[0].Amount!=amount)return true;
+            Remember(__0,__1);
             // The verified native ShowTooltip returns immediately on null.
             // Hide a previous hover preview only on this matched branch.
             OverlayHandler.current?.HideTooltip();

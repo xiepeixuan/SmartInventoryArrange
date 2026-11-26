@@ -327,7 +327,7 @@ internal static class SmartArrangeMod
             {
                 if(!Lifecycle.IsCurrent(generation))ArrangeUndo.Discard(tx.UndoTarget);
                 else if(automatic?.RouteUndo is {} insertion)ArrangeUndo.RememberRoutedArrangement(tx.CreateUndo(),undoGroup!,insertion);
-                else ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);
+                else if(automatic?.SuppressUndo!=true)ArrangeUndo.Remember(tx.CreateUndo(),undoGroup);
             }
             catch(Exception recordError){ArrangeUndo.Discard(tx.UndoTarget);SortErrorRecord.External("mod-undo-record",recordError);}
         }

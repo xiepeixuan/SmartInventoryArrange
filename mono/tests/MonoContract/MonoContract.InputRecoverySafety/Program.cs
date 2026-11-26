@@ -142,8 +142,8 @@ public static class InputRecoveryChecks
                     (Func<bool>)(()=>OrientationIntro.BlocksPointer),(Action)OrientationIntro.ResetTransient),
                 (typeof(SettingsIntro),(Action<Rect>)SettingsIntro.Painted,(Action<double>)SettingsIntro.Update,
                     (Func<bool>)(()=>SettingsIntro.BlocksPointer),(Action)SettingsIntro.ResetTransient),
-                (typeof(ReleaseNotice),(Action<Rect>)ReleaseNotice.Painted,(Action<double>)ReleaseNotice.Update,
-                    (Func<bool>)(()=>ReleaseNotice.BlocksPointer),(Action)ReleaseNotice.Preempt)
+                (typeof(ReleaseNotice),(Action<Rect>)(r=>ReleaseNotice.Painted(r,r)),(Action<double>)ReleaseNotice.Update,
+                    (Func<bool>)(()=>ReleaseNotice.BlocksPointer),(Action)ReleaseNotice.Cancel)
             })
             {
                 var (type,paint,advance,blocked,reset)=item;

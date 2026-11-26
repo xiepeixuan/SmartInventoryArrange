@@ -169,6 +169,7 @@ internal static class ArrangeUndo
     }
     internal static void RememberInsertion(InsertUndo insertion,bool throwOnFailure=false)
     {
+        if(insertion.SuppressPublication)return;
         try
         {
             if(!StartupCompatibility.Available(CompatFeature.Undo))throw new InvalidOperationException("Undo compatibility is unavailable.");
@@ -182,7 +183,7 @@ internal static class ArrangeUndo
     {if(_latest?.Contains(inventory)==true)ForgetLatest();ForgetNative(inventory);}
     internal static bool Route(GameGridInventory inventory,out bool available)
     {
-        available=SmartArrangeMod.Lifecycle.Enabled&&_latest?.Contains(inventory)==true&&CanStart(_latest);
+        available=GameWork.Running&&_latest?.Contains(inventory)==true&&CanStart(_latest);
         // The native tracker already observes successful vanilla sorts. Do
         // not expose an older native snapshot as a second undo record.
         return SmartArrangeMod.Lifecycle.Enabled&&StartupCompatibility.Available(CompatFeature.Undo);
@@ -201,7 +202,7 @@ internal static class ArrangeUndo
         if(!StartupCompatibility.Available(CompatFeature.Undo)||!SmartArrangeMod.Lifecycle.Enabled||group==null||!CanStart(group))return false;
         PostInsertArrange.PrioritizePlayer();
         Running=true;long epoch=_epoch;
-        try{GameWork.StartCoroutine(Execute(group,epoch),()=>Running=false);return true;}
+        try{return GameWork.StartCoroutine(Execute(group,epoch),()=>Running=false);}
         catch(Exception ex){Running=false;SortErrorRecord.External("undo-start",ex);return false;}
     }
     private static IEnumerator Execute(Group group,long epoch)
@@ -296,7 +297,7 @@ internal static class NativeArrangeUndoCapture
     private static bool Prefix(GameGridInventory inventory,ref bool __result,out CaptureState? __state)
     {
         __state=null;
-        if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Undo))return true;
+        if(!GameWork.Running||!StartupCompatibility.Available(CompatFeature.Undo))return true;
         if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}
         PostInsertArrange.PrioritizePlayer(inventory);
         ArrangeUndo.NativeSorting=true;
@@ -310,7 +311,7 @@ internal static class NativeArrangeUndoCapture
         if(!__result||__state==null)return;
         try
         {
-            if(!SmartArrangeMod.Lifecycle.Enabled||__state.Epoch!=ArrangeUndo.Epoch){ArrangeUndo.Discard(inventory);return;}
+            if(!GameWork.Running||__state.Epoch!=ArrangeUndo.Epoch){ArrangeUndo.Discard(inventory);return;}
             ArrangeUndo.Remember(UndoInventory.Finish(inventory,__state.Before));
         }
         catch(Exception ex){ArrangeUndo.Discard(inventory);SortErrorRecord.External("native-undo-record",ex);}
@@ -336,7 +337,7 @@ internal static class UnifiedMayUndoPatch
         =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
 
     private static bool Prefix(GameGridInventory inventory,ref bool __result)
-    {if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
+    {if(!GameWork.Running||inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
 }
 [HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.CanUndo))]
 internal static class UnifiedCanUndoPatch
@@ -348,7 +349,7 @@ internal static class UnifiedCanUndoPatch
         =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
 
     private static bool Prefix(GameGridInventory inventory,ref bool __result)
-    {if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
+    {if(!GameWork.Running||inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready;return false;}
 }
 [HarmonyPatch(typeof(InventorySortHelper),nameof(InventorySortHelper.Undo))]
 internal static class UnifiedUndoPatch
@@ -360,5 +361,5 @@ internal static class UnifiedUndoPatch
         =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
 
     private static bool Prefix(GameGridInventory inventory,ref bool __result)
-    {if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Undo))return true;if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready&&ArrangeUndo.Start(inventory);return false;}
+    {if(!GameWork.Running||!StartupCompatibility.Available(CompatFeature.Undo))return true;if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}if(inventory==null||!ArrangeUndo.Route(inventory,out var ready))return true;__result=ready&&ArrangeUndo.Start(inventory);return false;}
 }

@@ -52,7 +52,7 @@ internal static class ContextSortOpenPatch
     {
         try
         {
-            if(!SmartArrangeMod.Lifecycle.Enabled||!StartupCompatibility.Available(CompatFeature.Menu))return true;
+            if(!GameWork.Running||!StartupCompatibility.Available(CompatFeature.Menu))return true;
             if(SettingsRuntime.Gui?.BlocksPointer==true){__result=false;return false;}
             bool ready=NativeSmartMenu.TryOpen(__instance);
             // Do not expose native rows against the player's disabled preference.

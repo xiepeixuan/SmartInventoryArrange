@@ -121,6 +121,114 @@ public static class ContentRoutingChecks
                 }
             }
 
+            if(Environment.GetEnvironmentVariable("SIA_OUTPUT_HOST_RECOVERY")=="1")
+            {
+                System.Collections.IEnumerator Throws()
+                {yield return null;throw new InvalidOperationException("fixture routine exception");}
+                void Locales(string cn,string en,string ru,bool host=false)
+                {
+                    var entries=new[]{("zh-Hans",cn),("en",en),("ru",ru)};
+                    foreach(var (locale,expected) in entries)
+                    {
+                        LocHelper.Code=locale;GameLanguage.Refresh();
+                        if(!host)SmartInsertFeedback.OutputReceipt(1,2);
+                        string observed=host?ArrangeFeedback.OverlayText(SmartInsertFeedback.Now):SmartInsertFeedback.FacilityFailureText(SmartInsertFeedback.Now)?.Text??"";
+                        Need(observed.Contains(expected,StringComparison.Ordinal),"localized feedback "+locale+" was "+observed);
+                    }
+                }
+                GameItemElement Source(Board b,int count=4)
+                {
+                    var item=Item("coffee_bean","FOOD",units:count);item.StackLimit=20;
+                    b.Source.Add(item);b.Source.CanSort=false;
+                    b.Source.handler.parent=new MachineryPanel("output",b.Source).handler;
+                    return item;
+                }
+                foreach(bool partialOutput in new[]{false,true})
+                {
+                    var board=Setup(facility:true);var subject=Source(board);
+                    var existing=Item("coffee_bean","FOOD",units:3);existing.StackLimit=20;board.Pages[1].Add(existing);
+                    int requested=partialOutput?2:4;
+                    Need(!InventorySortHelper.CanSort(board.Source)&&BatchInventoryPolicy.IsOutputArea(board.Source),"take-only output role confirmed");
+                    Need(PageRouteGesture.CanDeferPreview(board.Owner,subject,requested),"shared preview accepts output");
+                    var intent=PageRouteGesture.Begin(board.Owner,new[]{((GameItem)subject,requested)});
+                    Need(intent!=null&&intent.Request.Undo.SuppressPublication,"shared release accepts no-undo output");
+                    intent!.Intercepted.Add(subject);PageRouteGesture.End(intent,true);
+                    subject.unitCount=6;
+                    RunPending();
+                    Need(existing.unitCount==(partialOutput?5:9)&&subject.unitCount==(partialOutput?4:0),"queued growth keeps explicit amount, whole-drag follows live quantity");
+                    Need(!ArrangeUndo.StartLatest(),"output is not added to player undo");
+                    Need(SmartInsertFeedback.FacilityFailureText(SmartInsertFeedback.Now)?.Text.Contains("cannot be undone",StringComparison.Ordinal)==true,"explicit no-undo success notice");
+                }
+                Locales("不可撤销","cannot be undone","нельзя отменить");
+                {
+                    var board=Setup(facility:true);var output=Source(board);
+                    var matching=Item("fruit","FOOD",3,3);board.Pages[1].Add(matching);
+                    string held=Snapshot(board);
+                    int injected=0;
+                    foreach(var page in board.Pages)
+                        page.AfterAccept=_=>{injected++;throw new InvalidOperationException("output transfer callback");};
+                    Drop(board,output);RunPending();
+                    Need(injected>0&&held==Snapshot(board)&&ReferenceEquals(output.parentInventory,board.Source)&&!ArrangeUndo.StartLatest(),
+                        "output rollback restores exact source instance after target attached and callback failed");
+                }
+                foreach(var (change,prefix) in new[]{("count","source-count"),("pose","source-pose"),("closed","source-closed"),("admission","page-admission"),("identity","source-uniqueId")})
+                {
+                    var board=Setup(facility:true);var subject=Source(board);
+                    var intent=PageRouteGesture.Begin(board.Owner,new[]{((GameItem)subject,4)})!;
+                    Need(intent!=null,"queue admissible beforeOutput "+change);
+                    intent!.Intercepted.Add(subject);PageRouteGesture.End(intent,true);
+                    switch(change)
+                    {
+                        case "count":subject.unitCount=3;break;
+                        case "pose":subject.modifiedShape.minX=1;break;
+                        case "closed":WindowsHandler.current!.visibleWindows.Clear();break;
+                        case "admission":foreach(var tab in board.Pages)tab.Admit=_=>false;break;
+                        case "identity":subject.uniqueId++;break;
+                    }
+                    string beforeOutput=Snapshot(board);
+                    RunPending();
+                    Need(beforeOutput==Snapshot(board)&&MelonLogger.Lines.Any(x=>x.Contains("SIA_INSERT_CANCEL")&&x.Contains("reason="+prefix)),"no write and clear reason: "+change);
+                }
+                {
+                    var board=Setup(facility:true);var item=Source(board);
+                    Need(!PageRouteGesture.CanDeferPreview(board.Owner,item,5),"invalid amount leaves preview vanilla");
+                    Need(PageRouteGesture.Begin(board.Owner,new[]{((GameItem)item,5)})==null&&MelonLogger.Lines.Any(x=>x.Contains("reason=partial-drag")),"invalid amount leaves release vanilla and names amount");
+                    board.Source.handler.parent=new MachineryPanel("module",board.Source).handler;
+                    Need(!PageRouteGesture.CanDeferPreview(board.Owner,item,4)&&PageRouteGesture.Begin(board.Owner,new[]{((GameItem)item,4)})==null,"module not allowed by either path");
+                    FacilityDropPreview.Clear();
+                }
+                {
+                    var board=Setup(facility:true);var item=Source(board);var beforeOutput=Snapshot(board);
+                    ModHelper.InterceptCoroutine=_=>null;
+                    var intent=PageRouteGesture.Begin(board.Owner,new[]{((GameItem)item,4)})!;
+                    intent.Intercepted.Add(item);PageRouteGesture.End(intent,true);
+                    SmartInsertController.Tick();
+                    Need(!GameWork.AutomaticAllowed&&beforeOutput==Snapshot(board)&&SmartInsertController.PendingCount==0&&!SmartInsertController.Busy,"null handle leaves inventories unchanged and releases request");
+                    GameWork.TickHost();
+                    Locales("自动功能暂停","Automatic features are paused","приостановлены",host:true);
+                    Need(!GameWork.StartCoroutine(Throws())&&MelonLogger.Lines.Count(x=>x.Contains("SIA_HOST_REJECTED"))==1,"duplicate failure does not log again");
+                    Need(!PageRouteGesture.CanDeferPreview(board.Owner,item,4)&&PageRouteGesture.Begin(board.Owner,new[]{((GameItem)item,4)})==null,"paused lets native drop and preview through");
+                    ModHelper.InterceptCoroutine=null;Time.frameCount+=121;GameWork.TickHost();
+                    Need(GameWork.AutomaticAllowed,"recovery after successful host probes");DrainJobs();
+                    ModHelper.InterceptBackground=_=>false;
+                    try{GameWork.Run(_=>5).GetAwaiter().GetResult();Need(false,"background refusal must cancel");}
+                    catch(GameWork.HostRejected){Need(!GameWork.AutomaticAllowed&&beforeOutput==Snapshot(board),"background false schedules nothing");}
+                    Time.frameCount+=121;GameWork.TickHost();Need(!GameWork.AutomaticAllowed,"cannot recover while background refuses");
+                    ModHelper.InterceptBackground=null;Time.frameCount+=121;GameWork.TickHost();DrainJobs();Need(GameWork.AutomaticAllowed,"background recovery");
+                    Need(GameWork.StartCoroutine(Throws()),"coroutine queued");DrainJobs();
+                    Need(MelonLogger.Lines.Count(x=>x.Contains("stage=owned-coroutine"))==1&&!SmartInsertController.Busy&&beforeOutput==Snapshot(board),"coroutine exceptions observed once without leaking to Guarded");
+                    try{GameWork.Run<int>(_=>throw new InvalidOperationException("fixture worker exception")).GetAwaiter().GetResult();Need(false,"expected worker fault");}
+                    catch(InvalidOperationException ex){Need(ex.Message=="fixture worker exception"&&GameWork.AutomaticAllowed&&beforeOutput==Snapshot(board),"worker error remains a fault, not a host refusal");}
+                    var loaded=ModLoader.Mods.Single(x=>x.Manifest.ID==MonoDiagnostics.ModId);
+                    loaded.IsEnabled=false;Time.frameCount++;
+                    Need(!GameWork.Running&&!PageRouteGesture.CanDeferPreview(board.Owner,item,4)&&
+                        PageRouteGesture.Begin(board.Owner,new[]{((GameItem)item,4)})==null&&beforeOutput==Snapshot(board),"stop without OnDisable: patches do not claim");
+                    Need(!GameWork.Running&&MelonLogger.Lines.Count(x=>x.Contains("SIA_HOST_STOPPED"))==1,"once per stop episode");
+                    loaded.IsEnabled=true;Time.frameCount++;Need(GameWork.AutomaticAllowed,"resume when loader again says running");
+                }
+                Console.WriteLine($"OUTPUT_HOST_RECOVERY PASS checks={checks}");
+                return 0;
+            }
             if(Environment.GetEnvironmentVariable("SIA_CROSS_PAGE_COMPONENTS")=="1")
             {
                 var board=Setup();

@@ -116,6 +116,18 @@ internal static class BatchInventoryPolicy
         try{return ReferenceEquals(MachineHelper.GetModuleInv(owner),inventory);}
         catch(Exception ex){SortErrorRecord.External("batch-machine-module-policy",ex,true);return true;}
     }
+    internal static bool IsOutputArea(GameGridInventory inventory)
+    {
+        TreeNodeRender? node=inventory.handler;
+        // Native panel roles are nonlocalized. Do not infer output from owner,
+        // text, or inability to sort; both a rendered source and role are required.
+        for(int depth=0;node!=null&&depth<32;depth++,node=node.parent)
+        {
+            if(node.element is MachineryPanel panel)return panel.role=="output";
+            if(node.window!=null)return false;
+        }
+        return false;
+    }
     internal static bool IsShowcase(GameGridInventory inventory)
     {
         NativeIdentity.AssertMainThread();

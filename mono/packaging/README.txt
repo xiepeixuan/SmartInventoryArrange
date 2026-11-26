@@ -1,4 +1,7 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.73
+智能仓库排列 / Smart Inventory Arrange — 3.17.74
+修复：可取出的机器产出可直接参与按内容选页；这类放入不可撤销。游戏暂时不接受后台任务时，自动功能暂停并提示，恢复后继续。
+Fix: removable machine output can route by storage contents (without player undo). If the game rejects background work, automatic features pause, show a notice, and resume on recovery.
+
 新实验功能：跨页归类（默认关闭）。可在 F6 → 自动功能 →「放入仓库时按内容选页」下开启。放入仓库时，必要时会在同类页里腾位，或把放错页的少量物品挪到更合适的页，并合并散落的同种堆叠。每次最多挪 3 件，可以撤销。功能还在实验中，遇到问题欢迎留言反馈。
 New experiment: Sort across tabs. Off by default. Enable it in F6 → Automatic features → “Choose storage tabs by contents”. When you drop items into storage, it can make room on a matching tab, move a few misplaced items to more suitable tabs, and merge matching stacks scattered across tabs. It moves at most 3 items per drop and can be undone. This feature is still experimental: if you run into issues, please leave a comment.
 

@@ -21,6 +21,7 @@ internal sealed class SortErrorRecord
     {_mode=preserve?"preserve-containers":"smart";_index=index;_total=total;_source=source;}
     internal void Write(Exception primary,InventoryTransaction? tx=null,Exception? recovery=null,bool warning=false,string category="failure")
     {
+        if(primary is GameWork.HostRejected||GameWork.LoaderStopped)return;
         try
         {
             var b=new StringBuilder();

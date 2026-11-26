@@ -15,7 +15,7 @@ internal static partial class FixedPlacementController
     private static Task? _worker;
     private static CancellationTokenSource? _requestCancellation;
     internal static bool Busy=>_running||_worker is {IsCompleted:false};
-    internal static bool Enabled=>SettingsRuntime.FixedPlacement&&SmartArrangeMod.Lifecycle.Enabled;
+    internal static bool Enabled=>SettingsRuntime.FixedPlacement&&GameWork.AutomaticAllowed;
     internal static bool CanSchedule=>!OpenInventoryBatch.AlreadyRunning;
     internal static void Cancel(){Interlocked.Increment(ref _epoch);_requestCancellation?.Cancel();}
 

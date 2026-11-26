@@ -35,6 +35,7 @@ internal sealed class InsertUndo
     private InsertInventorySnapshot[]? _orderedBefore;
     internal void RequireMemberOrder(InsertInventorySnapshot[] before)=>_orderedBefore=before;
     internal bool AltPlacement {get;init;}
+    internal bool SuppressPublication {get;init;}
     internal void SealClosed(ClosedInsertScope scope,IEnumerable<GameGridInventory> grids)
     {foreach(var _ in SealClosedSteps(scope,grids)){}}
     internal IEnumerable<int> SealClosedSteps(ClosedInsertScope scope,IEnumerable<GameGridInventory> grids)
@@ -94,6 +95,7 @@ internal sealed class InsertUndo
 
     internal void Publish()
     {
+        if(SuppressPublication)return;
         if(Invalid||Count==0){ArrangeUndo.ForgetLatest();return;}
         ArrangeUndo.RememberInsertion(this);
     }
@@ -288,7 +290,7 @@ internal static class NativeInsertUndoCapture
     private static void Prefix(SlotMarker __instance,out Observation? __state)
     {
         __state=null;var request=Active;
-        if(request==null)return;
+        if(request==null||!GameWork.Running)return;
         try
         {
             if(request.Undo.Invalid||__instance.item is not {} item)return;
@@ -301,7 +303,7 @@ internal static class NativeInsertUndoCapture
     }
     private static void Postfix(SlotMarker __instance,int __result,Observation? __state)
     {
-        if(__state is not {} obs)return;
+        if(__state is not {} obs||!GameWork.Running)return;
         var journal=obs.Request.Undo;
         try
         {

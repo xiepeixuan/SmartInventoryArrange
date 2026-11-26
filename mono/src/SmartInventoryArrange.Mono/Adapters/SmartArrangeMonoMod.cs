@@ -26,12 +26,12 @@ public sealed class SmartArrangeMonoMod : IMod
         NativeIdentity.AssertMainThread();
         if(SmartArrangeMod.Lifecycle.Enabled)return;
         StartupCompatibility.Start();
-        SmartArrangeMod.Lifecycle.Enable();
+        SmartArrangeMod.Lifecycle.Enable();GameWork.Enabled();
         SettingsRuntime.Enable();
         _driver=new GameObject("SmartInventoryArrange.SettingsDriver");
         UnityEngine.Object.DontDestroyOnLoad(_driver);
         // The loader marks the mod running only after OnEnable returns.
-        _driver.AddComponent<SmartSettingsDriver>().OnFirstUpdate=StartPrewarm;
+        _driver.AddComponent<SmartSettingsDriver>().OnFirstUpdate=StartPrewarmWithRecovery;
         ModHook.OnGameLoadedInit += OnGameLoaded;
         SceneManager.activeSceneChanged += OnSceneChanged;
         // Loader owns Harmony PatchAll/unpatch. Never patch twice here.
@@ -51,21 +51,27 @@ public sealed class SmartArrangeMonoMod : IMod
         SceneManager.activeSceneChanged -= OnSceneChanged;
         try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Native menu restoration failed during disable: "+ex.Message); NativeSmartMenu.Forget(); }
     }
-    private void StartPrewarm()
+    private void StartPrewarmWithRecovery()
     {
-        if(!StartupCompatibility.Available(CompatFeature.Scheduling))return;
+        if(StartPrewarm())return;
+        GameWork.Rejected("StartPrewarm:RunInBackground:false");
+        if(_driver!=null&&_driver.GetComponent<SmartSettingsDriver>() is {} driver)driver.OnFirstUpdate=StartPrewarmWithRecovery;
+    }
+    private bool StartPrewarm()
+    {
+        if(!StartupCompatibility.Available(CompatFeature.Scheduling))return true;
         _prewarm=new CancellationTokenSource();
         try
         {
             // Check patch compatibility on the host thread, then hand off a
             // worker whose entire call graph is detached managed code.
             var job=new SolverPrewarmJob(_prewarm.Token,StartupCompatibility.Available(CompatFeature.MakeRoom));
-            if(ModHelper.RunInBackground(MonoDiagnostics.ModId,job.Run,null)){_startupSolver=job;return;}
+            if(ModHelper.RunInBackground(MonoDiagnostics.ModId,job.Run,null)){_startupSolver=job;return true;}
         }
-        catch(Exception ex){MonoLog.Warning("Startup prewarm skipped: "+ex.Message);}
-        _prewarm.Dispose();_prewarm=null;
+        catch(Exception ex){MonoLog.Warning("Startup prewarm skipped: "+ex.Message);_prewarm.Dispose();_prewarm=null;return true;}
+        _prewarm.Dispose();_prewarm=null;return false;
     }
 
-    private static void OnGameLoaded() { SettingsRuntime.SceneChanged();SmartArrangeMod.ClearLayeredFinalResults();SmartArrangeMod.Invalidate();GameWork.DisposeCoroutines();ReleaseNotice.GameLoaded(); }
-    private static void OnSceneChanged(Scene oldScene,Scene nextScene) { SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate();GameWork.DisposeCoroutines(); try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Scene menu reset: "+ex.Message); NativeSmartMenu.Forget(); } }
+    private static void OnGameLoaded() { if(!GameWork.Running)return; SettingsRuntime.SceneChanged();SmartArrangeMod.ClearLayeredFinalResults();SmartArrangeMod.Invalidate();GameWork.DisposeCoroutines();ReleaseNotice.GameLoaded(); }
+    private static void OnSceneChanged(Scene oldScene,Scene nextScene) { if(!GameWork.Running)return; SettingsRuntime.SceneChanged();SmartArrangeMod.Invalidate();GameWork.DisposeCoroutines(); try { NativeSmartMenu.Restore(); } catch(Exception ex) { MonoLog.Warning("Scene menu reset: "+ex.Message); NativeSmartMenu.Forget(); } }
 }

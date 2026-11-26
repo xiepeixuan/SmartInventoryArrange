@@ -30,6 +30,36 @@ internal static class SmartInsertFeedback
     internal static Attempt? Completed {get;private set;}
     private static (string Text,long Order,double Until)? _facilityFailure;
     internal static void NativeFacilityFailure(string text)=>_facilityFailure=(text,SmartInsertStatusGui.NewOrder(),Now+3);
+    internal static bool HasSpecificCancellationReason(string reason)=>
+        reason.StartsWith("source-count",StringComparison.Ordinal)||reason.StartsWith("source-pose",StringComparison.Ordinal)||
+        reason.StartsWith("source-parent",StringComparison.Ordinal)||reason.StartsWith("source-closed",StringComparison.Ordinal)||
+        reason.StartsWith("page-admission",StringComparison.Ordinal)||reason.StartsWith("partial-drag",StringComparison.Ordinal);
+    internal static void ShowCancellationReason(string reason)
+    {
+        string cn,en,ru;
+        if(reason.StartsWith("source-count",StringComparison.Ordinal))
+            (cn,en,ru)=("来源数量变化","source quantity changed","изменилось количество в исходном контейнере");
+        else if(reason.StartsWith("source-pose",StringComparison.Ordinal)||reason.StartsWith("source-parent",StringComparison.Ordinal))
+            (cn,en,ru)=("来源位置变化","source position changed","изменилось положение предмета");
+        else if(reason.StartsWith("source-closed",StringComparison.Ordinal))
+            (cn,en,ru)=("来源容器已关闭","source container closed","исходный контейнер закрыт");
+        else if(reason.StartsWith("page-admission",StringComparison.Ordinal))
+            (cn,en,ru)=("目标页不接收此物品","target page does not accept this item","вкладка не принимает этот предмет");
+        else if(reason.StartsWith("partial-drag",StringComparison.Ordinal))
+            (cn,en,ru)=("可取出的数量少于拖动数量","fewer units can be taken than requested","доступно меньше единиц, чем было выбрано");
+        else (cn,en,ru)=("物品或容器状态变化","item or container state changed","изменилось состояние предмета или контейнера");
+        NativeFacilityFailure(GameLanguage.Chinese?"放入已取消："+cn+"。":GameLanguage.Russian?"Перемещение отменено: "+ru+".":"Placement cancelled: "+en+".");
+    }
+    internal static void OutputReceipt(long accepted,long requested)
+    {
+        Cancel();
+        long left=Math.Max(0,requested-accepted);
+        NativeFacilityFailure(GameLanguage.Chinese
+            ? (left>0?$"已放入 {accepted} 个，{left} 个留在原处；本次放入不可撤销。":$"已放入 {accepted} 个；本次放入不可撤销。")
+            : GameLanguage.Russian
+            ? (left>0?$"Помещено: {accepted}; осталось на месте: {left}. Это перемещение нельзя отменить.":$"Помещено: {accepted}. Это перемещение нельзя отменить.")
+            : (left>0?$"Placed {accepted}; {left} stayed at the source. This placement cannot be undone.":$"Placed {accepted}. This placement cannot be undone."));
+    }
     internal static void ClearFacilityFailure()=>_facilityFailure=null;
     internal static (string Text,long Order)? FacilityFailureText(double now)
     {

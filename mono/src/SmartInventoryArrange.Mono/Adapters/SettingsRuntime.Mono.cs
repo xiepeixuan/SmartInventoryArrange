@@ -201,21 +201,40 @@ internal static class SettingsRuntime
 public sealed class SmartSettingsDriver : MonoBehaviour
 {
     internal Action? OnFirstUpdate;
+    private bool _stoppedCleaned;
     private void Update()
     {
-        if(!SmartArrangeMod.Lifecycle.Enabled)return;
-        var first=OnFirstUpdate;OnFirstUpdate=null;first?.Invoke();
+        if(!GameWork.Running)
+        {
+            if(!_stoppedCleaned)
+            {
+                _stoppedCleaned=true;
+                DropGestureLifetime.Clear();SmartInsertController.Cancel("host-stopped",silent:true);
+                PostInsertArrange.Clear();OpenInventoryBatch.Clear();GameWork.DisposeCoroutines();
+                try{NativeSmartMenu.Restore();}catch(Exception){NativeSmartMenu.Forget();}
+            }
+            return;
+        }
+        _stoppedCleaned=false;
+        GameWork.TickHost();
+        if(GameWork.AutomaticAllowed){var first=OnFirstUpdate;OnFirstUpdate=null;first?.Invoke();}
         GameWork.ReapStopped();
         try{CaptureFrameClock.SampleIdle();GameLanguage.Tick();}catch(Exception ex){InputRecovery.PatchFault("input-frame-sample",ex);}
         try{SettingsRuntime.Gui?.Update();}catch(Exception ex){InputRecovery.PatchFault("settings-update",ex);}
-        try{SmartInsertController.Tick();OpenInventoryBatch.Tick();PostInsertArrange.Tick(SmartInsertFeedback.Now);}
+        try
+        {
+            if(GameWork.AutomaticAllowed){SmartInsertController.Tick();PostInsertArrange.Tick(SmartInsertFeedback.Now);}
+            else{SmartInsertController.Cancel("host-refused",silent:true);PostInsertArrange.Clear();}
+            OpenInventoryBatch.Tick();
+        }
         catch(Exception ex){OpenInventoryBatch.Clear();InputRecovery.PatchFault("settings-batch-update",ex);}
         try{double now=SmartInsertFeedback.Now;OrientationIntro.Update(now);SettingsIntro.Update(now);ReleaseNotice.Update(now);}
         catch(Exception ex){InputRecovery.PatchFault("notice-update",ex);}
     }
-    private void OnGUI(){SettingsRuntime.Gui?.Draw();SmartInsertStatusGui.Draw();}
+    private void OnGUI(){if(!GameWork.Running)return;SettingsRuntime.Gui?.Draw();SmartInsertStatusGui.Draw();}
     private void OnApplicationFocus(bool focused)
     {
+        if(!GameWork.Running)return;
         InputRecovery.FocusChanged();
         if(!focused)
         {
@@ -246,7 +265,7 @@ internal static class SettingsPointerGuard
     {
         try
         {
-            if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused)return true;
+            if(!GameWork.Running||!Application.isFocused)return true;
             if(__originalMethod.Name is "OnPointerUp" or "OnDrag" or "OnEndDrag" or "OnDrop")
             {
                 if(ItemMouseDragHandler.current?.IsDraggingItem==true||ItemMultiSelectHandler.current?.IsGroupDragging==true)return true;
@@ -271,7 +290,7 @@ internal static class SettingsEscapeGuard
     {
         try
         {
-            if(!Application.isFocused||SettingsRuntime.Gui?.BlocksCancel!=true)return true;
+            if(!GameWork.Running||!Application.isFocused||SettingsRuntime.Gui?.BlocksCancel!=true)return true;
             __result=true;return false;
         }
         catch(Exception ex){InputRecovery.PatchFault("settings-escape",ex);return true;}
