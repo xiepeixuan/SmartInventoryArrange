@@ -6,9 +6,9 @@ public sealed class FakeGameObject:UnityEngine.GameObject { }
 public static partial class RenderHandler { public enum ColorPalette { White } }
 public sealed class ModLog { public ModLog(){}public ModLog(ModManifest m){} public void Log(object o)=>MelonLogger.Msg(o.ToString()!); public void Warning(object o)=>MelonLogger.Warning(o.ToString()!);public void Error(object o)=>MelonLogger.Error(o.ToString()!); }
 public sealed class ConfigEntry<T> { public T Value;public readonly T Default;private readonly ModConfig? c;public ConfigEntry(T v,ModConfig? config=null){Value=Default=v;c=config;}public void Set(T v){Value=v;c?.Save();} }
-public sealed class ModLoader {public static string? HarmonyOwner;public static List<LoadedMod> LoadedMods=new(){new()};
+public sealed class ModLoader : UnityEngine.Object {public static string? HarmonyOwner;private static readonly List<LoadedMod> mods=new(){new()};public static List<LoadedMod> LoadedMods=>mods;
 public static string? ModIdOfAssembly(System.Reflection.Assembly assembly)=>assembly==typeof(HarmonyLib.AccessTools).Assembly?HarmonyOwner:null;
-public static List<LoadedMod> Mods=>LoadedMods; public static ModLoader Instance=new();public object StartCoroutine(IEnumerator job)=>MelonCoroutines.Start(job); }
+public static List<LoadedMod> Mods=>new(mods); public static ModLoader Instance {get;set;}=new();public object StartCoroutine(IEnumerator job)=>MelonCoroutines.Start(job); }
 public sealed class ModHelper
 {
  // Existing contract suites exercise saved legacy profiles. The first-profile
