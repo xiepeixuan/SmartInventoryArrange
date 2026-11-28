@@ -32,6 +32,7 @@ public static class PostInsertRangesChecks
      case "trash":e.trashcanInvElement=target;target.Owner=Item("trashcan");break;
      case "ground":e.afterhourInventory=target;break;
      case "storage":target.Owner=Item("storage_bay");break;
+     case "machine-bay":target.Owner=Item("machine_bay_ext");target.Owner.itemTypes=new(){"STORAGE","MACHINE"};break;
      case "backpack":target.Owner=Item("backpack_large");break;
      case "crate":target.Owner=Item("sec_box");break;
      case "toolbox":target.Owner=Item("toolbox");break;
@@ -54,8 +55,29 @@ public static class PostInsertRangesChecks
    void Pump(){for(int n=0;n<18&&(PostInsertArrange.PendingCount>0||PostInsertArrange.Active);n++)Step();Check(PostInsertArrange.PendingCount==0&&!PostInsertArrange.Active,"queue drained");}
    int Requests()=>MelonLogger.Lines.Count(x=>x.StartsWith("Smart arrange request:",StringComparison.Ordinal));
    string Pose(GameGridInventory grid)=>string.Join(";",grid.childItems.Select(x=>x.uniqueId+":"+UndoInventory.Geometry(x.modifiedShape)));
-   Check(PostInsertScopes.Definitions.Length==14,"exact fourteen definitions");
-   Check(PostInsertScopes.Definitions.Count(x=>!x.Container)==6&&PostInsertScopes.Definitions.Count(x=>x.Container)==8,"six places/eight containers");
+   Check(PostInsertScopes.Definitions.Length==15,"exact fifteen definitions");
+   Check(PostInsertScopes.Definitions.Count(x=>!x.Container)==6&&PostInsertScopes.Definitions.Count(x=>x.Container)==9,"six places/nine containers");
+   Check(Array.FindIndex(PostInsertScopes.Definitions,d=>d.Key=="machine-bay")==Array.FindIndex(PostInsertScopes.Definitions,d=>d.Key=="storage")+1,"machine-bay follows storage");
+   const string scopeVersion="ArrangeAfterInsertScopesVersion",storage="ArrangeAfterInsertScope_storage",bays="ArrangeAfterInsertScope_machine-bay";
+   foreach(bool setting in new[]{false,true})
+   {
+    var v1=new ModConfig("v1");v1.Saved[scopeVersion]="1";v1.Saved[storage]=setting.ToString();
+    v1.Saved["ArrangeAfterInsertScope_machine"]="False";v1.Saved["ArrangeAfterInsertWaitForClose"]="True";
+    v1.Saved["StoragePageRoutingByContents"]="True";
+    SettingsRuntime.Initialize(v1);
+    Check(PostInsertScopes.Enabled("machine-bay")==setting&&v1.Saved[bays]==setting.ToString()&&v1.Saved[scopeVersion]=="2","missing key inherits effective v1 storage and is saved");
+    Check(!PostInsertScopes.Enabled("machine")&&PostInsertScopes.WaitForClose&&SettingsRuntime.RouteByContents,"migration preserves adjacent and later config keys");
+    PostInsertScopes.Set("storage",!setting);v1.Save();SettingsRuntime.Initialize(v1);
+    Check(PostInsertScopes.Enabled("machine-bay")==setting&&PostInsertScopes.Enabled("storage")==!setting,"unrelated storage changes never replace persisted bay");
+    PostInsertScopes.Set("machine-bay",!setting);v1.Save();SettingsRuntime.Initialize(v1);
+    Check(PostInsertScopes.Enabled("machine-bay")==!setting,"explicit machine-bay value survives re-registration");
+    var already=new ModConfig("v1-existing");already.Saved[scopeVersion]="1";already.Saved[storage]=setting.ToString();already.Saved[bays]=(!setting).ToString();
+    SettingsRuntime.Initialize(already);
+    Check(PostInsertScopes.Enabled("machine-bay")==!setting,"an existing setting beats migration seed");
+    PostInsertScopes.SetLegacyContainers(false);Check(!PostInsertScopes.Enabled("machine-bay"),"legacy setter disables machine-bay");
+    PostInsertScopes.SetLegacyContainers(true);Check(PostInsertScopes.Enabled("machine-bay"),"legacy setter enables machine-bay");
+    PostInsertScopes.Set("machine-bay",false);PostInsertScopes.Reset();Check(PostInsertScopes.Enabled("machine-bay")==PostInsertScopes.Enabled("storage"),"reset restores shared defaults");
+   }
    foreach(bool master in new[]{false,true})foreach(bool oldContainers in new[]{false,true})foreach(bool oldInventory in new[]{false,true})
    {
     var config=new ModConfig("migration");config.Saved["ArrangeAfterSuccessfulInsert"]=master.ToString();config.Saved["ArrangeAfterInsertContainers"]=oldContainers.ToString();config.Saved["ArrangeAfterInsertInventory"]=oldInventory.ToString();
@@ -89,10 +111,20 @@ public static class PostInsertRangesChecks
    }
    var merges=new Dictionary<string,string>{["fanny_pack"]="backpack",["satchel"]="backpack",["kids_backpack_large"]="backpack",["wine_rack"]="machine",["animal_cage"]="machine",["ras"]="machine",["livestock_feed_dispenser"]="machine",["vacuum_robot"]="machine",["water_tablet_container"]="other-container",["water_test_container"]="other-container",["nutrient_tablet_container"]="other-container",["nutrifruit_seed_packet"]="other-container",["beerCase"]="other-container",["tutorial_book"]="other-container",["wine_bottle"]="other-container",["hidden_mod_host"]="other-container"};
    foreach(var pair in merges){Reset();var s=Scenario("other-container");s.Target.Owner=Item(pair.Key);Check(PostInsertScopes.Classify(s.Target).Definition.Key==pair.Value,"preserved leaf grouping "+pair.Key);}
+   foreach(string owner in new[]{"machine_bay","machine_bay_ext","makeshift_storage_bay","storage_bay","storage_bay_large","storage_bay_gun","storage_bay_chem","hypertech_bay","smuggler_bay","smuggler_bay_mod","smuggler_bay_mini","recharger"})
+   {
+    string expected=owner.StartsWith("machine_bay")?"machine-bay":owner=="recharger"?"machine":"storage";
+    PostInsertScopes.Reset();PostInsertScopes.Set("machine-bay",false);
+    Reset();var split=Scenario("storage");split.Target.Owner=Item(owner);split.Target.Owner.itemTypes=new(){"STORAGE","MACHINE"};
+    var match=PostInsertScopes.Classify(split.Target);
+    Check(match.Definition.Key==expected&&(expected=="machine-bay"?match.Leaf=="native-machine-bay":expected=="machine"||match.Leaf=="native-storage"),"specific leaf wins before generic tags: "+owner);
+    Drop(split);Pump();
+    Check(Requests()==(expected=="machine-bay"?0:1)&&ReferenceEquals(split.Incoming.parentInventory,split.Target),"disabled bay affects only bay: "+owner);
+   }
    Reset();var hidden=Scenario("other-place");EmporiumEntry.Instance!.hiddenElement=hidden.Target;Check(PostInsertScopes.Classify(hidden.Target).Definition.Key=="other-place","hidden place uses fallback");
    // Deferral is only for container scopes, never places.
    PostInsertScopes.Reset();PostInsertScopes.SetWait(true);SettingsRuntime.SetArrangeAfterInsert(true);
-   foreach(string key in new[]{"storage","backpack","fridge","machine","other-container"})
+   foreach(string key in new[]{"storage","machine-bay","backpack","fridge","machine","other-container"})
    {
     Reset();var s=Scenario(key,true);Drop(s);DropAgain(s); // two deposits collapse to one pending target
     string accepted=Pose(s.Target);Step(120);Step(120);Check(Requests()==0&&PostInsertArrange.PendingCount==1&&Pose(s.Target)==accepted,"open container waits beyond ordinary fifteen-second expiration "+key);
@@ -117,8 +149,8 @@ public static class PostInsertRangesChecks
    Reset();var changedOwner=Scenario("fridge",true);Drop(changedOwner);changedOwner.Target.Owner=Item("replacement");Step();Check(PostInsertArrange.PendingCount==0&&Requests()==0,"owner rebind cancels deferred job");
    Reset();var masterOff=Scenario("backpack",true);Drop(masterOff);SettingsRuntime.SetArrangeAfterInsert(false);Step();Check(PostInsertArrange.PendingCount==0&&Requests()==0&&ReferenceEquals(masterOff.Incoming.parentInventory,masterOff.Target),"master off cancels deferred work but preserves deposit");SettingsRuntime.SetArrangeAfterInsert(true);
    Reset();var lifecycle=Scenario("fridge",true);Drop(lifecycle);SettingsRuntime.SceneChanged();Step();Check(PostInsertArrange.PendingCount==0&&Requests()==0,"scene change clears deferred jobs");
-   var output=Environment.GetEnvironmentVariable("SIA_MONO_TEST_OUTPUT")!;System.IO.File.WriteAllText(output,"{\"checks\":"+checks+",\"migrationCombinations\":8,\"scopeCount\":14}");
-   mod.OnDisable();Console.WriteLine($"POST_INSERT_RANGES PASS checks={checks}/{checks} migration=8 scopes=14 realScopeIsolation=True defer=True showcase=True batchSkipUnchanged=True nativeMonoApiDoubles=True UnityGameLaunched=False exit=0");return 0;
+   var output=Environment.GetEnvironmentVariable("SIA_MONO_TEST_OUTPUT")!;System.IO.File.WriteAllText(output,"{\"checks\":"+checks+",\"migrationCombinations\":8,\"scopeCount\":15}");
+   mod.OnDisable();Console.WriteLine($"POST_INSERT_RANGES PASS checks={checks}/{checks} migration=8 scopes=15 realScopeIsolation=True defer=True showcase=True batchSkipUnchanged=True nativeMonoApiDoubles=True UnityGameLaunched=False exit=0");return 0;
   }
   catch(Exception ex){Console.WriteLine(ex);return 1;}
   finally{h.UnpatchAll(h.Id);}

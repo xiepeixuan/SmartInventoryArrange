@@ -16,6 +16,8 @@ internal static class PostInsertScopes
         new("ground",false,()=>LocHelper.GetLocalizedUI("ui_afterhour_ground_title")),
         new("other-place",false,()=>L("其他地点","Other areas","Прочие области")),
         new("storage",true,()=>TypeHelper.GetTypeDisplayName("STORAGE")),
+        new("machine-bay",true,()=>LocHelper.GetLocalizedOrDefault("Item","item_machine_bay_name",
+            L("机器区","Machine bays","Отсеки для машин"))),
         new("backpack",true,()=>LocHelper.GetLocalizedItem("item_expedition_box_label_backpack")),
         new("crate",true,()=>TypeHelper.GetTypeDisplayName("SUPPLY_CRATE")),
         new("toolbox",true,()=>LocHelper.GetLocalizedItem("item_toolbox_name")),
@@ -31,7 +33,8 @@ internal static class PostInsertScopes
         new("native-showcase","showcase",(g,o)=>ReferenceEquals(g,EmporiumEntry.Instance?.showcaseElement)),
         new("shop-trash","trash",(g,o)=>ReferenceEquals(g,EmporiumEntry.Instance?.trashcanInvElement)||o?.identifier=="trashcan"),
         new("afterhour-ground","ground",(g,o)=>ReferenceEquals(g,EmporiumEntry.Instance?.afterhourInventory)),
-        Items("native-storage","storage","makeshift_storage_bay","storage_bay","storage_bay_large","storage_bay_gun","storage_bay_chem","machine_bay","machine_bay_ext","hypertech_bay","smuggler_bay","smuggler_bay_mod","smuggler_bay_mini"),
+        Items("native-storage","storage","makeshift_storage_bay","storage_bay","storage_bay_large","storage_bay_gun","storage_bay_chem","hypertech_bay","smuggler_bay","smuggler_bay_mod","smuggler_bay_mini"),
+        Items("native-machine-bay","machine-bay","machine_bay","machine_bay_ext"),
         Items("backpacks","backpack","backpack_small","backpack_medium","backpack_medium_military","backpack_large","backpack_large_military","kids_backpack","kids_backpack_large"),
         Items("fanny-pack","backpack","fanny_pack"),
         Items("satchel","backpack","satchel"),
@@ -67,17 +70,19 @@ internal static class PostInsertScopes
     {
         Entries.Clear();
         var version=config.Define("ArrangeAfterInsertScopesVersion","","Arrangement",()=>"ArrangeAfterInsertScopesVersion",null,null,false);
-        bool migrated=version.Value=="1";
+        bool migrated=version.Value is "1" or "2";
         foreach(var d in Definitions)
         {
             bool initial=migrated?d.DefaultOn:d.DefaultOn&&(d.Key=="inventory"?legacyInventory:legacyContainers);
+            // Register storage first so its loaded value seeds only a missing machine-bay key.
+            if(d.Key=="machine-bay")initial=Entries["storage"].Value;
             Entries[d.Key]=config.Define("ArrangeAfterInsertScope_"+d.Key,initial,"Arrangement",d.Name,null,false);
         }
         _wait=config.Define("ArrangeAfterInsertWaitForClose",false,"Arrangement",()=>WaitCaption,null,false);
-        if(migrated)return;
+        if(version.Value=="2")return;
         // All old settings have already been registered; native Save retains their
         // values. Range keys and marker are saved together, without changing them.
-        try{version.Set("1");config.Save();}
+        try{version.Set("2");config.Save();}
         catch(Exception ex){MonoLog.Warning("Post-insert scope migration save failed: "+ex.Message);}
     }
     internal static Match Classify(GameGridInventory grid)
