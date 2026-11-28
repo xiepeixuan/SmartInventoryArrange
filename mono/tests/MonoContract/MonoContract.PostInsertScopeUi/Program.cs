@@ -19,11 +19,14 @@ foreach(string locale in new[]{"zh-Hans","en","ru"})
   if(state=="no-containers"){foreach(var d in PostInsertScopes.Definitions.Where(d=>d.Container))PostInsertScopes.Set(d.Key,false);PostInsertScopes.SetWait(true);}
   if(state=="master-off")SettingsRuntime.SetArrangeAfterInsert(false);
   Draw("main-"+locale+"-"+state);
-  Check(PostInsertScopes.Definitions.All(d=>!string.IsNullOrWhiteSpace(d.Name())&&GUI.Texts.Contains(d.Name())),"fourteen localized labels visible "+locale+" "+state);
+  Check(PostInsertScopes.Definitions.All(d=>!string.IsNullOrWhiteSpace(d.Name())&&GUI.Texts.Contains(d.Name())),"fifteen localized labels visible "+locale+" "+state);
   Check(UnifiedSettingsGui.ActionEnabled(SettingsAction.AfterInsertWait)==(state is "default" or "partial"),"wait enabled condition "+state);
   if(state is "master-off" or "no-containers")Check(ColorOf(PostInsertScopes.WaitCaption)<.5,"wait drawn gray "+state);
-  if(state=="master-off")Check(PostInsertScopes.Definitions.All(d=>ColorOf(d.Name())<.5),"all fourteen drawn disabled");
+  if(state=="master-off")Check(PostInsertScopes.Definitions.All(d=>ColorOf(d.Name())<.5),"all fifteen drawn disabled");
+  Check(GUI.Texts.Contains(locale=="zh-Hans"?"机器区":locale=="en"?"Machine Bay":"Хранилище для устройств"),"native bay label "+locale);
   var rows=PostInsertScopes.Definitions.Select(d=>(d.Key,d.Container,Rect:UnifiedSettingsGui.AfterScopeBounds(d.Key))).ToArray();
+  var panel=UnifiedSettingsGui.Panel();
+  Check(rows.All(x=>x.Rect.x>=panel.x-.1&&x.Rect.x+x.Rect.width<=panel.x+panel.width+.1),"tags fit inside both horizontal edges");
   foreach(bool container in new[]{false,true})
   {
    var group=rows.Where(x=>x.Container==container).ToArray();float first=group[0].Rect.x;
@@ -31,12 +34,25 @@ foreach(string locale in new[]{"zh-Hans","en","ru"})
   }
   for(int i=0;i<rows.Length;i++)for(int j=i+1;j<rows.Length;j++)
   {var a=rows[i].Rect;var b=rows[j].Rect;Check(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,"tag rectangles never overlap");}
-  bool previous=PostInsertScopes.Enabled("backpack");ClickRect(UnifiedSettingsGui.AfterScopeBounds("backpack"));
-  Check(PostInsertScopes.Enabled("backpack")== (state=="master-off"?previous:!previous),"real pointer toggle honors master "+state);
+  bool previous=PostInsertScopes.Enabled("machine-bay");ClickRect(UnifiedSettingsGui.AfterScopeBounds("machine-bay"));
+  Check(PostInsertScopes.Enabled("machine-bay")== (state=="master-off"?previous:!previous),"real pointer toggle honors master "+state);
   Draw();Check(rows.All(x=>{var a=UnifiedSettingsGui.AfterScopeBounds(x.Key);return a.x==x.Rect.x&&a.y==x.Rect.y&&a.width==x.Rect.width;}),"labels never move on toggle");
  }
+}
+Screen.width=850;Screen.height=1000;
+var oracle=(JObject)typeof(NativeNameFixture).GetField("Oracle",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
+var calls=(JObject)oracle["Calls"]!;
+foreach(var (locale,expected) in new[]{("zh-Hans","机器区"),("en","Machine bays"),("ru","Отсеки для машин")})
+{
+ LocHelper.Code=locale;GameLanguage.Refresh();
+ string query=(locale=="zh-Hans"?"zh":locale)+"|Item|item_machine_bay_name|[]";
+ JToken value=calls[query]!.DeepClone();Check(calls.Remove(query),"simulate missing native item entry");
+ Draw();Check(GUI.Texts.Contains(expected),"fallback-width label fits "+locale);
+ var bay=UnifiedSettingsGui.AfterScopeBounds("machine-bay");var panel=UnifiedSettingsGui.Panel();
+ Check(bay.x>=panel.x-.1&&bay.x+bay.width<=panel.x+panel.width+.1,"fallback tag remains in panel "+locale);
+ calls[query]=value;
 }
 // Reset leaves the master off and does not re-run the legacy migration.
 gui.Activate(SettingsAction.Defaults);Check(!SettingsRuntime.ArrangeAfterInsert&&!PostInsertScopes.WaitForClose&&!PostInsertScopes.Enabled("showcase")&&PostInsertScopes.Definitions.Where(d=>d.DefaultOn).All(d=>PostInsertScopes.Enabled(d.Key)),"main reset uses new defaults");
 SettingsRuntime.Initialize(SettingsRuntime.Config!);Check(!PostInsertScopes.Enabled("showcase")&&PostInsertScopes.Enabled("backpack"),"reset persists without migration rerun");
-mod.OnDisable();Console.WriteLine($"POST_INSERT_RANGES_UI PASS checks={checks}/{checks} languages=3 states=4 labels=14 wrappedAligned=True pointer=True disabled=True exit=0");
+mod.OnDisable();Console.WriteLine($"POST_INSERT_RANGES_UI PASS checks={checks}/{checks} languages=3 states=4 labels=15 wrappedAligned=True pointer=True disabled=True exit=0");

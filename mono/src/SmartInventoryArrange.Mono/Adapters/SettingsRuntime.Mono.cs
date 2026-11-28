@@ -107,7 +107,6 @@ internal static class SettingsRuntime
         _menuTop=config.Define("ArrangeMenuOnTop",false,"Arrangement",()=>GameLanguage.Text("将模组排列功能放在菜单顶部","Place mod actions at the top"),()=>GameLanguage.Text("关闭时保留原有菜单顺序。","Off preserves the original menu order."),false);
         _batch=config.Define("ArrangeHotkeyEnabled",false,"Shortcuts",()=>GameLanguage.Text("启用批量智能整理快捷键","Enable arrangement shortcut"),()=>GameLanguage.Text("整理所有当前打开且可整理的网格容器。","Arranges currently open eligible grid inventories."),false);
         _preserve=config.Define("PreserveContainersMenuEnabled",true,"Arrangement",()=>GameLanguage.Text("显示“保留原位排列”","Show “Keep-in-Place Arrange”"),()=>GameLanguage.Text("关闭后右键只增加智能排列。","Off adds only Smart Arrange to the context menu."),false);
-        PostInsertScopes.Initialize(config,_afterInsertContainers.Value,_afterInsertInventory.Value);
         // The private test build defaulted to on and could persist that value
         // without user opt-in. The first public option has its own off default.
         _closedAutoInsert=config.Define("SmartInsertHiddenPagesOptIn",false,"Arrangement",
@@ -117,6 +116,7 @@ internal static class SettingsRuntime
         _referenceTabNames=config.Define("StoragePageRoutingTabNames",false,"Arrangement",
             ()=>ReferenceTabNamesCaption,()=>ReferenceTabNamesHint,false);
         _batchPageRoom=config.Define("StoragePageRoutingCrossPageOptIn",false,"Arrangement",()=>BatchPageRoomCaption,()=>BatchPageRoomHint,false);
+        PostInsertScopes.Initialize(config,_afterInsertContainers.Value,_afterInsertInventory.Value);
         MigrateAutoInsertOptIn(config);
         MigrateTabNamesOptIn(config);
     }
