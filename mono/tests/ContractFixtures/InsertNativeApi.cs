@@ -14,6 +14,7 @@ public static class GeneralHelper
 {
     public static bool MayPlayerInsertInto(Il2Cpp.GameInventory inventory)=>inventory is Il2Cpp.GameGridInventory grid&&grid.InsertAllowed;
     public static bool MayPlayerInsertInto(Il2Cpp.GameItem item)=>item!=null;
+    public static bool IsItemOwned(Il2Cpp.GameItem item)=>item.FixtureOwned;
 }
 public sealed class DirectoryMaster
 {
@@ -30,7 +31,7 @@ namespace Il2Cpp
         public TagSystem modifiedState=>state;
         public PixelWindow? examineWindow;
         public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;
-        public bool TargetsItems;
+        public bool TargetsItems,FixtureOwned=true;
         public bool MayTarget(GameItem item)=>TargetsItems;
         public bool MayHaveValidInventorySlot(GameItem item)
             =>contentWindow?.childElement is GameGridInventory grid?grid.MayHaveValidInventorySlot(item):
@@ -58,7 +59,7 @@ namespace Il2Cpp
     {
         public TreeNodeRender fakeBackground=new();
         public GridShapeBuilder tempShape=>new(Preview??modifiedShape);
-        public GridShape? Preview;
+        public GridShape? Preview;public bool Destroyed;public bool IsDestroyed()=>Destroyed;
         public UnityEngine.Vector2 GetFakeRotatorCenteredPosition()=>default;
     }
     public partial class GameGridInventory
@@ -78,7 +79,7 @@ namespace Il2Cpp
         public SlotMarker TryInventorySlot(GameItem item,int requested,UnityEngine.Vector2 center,GridShapeBuilder shape,TagSystem state)
             =>TryInventorySlot(item,requested,shape.Build(),state);
         public SlotMarker GetIncompleteItemInventorySlot(GameItem item)=>new(){item=item,inventory=this,itemGridShape=item.modifiedShape};
-        public bool Expel(GameItem item)
+        public override bool Expel(GameItem item)
         {
             if(item.parentInventory!=this||!childItems.Contains(item))return false;
             BeforeExpel?.Invoke(item);childItems.Remove(item);item.parentInventory=null;AfterExpel?.Invoke(item);return true;

@@ -106,7 +106,32 @@ internal sealed class InsertUndo
         internal Rejected(string cn,string en,string detail=""):base(en+" "+detail){Chinese=cn;English=en;}
     }
 
-    internal void Execute(Func<bool> eligible)
+    // Only needed once an earlier stage of this same route is committed.
+    internal Action PreserveRouteJournal()
+    {
+        var changes=_changes.ToArray();var grids=_grids.ToArray();
+        return ()=>
+        {
+            _changes.Clear();foreach(var pair in changes)_changes.Add(pair.Key,pair.Value);
+            _grids.Clear();foreach(var pair in grids)_grids.Add(pair.Key,pair.Value);
+        };
+    }
+
+    internal Action PreserveNativeReceipt(GameItem first,GameItem second,GameGridInventory? source,GameGridInventory? target)
+    {
+        var oldFirst=_changes.GetValueOrDefault(first);var oldSecond=_changes.GetValueOrDefault(second);
+        bool newSource=source!=null&&!_grids.ContainsKey(source),newTarget=target!=null&&!_grids.ContainsKey(target);
+        return ()=>
+        {
+            Restore(first,oldFirst);if(!ReferenceEquals(first,second))Restore(second,oldSecond);
+            if(newSource)_grids.Remove(source!);if(newTarget)_grids.Remove(target!);
+        };
+        void Restore(GameItem item,Change? old){if(old==null)_changes.Remove(item);else _changes[item]=old;}
+    }
+
+    internal bool RevertUnfinishedRoute()=>!Invalid&&(_changes.Count==0||Execute(()=>GameWork.Running,routeRollback:true));
+    internal void Execute(Func<bool> eligible)=>Execute(eligible,routeRollback:false);
+    private bool Execute(Func<bool> eligible,bool routeRollback)
     {
         var changes=_changes.Values.ToArray();
         var scopes=_grids.Keys.ToArray();
@@ -120,11 +145,11 @@ internal sealed class InsertUndo
         {
             if(Invalid||!eligible()||ItemMouseDragHandler.current?.IsDraggingItem==true||ItemMultiSelectHandler.current?.IsGroupDragging==true)
                 throw new InvalidOperationException("Insertion undo expired or a drag is active.");
-            foreach(var snapshot in _closedAfter)
+            if(!routeRollback)foreach(var snapshot in _closedAfter)
                 try{snapshot.AssertOriginal("undo-closed-page");}
                 catch(OperationCanceledException){throw Changed("page");}
             foreach(var g in _grids)
-                if(!(OpenInventories.Contains(g.Key,requireSortable:!AltPlacement&&!BatchInventoryPolicy.IsShowcase(g.Key))||_closedScope?.Owns(g.Key)==true)||
+                if(!routeRollback&&!(OpenInventories.Contains(g.Key,requireSortable:!AltPlacement&&!BatchInventoryPolicy.IsShowcase(g.Key))||_closedScope?.Owns(g.Key)==true)||
                     UndoInventory.Geometry(g.Key.inventoryShape)!=g.Value)
                     throw new Rejected("撤销未完成：请重新打开相关容器，容器布局必须未改变。","Undo unavailable: reopen the affected containers; their grids must be unchanged.");
             AssertSide(false);
@@ -144,7 +169,7 @@ internal sealed class InsertUndo
                         throw Changed(c.Identifier);
                 }
                 int remove=c.ChangesPosition?c.After.Count:Math.Max(0,c.After.Count-c.Before.Count);
-                if(c.After.Inventory!=null&&remove>0&&(NativeRules.IsAnchored(item)||!item.MayRemove()||item.MaxNumRemove()<remove))
+                if(!routeRollback&&c.After.Inventory!=null&&remove>0&&(NativeRules.IsAnchored(item)||!item.MayRemove()||item.MaxNumRemove()<remove))
                     throw Changed(c.Identifier);
             }
             var moving=changes.Where(c=>c.ChangesPosition).Select(c=>c.Item).ToList();
@@ -161,7 +186,7 @@ internal sealed class InsertUndo
             {
                 if(!c.ChangesPosition||c.Before.Inventory is not {} grid)continue;
                 var shape=c.Before.Shape!;
-                if((!ReferenceEquals(grid,c.After.Inventory)&&(!GeneralHelper.MayPlayerInsertInto(grid)||!grid.MayHaveValidInventorySlot(c.Item)))||
+                if((!routeRollback&&!ReferenceEquals(grid,c.After.Inventory)&&(!GeneralHelper.MayPlayerInsertInto(grid)||!grid.MayHaveValidInventorySlot(c.Item)))||
                     !grid.CheckShapePlacement(c.Item,shape,moving))throw Occupied(c.Identifier);
                 for(int y=shape.minY;y<shape.minY+shape.globalHeight;y++)
                 for(int x=shape.minX;x<shape.minX+shape.globalWidth;x++)
@@ -184,16 +209,23 @@ internal sealed class InsertUndo
                 try{Apply(false);Verify(false);rollback="restored-verified";}
                 catch(Exception ex){rollback="failed";recovery=ex;Invalidate();}
             }
+            if(routeRollback)
+            {
+                new SortErrorRecord(source:"page-route"){Stage="route-rollback "+rollback}.Write(primary,recovery:recovery,warning:!staged);
+                return false;
+            }
             var failure=new InvalidOperationException("Insertion undo rejected/failed; rollback="+rollback,primary);
             new SortErrorRecord(source:"undo"){Stage="undo-smart-insert"}.Write(failure,recovery:recovery,warning:!staged);
             if(primary is Rejected reason)ArrangeFeedback.UndoRejected(reason.Chinese,reason.English);
             else ArrangeFeedback.UndoRejected("未能撤销自动腾位，请查看日志。","Could not undo automatic room-making; see the log.");
-            return;
+            return false;
         }
+        if(routeRollback)return true;
         ArrangeUndo.ForgetLatest();
         SmartArrangeMod.Invalidate();
         if(AltPlacement)ArrangeFeedback.Notice("已撤销上一次强制放置。","Last forced placement undone.");
         else ArrangeFeedback.Notice("已撤销上一次自动腾位。","Last automatic room-making undone.");
+        return true;
 
         static Rejected Changed(string id)=>new("撤销未完成：本次腾位涉及的物品已变动。","Undo unavailable: an item involved in room-making changed.",id);
         static Rejected Occupied(string id)=>new("撤销未完成：物品原位已被占用或不可放置。","Undo unavailable: an original slot is occupied or no longer accepts the item.",id);
@@ -229,7 +261,7 @@ internal sealed class InsertUndo
                 var item=c.Item;var wanted=Expected(c);
                 if(wanted.Inventory is not {} grid||ReferenceEquals(item.parentInventory,grid))continue;
                 if(item.parentInventory!=null||!grid.CheckShapePlacement(item,wanted.Shape!,new()))throw Occupied(c.Identifier);
-                if(undo)
+                if(undo&&!routeRollback)
                 {
                     var native=grid.TryInventorySlot(item,wanted.Count,wanted.Shape!,item.modifiedState);
                     if(native==null||native.targetItem!=null||native.numTransfer<wanted.Count)throw Occupied(c.Identifier);
@@ -286,28 +318,63 @@ internal static class NativeInsertUndoCapture
         =>StartupCompatibility.Cleanup(CompatFeature.MakeRoom,__exception,__originalMethod);
 
     internal static SmartInsertRequest? Active;
-    private sealed record Observation(SmartInsertRequest Request,GameItem Item,InsertUndo.Pose Source,GameItem? Receiver,InsertUndo.Pose ReceiverPose);
-    private static void Prefix(SlotMarker __instance,out Observation? __state)
+    private sealed record Observation(SmartInsertRequest Request,GameItem Item,InsertUndo.Pose Source,GameItem? Receiver,InsertUndo.Pose ReceiverPose)
+    {
+        internal GameGridInventory? Target;
+        internal SmartInsertTransaction.Move? Move;
+        internal Action? RestoreJournal;
+        internal bool Recovered;
+    }
+    private static bool Prefix(SlotMarker __instance,ref int __result,out Observation? __state)
     {
         __state=null;var request=Active;
-        if(request==null||!GameWork.Running)return;
+        if(request==null||!GameWork.Running)return true;
+        var route=request.ContentRoute;
         try
         {
-            if(request.Undo.Invalid||__instance.item is not {} item)return;
+            if(request.Undo.Invalid||__instance.item is not {} item)return true;
             var receiver=__instance.targetItem;
-            if(!request.AcceptsNativePage((receiver?.parentInventory??__instance.inventory) as GameGridInventory)||
-                !request.Items.Any(i=>ReferenceEquals(i.Item,item)&&ReferenceEquals(i.Source,item.parentInventory)))return;
-            __state=new(request,item,InsertUndo.Pose.Read(item),receiver,receiver!=null?InsertUndo.Pose.Read(receiver):default);
+            var target=(receiver?.parentInventory??__instance.inventory) as GameGridInventory;
+            var incoming=request.Items.FirstOrDefault(i=>ReferenceEquals(i.Item,item)&&ReferenceEquals(i.Source,item.parentInventory));
+            if(incoming==null)return true;
+            if(target==null||!request.AcceptsNativePage(target))
+            {
+                if(route==null)return true;
+                // A native slot outside the planned pages is valid only in the
+                // unclaimed fallback; there is no routed receipt for this page.
+                route.NativeTransferFailed=true;__result=0;return false;
+            }
+            if(route?.NativeTransferFailed==true){__result=0;return false;}
+            var observation=new Observation(request,item,InsertUndo.Pose.Read(item),receiver,receiver!=null?InsertUndo.Pose.Read(receiver):default);
+            if(route!=null)
+            {
+                if(SmartInsertSplitJournal.Active!=null)throw new InvalidOperationException("Nested native route transfer.");
+                observation.Move=new(incoming,observation.Source.Shape){Slot=__instance};
+                observation.Target=target;
+                SmartInsertSplitJournal.Active=observation.Move;
+            }
+            __state=observation;
+            return true;
         }
-        catch(Exception ex){request.Undo.Invalidate();InputRecovery.PatchFault("smart-insert-native-undo-observe",ex);}
+        catch(Exception ex)
+        {
+            InputRecovery.PatchFault("smart-insert-native-undo-observe",ex);
+            if(route==null){request.Undo.Invalidate();return true;}
+            route.NativeTransferFailed=true;__result=0;return false;
+        }
     }
-    private static void Postfix(SlotMarker __instance,int __result,Observation? __state)
+    private static void Postfix(SlotMarker __instance,ref int __result,Observation? __state)
     {
         if(__state is not {} obs||!GameWork.Running)return;
         var journal=obs.Request.Undo;
         try
         {
-            if(__result<=0)return; // Queue verifies selected sources even on a failed native return.
+            if(__result<=0)
+            {
+                if(obs.Move!=null&&(!obs.Source.Matches(obs.Item)||obs.Receiver!=null&&!obs.ReceiverPose.Matches(obs.Receiver)))
+                    RecoverTransfer(obs);
+                return;
+            }
             var actual=obs.Receiver??__instance.item??throw new InvalidOperationException("Native drop did not return an item.");
             var after=InsertUndo.Pose.Read(actual);
             var sourceAfter=InsertUndo.Pose.Read(obs.Item);
@@ -315,11 +382,13 @@ internal static class NativeInsertUndoCapture
                 (ReferenceEquals(actual,obs.Item)?after.Count!=obs.Source.Count||__result!=obs.Source.Count:
                     obs.Source.Count-sourceAfter.Count!=__result||after.Count-(obs.Receiver!=null?obs.ReceiverPose.Count:0)!=__result))
                 throw new InvalidOperationException("Native drop quantity or target changed during observation.");
+            if(obs.Move!=null)obs.RestoreJournal=journal.PreserveNativeReceipt(obs.Item,actual,obs.Source.Inventory,after.Inventory);
             journal.Note(obs.Item,obs.Source,sourceAfter);
             if(!ReferenceEquals(actual,obs.Item))
                 journal.Note(actual,obs.Receiver!=null?obs.ReceiverPose:new InsertUndo.Pose(null,0,null,""),after);
             if(obs.Request.ContentRoute is {} route&&after.Inventory is {} grid)
             {
+                route.WriteJournal=journal;
                 route.Received(grid,false);
                 route.AcceptedUnits+=__result;
                 var tab=obs.Request.ClosedScope!.Pages.First(p=>ReferenceEquals(p.Grid,grid)).Tab;
@@ -327,6 +396,45 @@ internal static class NativeInsertUndoCapture
                 route.Timing.Native.Add(tab.ToString());
             }
         }
-        catch(Exception ex){journal.Invalidate();InputRecovery.PatchFault("smart-insert-native-undo-observe",ex);}
+        catch(Exception ex)
+        {
+            if(obs.Move!=null){RecoverTransfer(obs);__result=0;}
+            else journal.Invalidate();
+            InputRecovery.PatchFault("smart-insert-native-undo-observe",ex);
+        }
+    }
+    private static Exception? Finalizer(Observation? __state,Exception? __exception)
+    {
+        if(__state?.Move is not {} move)return __exception;
+        if(ReferenceEquals(SmartInsertSplitJournal.Active,move))SmartInsertSplitJournal.Active=null;
+        if(__exception!=null)RecoverTransfer(__state);
+        return __exception;
+    }
+    private static void RecoverTransfer(Observation obs)
+    {
+        if(obs.Recovered)return;
+        obs.Recovered=true;
+        var route=obs.Request.ContentRoute!;
+        route.NativeTransferFailed=true;
+        try
+        {
+            obs.RestoreJournal?.Invoke();
+            if(obs.Source.Matches(obs.Item)&&obs.Source.Inventory!.childItems.Contains(obs.Item)&&
+                (obs.Receiver==null||obs.ReceiverPose.Matches(obs.Receiver)&&obs.Target!.childItems.Contains(obs.Receiver)))return;
+            var source=obs.Source.Inventory!;
+            var target=obs.Target!;
+            ClosedInsertOperation.RestoreNativeTransfer(target,obs.Receiver,obs.Move!,obs.ReceiverPose.Count);
+            source.Validate();source.ForceRecomputeDynamicBackground();
+            if(!ReferenceEquals(target,source)){target.Validate();target.ForceRecomputeDynamicBackground();}
+            if(!obs.Source.Matches(obs.Item)||!source.childItems.Contains(obs.Item)||
+                obs.Receiver!=null&&(!obs.ReceiverPose.Matches(obs.Receiver)||!target.childItems.Contains(obs.Receiver)))
+                throw new InvalidOperationException("Native route transfer restoration did not verify.");
+        }
+        catch(Exception ex)
+        {
+            route.RollbackUnsafe=true;
+            obs.Request.Undo.Invalidate();
+            SortErrorRecord.External("storage-routing-native-transfer-rollback",ex);
+        }
     }
 }

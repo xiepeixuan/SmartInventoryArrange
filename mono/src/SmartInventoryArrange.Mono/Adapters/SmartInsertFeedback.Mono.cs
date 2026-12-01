@@ -50,6 +50,14 @@ internal static class SmartInsertFeedback
         else (cn,en,ru)=("物品或容器状态变化","item or container state changed","изменилось состояние предмета или контейнера");
         NativeFacilityFailure(GameLanguage.Chinese?"放入已取消："+cn+"。":GameLanguage.Russian?"Перемещение отменено: "+ru+".":"Placement cancelled: "+en+".");
     }
+    internal static void RouteFallback(bool inserted)
+    {
+        NativeFacilityFailure(GameLanguage.Chinese
+            ? (inserted?"按内容选页未完成，已按原版放入。":"放不下。")
+            : GameLanguage.Russian
+            ? (inserted?"Не удалось выбрать вкладку по содержимому. Предметы размещены по правилам игры.":"Нет места.")
+            : (inserted?"Content-based tab selection did not complete. Items were placed using the game's rules.":"No room."));
+    }
     internal static void OutputReceipt(long accepted,long requested)
     {
         Cancel();

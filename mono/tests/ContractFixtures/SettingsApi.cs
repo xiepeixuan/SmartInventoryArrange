@@ -1,6 +1,6 @@
 // Headless API doubles only. None of this file is compiled into the player DLL.
 using Il2Cpp;
-public sealed class EmporiumEntry {public static EmporiumEntry? Instance;public Il2Cpp.GameGridInventory? showcaseElement,invElement,frontInvinvElement,backInvinvElement,backInvinvElementCounter,trashcanInvElement,afterhourInventory,hiddenElement;}
+public sealed class EmporiumEntry {public static EmporiumEntry? Instance;public Il2Cpp.GameGridInventory? showcaseElement,invElement,frontInvinvElement,backInvinvElement,backInvinvElementCounter,trashcanInvElement,afterhourInventory,hiddenElement,bazarLeftinvElement;}
 public static partial class LocHelper {public static int Reads;private static string _code="";public static string Code {get=>_code;set{_code=value;UnityEngine.Localization.Settings.LocalizationSettings.Set(value);}}public static bool Fail;public static Func<string,string,string>? ItemLocalization;public static string GetLocalizedOrDefault(string table,string key,string fallback,params object[] args){
 var native=NativeNameFixture.Localize(table,key,fallback,args);
 return ItemLocalization?.Invoke(key,native)??native;
@@ -106,10 +106,13 @@ namespace UnityEngine
     }
     public static class Time {public static int frameCount;public static float unscaledDeltaTime=1f/60;}
     public enum IMECompositionMode { Auto, On, Off }
+    public enum TouchPhase { Began, Moved, Stationary, Ended, Canceled }
+    public struct Touch {public int fingerId;public Vector2 position;public TouchPhase phase;}
     public static class Input
     {
         public static HashSet<KeyCode> Held=new(),Down=new();public static Vector3 mousePosition;public static Vector2 mouseScrollDelta;
         public static string inputString="",compositionString="";public static IMECompositionMode imeCompositionMode;public static bool MouseDown,MouseUp;public static bool anyKey=>Held.Count>0||MouseDown;
+        public static Touch[] TestTouches=Array.Empty<Touch>();public static int touchCount=>TestTouches.Length;public static Touch GetTouch(int index)=>TestTouches[index];
         public static bool GetKey(KeyCode k)=>Held.Contains(k);public static bool GetKeyDown(KeyCode k)=>Down.Contains(k);
         public static bool GetMouseButton(int b)=>Held.Contains((KeyCode)((int)KeyCode.Mouse0+b));
         public static bool GetMouseButtonDown(int b)=>MouseDown;public static bool GetMouseButtonUp(int b)=>MouseUp;

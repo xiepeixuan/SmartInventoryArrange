@@ -17,7 +17,7 @@ internal static class DropGestureLifetime
     }
 }
 
-internal sealed class PageRouteGesture
+internal sealed partial class PageRouteGesture
 {
     internal static PageRouteGesture? Active;
     internal readonly int Frame=Time.frameCount;
@@ -45,9 +45,13 @@ internal sealed class PageRouteGesture
         internal Conflict(int tab,string field,object? expected,object? actual)
             :base($"page={tab}; field={field}; expected={expected}; actual={actual}"){}
     }
-    private PageRouteGesture(SmartInsertRequest request,long timingStart)
+    private PageRouteGesture(SmartInsertRequest request,long timingStart,bool group)
     {
         Request=request with{ContentRoute=this};
+        _group=group;
+        var owner=request.ClosedScope!.Owner;
+        _ownerParent=owner.parentInventory!;_ownerId=owner.identifier;_ownerInstance=owner.uniqueId;
+        _world=SmartInsertController.RoutingWorld;
         Timing=new(timingStart,request.ClosedScope!.Facility?"facility":"B",request.ClosedScope.Pages.Length);
     }
     internal void Received(GameGridInventory grid,bool reflow)
@@ -62,19 +66,23 @@ internal sealed class PageRouteGesture
         var scope=ClosedInsertScope.Capture(owner,null,facility);
         return scope!=null&&scope.Pages.Length>=2&&scope.Current(requireReady:true)?scope:null;
     }
-    private static bool CanClaim=>GameWork.AutomaticAllowed&&Active==null&&NativeInsertUndoCapture.Active==null&&SettingsRuntime.RouteByContents&&
+    private static bool CanClaim=>GameWork.AutomaticAllowed&&!SmartInsertController.NativeFallbackRunning&&Active==null&&NativeInsertUndoCapture.Active==null&&SettingsRuntime.RouteByContents&&
         SmartArrangeMod.Lifecycle.Enabled&&Application.isFocused&&SettingsRuntime.Gui?.Model.IsOpen!=true&&
         SmartInsertController.CanQueueRoute&&StartupCompatibility.Available(CompatFeature.MakeRoom)&&
         !(SettingsRuntime.FixedPlacement&&InputRecovery.Read().Alt);
     private static SmartInsertRequest? Preflight(GameItem? owner,IReadOnlyList<(GameItem Item,int Amount)> incoming,out string? reason)
     {
         reason=null;
-        if(owner==null||incoming.Count==0||incoming.Count>256||!CanClaim)return null;
+        if(owner==null||owner is GameItemElement hit&&hit.IsDestroyed()||incoming.Count==0||incoming.Count>256||!CanClaim)return null;
         var scope=Scope(owner,incoming[0].Item);
         if(scope==null)return null;
         if(incoming.Any(x=>x.Amount<=0||x.Item.slotPriorityFunc!=null||ReferenceEquals(x.Item,owner)||
             x.Item.MayTarget(owner)||owner.MayStack(x.Item)))
         {reason="partial-drag-or-unsupported-drag";return null;}
+        // Commerce callbacks and purchase/ownership state are not reversible
+        // inventory receipts. Leave these sources to the original drop.
+        if(incoming.Any(x=>x.Item is GameItemElement source&&source.IsDestroyed()||!GeneralHelper.IsItemOwned(x.Item)||
+            ReferenceEquals(x.Item.parentInventory,EmporiumEntry.Instance?.bazarLeftinvElement)))return null;
         if(incoming.Any(x=>!owner.MayHaveValidInventorySlot(x.Item))){reason="page-admission";return null;}
         string? detail=null;
         var request=SmartInsertController.Capture(scope.NativeOrder[0].Grid,incoming,scope,selectPage:true,reject:r=>detail??=r);
@@ -83,7 +91,7 @@ internal sealed class PageRouteGesture
         return request;
     }
     internal static bool CanDeferPreview(GameItem owner,GameItem item,int amount)=>Preflight(owner,new[]{(item,amount)},out _)!=null;
-    internal static PageRouteGesture? Begin(GameItem? owner,IReadOnlyList<(GameItem Item,int Amount)> incoming)
+    internal static PageRouteGesture? Begin(GameItem? owner,IReadOnlyList<(GameItem Item,int Amount)> incoming,bool group=false)
     {
         long timingStart=PageRouteTiming.Start();
         var request=Preflight(owner,incoming,out var reason);
@@ -96,28 +104,34 @@ internal sealed class PageRouteGesture
             }
             return null;
         }
-        var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request),timingStart);
+        var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request),timingStart,group);
         gesture._preview=FacilityDropPreview.Take(incoming[0].Item,owner);
         Active=gesture;
         return gesture;
     }
     internal static void End(PageRouteGesture? gesture,bool originalSucceeded)
     {
-        if(gesture==null||!ReferenceEquals(gesture,Active))return;
-        Active=null;
-        if(!originalSucceeded||gesture.Intercepted.Count==0)
+        if(gesture==null||gesture._ended)return;
+        gesture._ended=true;
+        bool owned=ReferenceEquals(gesture,Active);
+        if(owned)Active=null;
+        if(gesture.Intercepted.Count==0)
         {
-            // A known target is only claimed after the exact original lookup ran.
-            if(originalSucceeded)gesture._preview?.ShowFailure(onlyIfNativeUnchanged:true);
+            if(owned&&originalSucceeded)gesture._preview?.ShowFailure(onlyIfNativeUnchanged:true);
             gesture.Timing.Done(originalSucceeded?"native-not-intercepted":"native-error",gesture.Request.Work);
             return;
         }
+        if(!owned||!originalSucceeded)
+        {
+            SmartInsertController.AbortRoute(gesture.Request,owned?"native-drag-error":"gesture-invalidated");
+            return;
+        }
         gesture.WholeGestureClaimed=gesture.Intercepted.Count==gesture.Request.Items.Length;
-        try{SmartInsertController.QueueContent(gesture.Request with{Items=gesture.Request.Items.Where(i=>gesture.Intercepted.Contains(i.Item)).ToArray()});}
+        var claimed=gesture.Request with{Items=gesture.Request.Items.Where(i=>gesture.Intercepted.Contains(i.Item)).ToArray()};
+        try{SmartInsertController.QueueContent(claimed);}
         catch(Exception ex)
         {
-            gesture.Timing.Done("queue-failed",gesture.Request.Work);
-            if(GameWork.AutomaticAllowed)SmartInsertFeedback.ShowCancellationReason("queue-failed");
+            SmartInsertController.AbortRoute(claimed,"queue-failed");
             InputRecovery.PatchFault("storage-routing-queue",ex);
         }
     }
@@ -179,7 +193,7 @@ internal static class PageRouteGroupDrop
             if(owner==null)return;
             var items=((IEnumerable)Selected.GetValue(__instance)!).Cast<GameItem>().ToArray();
             if(items.Contains(owner))return;
-            __state=PageRouteGesture.Begin(owner,items.Select(i=>(i,i.unitCount)).ToArray());
+            __state=PageRouteGesture.Begin(owner,items.Select(i=>(i,i.unitCount)).ToArray(),group:true);
         }
         catch(Exception ex){InputRecovery.PatchFault("storage-routing-group",ex);}
     }

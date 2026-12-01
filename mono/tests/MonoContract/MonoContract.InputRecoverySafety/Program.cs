@@ -147,12 +147,12 @@ public static class InputRecoveryChecks
             })
             {
                 var (type,paint,advance,blocked,reset)=item;
-                Frame(None);At(toastClose);Arm(type,"_active",true);Arm(type,"_remaining",8d);paint(toastClose);
+                Frame(None);At(toastClose);Arm(type,"_active",true);Arm(type,"_remaining",8d);if(type==typeof(ReleaseNotice))Arm(type,"_deadline",60d);paint(toastClose);
                 Input.MouseDown=true;advance(1);Check(blocked(),type.Name+": own visible close control captures its press");
                 Frame(new[]{KeyCode.Mouse0});Input.mousePosition=new(0,0);advance(2);
-                Check(!blocked(),type.Name+": held left button never captures unrelated pointer outside");
+                Check(blocked()==(type==typeof(ReleaseNotice)),type.Name+": only a release notice owns its captured gesture through release");
                 for(int f=0;f<3;f++){Frame(new[]{KeyCode.Mouse0});At(toastClose);advance(2.1+f);}
-                Check(!blocked(),type.Name+": stops capturing a close button that has not been drawn");
+                Check(blocked()==(type==typeof(ReleaseNotice)),type.Name+": no stale hover capture; owned click tail held until release");
                 Focus(driver,false);Check(!blocked(),type.Name+": focus loss expires pointer ownership");
                 Focus(driver,true);reset();
             }

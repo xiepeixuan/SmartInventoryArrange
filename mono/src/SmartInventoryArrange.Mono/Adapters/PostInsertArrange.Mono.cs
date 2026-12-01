@@ -128,7 +128,7 @@ internal static class PostInsertArrange
     }
     internal static Acceptance? BeforeAccept(SlotMarker slot)
     {
-        var gesture=_gesture;if(gesture==null)return null;
+        var gesture=_gesture;if(gesture==null||SmartInsertController.NativeFallbackRunning)return null;
         var item=slot.item;
         if(item==null||!gesture.Items.Contains(NativeIdentity.Of(item)))return null;
         var receiver=slot.targetItem;

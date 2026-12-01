@@ -527,6 +527,8 @@ internal sealed partial class ClosedInsertOperation
         Boundary("commit-precheck");
         var moves=new List<(Landing Action,SmartInsertTransaction.Move Native,int ReceiverBefore)>();
         bool residentStaged=false,recording=false;
+        var route=_request.ContentRoute;
+        Action? restoreJournal=null;
         try
         {
             if(choice!=null)
@@ -645,6 +647,8 @@ internal sealed partial class ClosedInsertOperation
             }
             if(!eligible())throw new OperationCanceledException("Closed insertion expired after native validation.");
 
+            if(route!=null&&ReferenceEquals(route.WriteJournal,_request.Undo))
+                restoreJournal=_request.Undo.PreserveRouteJournal();
             recording=true;
             foreach(var entry in expected)
             {
@@ -669,10 +673,14 @@ internal sealed partial class ClosedInsertOperation
         }
         catch(Exception primary)
         {
-            if(recording)_request.Undo.Invalidate();
+            if(recording)
+            {
+                if(restoreJournal!=null)restoreJournal();
+                else _request.Undo.Invalidate();
+            }
             try
             {
-                foreach(var entry in moves.AsEnumerable().Reverse())Restore(entry.Action,entry.Native,entry.ReceiverBefore);
+                foreach(var entry in moves.AsEnumerable().Reverse())RestoreNativeTransfer(entry.Action.Page.Target.Grid,entry.Action.Receiver,entry.Native,entry.ReceiverBefore);
                 if(residentStaged&&choice!=null)
                 {
                     var grid=choice.Page.Target.Grid;
@@ -688,20 +696,22 @@ internal sealed partial class ClosedInsertOperation
             }
             catch(Exception recovery)
             {
+                if(route!=null)route.RollbackUnsafe=true;
                 foreach(var s in scopes)ArrangeUndo.Discard(s.Inventory);
                 throw new AggregateException("Closed insertion rollback=failed",primary,recovery);
             }
             if(experimental)throw new BatchRestored(primary);
             throw new InvalidOperationException("Closed insertion rollback=restored-verified",primary);
         }
+        if(route!=null)route.WriteJournal=_request.Undo;
         void Boundary(string name)
         {if(profile!=null){profile.Phase(name,stage);stage=PageRouteTiming.Start();}}
     }
 
-    private static void Restore(Landing l,SmartInsertTransaction.Move move,int receiverBefore)
+    internal static void RestoreNativeTransfer(GameInventory grid,GameItem? receiver,SmartInsertTransaction.Move move,int receiverBefore)
     {
-        var item=move.Request.Item;var source=move.Request.Source;var grid=l.Page.Target.Grid;
-        if(l.Receiver is {} receiver)
+        var item=move.Request.Item;var source=move.Request.Source;
+        if(receiver!=null)
         {
             int delta=receiver.unitCount-receiverBefore;
             if(delta!=move.OriginalCount-item.unitCount||delta<0)throw new InvalidOperationException("Unjournaled closed stack delta.");

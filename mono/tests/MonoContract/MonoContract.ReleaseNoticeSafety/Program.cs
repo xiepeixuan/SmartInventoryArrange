@@ -12,7 +12,7 @@ bool Marked()=>ModHelper.ModDataFileExists(MonoDiagnostics.ModId,ReleaseNotice.M
 void Reset()
 {
     ReleaseNotice.Initialize();ModHelper.Data.Remove(dataKey);
-    Application.isFocused=true;Input.Frame();SettingsRuntime.Gui!.Close();SettingsRuntime.SetReleaseNotices(true);
+    Application.isFocused=true;Input.TestTouches=Array.Empty<Touch>();Input.Frame();SettingsRuntime.Gui!.Close();SettingsRuntime.SetReleaseNotices(true);
     SettingsRuntime.SetNotifications(false);ArrangeFeedback.ResetTransient();ModHook.Load();
     LocHelper.Code="zh-Hans";GameLanguage.Refresh();ReleaseNotice.ManualArrangementFinished(ArrangeOutcome.Applied);
 }
@@ -116,34 +116,82 @@ SmartInventoryArrange.InstanceOrderInfo Fruit(string id,string stable,int? score
 foreach(var language in new[]{"zh-Hans","en","ru"})
 {
     Reset();LocHelper.Code=language;GameLanguage.Refresh();Input.mousePosition=new(0,0);
-    var t=500d;
+    var t=SmartInsertFeedback.Now;
     var localized=ReleaseNotice.TryGetText(t);
     int letters=language=="zh-Hans"?localized.Count(c=>c>=0x3400&&c<=0x9fff):localized.Count(char.IsLetter);
     double duration=Math.Max(12,letters/(language=="zh-Hans"?8d:15d));
     Check(duration>12&&ReleaseNotice.DisplaySeconds(new string('A',35),false)==12,"minimum and localized duration "+language);
-    Draw();Input.Frame();ReleaseNotice.Update(t+2);
-    var before=ReleaseNotice.RemainingFraction;
-    Check(Math.Abs(before-(1-2/duration))<0.0001&&!Marked(),"localized elapsed fraction "+language);
+    void Advance(double sec){Draw();Input.Frame();ReleaseNotice.Update(t+sec);}
+    void Same(double expected,string label)=>Check(Math.Abs(ReleaseNotice.RemainingFraction-expected)<.0001,label+" "+language);
+    Advance(2);
     var panel=SmartInsertStatusGui.LastBounds;
-    Input.mousePosition=new(panel.x+25,Screen.height-panel.y-35);
-    Draw();Input.Frame();ReleaseNotice.Update(t+6);
-    Check(ReleaseNotice.RemainingFraction==before&&Marked()&&!ReleaseNotice.BlocksPointer,"panel hover freezes timer; visible threshold counts; no click interception "+language);
+    var position=new Vector2(panel.x+25,Screen.height-panel.y-35);
+    Input.mousePosition=new(position.x,position.y);
+    Advance(3);Same(1-3/duration,"moving into notice does not retroactively pause");
+    Advance(4);Same(1-3/duration,"recent movement pauses");
+    Advance(8);Same(1-6/duration,"mouse left still inside cannot prevent countdown");
+    Check(Marked()&&!ReleaseNotice.BlocksPointer,"hover does not capture");
+    Input.mousePosition=new(position.x+1,position.y);Advance(9);
+    Input.TestTouches=new[]{new Touch{fingerId=4,position=position,phase=TouchPhase.Stationary}};
+    Advance(10);Same(1-8/duration,"actual touch cancels hover lease");
+    Input.TestTouches=Array.Empty<Touch>();
+    Input.mousePosition=new(position.x+2,position.y);Advance(11);Same(1-9/duration,"recent touchscreen input cannot pause");
+    var remaining=ReleaseNotice.RemainingFraction;
     var group=new ItemMultiSelectHandler{IsGroupDragging=true};ItemMultiSelectHandler.current=group;
-    Input.Frame();ReleaseNotice.Update(t+200);
-    Check(Draw()==""&&ReleaseNotice.RemainingFraction==before,"group drag suspends "+language);
-    group.IsGroupDragging=false;
-    Input.Frame();ReleaseNotice.Update(t+201);Input.mousePosition=new(0,0);
+    Input.Frame();ReleaseNotice.Update(t+12);
+    Check(Draw()==""&&ReleaseNotice.RemainingFraction==remaining,"group drag suspends "+language);
+    group.IsGroupDragging=false;Input.Frame();ReleaseNotice.Update(t+13);Input.mousePosition=new(0,0);
     Check(Draw()!="","resumes after drag "+language);
-    Input.Frame();ReleaseNotice.Update(t+202);
-    Check(Math.Abs(ReleaseNotice.RemainingFraction-(before-1/duration))<0.0001,"continues same timer "+language);
+    Input.Frame();ReleaseNotice.Update(t+14);
+    Same(remaining-1/duration,"continues same timer");
     SettingsRuntime.SetArrangeAfterInsert(true);
     var grid=new GameGridInventory(3,3);
     PostInsertArrange.RoutedReceipt(grid,SmartArrangeMod.Lifecycle.Generation);
-    Input.Frame();ReleaseNotice.Update(t+203);
-    Check(PostInsertArrange.PendingCount>0&&Draw()==""&&Math.Abs(ReleaseNotice.RemainingFraction-(before-1/duration))<0.0001,"waits for queued post-insert "+language);
+    Input.Frame();ReleaseNotice.Update(t+15);
+    Check(PostInsertArrange.PendingCount>0&&Draw()==""&&Math.Abs(ReleaseNotice.RemainingFraction-(remaining-1/duration))<0.0001,"waits for queued post-insert "+language);
     PostInsertArrange.Clear();SettingsRuntime.SetArrangeAfterInsert(false);
-    Input.Frame();ReleaseNotice.Update(t+204);
+    Input.Frame();ReleaseNotice.Update(t+16);
     Check(Draw()!="","resumes after queued post-insert "+language);
+
+    Reset();LocHelper.Code=language;GameLanguage.Refresh();
+    t=SmartInsertFeedback.Now;ReleaseNotice.TryGetText(t);
+    // Close using the main body without any emulated mouse input.
+    Draw();panel=SmartInsertStatusGui.LastBounds;
+    position=new(panel.x+22,Screen.height-panel.y-panel.height/2);
+    Input.Frame();Input.mousePosition=new(0,0);
+    Input.TestTouches=new[]{new Touch{fingerId=4,position=position,phase=TouchPhase.Began}};
+    Check(ReleaseNotice.BlocksPointer,"touch body press is guarded before Update");
+    ReleaseNotice.Update(t+1);Check(ReleaseNotice.BlocksPointerTail&&!Marked(),"touch body press owns pointer");
+    Input.Frame();Input.TestTouches=new[]{new Touch{fingerId=4,position=position,phase=TouchPhase.Ended}};
+    ReleaseNotice.Update(t+1.1);
+    Check(Marked()&&ReleaseNotice.BlocksPointer&&ReleaseNotice.BlocksPointerTail&&Draw()=="","touch body release closes and cannot click through "+language);
+    Input.Frame();Input.TestTouches=Array.Empty<Touch>();
+    Check(!ReleaseNotice.BlocksPointer,"pointer tail ends next frame "+language);
+
+    Reset();LocHelper.Code=language;GameLanguage.Refresh();
+    t=SmartInsertFeedback.Now;ReleaseNotice.TryGetText(t);Draw();panel=SmartInsertStatusGui.LastBounds;
+    Input.Frame();Input.mousePosition=new(panel.x+20,Screen.height-panel.y-panel.height/2);Input.MouseDown=true;
+    ReleaseNotice.Update(t+1);Draw();
+    Input.Frame();Input.MouseUp=true;ReleaseNotice.Update(t+1.1);
+    Check(Marked()&&ReleaseNotice.BlocksPointerTail&&Draw()=="","mouse body click closes with swallowed tail "+language);
+
+    Reset();LocHelper.Code=language;GameLanguage.Refresh();
+    t=SmartInsertFeedback.Now;ReleaseNotice.TryGetText(t);
+    Draw();panel=SmartInsertStatusGui.LastBounds;
+    for(int second=1;second<60;second++)
+    {
+        Input.mousePosition=new(panel.x+25+second%2,Screen.height-panel.y-panel.height/2);
+        Advance(second);
+    }
+    Check(ReleaseNotice.RemainingFraction>0&&Marked(),"continuous hover can pause until the cap "+language);
+    Advance(60);Check(ReleaseNotice.RemainingFraction==0&&Marked()&&Draw()=="","sixty second hard cap includes continual hover "+language);
+
+    Reset();LocHelper.Code=language;GameLanguage.Refresh();
+    t=SmartInsertFeedback.Now;ReleaseNotice.TryGetText(t);Draw();
+    group.IsGroupDragging=true;Application.isFocused=false;
+    ReleaseNotice.FocusChanged();Input.Frame();ReleaseNotice.Update(t+60);
+    Check(ReleaseNotice.RemainingFraction==0&&Marked(),"hard cap includes hidden periods and marks read "+language);
+    group.IsGroupDragging=false;Application.isFocused=true;
     ReleaseNotice.Cancel();SettingsRuntime.SetReleaseNotices(false);SettingsRuntime.Gui!.Model.IsOpen=true;
     SettingsRuntime.Gui.Activate(SettingsAction.ReplayReleaseNotice);
     Check(!SettingsRuntime.Gui.Model.IsOpen&&Draw()!=""&&Marked()&&!SettingsRuntime.ShowReleaseNotices,"F6 replay despite seen/opt-out "+language);

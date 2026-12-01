@@ -169,8 +169,8 @@ internal sealed class SmartInsertTransaction
         internal int Accepted;
         internal GameItem? SplitInstance;
         internal int SplitAmount;
-        internal Move(SmartInsertItem request)
-        {Request=request;OriginalShape=request.Item.modifiedShape.Clone();OriginalCount=request.Item.unitCount;}
+        internal Move(SmartInsertItem request,GridShape? capturedShape=null)
+        {Request=request;OriginalShape=capturedShape??request.Item.modifiedShape.Clone();OriginalCount=request.Item.unitCount;}
         internal GameItem Actual=>Slot?.item!=null&&!ReferenceEquals(Slot.item,Request.Item)?Slot.item:SplitInstance??Request.Item;
     }
     private readonly InventoryTransaction? _target;
