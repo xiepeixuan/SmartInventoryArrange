@@ -309,10 +309,16 @@ internal sealed partial class ClosedInsertOperation
             for(int k=0;k<pending.Length;k++)
             {
                 var source=pending[k];
-                int left;
+                int left;long priorUnits=route.AcceptedUnits;
                 NativeInsertUndoCapture.Active=nativeRequest;
                 try{left=GraphUtils.TryAcceptAll(_scope.Owner,source.Item,source.Amount);}
                 finally{NativeInsertUndoCapture.Active=null;}
+                if(route.NativeTransferFailed)throw new InvalidOperationException("Native page transfer failed after selection.");
+                if(source.Amount-left!=route.AcceptedUnits-priorUnits)
+                {
+                    route.RollbackUnsafe=true;
+                    throw new OperationCanceledException("Native page transfer has an unverified receipt.");
+                }
                 if(left!=source.Amount||_request.Undo.Invalid)route.NativeChanged=true;
                 if(left>0&&ReferenceEquals(source.Item.parentInventory,source.Source)&&source.Item.unitCount>0)
                     remaining.Add(source with{Amount=left,ObservedCount=source.Item.unitCount,QueuedGeometry=UndoInventory.Geometry(source.Item.modifiedShape)});

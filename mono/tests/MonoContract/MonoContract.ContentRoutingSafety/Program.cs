@@ -121,6 +121,245 @@ public static class ContentRoutingChecks
                 }
             }
 
+            if(Environment.GetEnvironmentVariable("SIA_ROUTE_RECOVERY")=="1")
+            {
+                string Canonical(Board b)=>string.Join("|",b.Pages.Prepend(b.Source).Select(g=>string.Join(";",g.childItems.OrderBy(i=>i.identifier)
+                    .ThenBy(i=>UndoInventory.Geometry(i.modifiedShape)).Select(i=>i.identifier+":"+i.unitCount+":"+UndoInventory.Geometry(i.modifiedShape)))));
+                string Units(Board b)=>string.Join("|",b.Pages.Prepend(b.Source).SelectMany(g=>g.childItems).GroupBy(i=>i.identifier)
+                    .OrderBy(g=>g.Key).Select(g=>g.Key+"="+g.Sum(i=>i.unitCount)));
+                var postTestCompat=typeof(StartupCompatibility).GetField("_disabled",BindingFlags.Static|BindingFlags.NonPublic);
+                void Clean()
+                {
+                    GameWork.Enabled();ModHelper.InterceptCoroutine=null;ModHelper.InterceptBackground=null;SettingsRuntime.Gui!.Close();EmporiumEntry.Instance=null;
+                    postTestCompat?.SetValue(null,0);
+                    SmartInsertController.DrainRouteFallbacks();
+                }
+                void BaselineDrop(Board b,GameItem i,int amount)
+                {
+                    if(!i.MayRemove()||i.parentInventory!=b.Source)return;
+                    // Fixture's single native delegate uses GraphUtils. Positive-slot/zero retries are
+                    // tested explicitly below to distinguish actual single and group IL.
+                    GraphUtils.TryAcceptAll(b.Owner,i,Math.Min(amount,i.unitCount));
+                }
+                foreach(var kind in new[]{"host-paused","host-null","host-throws","disposed","settings-open","option","batch-option","name-option","auto-insert-option",
+                    "closed-option","epoch","lifecycle","orientation","mode","unfocused","source-window-closed","source-window-rebound","source-count","partial-drag",
+                    "source-pose","source-parent","source-uid","source-id","source-not-removable","source-not-sortable","source-destroyed",
+                    "target-visibility","selected-tab","target-rebound","target-destroyed","page-admission","compatibility","budget","target-full","scene-change","stopped"})
+                {
+                    string Run(bool modRoute,bool facility)
+                    {
+                        Clean();var b=Setup(facility:facility,count:2,w:4,h:3);
+                        SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetBatchPageRoom(false);SettingsRuntime.SetReferenceTabNames(false);
+                        var item=Item("water_tank","FOOD",0,0,units:kind=="source-count"||kind=="partial-drag"?4:1);
+                        item.StackLimit=10;b.Source.Add(item);b.Pages[1].Add(Item("water_tank","FOOD",3,2));
+                        if(modRoute){Drop(b,item);Need(SmartInsertController.PendingCount==1&&Landed(b,item)==0,"native exact lookup was intercepted: "+kind);}
+                        else SettingsRuntime.SetRouteByContents(false);
+                        switch(kind)
+                        {
+                            case "host-paused": if(modRoute)GameWork.Rejected("contract");break;
+                            case "host-null": if(modRoute)ModHelper.InterceptCoroutine=_=>null;break;
+                            case "host-throws": if(modRoute)ModHelper.InterceptCoroutine=_=>throw new InvalidOperationException("host fixture");break;
+                            case "disposed": if(modRoute){SmartInsertController.Tick();GameWork.DisposeCoroutines();}break;
+                            case "settings-open": SettingsRuntime.Gui!.Model.IsOpen=true;break;
+                            case "option":SettingsRuntime.SetRouteByContents(false);break;
+                            case "batch-option":SettingsRuntime.SetBatchPageRoom(true);break;
+                            case "name-option":SettingsRuntime.SetReferenceTabNames(true);break;
+                            case "auto-insert-option":SettingsRuntime.SetAutoInsert(true);break;
+                            case "closed-option":SettingsRuntime.SetIncludeHiddenPages(true);break;
+                            case "epoch":SmartInsertController.Cancel("contract-epoch");break;
+                            case "lifecycle":SmartArrangeMod.Invalidate();break;
+                            case "orientation":SettingsRuntime.SetDefaultOrientation(false);break;
+                            case "mode":SettingsRuntime.SetShortcutPreserve(true);break;
+                            case "unfocused":Application.isFocused=false;break;
+                            case "source-window-closed":WindowsHandler.current!.visibleWindows[0].Visible=false;break;
+                            case "source-window-rebound":WindowsHandler.current!.visibleWindows[0].childElement=new GameGridInventory(3,3);break;
+                            case "source-count":item.unitCount=2;break;
+                            case "partial-drag":item.MaxRemovable=2;break;
+                            case "source-pose":item.modifiedShape.minX=2;break;
+                            case "source-parent":b.Source.Expel(item);b.Pages[1].Add(item);break;
+                            case "source-uid":item.uniqueId++;break;
+                            case "source-id":item.identifier="replacement";break;
+                            case "source-not-removable":item.Removable=false;break;
+                            case "source-not-sortable":b.Source.CanSort=false;break;
+                            case "source-destroyed":item.Destroyed=true;break;
+                            case "target-visibility":b.Owner.contentWindow!.Visible=true;break;
+                            case "selected-tab":b.Tabs.selected=1;break;
+                            case "target-rebound":b.Owner.contentWindow=new PixelWindow();break;
+                            case "target-destroyed":((GameItemElement)b.Owner).Destroyed=true;break;
+                            case "page-admission":foreach(var g in b.Pages)g.Admit=_=>false;break;
+                            case "compatibility":if(modRoute)postTestCompat!.SetValue(null,1<<(int)CompatFeature.MakeRoom);break;
+                            case "budget":if(modRoute)b.Pages[1].OnShapeCheck=()=>
+                            {
+                                if(SmartInsertController.NativeFallbackRunning)return;
+                                b.Pages[1].OnShapeCheck=null;
+                                throw new OperationCanceledException("injected routing budget stop");
+                            };break;
+                            case "target-full":
+                                b.Owner.contentWindow!.Visible=true;
+                                b.Pages[1].Expel(b.Pages[1].childItems.Single());
+                                foreach(var g in b.Pages)g.Add(Item("obstacle","MATERIAL",0,0,4,3));break;
+                            case "scene-change":SmartInsertController.Cancel("scene-changed");break;
+                            case "stopped":SmartInsertController.Cancel("host-stopped",silent:true);break;
+                        }
+                        string total=Units(b);
+                        if(modRoute)
+                        {
+                            RunPending();SmartInsertController.Tick();
+                            bool discarded=kind is "scene-change" or "stopped";
+                            Need(MelonLogger.Lines.Count(l=>l.Contains("SIA_ROUTE_FALLBACK"))==(discarded?0:1),"exactly one fallback or old-world discard: "+kind);
+                            if(!discarded)
+                            {
+                                bool placed=Landed(b,item)>0&&kind!="source-parent"||item.unitCount<(kind=="source-count"?2:kind=="partial-drag"?4:1);
+                                string result=SmartInsertFeedback.FacilityFailureText(SmartInsertFeedback.Now)?.Text??"";
+                                Need(result==(placed?"Content-based tab selection did not complete. Items were placed using the game's rules.":"No room."),
+                                    "short non-room-making localized notice: "+kind+" was "+result);
+                            }
+                            Need(PostInsertArrange.PendingCount==0&&!ArrangeUndo.StartLatest()&&!SmartInsertController.Busy&&SmartInsertController.PendingCount==0,"no room-making or undo published: "+kind);
+                        }
+                        else if(kind is not ("source-parent" or "source-uid" or "source-id" or "source-destroyed" or "target-destroyed" or
+                            "target-rebound" or "scene-change" or "stopped"))
+                            BaselineDrop(b,item,kind=="source-count"||kind=="partial-drag"?4:1);
+                        Need(Units(b)==total,"exact quantities conserved: "+kind);
+                        return Canonical(b);
+                    }
+                    foreach(bool facility in new[]{false,true})
+                    {
+                        string reference=Run(false,facility);
+                        Need(Run(true,facility)==reference,"matches current vanilla drop or guarded stale identity: "+kind+" facility="+facility);
+                    }
+                    Console.WriteLine("ROUTE_RECOVERY_CAUSE PASS "+kind);
+                }
+                foreach(bool facility in new[]{false,true})
+                foreach(string failure in new[]{"before-commit","s-and-native-throw","s-and-native-split-throw","s-and-native-receipt-then-error","s-and-native-merge-then-error"})
+                {
+                    string Run(bool injected)
+                    {
+                        Clean();var b=Setup(facility:facility,count:2,w:8,h:6);SettingsRuntime.SetShortcutPreserve(false);
+                        var a=Item("a","FOOD");var n=Item("n","DOCUMENT",2,1,units:failure.Contains("split")?3:1);
+                        var c=Item("c","WATER",3,1);b.Source.Add(a);b.Source.Add(n);b.Source.Add(c);
+                        b.Pages[1].Add(Item("food","FOOD",6,5));
+                        if(failure.Contains("split"))b.Pages[0].InsertLimit=1;
+                        if(failure.Contains("merge"))
+                        {
+                            // The two-unit stack cannot take the whole three-unit group, and no
+                            // direct cell on this page can take all three. Native can merge.
+                            b.Pages[0].InsertLimit=2;
+                            var merge=Item("n","DOCUMENT",7,5,units:2);merge.StackLimit=3;n.StackLimit=3;n.unitCount=3;b.Pages[0].Add(merge);
+                        }
+                        string total=Units(b);bool hit=false;
+                        var subject=failure.Contains("then-error")?c:n;
+                        if(injected)
+                        {
+                            if(failure=="before-commit")b.Pages[1].AfterAccept=i=>
+                            {if(!hit&&ReferenceEquals(i,a)){hit=true;throw new InvalidOperationException("fixture after direct attach");}};
+                            else b.Pages[0].AfterAccept=i=>
+                            {
+                                if(hit||SmartInsertController.NativeFallbackRunning||!ReferenceEquals(i,subject)&&!(failure.Contains("split")&&i.identifier=="n"))return;
+                                Need(ReferenceEquals(a.parentInventory,b.Pages[1]),"first routed stage was already committed");
+                                if(failure.Contains("then-error"))Need(n.unitCount>0&&(ReferenceEquals(n.parentInventory,b.Pages[0])||failure.Contains("merge")&&n.unitCount==1),"native receipt occurred before error");
+                                hit=true;throw new InvalidOperationException("fixture after native attach");
+                            };
+                        }
+                        else SettingsRuntime.SetRouteByContents(false);
+                        Group(b,a,n,c);RunPending();
+                        if(injected)Need(hit&&MelonLogger.Lines.Count(l=>l.Contains("SIA_ROUTE_FALLBACK")&&l.Contains("result=native-inserted"))==1&&
+                            !ArrangeUndo.StartLatest(),"verified rollback followed by one fresh native pass: "+failure);
+                        Need(Units(b)==total,"mixed or split route conserved units: "+failure);
+                        return Canonical(b);
+                    }
+                    Need(Run(true)==Run(false),"mixed committed stages restored before replay: "+failure+" facility="+facility);
+                    Console.WriteLine("ROUTE_RECOVERY_ROLLBACK PASS "+failure+" facility="+facility);
+                }
+                foreach(var locale in new[]{"zh-Hans","en","ru"})
+                foreach(bool success in new[]{false,true})
+                {
+                    Clean();var b=Setup(true,2);LocHelper.Code=locale;GameLanguage.Refresh();
+                    var i=Item("water_tank","WATER");b.Source.Add(i);Drop(b,i);
+                    if(!success)foreach(var g in b.Pages)g.Admit=_=>false;
+                    SmartInsertController.Cancel("contract-language");
+                    string expectedNotice=(locale,success) switch
+                    {
+                        ("zh-Hans",true)=>"按内容选页未完成，已按原版放入。",("zh-Hans",false)=>"放不下。",
+                        ("ru",true)=>"Не удалось выбрать вкладку по содержимому. Предметы размещены по правилам игры.",("ru",false)=>"Нет места.",
+                        (_,true)=>"Content-based tab selection did not complete. Items were placed using the game's rules.",_=>"No room."
+                    };
+                    Need(SmartInsertStatusGui.SelectText(SmartInsertFeedback.Now)==expectedNotice,"actual overlay wording "+locale+" success="+success);
+                }
+                foreach(string source in new[]{"purchase-grid","not-owned","delivery-owned","machine-output"})
+                {
+                    Clean();var b=Setup(true,2);LocHelper.Code="en";GameLanguage.Refresh();
+                    var i=Item("water_tank","FOOD",units:1);b.Source.Add(i);b.Pages[1].Add(Item("water_tank","FOOD"));
+                    if(source=="purchase-grid")EmporiumEntry.Instance=new(){bazarLeftinvElement=b.Source};
+                    if(source=="not-owned")i.FixtureOwned=false;
+                    if(source=="machine-output"){b.Source.CanSort=false;b.Source.handler.parent=new MachineryPanel("output",b.Source).handler;}
+                    bool native=source is "purchase-grid" or "not-owned";
+                    int receipts=0;b.Pages[0].AfterAccept=_=>receipts++;
+                    Drop(b,i);
+                    Need(SmartInsertController.PendingCount==(native?0:1),"commerce is not intercepted; owned delivery/output can route");
+                    if(!native){SmartInsertController.Cancel("contract-recover-"+source);RunPending();}
+                    Need(Landed(b,i)==1&&receipts==1&&!ArrangeUndo.StartLatest(),"one native transfer, no extra undo: "+source);
+                }
+                {
+                    Clean();var b=Setup(true,2);var subject=Item("water_tank","FOOD");b.Source.Add(subject);
+                    b.Pages[1].Add(Item("food","FOOD"));Drop(b,subject);
+                    b.Pages[1].AfterAccept=i=>{if(ReferenceEquals(i,subject))throw new InvalidOperationException("first direct rejection");};
+                    b.Pages[0].AfterAccept=i=>{if(ReferenceEquals(i,subject))throw new InvalidOperationException("native callback also faulted");};
+                    string initial=Units(b);RunPending();
+                    Need(Units(b)==initial&&ReferenceEquals(subject.parentInventory,b.Source)&&
+                        MelonLogger.Lines.Count(l=>l.Contains("SIA_ROUTE_FALLBACK")&&l.Contains("result=native-error"))==1,
+                        "an exception during native fallback restores this slot and never retries");
+                }
+                {
+                    Clean();var b=Setup(true,2);var i=Item("same","FOOD");b.Source.Add(i);b.Pages[1].Add(Item("same","FOOD"));
+                    Drop(b,i);ItemMouseDragHandler.current=new(){IsDraggingItem=true};SmartInsertController.Cancel("new-drag");
+                    Need(Landed(b,i)==0,"fallback waits while another native drag is active");
+                    ItemMouseDragHandler.current=null;
+                    Drop(b,i);RunPending();
+                    Need(Landed(b,i)==2&&b.Pages.SelectMany(g=>g.childItems).Count(x=>ReferenceEquals(x,i))==1,
+                        "a newer claimed gesture supersedes the stale receipt without duplication");
+                }
+                harmony.Patch(AccessTools.Method(typeof(SlotMarker),nameof(SlotMarker.TryAcceptOnce)),
+                    prefix:new HarmonyMethod(typeof(ContentRoutingChecks),nameof(BeforeBatchAccept)));
+                foreach(bool groupMode in new[]{false,true})
+                {
+                    Clean();var b=Setup(true,2);var i=Item("water_tank","WATER");b.Source.Add(i);
+                    if(groupMode)Group(b,i);else Drop(b,i);
+                    int calls=0;
+                    RejectBatchAcceptance=()=>SmartInsertController.NativeFallbackRunning&&++calls==1;
+                    try{SmartInsertController.Cancel("contract-zero-accept");RunPending();}
+                    finally{RejectBatchAcceptance=null;}
+                    Need(calls==(groupMode?1:2)&&Landed(b,i)==(groupMode?0:1),
+                        "positive slot with zero accepted: single retries, group stops as in native IL");
+                }
+                {
+                    Clean();var b=Setup(true,2);var a=Item("a","FOOD");var n=Item("n","DOCUMENT",1,1);
+                    b.Source.Add(a);b.Source.Add(n);b.Pages[1].Add(Item("food","FOOD",6,5));
+                    b.Pages[0].AfterAccept=i=>
+                    {
+                        if(!ReferenceEquals(i,n))return;
+                        // No longer possible to reverse the earlier routed placement. Do not
+                        // risk a second placement over this externally protected result.
+                        b.Pages[1].BeforeExpel=o=>{if(ReferenceEquals(a,o))throw new InvalidOperationException("fixture restore refused");};
+                        throw new InvalidOperationException("later native callback error");
+                    };
+                    string total=Units(b);Group(b,a,n);RunPending();
+                    Need(Units(b)==total&&Landed(b,a)==2&&Landed(b,n)==0&&
+                        MelonLogger.Lines.Any(l=>l.Contains("result=rollback-not-verified"))&&!ArrangeUndo.StartLatest(),
+                        "unverified compensating rollback cannot replay or publish undo");
+                }
+                {
+                    Clean();var b=Setup(true,2);SettingsRuntime.SetArrangeAfterInsert(true);
+                    var i=Item("water_tank","WATER");b.Source.Add(i);Drop(b,i);
+                    var observing=PostInsertArrange.Begin(i);
+                    SmartInsertController.Cancel("contract-native-accept-observer");PostInsertArrange.Finish(observing,true);
+                    Need(Landed(b,i)==1&&PostInsertArrange.PendingCount==0&&!ArrangeUndo.StartLatest(),
+                        "recovery cannot queue post-sort or publish undo even inside a gesture observer");
+                }
+                Console.WriteLine($"PAGE_ROUTING_RECOVERY PASS checks={checks}");
+                return 0;
+            }
+
+
             if(Environment.GetEnvironmentVariable("SIA_SYNCHRONOUS_HOST")=="1")
             {
                 // The real scheduler calls MoveNext inline; only a yielding iterator gets queued.
@@ -372,7 +611,10 @@ public static class ContentRoutingChecks
                     }
                     string beforeOutput=Snapshot(board);
                     RunPending();
-                    Need(beforeOutput==Snapshot(board)&&MelonLogger.Lines.Any(x=>x.Contains("SIA_INSERT_CANCEL")&&x.Contains("reason="+prefix)),"no write and clear reason: "+change);
+                    bool legal=change is "count" or "pose" or "closed";
+                    Need((legal?Landed(board,subject)==1&&subject.unitCount==(change=="count"?3:4):beforeOutput==Snapshot(board))&&
+                        !ArrangeUndo.StartLatest()&&MelonLogger.Lines.Any(x=>x.Contains("SIA_INSERT_CANCEL")&&x.Contains("reason="+prefix)),
+                        "original acceptance or no write, with clear reason: "+change);
                 }
                 {
                     var board=Setup(facility:true);var item=Source(board);
@@ -388,7 +630,9 @@ public static class ContentRoutingChecks
                     var intent=PageRouteGesture.Begin(board.Owner,new[]{((GameItem)item,4)})!;
                     intent.Intercepted.Add(item);PageRouteGesture.End(intent,true);
                     SmartInsertController.Tick();
-                    Need(!GameWork.AutomaticAllowed&&beforeOutput==Snapshot(board)&&SmartInsertController.PendingCount==0&&!SmartInsertController.Busy,"null handle leaves inventories unchanged and releases request");
+                    Need(!GameWork.AutomaticAllowed&&Landed(board,item)==1&&SmartInsertController.PendingCount==0&&!SmartInsertController.Busy&&
+                        !ArrangeUndo.StartLatest(),"null handle releases request and invokes exactly one original placement with no undo");
+                    beforeOutput=Snapshot(board);
                     GameWork.TickHost();
                     Locales("自动功能暂停","Automatic features are paused","приостановлены",host:true);
                     Need(!GameWork.StartCoroutine(Throws())&&MelonLogger.Lines.Count(x=>x.Contains("SIA_HOST_REJECTED"))==1,"duplicate failure does not log again");
@@ -1030,10 +1274,11 @@ public static class ContentRoutingChecks
                 var injectedResident=Item("injected","FOOD",5,3,units:2);injected.Pages[1].Add(injectedResident);
                 var subject=Item("injected","FOOD",units:3);injected.Source.Add(subject);
                 var newResident=Item("external","MEDICAL",7,5);
-                int injections=0;
+                int injections=0,fallbackLookups=0;
                 GameItem.RouteFixtureSearchProbe=(owner,item)=>
                 {
                     if(!ReferenceEquals(item,subject))return;
+                    if(SmartInsertController.NativeFallbackRunning){fallbackLookups++;return;}
                     injections++;
                     switch(kind)
                     {
@@ -1058,17 +1303,21 @@ public static class ContentRoutingChecks
                         "safe target conflict rereads once and successful receipt is scheduled");
                     continue;
                 }
-                Need(SmartInsertController.LastOutcome=="cancelled"&&Landed(injected,subject)==0&&subject.unitCount==(kind=="source-count"?2:3)&&
-                    injected.Pages.SelectMany(g=>g.childItems).All(i=>!ReferenceEquals(i,subject))&&
-                    PostInsertArrange.PendingCount==0&&Receipts.Count==0&&MelonLogger.Lines.Any(x=>x.Contains("expected=",StringComparison.Ordinal)),
-                    "precommit safety: "+kind);
-                Need(injections==(kind.StartsWith("source-",StringComparison.Ordinal)?1:2),"retry exactly once for safe target changes: "+kind);
-                Need(SmartInsertFeedback.Completed?.Result.Contains("cancel",StringComparison.OrdinalIgnoreCase)==true,
-                    "selection cancellation caption");
-                ModHelper.Data.Clear();Drop(injected,subject);RunPending();
-                Need(Landed(injected,subject)==2&&Waiting(injected.Pages[1]),"retry after a real cancellation schedules successful receiving page: "+kind);
+                bool gone=kind=="source-id";
+                Need(SmartInsertController.LastOutcome=="cancelled"&&Landed(injected,subject)==(gone?0:1)&&subject.unitCount==(kind=="source-count"?2:3)&&
+                    PostInsertArrange.PendingCount==0&&Receipts.Count==(gone?0:1)&&!ArrangeUndo.StartLatest()&&
+                    MelonLogger.Lines.Any(x=>x.Contains("expected=",StringComparison.Ordinal)),"precommit safety and native placement: "+kind);
+                Need(injections==(kind.StartsWith("source-",StringComparison.Ordinal)?1:2)&&fallbackLookups==(gone?0:1),
+                    "one stale-state retry at most, then one verified native lookup: "+kind);
+                Need(SmartInsertFeedback.FacilityFailureText(SmartInsertFeedback.Now)?.Text==(gone?"No room.":
+                    "Content-based tab selection did not complete. Items were placed using the game's rules."),"selection fallback caption");
+                if(gone)
+                {
+                    ModHelper.Data.Clear();Drop(injected,subject);RunPending();
+                    Need(Landed(injected,subject)==2&&Waiting(injected.Pages[1]),"fresh drag after instance ID changes still routes and notifies");
+                }
             }
-            Console.WriteLine("ROUTE_FIXTURES transient_conflict=pass persistent_injections=7/7 retry_receipts=7/7");
+            Console.WriteLine("ROUTE_FIXTURES transient_conflict=pass persistent_injections=7/7 recovery=7/7");
 
             // These expected layers/pages were specified by fixture intent,
             // not fitted to the new selector. For each explicitly authored

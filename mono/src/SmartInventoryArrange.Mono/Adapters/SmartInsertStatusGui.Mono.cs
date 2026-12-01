@@ -2,8 +2,8 @@ using UnityEngine;
 namespace SmartInventoryArrange;
 
 // Fixed, draw-only screen overlay. No native title reflection, geometry scans,
-// rotation, generated textures or solver work. Only the one-time introduction's
-// small close target receives input; its frame is shared with normal notices.
+// rotation, generated textures or solver work. Interactive introductions and
+// release notes share this frame with ordinary, non-interactive notices.
 internal static class SmartInsertStatusGui
 {
     private static long _serial,_watermark;
@@ -27,7 +27,7 @@ internal static class SmartInsertStatusGui
         _selectedInsert=useInsert;
         string text=useInsert?SmartInsertFeedback.StatusText(now):ArrangeFeedback.OverlayText(now);
         if(text.Length==0)return "";
-        if(useInsert&&insert?.NamedRoutingResult==true)
+        if(useInsert&&(insert?.Routing==true||insert?.NamedRoutingResult==true))
             return GameLanguage.Russian?"Выбор вкладки · "+text:GameLanguage.Text("选页 · ","Storage tabs · ")+text;
         return GameLanguage.Text(useInsert?"腾位 · ":"排列 · ",useInsert?"Make room · ":"Arrange · ")+text;
     }
@@ -69,7 +69,7 @@ internal static class SmartInsertStatusGui
                 IntroNoticeVisual.Draw(rect,release?ReleaseNotice.RemainingFraction:settingsIntroduction?SettingsIntro.RemainingFraction:OrientationIntro.RemainingFraction);
                 _closeLabel??=new GUIStyle(GUI.skin.label){fontSize=16,alignment=TextAnchor.MiddleCenter};
                 _closeLabel.normal.textColor=new(.9f,.94f,.96f,1);
-                var close=new Rect(rect.x+rect.width-28,rect.y+4,22,22);
+                var close=release?new Rect(rect.x+rect.width-40,rect.y,40,34):new Rect(rect.x+rect.width-28,rect.y+4,22,22);
                 GUI.Label(close,"×",_closeLabel);
                 if(release)ReleaseNotice.Painted(rect,close);else if(settingsIntroduction)SettingsIntro.Painted(close);else OrientationIntro.Painted(close);
             }
