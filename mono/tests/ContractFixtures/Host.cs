@@ -8,6 +8,7 @@ public sealed class ModLog { public ModLog(){}public ModLog(ModManifest m){} pub
 public sealed class ConfigEntry<T> { public T Value;public readonly T Default;private readonly ModConfig? c;public ConfigEntry(T v,ModConfig? config=null){Value=Default=v;c=config;}public void Set(T v){Value=v;c?.Save();} }
 public sealed class ModLoader : UnityEngine.Object {public static string? HarmonyOwner;private static readonly List<LoadedMod> mods=new(){new()};public static List<LoadedMod> LoadedMods=>mods;
 public static string? ModIdOfAssembly(System.Reflection.Assembly assembly)=>assembly==typeof(HarmonyLib.AccessTools).Assembly?HarmonyOwner:null;
+public static bool IsGameAssemblyName(string name)=>name==typeof(ModLoader).Assembly.GetName().Name;
 public static List<LoadedMod> Mods=>new(mods); public static ModLoader Instance {get;set;}=new();public object StartCoroutine(IEnumerator job)=>MelonCoroutines.Start(job); }
 public sealed class ModHelper
 {

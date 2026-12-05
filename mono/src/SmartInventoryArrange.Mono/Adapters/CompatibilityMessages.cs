@@ -101,7 +101,8 @@ internal static class CompatibilityMessages
         string mod=assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]??
             assembly.GetName().Version?.ToString()??Unknown.Current;
         var list=diagnostics.ToArray();
-        string version=list.Length==0||list[0].GameVersion.Length==0?Unknown.Current:list[0].GameVersion;
+        string observedVersion=list.Length==0?StartupCompatibility.CurrentGameVersion():list[0].GameVersion;
+        string version=observedVersion.Length==0?Unknown.Current:observedVersion;
         var text=new StringBuilder().AppendLine(Heading.Current)
             .AppendLine(new CompatText($"模组版本：{mod} · 游戏版本：{version} · 测试版本：{StartupCompatibility.TestedGameVersion}",
                 $"Mod version: {mod} · Game version: {version} · Tested game: {StartupCompatibility.TestedGameVersion}",
@@ -114,6 +115,25 @@ internal static class CompatibilityMessages
             if(d.ExceptionType.Length==0||d.Cause is CompatCause.SameVersion or CompatCause.OlderGame or CompatCause.NewerGame)text.AppendLine(d.Detail);
             line=AffectedLine(d.Feature);if(line.Length>0)text.AppendLine(line);
             line=OwnersLine(d);if(line.Length>0)text.AppendLine(line);
+        }
+        foreach(var clue in RuntimeConflictEvidence.Snapshot)
+        {
+            text.AppendLine(clue.Summary.Current)
+                .AppendLine($"evidence={clue.Kind}; operation={clue.Operation}; assembly={clue.AssemblyName}");
+            if(clue.ModId.Length!=0)text.AppendLine($"modId={clue.ModId}"+(clue.WorkshopId==0?"":$"; workshopId={clue.WorkshopId}"));
+            if(clue.Kind==ConflictEvidenceKind.SkippedOriginal)
+            {
+                text.AppendLine($"prefixOwner={clue.Owner}; prefixes={clue.Prefixes}");
+                text.AppendLine(new CompatText(
+                    "已观察到原版被跳过；较早的前缀是候选线索，不证明由某一个模组造成。",
+                    "The original was skipped. Earlier prefixes are leads, not proof that a specific mod caused it.",
+                    "Исходный вызов пропущен. Более ранние префиксы — лишь подсказки, а не доказательство вины конкретного мода.").Current);
+                if(clue.Peers.Length!=0)text.AppendLine(new CompatText(
+                    $"同一位置登记的外部补丁（仅供参考）：{clue.Peers}",
+                    $"Other owners registered at this target (for reference only): {clue.Peers}",
+                    $"Другие владельцы патчей в той же точке (только для справки): {clue.Peers}").Current);
+            }
+            else text.AppendLine($"exception={clue.ExceptionType}; frame={clue.Frame}");
         }
         return text.ToString();
     }

@@ -199,7 +199,7 @@ foreach(var language in new[]{"zh-Hans","en","ru"})
 }
 var grades=new[]{Fruit("be_lychee_fruit","a",null),Fruit("be_lychee_fruit","b",-1),Fruit("be_lychee_fruit","c",1),Fruit("be_lychee_fruit","d",2)};
 Check(grades.OrderBy(x=>x,Comparer<InstanceOrderInfo>.Create(InstanceOrder.Compare)).Select(x=>x.StableId).SequenceEqual(new[]{"d","c","b","a"}),"brewing fruit descending and missing last");
-foreach(var id in new[]{"wine_berry","be_lychee_seed","be_pulp_lychee_fruit","other_fruit"})
+foreach(var id in new[]{"wine_bottle","be_lychee_seed","be_pulp_lychee_fruit","other_fruit"})
 {
     var low=Fruit(id,"a",-1);var high=Fruit(id,"b",2);
     Check(low.BrewingFruitQuality==null&&high.BrewingFruitQuality==null&&InstanceOrder.Compare(low,high)<0,"non-target retains original stable order "+id);

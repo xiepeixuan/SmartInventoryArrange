@@ -7,7 +7,7 @@ return ItemLocalization?.Invoke(key,native)??native;
 }public static string GetCurrentLocaleCode(){Reads++;if(Fail)throw new InvalidOperationException("locale not ready");return Code;}}
 public interface IMod {void Init(ModManifest manifest);void OnEnable();void OnDisable();}
 public sealed class ModManifest {public string ID="smart_inventory_arrange",Name="Smart Inventory Arrange";}
-public sealed class LoadedMod {public ModManifest Manifest=new();public bool IsEnabled=true;}
+public sealed class LoadedMod {public ModManifest Manifest=new();public bool IsEnabled=true;public System.Reflection.Assembly? Assembly;public ulong WorkshopId;}
 public sealed class ModConfig
 {
     public readonly string ModId; public int Saves;public bool FailSave;

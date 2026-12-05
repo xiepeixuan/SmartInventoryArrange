@@ -213,8 +213,15 @@ internal static class PageRouteNativeSlot
     [HarmonyCleanup]
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.ContentRouting,__exception,__originalMethod);
-    private static bool Prefix(GameItem __instance,GameItem __0,ref SlotMarker? __result)
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    private static void ObserveSkip(System.Reflection.MethodBase __originalMethod,bool __runOriginal,bool __state)
     {
+        if(!__runOriginal&&!__state)RuntimeConflictEvidence.Skipped(__originalMethod,typeof(PageRouteNativeSlot));
+    }
+    private static bool Prefix(GameItem __instance,GameItem __0,ref SlotMarker? __result,out bool __state)
+    {
+        __state=true;
         try
         {
             if(!GameWork.AutomaticAllowed||PageRouteGesture.Active is not {} g||g.Frame!=Time.frameCount||!Application.isFocused||

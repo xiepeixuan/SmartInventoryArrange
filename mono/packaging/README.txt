@@ -1,6 +1,6 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.78
-修复：更新说明可点面板任意处关闭；按内容选页中止时，安全恢复后按原版规则放入。
-Fixes: click anywhere on update notices to dismiss them; interrupted content-based routing falls back to the game's original drop rules after a verified recovery.
+智能仓库排列 / Smart Inventory Arrange — 3.17.79
+改进：荧光莓等酿酒原料按品质从高到低整理；F6 在有实际线索时显示可能相关的模组。
+Improvements: sort Bloomberries and other supported brewing fruit by quality; F6 shows possible mod conflicts only when relevant runtime evidence is observed.
 
 修复：可取出的机器产出可直接参与按内容选页；这类放入不可撤销。游戏暂时不接受后台任务时，自动功能暂停并提示，恢复后继续。
 Fix: removable machine output can route by storage contents (without player undo). If the game rejects background work, automatic features pause, show a notice, and resume on recovery.

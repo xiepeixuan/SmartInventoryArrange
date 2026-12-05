@@ -6,12 +6,24 @@ namespace SmartInventoryArrange;
 internal sealed partial class UnifiedSettingsGui
 {
     private bool _diagnosticsCopied;
+    private static ConflictClue[]? _measuredClues;
+    private static string[][] _clueLines=Array.Empty<string[]>();
+    private static float _clueTop,_clueScale;
+    private static bool _clueChinese,_clueRussian;
+
+    private void MeasureClues(float scale)
+    {
+        var clues=RuntimeConflictEvidence.Snapshot;
+        if(ReferenceEquals(clues,_measuredClues)&&scale==_clueScale&&Chinese==_clueChinese&&GameLanguage.Russian==_clueRussian)return;
+        var wrapped=new string[clues.Length][];
+        for(int i=0;i<clues.Length;i++)wrapped[i]=UiLines(clues[i].Summary.Current,ChildWidth).ToArray();
+        _clueLines=wrapped;_measuredClues=clues;_clueScale=scale;_clueChinese=Chinese;_clueRussian=GameLanguage.Russian;
+    }
     private static IEnumerable<string> CompatibilityLines(CompatDiagnostic d)
     {
         yield return CompatibilityMessages.Summary(d).Current;
         yield return CompatibilityMessages.MemberLine(d);
         yield return CompatibilityMessages.AffectedLine(d.Feature);
-        yield return CompatibilityMessages.OwnersLine(d);
     }
 
     private static float LayoutCompatibility(float y,Func<string,float,float> height,Func<string,float> width)
@@ -30,6 +42,8 @@ internal sealed partial class UnifiedSettingsGui
             }
             y+=OptionGap;
         }
+        _clueTop=y;
+        foreach(var lines in _clueLines)y+=lines.Length*DescriptionLine+OptionGap;
         float controlWidth=Math.Max(width(CompatibilityMessages.CopyLabel.Current),width(CompatibilityMessages.Copied.Current))+2*ButtonPadding;
         _mainBounds[SettingsAction.CopyDiagnostics]=new(Padding,y,Math.Min(ContentWidth,controlWidth),SelectHeight);
         return y+SelectHeight;
@@ -47,6 +61,16 @@ internal sealed partial class UnifiedSettingsGui
             int line=0;
             foreach(string text in CompatibilityLines(d))
                 if(text.Length>0)Hint($"compat-{d.Feature}-{line++}",text);
+        }
+        float y=_clueTop;
+        foreach(var lines in _clueLines)
+        {
+            foreach(var line in lines)
+            {
+                Label(Local(ChildX,y,ChildWidth,DescriptionLine),line,Muted,_heading);
+                y+=DescriptionLine;
+            }
+            y+=OptionGap;
         }
         Control(SettingsAction.CopyDiagnostics,_diagnosticsCopied?CompatibilityMessages.Copied.Current:CompatibilityMessages.CopyLabel.Current);
     }

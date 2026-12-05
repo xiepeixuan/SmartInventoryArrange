@@ -143,8 +143,15 @@ internal static class ContextTriggerPatch
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.Menu,__exception,__originalMethod);
 
-    private static bool Prefix(ItemContextHandler __instance,RichTextElement button)
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    private static void ObserveSkip(System.Reflection.MethodBase __originalMethod,bool __runOriginal,bool __state)
     {
+        if(!__runOriginal&&!__state)RuntimeConflictEvidence.Skipped(__originalMethod,typeof(ContextTriggerPatch));
+    }
+    private static bool Prefix(ItemContextHandler __instance,RichTextElement button,out bool __state)
+    {
+        __state=true;
         try
         {
             if(!GameWork.Running||!StartupCompatibility.Available(CompatFeature.Menu)||!NativeSmartMenu.IsCurrent(__instance))return true;

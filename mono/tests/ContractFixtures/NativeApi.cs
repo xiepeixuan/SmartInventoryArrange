@@ -71,7 +71,7 @@ namespace Il2Cpp {
 
   public PixelWindow sortWindow=new();public RichTextElement buttonSortBigStart=new(false,120,17,true),buttonSortSmallStart=new(false,120,17,true),buttonSortBigEnd=new(false,120,17,true),buttonSortSmallEnd=new(false,120,17,true),buttonSortUndo=new(false,120,17,true);
   public RenderHandler.ColorPalette textColor;public GameGridInventory? currentInventory;
-  public bool OnEventInit()=>true;[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]public void TriggerButton(RichTextElement button){if(button==buttonSortUndo&&currentInventory!=null&&InventorySortHelper.CanUndo(currentInventory)){sortWindow.Hide();InventorySortHelper.Undo(currentInventory);}}public void OnEventReset(){}
+  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]public bool OnEventInit()=>true;[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]public void TriggerButton(RichTextElement button){if(button==buttonSortUndo&&currentInventory!=null&&InventorySortHelper.CanUndo(currentInventory)){sortWindow.Hide();InventorySortHelper.Undo(currentInventory);}}public void OnEventReset(){}
   public ItemContextHandler(){var grid=new GridPixelElement(1,5,false).SetSpacing(0,1);var a=new[]{buttonSortBigStart,buttonSortSmallStart,buttonSortBigEnd,buttonSortSmallEnd,buttonSortUndo};for(int k=0;k<a.Length;k++)grid.AttachPos(a[k],0,k);sortWindow.Attach(grid);sortWindow.ResizePixels(120,71);}
  }
  public sealed class GridShape {
@@ -111,7 +111,8 @@ namespace Il2Cpp {
  public static class InventorySortHelper {
   private static readonly Dictionary<GameGridInventory,List<(GameItem item,GridShape shape)>> undoSnapshots=new();
   public static Action<GameGridInventory>? SortCallback;public static int OriginalUndoCalls;
-  public static bool IsAnchored(GameItem item)=>item.Pinned;public static bool MaySort(GameGridInventory i)=>i.CanSort;public static bool CanSort(GameGridInventory i)=>i.CanSort;
+  public static bool IsAnchored(GameItem item)=>item.Pinned;[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]public static bool MaySort(GameGridInventory i)=>i.CanSort;
+  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]public static bool CanSort(GameGridInventory i)=>i.CanSort;
   [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
   public static bool Sort(GameGridInventory inventory,bool bigFirst,bool fromEnd){if(!CanSort(inventory))return false;undoSnapshots[inventory]=inventory.childItems.Select(i=>(i,i.modifiedShape.Clone())).ToList();if(SortCallback!=null)SortCallback(inventory);else{int x=0;foreach(var i in inventory.childItems){i.modifiedShape=new GridShapeBuilder(i.modifiedShape).SetPosition(x++,0).Build();}}return true;}
   [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]public static bool MayUndo(GameGridInventory inventory)=>undoSnapshots.ContainsKey(inventory);
@@ -140,6 +141,7 @@ namespace Il2Cpp {
  public sealed class MachineryTabs:PixelElement
  {
   public static GameInventory? DropTarget;
+  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
   public static GameInventory? FindDropInventoryAt(UnityEngine.Vector2 position,TreeNodeRender? ignore,PixelElement? dragged)=>DropTarget;
   public List<GameInventory> Tabs=new();
   public int selected;
@@ -147,6 +149,9 @@ namespace Il2Cpp {
   public readonly Dictionary<int,string> Captions=new();
   public string? GetCaption(int index)=>index>=0&&index<count?Captions.GetValueOrDefault(index):null;
   public MachineryTabs SetCaption(int index,string caption){if(index>=0&&index<count)Captions[index]=caption;return this;}
+  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
   public GameInventory? GetTabInventory(int index)=>index>=0&&index<Tabs.Count?Tabs[index]:null;
+  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+  public MachineryTabs Select(int index,bool notify=true){if(index>=0&&index<count)selected=index;return this;}
  }
 }

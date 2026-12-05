@@ -325,9 +325,16 @@ internal static class NativeInsertUndoCapture
         internal Action? RestoreJournal;
         internal bool Recovered;
     }
-    private static bool Prefix(SlotMarker __instance,ref int __result,out Observation? __state)
+    private readonly record struct AcceptState(bool Entered,Observation? Receipt);
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    private static void ObserveSkip(System.Reflection.MethodBase __originalMethod,bool __runOriginal,AcceptState __state)
     {
-        __state=null;var request=Active;
+        if(!__runOriginal&&!__state.Entered)RuntimeConflictEvidence.Skipped(__originalMethod,typeof(NativeInsertUndoCapture));
+    }
+    private static bool Prefix(SlotMarker __instance,ref int __result,out AcceptState __state)
+    {
+        __state=new(true,null);var request=Active;
         if(request==null||!GameWork.Running)return true;
         var route=request.ContentRoute;
         try
@@ -353,7 +360,7 @@ internal static class NativeInsertUndoCapture
                 observation.Target=target;
                 SmartInsertSplitJournal.Active=observation.Move;
             }
-            __state=observation;
+            __state=new(true,observation);
             return true;
         }
         catch(Exception ex)
@@ -363,9 +370,9 @@ internal static class NativeInsertUndoCapture
             route.NativeTransferFailed=true;__result=0;return false;
         }
     }
-    private static void Postfix(SlotMarker __instance,ref int __result,Observation? __state)
+    private static void Postfix(SlotMarker __instance,ref int __result,AcceptState __state)
     {
-        if(__state is not {} obs||!GameWork.Running)return;
+        if(__state.Receipt is not {} obs||!GameWork.Running)return;
         var journal=obs.Request.Undo;
         try
         {
@@ -403,11 +410,11 @@ internal static class NativeInsertUndoCapture
             InputRecovery.PatchFault("smart-insert-native-undo-observe",ex);
         }
     }
-    private static Exception? Finalizer(Observation? __state,Exception? __exception)
+    private static Exception? Finalizer(AcceptState __state,Exception? __exception)
     {
-        if(__state?.Move is not {} move)return __exception;
+        if(__state.Receipt is not {Move:{} move} receipt)return __exception;
         if(ReferenceEquals(SmartInsertSplitJournal.Active,move))SmartInsertSplitJournal.Active=null;
-        if(__exception!=null)RecoverTransfer(__state);
+        if(__exception!=null)RecoverTransfer(receipt);
         return __exception;
     }
     private static void RecoverTransfer(Observation obs)

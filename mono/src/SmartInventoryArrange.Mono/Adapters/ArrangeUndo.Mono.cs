@@ -317,32 +317,38 @@ internal static class NativeArrangeUndoCapture
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.Undo,__exception,__originalMethod);
 
-    private sealed record CaptureState(UndoInventory.Entry[] Before,long Epoch);
-    private static bool Prefix(GameGridInventory inventory,ref bool __result,out CaptureState? __state)
+    private readonly record struct CaptureState(bool Entered,UndoInventory.Entry[]? Before,long Epoch);
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    private static void ObserveSkip(System.Reflection.MethodBase __originalMethod,bool __runOriginal,CaptureState __state)
     {
-        __state=null;
+        if(!__runOriginal&&!__state.Entered)RuntimeConflictEvidence.Skipped(__originalMethod,typeof(NativeArrangeUndoCapture));
+    }
+    private static bool Prefix(GameGridInventory inventory,ref bool __result,out CaptureState __state)
+    {
+        __state=new(true,null,0);
         if(!GameWork.Running||!StartupCompatibility.Available(CompatFeature.Undo))return true;
         if(ArrangeUndo.BlocksNewSort||SmartArrangeMod.Busy){__result=false;return false;}
         PostInsertArrange.PrioritizePlayer(inventory);
         ArrangeUndo.NativeSorting=true;
         long epoch=ArrangeUndo.Epoch;
-        try{__state=new(UndoInventory.Capture(inventory),epoch);}
+        try{__state=new(true,UndoInventory.Capture(inventory),epoch);}
         catch(Exception ex){ArrangeUndo.NativeSorting=false;SortErrorRecord.External("native-undo-capture",ex);__result=false;return false;}
         return true;
     }
-    private static void Postfix(GameGridInventory inventory,bool __result,CaptureState? __state)
+    private static void Postfix(GameGridInventory inventory,bool __result,CaptureState __state)
     {
-        if(!__result||__state==null)return;
+        if(!__result||__state.Before is not {} before)return;
         try
         {
             if(!GameWork.Running||__state.Epoch!=ArrangeUndo.Epoch){ArrangeUndo.Discard(inventory);return;}
-            ArrangeUndo.Remember(UndoInventory.Finish(inventory,__state.Before));
+            ArrangeUndo.Remember(UndoInventory.Finish(inventory,before));
         }
         catch(Exception ex){ArrangeUndo.Discard(inventory);SortErrorRecord.External("native-undo-record",ex);}
     }
-    private static Exception? Finalizer(GameGridInventory inventory,CaptureState? __state,Exception? __exception)
+    private static Exception? Finalizer(GameGridInventory inventory,CaptureState __state,Exception? __exception)
     {
-        if(__state!=null)
+        if(__state.Before!=null)
         {
             ArrangeUndo.NativeSorting=false;
             // The previous record remains after an aborted sort. If native
