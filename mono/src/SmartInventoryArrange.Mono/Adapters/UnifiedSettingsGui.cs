@@ -300,6 +300,7 @@ internal sealed partial class UnifiedSettingsGui
             Styles();if(_fixedPage){DrawFixedPage();_paintedFrame=Time.frameCount;DrawSearchInput(Event.current);return;}
             var scale=MainScale;
             SetVisualFonts(scale);
+            MeasureClues(scale);
             MeasureLayout();var p=Panel();
             Frame(p,Edge,Background);
             GUI.BeginGroup(p);_drawingClip=true;DrawMainPage();_paintedFrame=Time.frameCount;

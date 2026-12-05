@@ -1,10 +1,10 @@
 {
-  "version": "3.17.78",
-  "assemblyVersion": "3.17.78.0",
+  "version": "3.17.79",
+  "assemblyVersion": "3.17.79.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.78 candidate: dismissible release notices and native fallback for aborted page routing.",
+  "userRuntimeFeedback": "3.17.79 candidate: verified brewing-fruit quality and passive runtime conflict clues.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.77",
-  "publishedDllSha256": "F60E179384D23FB7D8396D5DF0C6CE9E11CDD83874A94AC6649A7792D089EA3A",
+  "publishedVersion": "3.17.78",
+  "publishedDllSha256": "3AF264E07FFA77A97BD460F107456C34854CAAEC0F2F447A38028F00A70A6A49",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }

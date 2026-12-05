@@ -24,7 +24,7 @@ internal static partial class StartupCompatibility
     internal const string TestedGameVersion="0.46D";
     private const BindingFlags AnyDeclared=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
 
-    private static string CurrentGameVersion()
+    internal static string CurrentGameVersion()
     {
         try{return Clean(Application.version??"").Trim();}
         catch{return "";}

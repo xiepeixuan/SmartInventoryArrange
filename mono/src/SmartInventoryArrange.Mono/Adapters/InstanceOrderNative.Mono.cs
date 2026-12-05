@@ -9,8 +9,9 @@ internal static class InstanceOrderNative
     private static TagState? Tag(GameItem item,string key)
     {var d=item.state?.dict;return d==null||!d.ContainsKey(key)?null:d[key];}
 
-    // Exact entries from Brewing Expansion 3.6.8.1 BrewingFruits; excludes vanilla berries and processed products.
-    private static bool IsBrewingFruit(string id)=>id is "be_chili_fruit" or
+    // Native WineDirectory and Brewing Expansion 3.6.8.7 BrewingFruits: direct fermentation ingredients.
+    // Giant concentrator-only stock and processed pulp use a different recipe path.
+    private static bool IsBrewingFruit(string id)=>id is "wine_berry" or "be_chili_fruit" or
         "be_rice_fruit" or
         "be_wheat_fruit" or
         "be_wormwood_fruit" or
@@ -26,7 +27,9 @@ internal static class InstanceOrderNative
         "be_bayberry_fruit" or
         "be_void_plum_fruit" or
         "be_stardust_berry_fruit" or
-        "be_jeanne_moreau_fruit";
+        "be_midautumn_moon_osmanthus" or
+        "be_jeanne_moreau_fruit" or
+        "be_zanzan_fruit";
     private static int? Int(GameItem item,string key)=>Tag(item,key)?.valueInt;
     private static string Text(GameItem item,string key)=>Tag(item,key)?.valueString??"";
     private static bool Has(GameItem item,string key)=>Tag(item,key)?.valueEnabled==true;

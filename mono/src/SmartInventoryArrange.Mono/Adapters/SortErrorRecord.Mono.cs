@@ -24,6 +24,7 @@ internal sealed class SortErrorRecord
         if(primary is GameWork.HostRejected||GameWork.LoaderStopped)return;
         try
         {
+            RuntimeConflictEvidence.ScanError(Stage,primary,tx?.RollbackException,recovery);
             var b=new StringBuilder();
             b.Append(SearchToken).Append(" BEGIN id=").AppendLine(Id);
             b.Append("version=").AppendLine(BuildVersion);

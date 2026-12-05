@@ -11,7 +11,7 @@ foreach(var language in new[]{SystemLanguage.English,SystemLanguage.Chinese,Syst
  Check(NativeSmartMenu.Button!.Text==(language==SystemLanguage.English?"Smart Arrange":"智能排列"),"smart UTF8 text");Check(NativeSmartMenu.PreserveButton!.Text==(language==SystemLanguage.English?"Keep-in-Place Arrange":"保留原位排列"),"preserve UTF8 text");
  NativeSmartMenu.Open(owner);Check(ReferenceEquals(owner.sortWindow.childElement,grid)&&grid.Children.Count==7,"menu idempotent");
  var trigger=typeof(ContextTriggerPatch).GetMethod("Prefix",BindingFlags.NonPublic|BindingFlags.Static)!;
- foreach(var b in buttons)Check((bool)trigger.Invoke(null,new object[]{owner,b})!,"native clicks pass through");
+ foreach(var b in buttons)Check((bool)trigger.Invoke(null,new object[]{owner,b,false})!,"native clicks pass through");
  NativeSmartMenu.Restore();Check(ReferenceEquals(owner.sortWindow.childElement,old)&&owner.sortWindow.heightPixels==height,"disable restores menu");Check(((GridPixelElement)old!).Children.Count==5,"undo restored");
 }
 foreach(int row in new[]{0,3,5,6})

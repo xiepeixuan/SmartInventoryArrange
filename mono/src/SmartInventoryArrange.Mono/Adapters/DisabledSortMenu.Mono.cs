@@ -48,8 +48,15 @@ internal static class ContextSortOpenPatch
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.Menu,__exception,__originalMethod);
 
-    private static bool Prefix(ItemContextHandler __instance,ref bool __result)
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    private static void ObserveSkip(System.Reflection.MethodBase __originalMethod,bool __runOriginal,bool __state)
     {
+        if(!__runOriginal&&!__state)RuntimeConflictEvidence.Skipped(__originalMethod,typeof(ContextSortOpenPatch));
+    }
+    private static bool Prefix(ItemContextHandler __instance,ref bool __result,out bool __state)
+    {
+        __state=true;
         try
         {
             if(!GameWork.Running||!StartupCompatibility.Available(CompatFeature.Menu))return true;

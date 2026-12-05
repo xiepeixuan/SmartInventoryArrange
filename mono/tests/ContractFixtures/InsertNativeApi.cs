@@ -105,6 +105,7 @@ namespace Il2Cpp
             item.onChangeAmountItemFunc?.Invoke(item);targetItem.onChangeAmountItemFunc?.Invoke(targetItem);
             if(item.unitCount<1)item.parentInventory?.Expel(item);
         }
+        [MethodImpl(MethodImplOptions.NoInlining)]
         public int TryAcceptOnce(int amount=-1)
         {
             if(item==null)return 0;if(amount<0)amount=numTransfer;
