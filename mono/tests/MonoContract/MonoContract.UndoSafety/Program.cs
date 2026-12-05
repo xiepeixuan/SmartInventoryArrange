@@ -79,7 +79,7 @@ public static class UndoSafetyChecks
                 string sortedFirst=Pose(first),sortedSecond=Pose(second);second.childItems[0].modifiedShape=new GridShapeBuilder(second.childItems[0].modifiedShape).SetPosition(12,8).Build();string movedSecond=Pose(second);
                 Check(ArrangeUndo.StartLatest(),"stale batch accepted for prevalidation");MelonCoroutines.Drain();
                 Check(Pose(first)==sortedFirst&&Pose(second)==movedSecond,"one stale member blocks entire batch without partial restore");
-                Check(MelonLogger.Lines.Any(l=>l.Contains("SIA_SORT_ERROR BEGIN")&&l.Contains("source=undo")&&l.Contains("rollback=not-attempted")),"undo rejects with full searchable error block");
+                Check(MelonLogger.Lines.Count(l=>l=="SIA_UNDO_REFUSED item=test change=pose")==1&&!MelonLogger.Lines.Any(l=>l.Contains("SIA_SORT_ERROR BEGIN")),"stale undo logs one pose refusal without a sort error");
 
                 // Slot refusal after staging triggers recovery of ALL containers.
                 Reset();first=Inventory();second=Inventory();batch=new();Commit(first,0,batch);Commit(second,1,batch);f=Pose(first);s=Pose(second);second.RejectSlot=true;
