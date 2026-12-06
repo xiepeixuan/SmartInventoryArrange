@@ -36,8 +36,8 @@ internal sealed partial class UnifiedSettingsGui
 
         string control=_chooseType?CategorySearchControl:ItemSearchControl;
         string query=_chooseType?_typeSearch:_search;
-        _searchStyle??=new GUIStyle(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft,padding=new RectOffset((int)(SearchPadding*MainScale),(int)(SearchPadding*MainScale),0,0)};
-        _searchStyle.padding=new RectOffset((int)(SearchPadding*MainScale),(int)(SearchPadding*MainScale),0,0);
+        _searchStyle??=new GUIStyle(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft,padding=new RectOffset((int)(SearchPadding*TextScale),(int)(SearchPadding*TextScale),0,0)};
+        _searchStyle.padding=new RectOffset((int)(SearchPadding*TextScale),(int)(SearchPadding*TextScale),0,0);
         _searchStyle.fontSize=_child!.fontSize;
         _searchStyle.normal.textColor=TextColor;
         _searchStyle.focused.textColor=TextColor;
@@ -59,7 +59,7 @@ internal sealed partial class UnifiedSettingsGui
             else Search=updated;
         }
         if(repaint&&updated.Length==0&&!OwnsSearchKeyboard)
-            RuleText((_searchField.x-_rulePanel.x)/MainScale+SearchPadding,(_searchField.y-_rulePanel.y)/MainScale,_searchField.width/MainScale-2*SearchPadding,_searchField.height/MainScale,_searchPlaceholder,Muted);
+            RuleText((_searchField.x-_rulePanel.x)/TextScale+SearchPadding,(_searchField.y-_rulePanel.y)/TextScale,_searchField.width/TextScale-2*SearchPadding,_searchField.height/TextScale,_searchPlaceholder,Muted);
     }
 
     internal void SearchFocusLost()=>EndSearchInput();

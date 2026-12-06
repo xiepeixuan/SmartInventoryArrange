@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames, BatchPageRoom, ReplayReleaseNotice, AfterScopeToggle, FlowRoute, FlowRoom, FlowArrange }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames, BatchPageRoom, ReplayReleaseNotice, AfterScopeToggle, TopClose }
 
 internal sealed partial class UnifiedSettingsGui
 {
@@ -53,28 +53,43 @@ internal sealed partial class UnifiedSettingsGui
     }
     internal static Rect Panel()
     {
-        // The description is always visible, so both modes share the same
-        // panel scale, height and input geometry.
-        float w=Math.Max(1,Math.Min(Width,Screen.width-2*ScreenMargin));
-        float expanded=Math.Max(1,Math.Min(ExpandedLayoutHeight*(w/Width),Screen.height-2*ScreenMargin));
-        float h=expanded*LayoutHeight/ExpandedLayoutHeight;
-        float top=Math.Max(ScreenMargin,Math.Min((Screen.height-h)/2f,Screen.height-ScreenMargin-expanded));
-        if(_panelTop.HasValue&&_panelWidth==Screen.width&&_panelHeight==Screen.height)top=Math.Min(_panelTop.Value,Screen.height-ScreenMargin-h);
+        float w=Math.Max(1,Math.Min(F6Width,Screen.width-2*ScreenMargin)),s=w/F6Width;
+        float h=Math.Max(1,Math.Min(LayoutHeight*s,Screen.height-2*ScreenMargin));
+        float top=Math.Max(ScreenMargin,(Screen.height-h)/2f);
+        if(_panelTop.HasValue&&_panelWidth==Screen.width&&_panelHeight==Screen.height)
+            top=Math.Min(_panelTop.Value,Screen.height-ScreenMargin-h);
         return new((Screen.width-w)/2f,top,w,h);
+    }
+    private static Rect MainBodyPanel()
+    {
+        var p=Panel();float title=F6TitleHeight*MainScale;
+        return new(p.x,p.y+title,p.width,Math.Max(0,p.height-title-Border));
     }
     private static Rect Local(float x,float y,float w,float h)
     {
-        var p=Panel();float s=p.width/Width;
-        return new((_drawingClip?0:p.x)+x*s,(_drawingClip?0:p.y)+(y-_mainScroll)*s,w*s,h*s);
+        var p=Panel();float s=MainScale;
+        return new((_drawingClip?0:p.x)+x*s,(_drawingClip?-F6TitleHeight*s:p.y)+(y-_mainScroll)*s,w*s,h*s);
     }
     internal static Rect Bounds(SettingsAction action)
     {
+        if(action==SettingsAction.TopClose)
+        {
+            var p=Panel();float s=MainScale;
+            return new(p.x+p.width-(F6HeaderRight+F6HeaderClose)*s,p.y+(F6TitleHeight-F6HeaderClose)*s/2,F6HeaderClose*s,F6HeaderClose*s);
+        }
         if(_mainBounds.Count==0)BuildMainLayout(null);
         return _mainBounds.TryGetValue(action,out var r)?Local(r.x,r.y,r.width,r.height):default;
     }
+    private static Rect ClipHit(Rect rect,Rect viewport)
+    {
+        float x=Math.Max(rect.x,viewport.x),y=Math.Max(rect.y,viewport.y);
+        float right=Math.Min(rect.x+rect.width,viewport.x+viewport.width),bottom=Math.Min(rect.y+rect.height,viewport.y+viewport.height);
+        return right>x&&bottom>y?new Rect(x,y,right-x,bottom-y):default;
+    }
+    internal static Rect HitBounds(SettingsAction action)
+        =>!ActionEnabled(action)?default:ClipHit(Bounds(action),action==SettingsAction.TopClose?Panel():MainBodyPanel());
     internal static bool ActionEnabled(SettingsAction action)=>
         (action==SettingsAction.AutoInsertStatus||action==SettingsAction.AutoInsertHidden)?SettingsRuntime.AutoInsert:
-        action is SettingsAction.FlowRoute or SettingsAction.FlowRoom or SettingsAction.FlowArrange?FlowAvailable(action):
         action==SettingsAction.ContentRouting?SettingsRuntime.ContentRoutingAvailable:
         action is SettingsAction.ReferenceTabNames or SettingsAction.BatchPageRoom?SettingsRuntime.RouteByContents:
         action==SettingsAction.CopyDiagnostics?StartupCompatibility.HasDiagnostics:
@@ -107,10 +122,10 @@ internal sealed partial class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen||!Panel().Contains(point))return SettingsAction.None;
-        for(int n=(int)SettingsAction.FlowArrange;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.TopClose;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
-            if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
+            if(HitBounds(action).Contains(point))return action;
         }
         return SettingsAction.None;
     }
@@ -133,7 +148,7 @@ internal sealed partial class UnifiedSettingsGui
         var mods=InputRecovery.Read();
         UpdatePointerLifetime();
         if(_fixedPage){UpdateFixedPage(mods);return;}
-        if(Model.IsOpen&&Panel().Contains(Mouse())&&Input.mouseScrollDelta.y!=0){_mainScroll=ClampMainScroll(_mainScroll-Input.mouseScrollDelta.y*MainWheelStep);_jumpHighlight=SettingsAction.None;_pressed=SettingsAction.None;_afterScopePressed="";}
+        if(Model.IsOpen&&Panel().Contains(Mouse())&&Input.mouseScrollDelta.y!=0){_mainScroll=ClampMainScroll(_mainScroll-Input.mouseScrollDelta.y*MainWheelStep);_pressed=SettingsAction.None;_afterScopePressed="";}
         if(ProcessAfterScopePointer()||ProcessPointer()){ReportIgnored("settings-window",mods);return;}
         if(_consumedShortcutFrame==Time.frameCount){ReportIgnored("waiting-release",mods);return;}
         if(Model.Capture!=SettingsBinding.None){CaptureKey(mods);return;}
@@ -203,9 +218,6 @@ internal sealed partial class UnifiedSettingsGui
     {
         if(!ActionEnabled(action))return;
         if(action==SettingsAction.AfterScopeToggle){_scopesExpanded=!_scopesExpanded;return;}
-        var target=FlowTarget(action);
-        if(target!=SettingsAction.None){ScrollToFlowOption(target);return;}
-        _jumpHighlight=SettingsAction.None;
         ClearArrangeStatus();
         try
         {
@@ -242,6 +254,7 @@ internal sealed partial class UnifiedSettingsGui
             case SettingsAction.ArrangeModify:BeginCapture(SettingsBinding.Arrange);break;
             case SettingsAction.ArrangeClear:Bind(SettingsBinding.Arrange,SettingsHotkey.None);break;
             case SettingsAction.Defaults:SettingsRuntime.SetFixedPlacement(false);SettingsRuntime.SetReleaseNotices(true);SettingsRuntime.SetArrangeAfterInsert(false);PostInsertScopes.Reset();SettingsRuntime.SetRouteByContents(false);SettingsRuntime.SetReferenceTabNames(false);if(SettingsRuntime.BatchPageRoom)SettingsRuntime.SetBatchPageRoom(false);SettingsRuntime.SetInsertStatus(true);SettingsRuntime.SetIncludeHiddenPages(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetShortcutPreserve(false);SettingsRuntime.SetDefaultOrientation(false);Model.Reset();SettingsRuntime.SetBatch(false);SettingsRuntime.SetScope(ArrangeShortcutScope.AllOpen);SettingsRuntime.SetPreserve(true);SettingsRuntime.SetMenuTop(false);SettingsRuntime.SetNotifications(false);_consumedShortcutFrame=Time.frameCount;if(Save())_status="";break;
+            case SettingsAction.TopClose:
             case SettingsAction.Close:Close();break;
         }
         }
@@ -258,7 +271,10 @@ internal sealed partial class UnifiedSettingsGui
         _child=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft};
         _auxCenter=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
         _experiment=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
-        foreach(var style in new[]{_label,_button,_heading,_hint,_title,_child,_auxCenter,_experiment})style.padding=new RectOffset(0,0,0,0);
+        _mainTitle=new(GUI.skin.label){fontStyle=FontStyle.Bold,wordWrap=false,alignment=TextAnchor.MiddleLeft};
+        _mainSection=new(GUI.skin.label){fontStyle=FontStyle.Bold,wordWrap=false,alignment=TextAnchor.MiddleLeft};
+        _mainCloseLabel=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
+        foreach(var style in new[]{_label,_button,_heading,_hint,_title,_child,_auxCenter,_experiment,_mainTitle,_mainSection,_mainCloseLabel})style.padding=new RectOffset(0,0,0,0);
         _circle=new Texture2D(CircleTextureSize,CircleTextureSize,TextureFormat.RGBA32,false){hideFlags=HideFlags.HideAndDontSave};
         for(int y=0;y<CircleTextureSize;y++)for(int x=0;x<CircleTextureSize;x++)
         {float dx=x-(CircleTextureSize-1)/2f,dy=y-(CircleTextureSize-1)/2f;_circle.SetPixel(x,y,new Color(1,1,1,Math.Max(0,Math.Min(1,CircleTextureSize/2f-(float)Math.Sqrt(dx*dx+dy*dy)))));}
@@ -307,19 +323,22 @@ internal sealed partial class UnifiedSettingsGui
             SetVisualFonts(scale);
             MeasureClues(scale);
             MeasureLayout();var p=Panel();
-            Frame(p,Edge,Background);
-            GUI.BeginGroup(p);_drawingClip=true;DrawMainPage();_paintedFrame=Time.frameCount;
-            float maximumScroll=Math.Max(0,LayoutHeight-p.height/scale);
-            if(maximumScroll>0)
+            DrawMainShell(p);
+            var body=MainBodyPanel();
+            GUI.BeginGroup(body);_drawingClip=true;
+            DrawMainPage();
+            GUI.EndGroup();_drawingClip=false;
+            DrawMainHeader();_paintedFrame=Time.frameCount;
+            if(ClampMainScroll(float.MaxValue)>0&&body.height>2*ScrollbarInset)
             {
-                var track=new Rect(p.width-ScrollbarInset-ScrollbarWidth,ScrollbarInset,ScrollbarWidth,p.height-2*ScrollbarInset);
-                ScrollVisual(track,LayoutHeight*scale-2*ScrollbarInset,_mainScroll*scale);
+                var track=new Rect(body.x+body.width-ScrollbarInset-ScrollbarWidth,body.y+ScrollbarInset,ScrollbarWidth,body.height-2*ScrollbarInset);
+                ScrollVisual(track,LayoutHeight*scale-F6TitleHeight*scale-2*ScrollbarInset,_mainScroll*scale);
             }
         }
         catch(Exception ex){MonoLog.Warning("Settings GUI: "+ex.Message);}
         finally{if(_drawingClip){GUI.EndGroup();_drawingClip=false;}GUI.enabled=enabled;GUI.changed=changed;GUI.color=color;GUI.contentColor=content;GUI.matrix=matrix;GUI.depth=depth;}
     }
-    internal void Dispose(){Close();if(_circle!=null)UnityEngine.Object.Destroy(_circle);_circle=null;_label=_button=_heading=_title=_hint=_child=_auxCenter=_experiment=null;}
-    internal void Close(){_jumpHighlight=SettingsAction.None;_diagnosticsCopied=false;_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;CancelPointerPress();_consumedShortcutFrame=_paintedFrame=-1;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
+    internal void Dispose(){Close();if(_circle!=null)UnityEngine.Object.Destroy(_circle);_circle=null;_label=_button=_heading=_title=_hint=_child=_auxCenter=_experiment=_mainTitle=_mainSection=_mainCloseLabel=null;_fontCaption=null;_titleLoader=null;}
+    internal void Close(){_diagnosticsCopied=false;_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;CancelPointerPress();_consumedShortcutFrame=_paintedFrame=-1;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
     internal void SceneChanged(){Close();_blockedPointerFrame=_blockedCancelFrame=-1;}
 }
