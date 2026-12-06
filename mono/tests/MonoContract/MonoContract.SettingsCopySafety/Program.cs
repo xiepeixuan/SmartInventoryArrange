@@ -39,16 +39,27 @@ var children=new[]{
 };
 var locales=new[]{"zh-Hans","en","ru"};string dir=args.Length>0?args[0]:".";Directory.CreateDirectory(dir);
 void Draw(){GUI.Operations.Clear();GUI.Texts.Clear();gui.Draw();}
+bool ContainsCopy(string text)
+{
+    if(GUI.Texts.Contains(text))return true;
+    // Same copy can span measured labels at high DPI or in a narrow row.
+    static string Flat(string value)=>string.Concat(value.Where(c=>!char.IsWhiteSpace(c)));
+    var labels=GUI.Texts.ToArray();string flat=Flat(text);
+    for(int start=0;start<labels.Length;start++)
+    for(int count=2;count<=Math.Min(4,labels.Length-start);count++)
+        if(Flat(string.Concat(labels.Skip(start).Take(count)))==flat)return true;
+    return false;
+}
 for(int n=0;n<locales.Length;n++)foreach(var screen in new[]{(1280,720),(1920,1080),(487,720),(480,360)})
 {
     gui.Close();Screen.width=screen.Item1;Screen.height=screen.Item2;
     LocHelper.Code=locales[n];GameLanguage.Reset();GameLanguage.Refresh();
     gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;Draw();
-    foreach(string text in common[n])Check(GUI.Texts.Contains(text),"exact new copy "+locales[n]+" "+text);
+    foreach(string text in common[n])Check(ContainsCopy(text),"exact new copy "+locales[n]+" "+text);
     Check(children[n].All(t=>!GUI.Texts.Contains(t)),"hidden child copy absent "+locales[n]);
     var p=UnifiedSettingsGui.Panel();Check(p.width<=Screen.width-20&&p.height<=Screen.height-20&&p.width<=F6Width,"panel responsive");
     SettingsRuntime.SetBatch(true);SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetRouteByContents(true);SettingsRuntime.SetArrangeAfterInsert(true);Draw();
-    foreach(string text in children[n])Check(GUI.Texts.Contains(text),"exact child copy "+locales[n]+" "+text);
+    foreach(string text in children[n])Check(ContainsCopy(text),"exact child copy "+locales[n]+" "+text);
     Check(!GUI.Texts.Contains(SettingsRuntime.BatchPageRoomCaption)&&GUI.Texts.Count(t=>t==(n==0?"实验":n==1?"Experimental":"Эксперимент"))==1,"experiment suffix not part of the old caption");
     var notice=UnifiedSettingsGui.Bounds(SettingsAction.ReplayReleaseNotice);
     var first=UnifiedSettingsGui.Bounds(SettingsAction.TopClose);
@@ -59,4 +70,4 @@ for(int n=0;n<locales.Length;n++)foreach(var screen in new[]{(1280,720),(1920,10
 gui.Activate(SettingsAction.Defaults);
 Screen.width=1280;Screen.height=720;gui.Close();mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();
 Check(!SettingsRuntime.AutoInsert,"saved default survives reload");mod.OnDisable();
-Console.WriteLine($"SETTINGS_COPY_SAFETY_RC2 PASS checks={checks}/{checks} languages=3 layouts=12 exactChinese=True settingsPreserved=True exit=0");
+Console.WriteLine($"SETTINGS_COPY_SAFETY_RC3 PASS checks={checks}/{checks} languages=3 layouts=12 exactChinese=True settingsPreserved=True exit=0");

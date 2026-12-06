@@ -4,7 +4,7 @@ namespace UnityEngine
 {
     public enum RenderMode { ScreenSpaceOverlay,ScreenSpaceCamera,WorldSpace }
     public sealed class Camera {public float Scale=1;public Vector2 Offset;}
-    public sealed class Canvas {public Canvas rootCanvas=>this;public RenderMode renderMode;public Camera? worldCamera;}
+    public sealed class Canvas:Object {public float scaleFactor=1;public Canvas rootCanvas=>this;public RenderMode renderMode;public Camera? worldCamera;}
     public readonly record struct Bounds(Vector3 min,Vector3 max){public Vector3 size=>new(max.x-min.x,max.y-min.y,max.z-min.z);}
     public sealed class RectTransform
     {
@@ -19,10 +19,10 @@ namespace UnityEngine
     public static partial class GUIUtility {public static int Rotations;public static void RotateAroundPivot(float angle,Vector2 pivot){Rotations++;}}
     public sealed partial class GUIStyle
     {
-        public static Func<string,int,float>? MeasureText;
+        public static Func<string,int,float>? MeasureText;public static Func<string,int,bool,float>? MeasureStyledText;
         private string Plain(GUIContent text)=>richText?System.Text.RegularExpressions.Regex.Replace(text.Text,"<[^>]*>",""):text.Text;
         public float CalcHeight(GUIContent text,float width)=>Plain(text).Split('\n').Sum(line=>Math.Max(1,(float)Math.Ceiling(CalcSize(new GUIContent(line)).x/Math.Max(1,width)))*(fontSize+4))+(padding==null?4:padding.top+padding.bottom);
-        public Vector2 CalcSize(GUIContent text)=>new((MeasureText?.Invoke(Plain(text),fontSize)??Plain(text).Sum(c=>c>='\u2E80'?fontSize:fontSize*.55f))+(padding==null?0:padding.left+padding.right),fontSize+4+(padding==null?0:padding.top+padding.bottom));
+        public Vector2 CalcSize(GUIContent text)=>new((MeasureStyledText?.Invoke(Plain(text),fontSize,fontStyle==FontStyle.Bold)??MeasureText?.Invoke(Plain(text),fontSize)??Plain(text).Sum(c=>c>='\u2E80'?fontSize:fontSize*.55f))+(padding==null?0:padding.left+padding.right),fontSize+4+(padding==null?0:padding.top+padding.bottom));
     }
 }
 namespace UnityEngine.UI {public sealed class Image {public bool enabled=true;}}

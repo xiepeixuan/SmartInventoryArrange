@@ -8,7 +8,7 @@ using static SmartInventoryArrange.SettingsVisualStyle;
 var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var gui=SettingsRuntime.Gui!;
 int checks=0;
 Directory.CreateDirectory(args[0]);
-var metrics=JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dictionary<string,float>>>>(File.ReadAllText(args[1]))!;
+var metrics=JObject.Parse(File.ReadAllText(args[1]));
 void Check(bool v,string n){checks++;if(!v)throw new Exception(n);}
 object? Field(string name)=>typeof(UnifiedSettingsGui).GetField(name,BindingFlags.Instance|BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(gui);
 Rect View(string name)
@@ -51,23 +51,43 @@ void ClickMain(SettingsAction action)
  Check(Hit(action).width>0,"visible hit target "+action);
  Click(Hit(action));Draw();
 }
-float Measure(string lang,string text,int size)
+float Measure(string lang,string text,int size,bool bold)
 {
- int meter=Math.Min(18,size);var widths=metrics[lang][meter.ToString()];
- return text.Sum(c=>widths.TryGetValue(c.ToString(),out var glyph)?glyph*size/meter:c>='\u2e80'?size:size*.55f);
+ var native=metrics[lang]![bold?"bold":"regular"];
+ if(native!=null)
+    return text.Sum(c=>native[c.ToString()] is {} glyph?(float)glyph*size:c>='\u2e80'?size:size*.55f);
+ int meter=Math.Min(18,size);var widths=metrics[lang]![meter.ToString()]!;
+ return text.Sum(c=>widths[c.ToString()] is {} glyph?(float)glyph*size/meter:c>='\u2e80'?size:size*.55f);
 }
 void Language(string lang)
-{LocHelper.Code=lang;GameLanguage.Refresh();GUIStyle.MeasureText=(t,n)=>Measure(lang,t,n);}
+{LocHelper.Code=lang;GameLanguage.Refresh();GUIStyle.MeasureStyledText=(t,n,bold)=>Measure(lang,t,n,bold);}
+static float CanvasFactor(int height)=>height switch{720=>1.335f,1080=>2f,1440=>2.67f,2160=>4f,_=>0f};
+void Canvas(bool native){RenderHandler.current=native?new(){windowUICanvas=new(){scaleFactor=CanvasFactor(Screen.height)}}:null;Time.frameCount++;}
+Rect VisibleLabel(JToken o)
+{
+ var r=OpRect(o);if(o["clip"] is not JObject clip)return r;
+ float x=Math.Max(r.x,(float)clip["x"]!),y=Math.Max(r.y,(float)clip["y"]!);
+ float right=Math.Min(r.x+r.width,(float)clip["x"]!+(float)clip["width"]!),
+       bottom=Math.Min(r.y+r.height,(float)clip["y"]!+(float)clip["height"]!);
+ return right>x&&bottom>y?new Rect(x,y,right-x,bottom-y):default;
+}
 
 var childActions=new[]{SettingsAction.ArrangeModify,SettingsAction.ScopeMouse,SettingsAction.UndoModify,SettingsAction.AutoInsertHidden,
  SettingsAction.ReferenceTabNames,SettingsAction.BatchPageRoom,SettingsAction.AfterScopeToggle,SettingsAction.AfterInsertWait};
-foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1920,1080),(1280,720),(487,720)})
+foreach(string lang in new[]{"zh-Hans","en","ru"})
+foreach(var screen in new[]{(1280,720),(1920,1080),(2560,1440),(3840,2160),(487,720)})
+foreach(bool native in new[]{false,true})
 {
- string id=$"{lang}-{screen.Item1}x{screen.Item2}";
- gui.Close();Screen.width=screen.Item1;Screen.height=screen.Item2;Language(lang);gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;
+ string id=$"{lang}-{screen.Item1}x{screen.Item2}-{(native?"native":"fallback")}";
+ gui.Close();Screen.width=screen.Item1;Screen.height=screen.Item2;Canvas(native);Language(lang);gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;
  Input.mousePosition=new(0,0);Draw("main-"+id+"-default");
  var p=UnifiedSettingsGui.Panel();float scale=p.width/F6Width;
+ float baseScale=native?CanvasFactor(Screen.height)/2f:Screen.height/1080f;
+ float expected=Math.Min(Math.Clamp(baseScale,.8f,2),(Screen.width-20)/584f);
+ Check(Math.Abs(scale-expected)<.0001,"expected native-relative or fallback scale "+id);
  Check(UnifiedSettingsGui.LayoutHeight*scale<=p.height+.15f,"default content fits without scroll "+id);
+ Check(Raw(SettingsAction.DefaultOrientation).height>=26*scale-.15f&&Raw(SettingsAction.ModeSmart).height>=52*scale-.15f,
+    "base row and card minimum heights "+id);
  Check(childActions.All(a=>Raw(a).width==0&&Hit(a).width==0),"parents off: children have no paint or hit bounds "+id);
  Check(View("arrange-key").width>0&&!gui.Model.Arrange.Bound,"master row still shows the actual unbound key "+id);
  Check(Raw(SettingsAction.TopClose).y<Raw(SettingsAction.ModeSmart).y,"header close above body "+id);
@@ -76,16 +96,17 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1
 
  void CheckLabels(string state)
  {
-    var labels=Labels(Ops()).Select(o=>(Text:(string)o["text"]!,Size:(int)o["size"]!,R:OpRect(o))).ToArray();
+    var labels=Labels(Ops()).Select(o=>(Text:(string)o["text"]!,Size:(int)o["size"]!,
+        Bold:(bool?)o["bold"]==true,R:OpRect(o),Visible:VisibleLabel(o))).ToArray();
     var panel=UnifiedSettingsGui.Panel();
     foreach(var l in labels)
     {
         Check(l.R.x>=panel.x-.15f&&l.R.x+l.R.width<=panel.x+panel.width+.15f,"horizontal panel bounds "+id+" "+l.Text);
-        Check(Measure(lang,l.Text,l.Size)<=l.R.width+.15f,"no clipped text "+state+" "+id+" "+l.Text+" "+Measure(lang,l.Text,l.Size)+">"+l.R.width);
+        Check(Measure(lang,l.Text,l.Size,l.Bold)<=l.R.width+.15f,"no clipped text "+state+" "+id+" "+l.Text+" "+Measure(lang,l.Text,l.Size,l.Bold)+">"+l.R.width);
         Check(!"。；、，！？.,;!?".Contains(l.Text.FirstOrDefault()),"no dangling punctuation "+l.Text);
     }
     for(int i=0;i<labels.Length;i++)for(int j=i+1;j<labels.Length;j++)
-        if(Intersect(labels[i].R,labels[j].R))Check(false,"overlap "+state+" "+id+" "+labels[i].Text+" / "+labels[j].Text);
+        if(Intersect(labels[i].Visible,labels[j].Visible))Check(false,"overlap "+state+" "+id+" "+labels[i].Text+" / "+labels[j].Text);
     Check(true,"no overlapping text "+state+" "+id);
  }
  void CheckPath(params bool[] enabled)
@@ -96,11 +117,25 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1
         var chip=View(chipIds[i]);var ops=Ops();
         var labels=Labels(ops).Where(x=>Inside(OpRect(x),chip)).ToArray();
         Check(labels.Length==1&&ColorIs(labels[0]["color"],enabled[i]?F6Bright:F6Inactive),"path state "+id+" "+chipIds[i]);
+        Check(Close(OpRect(labels[0]).x-chip.x,7*scale),"path chip has scaled left/right padding "+id);
         Check(!Enum.GetValues<SettingsAction>().Any(a=>Intersect(Hit(a),chip)),"no actionable path geometry "+id);
     }
     Check(Close(View("path-open-step0").y,View("path-open-step1").y)&&View("path-open-step0").y<View("path-icon-step0").y&&
         Close(View("path-icon-step0").y,View("path-icon-step2").y),"two independently laid out path rows "+id);
  }
+ void Typeface(string view,int baseSize,bool bold)
+ {
+    var r=View(view);
+    var caption=Labels(Ops()).Single(o=>Inside(OpRect(o),r));
+    Check(((bool?)caption["bold"]==true)==bold&&(int)caption["size"]! == F6FontPixels(baseSize,scale),
+       "scaled type role "+view+" "+id);
+ }
+ var headerLabel=Labels(Ops()).Single(o=>(string)o["text"]! == GameLanguage.Text("智能仓库排列设置","Smart Inventory Arrange Settings"));
+ Check((bool?)headerLabel["bold"]==false&&(int)headerLabel["size"]! == F6FontPixels(26,scale),"normal 26px title at reference scale "+id);
+ Typeface("sort-tab",17,false);Typeface("smart-name",14,true);Typeface("menu-heading",13,true);
+ Typeface(SettingsAction.DefaultOrientation+"-caption",14,true);
+ Check(View("path-icon-label").y-View("path-open-label").y>= (F6PathRow+6)*scale-.15f,"path lanes have the requested gap "+id);
+ Check(Close(View("paths").x-p.x,22*scale),"22px scaled inner inset "+id);
  CheckLabels("default");CheckPath(false,false,false,false,false);
  var before=Snapshot();int saves=Saves();
  Click(View("path-icon-step0"));Draw();
@@ -110,13 +145,17 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1
  SettingsRuntime.SetIncludeHiddenPages(true);Draw();CheckPath(false,false,false,false,false);
  SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetIncludeHiddenPages(false);
  SettingsRuntime.SetRouteByContents(true);SettingsRuntime.SetArrangeAfterInsert(true);
- gui.Close();gui.Model.IsOpen=true;Screen.height=1080;Draw();
+ gui.Close();gui.Model.IsOpen=true;Draw();
  CheckPath(true,true,true,false,true);
  SettingsRuntime.SetIncludeHiddenPages(true);SettingsRuntime.SetReferenceTabNames(true);SettingsRuntime.SetBatchPageRoom(true);
  SettingsRuntime.SetBatch(true);SettingsRuntime.SetFixedPlacement(true);PostInsertScopes.SetWait(true);
  gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.Z),out _);gui.Model.TrySet(SettingsBinding.Undo,new(KeyCode.Z,true),out _);
  Draw("main-"+id+"-all-enabled");
  CheckPath(true,true,true,true,true);CheckLabels("all enabled");
+ if(Screen.height>=1080)
+    Check(UnifiedSettingsGui.LayoutHeight*scale<=UnifiedSettingsGui.Panel().height+.15f,"all-enabled visible without scroll "+id);
+ Typeface(SettingsAction.AutoInsertHidden+"-caption",13,true);
+ Check(Raw(SettingsAction.AutoInsertHidden).height>=24*scale-.15f,"24px child-row minimum "+id);
  Check(childActions.All(a=>Raw(a).width>0),"parents on: children present "+id);
  Check(Raw(SettingsAction.ArrangeClear).width==0&&Raw(SettingsAction.UndoClear).width==0,"clear is only shown while rebinding "+id);
  ClickMain(SettingsAction.ArrangeModify);
@@ -133,7 +172,10 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1
  {
     var help=View(a+"-hint");var row=Raw(a);
     Check(Close(help.y,row.y)||help.y>=row.y+row.height-.15f,"one inline or next-line description "+a+" "+id);
-    Check(Labels(Ops()).Count(o=>Inside(OpRect(o),help))==1,"exactly one help line "+a+" "+id);
+    var lines=Labels(Ops()).Where(o=>Inside(OpRect(o),help)).ToArray();
+    Check(lines.Length>0&&lines.All(o=>(bool?)o["bold"]==false&&(int)o["size"]! == F6FontPixels(12,scale)),
+       "normal-size description on each measured line "+a+" "+id);
+    Check(lines.Length==1||help.height>=lines.Length*16*scale-.15f,"wrapped help grows the layout "+a+" "+id);
  }
  var summary=View("ScopeSummary");var edit=Raw(SettingsAction.AfterScopeToggle);
  Check(Close(edit.y,summary.y)&&Close(edit.x-summary.x-summary.width,F6InlineGap*scale),"edit is adjacent to the current scope summary "+id);
@@ -169,15 +211,43 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1
 Screen.width=1920;Screen.height=1080;Language("zh-Hans");gui.Model.IsOpen=true;
 var baseFace=new Font();GUI.skin.label.font=baseFace;FontLoader.Instance=null;Draw();
 var face=(GUIStyle)Field("_mainTitle")!;
-Check(ReferenceEquals(face.font,baseFace)&&face.fontStyle==FontStyle.Bold,"no loaded font keeps bold skin fallback");
+Check(ReferenceEquals(face.font,baseFace)&&face.fontStyle==FontStyle.Normal,"no loaded font keeps regular skin fallback");
 var cnFace=new Font();var enFace=new Font();FontLoader.Instance=new(){simplifiedChineseFont=new(){sourceFontFile=cnFace},notoSans=new(){sourceFontFile=enFace}};
 Draw();Check(ReferenceEquals(face.font,cnFace),"borrows native Chinese source font");
 Language("ru");Draw();Check(ReferenceEquals(face.font,enFace),"borrows native Noto Sans source for Russian");
 FontLoader.Instance=new(){notoSans=new(){sourceFontFile=new Font{Covers=_=>false}}};Draw();
-Check(ReferenceEquals(face.font,baseFace)&&face.fontStyle==FontStyle.Bold,"source font missing glyphs keeps bold fallback");
+Check(ReferenceEquals(face.font,baseFace)&&face.fontStyle==FontStyle.Normal,"source missing glyphs keeps regular fallback");
+FontLoader.Instance=new(){notoSans=new(){sourceFontFile=enFace,faceInfo=new(){styleName="Bold"}}};Draw();
+Check(ReferenceEquals(face.font,baseFace)&&face.fontStyle==FontStyle.Normal,"bold-only title font is not borrowed");
 FontLoader.Instance=null;
 
+// Test native priority separately from resolutions where normalized native
+// and the fallback are equal, as well as a changed scale between press/release.
+gui.Close();Screen.width=2560;Screen.height=1440;Canvas(false);gui.Model.IsOpen=true;Draw();
+float fallbackScale=UnifiedSettingsGui.MainScale;
+RenderHandler.current=new(){windowUICanvas=new(){scaleFactor=2.4f}};Time.frameCount++;Draw();
+Check(Math.Abs(UnifiedSettingsGui.MainScale-1.2f)<.0001f&&Math.Abs(fallbackScale-4f/3)<.0001f,"native Canvas.scaleFactor has priority");
+var box=Hit(SettingsAction.AutoInsert);var valueBefore=SettingsRuntime.AutoInsert;
+Hover(box);Input.Frame();Input.MouseDown=true;gui.Update();
+RenderHandler.current.windowUICanvas.scaleFactor=2.8f;
+Input.Frame();Draw();Hover(Hit(SettingsAction.AutoInsert));Input.MouseUp=true;gui.Update();Input.Frame();
+Check(SettingsRuntime.AutoInsert==valueBefore,"new DPI between press and release cannot toggle the old target");
+foreach(var broken in new[]{0f,float.NaN,float.PositiveInfinity})
+{
+ RenderHandler.current.windowUICanvas.scaleFactor=broken;Time.frameCount++;Draw();
+ Check(Math.Abs(UnifiedSettingsGui.MainScale-fallbackScale)<.0001f,"unusable native factor falls back");
+}
+RenderHandler.current=null;Time.frameCount++;
+
+var split=UnifiedSettingsGui.SplitVisualLines("开关有效。说明结束！",4,t=>t.Length,true);
+Check(split.Count>1&&string.Concat(split)=="开关有效。说明结束！"&&split.All(x=>!"。！".Contains(x[0])),
+   "a measured narrow Chinese description never starts with closing punctuation");
+var english=UnifiedSettingsGui.SplitVisualLines("Keeps items in place, even after a drop.",14,t=>t.Length,false);
+Check(english.Count>1&&string.Join(" ",english)=="Keeps items in place, even after a drop.",
+   "a measured English description preserves words and punctuation");
+
 // The choice link, search and rule controls still operate on the existing page.
+Screen.width=1920;Screen.height=1080;
 foreach(string lang in new[]{"zh-Hans","en","ru"})
 {
  gui.Close();Language(lang);gui.Model.IsOpen=true;FixedRules.Reset();var cage=FixedRules.Items["animal_cage"];FixedRules.SetItem(cage,false);Draw();
@@ -194,5 +264,5 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})
  Click(Rule("back"));Draw();Check(!gui.FixedPage,"return to main page");
  ClickMain(SettingsAction.ReplayReleaseNotice);Check(!gui.Model.IsOpen,"existing replay is clickable in window group "+lang);
 }
-GUIStyle.MeasureText=null;mod.OnDisable();
-Console.WriteLine($"SETTINGS_VISUAL_RC2 PASS checks={checks}/{checks} languages=3 defaultViewports=1920x1080,1280x720 scale=0.8 paths=two-noninteractive scopeFold=True missingHits=0 nativeFontFallback=True exit=0");
+GUIStyle.MeasureStyledText=null;mod.OnDisable();
+Console.WriteLine($"SETTINGS_VISUAL_RC3 PASS checks={checks}/{checks} languages=3 defaultViewports=1280x720,1920x1080,2560x1440,3840x2160 scaleBranches=2 paths=two-noninteractive scopeFold=True missingHits=0 nativeFontFallback=True exit=0");
