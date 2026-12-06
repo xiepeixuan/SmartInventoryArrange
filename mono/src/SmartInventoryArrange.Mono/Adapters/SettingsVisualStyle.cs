@@ -26,6 +26,11 @@ internal static class SettingsVisualStyle
         ListColumnGap=6, NameFraction=.62f, ChipViewportHeight=3*TagHeight+2*TagGap,
         PickerWidth=440, PickerMaxHeight=280, PickerMinHeight=80, PickerPadding=10,
         MainWheelStep=40;
+    internal const float MainCardGap=7, MainCardInset=10, MainCardPadY=5, MainCardTitleHeight=18, MainCardTitleGap=2,
+        MainModeInset=8, MainModePadY=2, MainFeatureGap=4, MainOptionGap=3, MainChildGap=3, MainMenuGap=6,
+        MainFooterGap=8, MainDescriptionLine=16, MainTextSlack=1, FlowHeight=22, FlowArrowWidth=15, FlowSpacing=7, FlowTextInset=2,
+        MainPromptGap=6, MainPromptMarker=12, MainPromptMarkerGutter=17, MainPromptSeparatorWidth=10,
+        ScopeToggleInset=6;
     internal const int SearchMaxLength=120, PickerWheelRows=3, CircleTextureSize=32;
     internal static readonly Color TextColor=new(.92f,.94f,.96f,1), Muted=new(145/255f,156/255f,168/255f,1),
         ChildColor=new(110/255f,120/255f,132/255f,1), Disabled=new(.36f,.39f,.43f,1), Accent=new(.38f,.78f,.91f,1),
@@ -36,7 +41,7 @@ internal static class SettingsVisualStyle
         ButtonBackground=new(.13f,.16f,.20f,1), ButtonPressed=new(.15f,.30f,.36f,1),
         SearchBackground=new(.10f,.12f,.15f,1), TrackColor=new(.16f,.19f,.23f,1),
         MovableSelected=new(58/255f,66/255f,77/255f,1), SelectedText=new(.05f,.12f,.15f,1),
-        RemoveHover=new(40/255f,48/255f,58/255f,1);
+        RemoveHover=new(40/255f,48/255f,58/255f,1), MainCardBackground=new(23/255f,28/255f,35/255f,1);
     internal static int FontSize(SettingsTextRole role,float scale,bool chinese)=>Math.Max(MinimumFontSize,(int)(scale*(role switch
     {SettingsTextRole.Title=>TitleFont,SettingsTextRole.Parent=>chinese?ParentChineseFont:ParentOtherFont,
      SettingsTextRole.Child=>chinese?ChildChineseFont:ChildOtherFont,SettingsTextRole.Experiment=>ExperimentFont,_=>AuxiliaryFont})));
@@ -84,7 +89,7 @@ internal sealed partial class UnifiedSettingsGui
         for(int i=0;i<3;i++)Fill(new Rect(slot.x+i*unit,slot.y+(4+i)*unit,unit*2,unit),color);
         for(int i=0;i<6;i++)Fill(new Rect(slot.x+(2+i)*unit,slot.y+(6-i)*unit,unit,unit*2),color);
     }
-    private void DrawTag(Rect r,string text,bool selected,bool active,float scale,bool dashed=false)
+    private void DrawTag(Rect r,string text,bool selected,bool active,float scale,bool dashed=false,Color? offText=null)
     {
         bool hover=active&&Hovered(r);var edge=!active?SettingsVisualStyle.Disabled:hover||selected?SettingsVisualStyle.Accent:SettingsVisualStyle.Edge;
         Frame(r,edge,selected?SettingsVisualStyle.TagSelected:SettingsVisualStyle.Background);
@@ -100,7 +105,7 @@ internal sealed partial class UnifiedSettingsGui
             if(selected)DrawCheck(new Rect(r.x+left*scale,r.y+(r.height-SettingsVisualStyle.TagCheck*scale)/2,SettingsVisualStyle.TagCheck*scale,SettingsVisualStyle.TagCheck*scale),active?SettingsVisualStyle.Accent:SettingsVisualStyle.Disabled);
             left+=SettingsVisualStyle.TagCheck+SettingsVisualStyle.TagTextGap;
         }
-        FitLabel(new Rect(r.x+left*scale,r.y,Math.Max(0,r.width-(left+SettingsVisualStyle.TagRight)*scale),r.height),text,!active?SettingsVisualStyle.Disabled:selected||dashed?SettingsVisualStyle.TextColor:SettingsVisualStyle.ChildColor,_heading!);
+        FitLabel(new Rect(r.x+left*scale,r.y,Math.Max(0,r.width-(left+SettingsVisualStyle.TagRight)*scale),r.height),text,!active?SettingsVisualStyle.Disabled:selected||dashed?SettingsVisualStyle.TextColor:offText??SettingsVisualStyle.ChildColor,_heading!);
     }
     private void ScrollVisual(Rect track,float content,float offset)
     {

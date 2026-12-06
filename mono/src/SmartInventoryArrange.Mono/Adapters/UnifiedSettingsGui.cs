@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace SmartInventoryArrange;
 
-internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames, BatchPageRoom, ReplayReleaseNotice }
+internal enum SettingsAction { None, BatchEnabled, PreserveEnabled, OpenModify, OpenDefault, ArrangeModify, ArrangeClear, Defaults, Close, MenuTop, ScopeMouse, ScopeAll, Notifications, DefaultOrientation, ModeSmart, ModePreserve, UndoModify, UndoClear, AutoInsert, AutoInsertStatus, AfterInsert, ReleaseNotices, FixedPlacement, FixedRulesLink, AfterInsertContainers, AfterInsertInventory, AfterInsertWait, AutoInsertHidden, ContentRouting, CopyDiagnostics, ReferenceTabNames, BatchPageRoom, ReplayReleaseNotice, AfterScopeToggle, FlowRoute, FlowRoom, FlowArrange }
 
 internal sealed partial class UnifiedSettingsGui
 {
@@ -59,7 +59,7 @@ internal sealed partial class UnifiedSettingsGui
         float expanded=Math.Max(1,Math.Min(ExpandedLayoutHeight*(w/Width),Screen.height-2*ScreenMargin));
         float h=expanded*LayoutHeight/ExpandedLayoutHeight;
         float top=Math.Max(ScreenMargin,Math.Min((Screen.height-h)/2f,Screen.height-ScreenMargin-expanded));
-        if(_panelTop.HasValue&&_panelWidth==Screen.width&&_panelHeight==Screen.height)top=_panelTop.Value;
+        if(_panelTop.HasValue&&_panelWidth==Screen.width&&_panelHeight==Screen.height)top=Math.Min(_panelTop.Value,Screen.height-ScreenMargin-h);
         return new((Screen.width-w)/2f,top,w,h);
     }
     private static Rect Local(float x,float y,float w,float h)
@@ -74,11 +74,12 @@ internal sealed partial class UnifiedSettingsGui
     }
     internal static bool ActionEnabled(SettingsAction action)=>
         (action==SettingsAction.AutoInsertStatus||action==SettingsAction.AutoInsertHidden)?SettingsRuntime.AutoInsert:
+        action is SettingsAction.FlowRoute or SettingsAction.FlowRoom or SettingsAction.FlowArrange?FlowAvailable(action):
         action==SettingsAction.ContentRouting?SettingsRuntime.ContentRoutingAvailable:
         action is SettingsAction.ReferenceTabNames or SettingsAction.BatchPageRoom?SettingsRuntime.RouteByContents:
         action==SettingsAction.CopyDiagnostics?StartupCompatibility.HasDiagnostics:
         action==SettingsAction.AfterInsertWait?SettingsRuntime.ArrangeAfterInsert&&PostInsertScopes.AnyContainers:
-        action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory?SettingsRuntime.ArrangeAfterInsert:
+        action is SettingsAction.AfterInsertContainers or SettingsAction.AfterInsertInventory or SettingsAction.AfterScopeToggle?SettingsRuntime.ArrangeAfterInsert:
         SettingsRuntime.ArrangeHotkeyEnabled||
         action is not (SettingsAction.ArrangeModify or SettingsAction.ArrangeClear or SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.UndoModify or SettingsAction.UndoClear);
     private bool PointerOverPanel=>Model.IsOpen&&_paintedFrame>=0&&Time.frameCount-_paintedFrame<=1&&
@@ -106,7 +107,7 @@ internal sealed partial class UnifiedSettingsGui
     private SettingsAction Hit(Vector2 point)
     {
         if(!Model.IsOpen||!Panel().Contains(point))return SettingsAction.None;
-        for(int n=(int)SettingsAction.BatchPageRoom;n>=(int)SettingsAction.BatchEnabled;n--)
+        for(int n=(int)SettingsAction.FlowArrange;n>=(int)SettingsAction.BatchEnabled;n--)
         {
             var action=(SettingsAction)n;
             if(ActionEnabled(action)&&Bounds(action).Contains(point))return action;
@@ -132,7 +133,7 @@ internal sealed partial class UnifiedSettingsGui
         var mods=InputRecovery.Read();
         UpdatePointerLifetime();
         if(_fixedPage){UpdateFixedPage(mods);return;}
-        if(Model.IsOpen&&Panel().Contains(Mouse())&&Input.mouseScrollDelta.y!=0){_mainScroll=Math.Max(0,Math.Min(Math.Max(0,LayoutHeight-Panel().height/MainScale),_mainScroll-Input.mouseScrollDelta.y*MainWheelStep));_pressed=SettingsAction.None;_afterScopePressed="";}
+        if(Model.IsOpen&&Panel().Contains(Mouse())&&Input.mouseScrollDelta.y!=0){_mainScroll=ClampMainScroll(_mainScroll-Input.mouseScrollDelta.y*MainWheelStep);_jumpHighlight=SettingsAction.None;_pressed=SettingsAction.None;_afterScopePressed="";}
         if(ProcessAfterScopePointer()||ProcessPointer()){ReportIgnored("settings-window",mods);return;}
         if(_consumedShortcutFrame==Time.frameCount){ReportIgnored("waiting-release",mods);return;}
         if(Model.Capture!=SettingsBinding.None){CaptureKey(mods);return;}
@@ -201,6 +202,10 @@ internal sealed partial class UnifiedSettingsGui
     internal void Activate(SettingsAction action)
     {
         if(!ActionEnabled(action))return;
+        if(action==SettingsAction.AfterScopeToggle){_scopesExpanded=!_scopesExpanded;return;}
+        var target=FlowTarget(action);
+        if(target!=SettingsAction.None){ScrollToFlowOption(target);return;}
+        _jumpHighlight=SettingsAction.None;
         ClearArrangeStatus();
         try
         {
@@ -274,7 +279,7 @@ internal sealed partial class UnifiedSettingsGui
     {
         var r=Bounds(action);bool active=ActionEnabled(action),hover=active&&Hovered(r);
         bool child=action is SettingsAction.ScopeMouse or SettingsAction.ScopeAll or SettingsAction.AfterInsertWait or SettingsAction.AutoInsertHidden or SettingsAction.ReferenceTabNames or SettingsAction.BatchPageRoom;
-        var color=!active?Disabled:child?ChildColor:TextColor;
+        var color=active?TextColor:Disabled;
         if(value.HasValue)
         {
             float size=MarkerSize*MainScale;DrawMark(new Rect(r.x,r.y+(r.height-size)/2,size,size),value.Value,active,radio,hover);
@@ -315,6 +320,6 @@ internal sealed partial class UnifiedSettingsGui
         finally{if(_drawingClip){GUI.EndGroup();_drawingClip=false;}GUI.enabled=enabled;GUI.changed=changed;GUI.color=color;GUI.contentColor=content;GUI.matrix=matrix;GUI.depth=depth;}
     }
     internal void Dispose(){Close();if(_circle!=null)UnityEngine.Object.Destroy(_circle);_circle=null;_label=_button=_heading=_title=_hint=_child=_auxCenter=_experiment=null;}
-    internal void Close(){_diagnosticsCopied=false;_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;CancelPointerPress();_consumedShortcutFrame=_paintedFrame=-1;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
+    internal void Close(){_jumpHighlight=SettingsAction.None;_diagnosticsCopied=false;_afterScopePressed="";LeaveFixedPage();Model.IsOpen=false;Model.Capture=SettingsBinding.None;CancelPointerPress();_consumedShortcutFrame=_paintedFrame=-1;_panelTop=null;_mainScroll=0;GUIUtility.keyboardControl=0;}
     internal void SceneChanged(){Close();_blockedPointerFrame=_blockedCancelFrame=-1;}
 }

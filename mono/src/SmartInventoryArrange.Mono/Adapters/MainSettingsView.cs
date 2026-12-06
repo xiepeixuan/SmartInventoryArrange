@@ -1,6 +1,8 @@
 using UnityEngine;
 using static SmartInventoryArrange.SettingsVisualStyle;
+
 namespace SmartInventoryArrange;
+
 internal sealed partial class UnifiedSettingsGui
 {
     private static readonly Dictionary<SettingsAction,Rect> _mainBounds=new();
@@ -11,110 +13,320 @@ internal sealed partial class UnifiedSettingsGui
     internal static float LayoutHeight=>_height;
     private static float ExpandedLayoutHeight=>LayoutHeight;
     private static string? _displayVersion;
+    private SettingsAction _jumpHighlight;
+
     private static string ModeName=>R("保留原位排列","Keep-in-Place Arrange","Сортировка с сохранением мест");
     private static string SelectItems=>R("选择保留原位的物品 ›","Choose items to keep in place ›","Выбрать оставляемые предметы ›");
-    private static string OldModeName=>R("原\"保留容器和机器排列\"","Formerly “Keep Containers & Machines”","Ранее «Сохранять контейнеры и машины»");
-    private static string PreserveDescription=>R("你指定的物品留在原位", "Your chosen items stay in place", "Выбранные предметы остаются на месте")+
-        (FixedRules.Customized?R("（已自定义）"," (customized)"," (настроено)"):R("（默认是储藏、机器、电池）"," (storage, machines and batteries by default)"," (по умолчанию: хранилища, машины и батареи)"))+
-        R("，其他物品绕开它们整理。","; other items are arranged around them.","; остальные вещи сортируются вокруг них.");
-    private static string OrientationHint=>R("关闭时会把物品竖放来省空间。枪械除外。","When off, items are placed upright to save space. Firearms are excluded.","Если выключено, предметы ставятся вертикально для экономии места. Огнестрельное оружие — исключение.");
-    private static string InsertHint=>R("把东西拖到已打开容器的任意位置，放不下会自动重排腾出位置。可以撤销。","Drop items anywhere in an open container. If they do not fit, it rearranges to make room. Can be undone.","Отпустите предметы в любом месте открытого контейнера. Если места не хватит, вещи перестроятся. Действие можно отменить.");
-    private static string AfterInsertHint=>R("放入物品后，自动整理放入的地方，不会跨页移动。容器关着也有效。","After placing items, arranges the receiving area without moving items between pages. Also works with closed containers.","После помещения предметов сортируется место, куда они попали, без переноса между вкладками. Работает и с закрытыми контейнерами.");
-    private static string FixedPlacementHint=>R("按住 Alt 松手，物品放在你指定的位置，挡路的东西自动让开。","Hold Alt when releasing an item to place it at your chosen position; blocking items move aside.","Удерживайте Alt при отпускании: предмет займёт выбранное место, а мешающие вещи сдвинутся.");
-    private static string OrientationCaption=>R("物品不旋转，保持原版方向","Do not rotate items; keep vanilla orientation","Не вращать предметы: исходная ориентация");
-    private static string InsertCaption=>T("拖入放不下时自动腾位","Make room if dropped items don't fit");
-    private static string AfterInsertCaption=>T("放入后自动整理","Arrange after putting items in");
-    private static string AltCaption=>T("按住 Alt 强制放置","Hold Alt to force placement");
-    private static string KeepMenuCaption=>R("显示\"保留原位排列\"","Show “Keep-in-Place Arrange”","Показывать «Сортировка с сохранением мест»");
-    private static string MenuTopCaption=>R("模组功能置顶","Mod options at top","Пункты мода в начале меню");
-    private static void BuildMainLayout(Func<string,float,float>? measure,Func<string,SettingsTextRole,float>? width=null,SettingsHotkeys? keys=null)
+    private static string SmartName=>T("智能排列","Smart Arrange");
+    private static string SmartHint=>R("所有物品重新排列。","All items are rearranged.","Все предметы перестраиваются.");
+    private static string PreserveDescription=>FixedRules.Customized
+        ?R("指定物品留在原位（已自定义），其余绕开整理。","Chosen items stay put (customized); the rest are arranged around them.","Остальные сортируются вокруг оставленных (свой набор).")
+        :R("指定物品留在原位（默认是储藏、机器、电池），其余绕开整理。","The rest are arranged around kept items (storage, machines and batteries by default).","Вокруг оставленных (по умолчанию: хранилища, машины и батареи).");
+    private static string OpenCaption=>R("打开本窗口","Open this window","Открыть окно");
+    private static string ArrangeCaption=>R("整理","Arrange","Сортировка");
+    private static string UndoCaption=>R("撤销","Undo","Отмена");
+    private static string ScopeCaption=>R("范围","Scope","Область");
+    private static string PromptCaption=>R("显示提示：","Show prompts:","Показывать:");
+    private static string ReplayNoticeCaption=>R("查看最近一次更新说明","View latest update notes","Последние изменения");
+    private static string ExperimentalCaption=>R("实验","Experimental","Эксперимент");
+
+    // These are F6 presentation strings. The registered configuration labels and hints stay unchanged.
+    private static string MainCaption(SettingsAction action)=>action switch
     {
-        _mainBounds.Clear();_view.Clear();
+        SettingsAction.DefaultOrientation=>R("物品不旋转，保持原版方向","Do not rotate items; keep vanilla orientation","Не вращать предметы: исходная ориентация"),
+        SettingsAction.AutoInsert=>T("拖入放不下时自动腾位","Make room if dropped items don't fit"),
+        SettingsAction.AutoInsertHidden=>SettingsRuntime.HiddenInsertCaption,
+        SettingsAction.ContentRouting=>SettingsRuntime.ContentRoutingCaption,
+        SettingsAction.ReferenceTabNames=>SettingsRuntime.ReferenceTabNamesCaption,
+        SettingsAction.BatchPageRoom=>R("跨页归类","Sort across tabs","Распределение между вкладками"),
+        SettingsAction.AfterInsert=>T("放入后自动整理","Arrange after putting items in"),
+        SettingsAction.FixedPlacement=>T("按住 Alt 强制放置","Hold Alt to force placement"),
+        SettingsAction.BatchEnabled=>T("启用整理快捷键","Enable arrange hotkey"),
+        SettingsAction.ScopeMouse=>T("鼠标所在容器","Container under cursor"),
+        SettingsAction.ScopeAll=>T("所有打开的容器","All open containers"),
+        SettingsAction.PreserveEnabled=>R("显示\"保留原位排列\"","Show “Keep-in-Place Arrange”","Показывать «Сортировка с сохранением мест»"),
+        SettingsAction.MenuTop=>R("模组功能置顶","Mod options at top","Пункты мода в начале меню"),
+        SettingsAction.Notifications=>R("整理时","Arranging","Сортировка"),
+        SettingsAction.AutoInsertStatus=>R("自动腾位时","Making room","При тесноте"),
+        SettingsAction.ReleaseNotices=>R("有新功能时","New features","О новом"),
+        _=>"",
+    };
+
+    private static string MainHint(SettingsAction action)=>action switch
+    {
+        SettingsAction.DefaultOrientation=>R("关闭时会把物品竖放来省空间，枪械除外。","When off, items stand upright to save space, except firearms.","Выкл.: вертикально для экономии места; кроме огнестрельного оружия."),
+        SettingsAction.AutoInsert=>R("拖到打开容器任意处，放不下就重排腾位；可撤销。","Drop anywhere in an open container; it rearranges items if needed. Undoable.","В любую точку открытого контейнера; если тесно, вещи сдвинутся. Отмена."),
+        SettingsAction.AutoInsertHidden=>R("拖到容器图标或其他标签上放不下时，也会腾位。","Also makes room on container icons or other tabs.","Освобождает место и при переносе на значок контейнера или другую вкладку."),
+        SettingsAction.ContentRouting=>R("优先同种页，其次品类相近页；都不合适时按原版规则。","Prefers the same item, then similar categories; otherwise follows the game's rules.","Сначала тот же предмет, затем близкие категории, иначе — по правилам игры."),
+        SettingsAction.ReferenceTabNames=>R("例如命名为“食物”的页会优先放食物。","For example, food goes to a tab named “Food” first.","Например, еда пойдёт в первую очередь на вкладку «Еда»."),
+        SettingsAction.BatchPageRoom=>R("同类页腾位、挪动错放物品并合并同种堆叠；最多挪 3 件，可撤销。","Makes room on matching tabs, moves up to 3 stray items & merges stacks. Undo.","На нужных вкладках: сдвиг, до 3 переносов и слияние стопок. Можно отменить."),
+        SettingsAction.AfterInsert=>R("只整理放入的地方，不跨页；关着的容器也有效。","Sorts where items land without crossing tabs, even in closed containers.","Без переноса между вкладками, даже если контейнер закрыт."),
+        SettingsAction.FixedPlacement=>R("按住 Alt 松手，按指定位置放置，挡路的物品自动让开。","Release with Alt held to use the chosen spot and move blocking items aside.","Отпустите с Alt: предмет встанет на место, мешающие вещи сдвинутся."),
+        _=>"",
+    };
+
+    private static string FlowStatus(bool on)=>on?R("开","On","вкл"):R("关","Off","выкл");
+    private static bool FlowOn(SettingsAction action)=>action switch
+    {
+        SettingsAction.FlowRoute=>SettingsRuntime.RouteByContents,
+        SettingsAction.FlowRoom=>SettingsRuntime.AutoInsert,
+        SettingsAction.FlowArrange=>SettingsRuntime.ArrangeAfterInsert,
+        _=>true,
+    };
+    private static SettingsAction FlowTarget(SettingsAction action)=>action switch
+    {
+        SettingsAction.FlowRoute=>SettingsAction.ContentRouting,
+        SettingsAction.FlowRoom=>SettingsAction.AutoInsert,
+        SettingsAction.FlowArrange=>SettingsAction.AfterInsert,
+        _=>SettingsAction.None,
+    };
+    private static bool FlowAvailable(SettingsAction action)=>action switch
+    {
+        SettingsAction.FlowRoute=>SettingsRuntime.ContentRoutingAvailable,
+        SettingsAction.FlowRoom=>StartupCompatibility.Available(CompatFeature.MakeRoom),
+        SettingsAction.FlowArrange=>StartupCompatibility.Available(CompatFeature.AfterInsert),
+        _=>false,
+    };
+    private static readonly SettingsAction[] FlowActions={SettingsAction.FlowRoute,SettingsAction.FlowRoom,SettingsAction.FlowArrange};
+    private static string FlowLabel(SettingsAction action)
+    {
+        string caption=action switch
+    {
+        SettingsAction.FlowRoute=>R("选页","Choose tab","Выбор вкладки"),
+        SettingsAction.FlowRoom=>R("放不下就腾位","Make room if needed","Освободить место"),
+        SettingsAction.FlowArrange=>R("放入后整理","Arrange after drop","Сортировка"),
+        _=>R("拖入","Drop","Перенос"),
+        };
+        string status=FlowStatus(FlowOn(action));
+        return caption+R("（"+status+"）"," ("+status+")",": "+status);
+    }
+
+    private static void BuildMainLayout(Func<string,float,float>? measure,Func<string,SettingsTextRole,float>? width=null,SettingsHotkeys? keys=null,bool scopesExpanded=false)
+    {
+        _mainBounds.Clear();
+        _view.Clear();
+        _afterScopeBounds.Clear();
         float W(string text,SettingsTextRole role=SettingsTextRole.Auxiliary)=>width?.Invoke(text,role)??text.Sum(c=>c>='\u2E80'?FontSize(role,1,Chinese):FontSize(role,1,Chinese)*.55f);
         float H(string text,float w)=>measure?.Invoke(text,w)??Math.Max(DescriptionLine,(float)Math.Ceiling(W(text)/Math.Max(1,w))*DescriptionLine);
         void A(SettingsAction a,float x,float y,float w,float h=RowHeight)=>_mainBounds[a]=new(x,y,w,h);
         void V(string name,float x,float y,float w,float h=RowHeight)=>_view[name]=new(x,y,w,h);
+        const float left=Padding+MainCardInset,right=Right-MainCardInset,available=right-left,childX=left+MarkerGutter;
         float y=TopPadding+TitleHeight;
-        void G(string name,bool first=false){y+=first?FirstGroupGap:GroupGap;V(name,Padding,y,ContentWidth,GroupHeight);y+=GroupHeight+GroupAfter;}
-        bool diagnostics=StartupCompatibility.HasDiagnostics;
-        if(diagnostics){G("compatibility-group",true);y=LayoutCompatibility(y,H,s=>W(s,SettingsTextRole.Child));}
-        G("mode-group",!diagnostics);
-        float markX=Padding+CardPaddingX, textX=markX+MarkerGutter, textWidth=Right-CardPaddingX-textX;
-        float start=y;string smart=T("智能排列","Smart Arrange"),smartHint=R("所有物品重新排列。","All items are rearranged.","Все предметы перестраиваются.");
-        V("smart-name",textX,y+CardPaddingY,W(smart,SettingsTextRole.Parent));
-        float hintX=textX+W(smart,SettingsTextRole.Parent)+InlineGap;
-        bool smartInline=hintX+W(smartHint)<=Right-CardPaddingX;
-        V("smart-inline",smartInline?hintX:textX,y+CardPaddingY+(smartInline?0:RowHeight),smartInline?Right-CardPaddingX-hintX:textWidth,RowHeight);
-        y+=CardPaddingY*2+RowHeight*(smartInline?1:2);A(SettingsAction.ModeSmart,Padding,start,ContentWidth,y-start);y+=CardGap;
-        start=y;float top=y+CardPaddingY,buttonWidth=W(SelectItems)+2*ButtonPadding;
-        bool buttonInline=W(ModeName,SettingsTextRole.Parent)+LinkGap+buttonWidth<=textWidth;
-        V("mode-name",textX,top,buttonInline?textWidth-buttonWidth-LinkGap:textWidth);
-        float oldX=textX+W(ModeName,SettingsTextRole.Parent)+InlineGap;
-        bool oldInline=buttonInline&&oldX+W(OldModeName)+LinkGap<=Right-CardPaddingX-buttonWidth;
-        V("mode-old",oldInline?oldX:textX,top+(oldInline?0:RowHeight),oldInline?Right-CardPaddingX-buttonWidth-LinkGap-oldX:textWidth);
-        float buttonY=buttonInline?top:top+RowHeight*(oldInline?1:2);
-        A(SettingsAction.FixedRulesLink,Right-CardPaddingX-buttonWidth,buttonY,buttonWidth,SelectHeight);
-        float descriptionY=Math.Max(top+RowHeight*(oldInline?1:2),buttonY+SelectHeight)+HintGap;
-        V("mode-description",textX,descriptionY,textWidth,H(PreserveDescription,textWidth));
-        y=descriptionY+H(PreserveDescription,textWidth)+CardPaddingY;A(SettingsAction.ModePreserve,Padding,start,ContentWidth,y-start);y+=FunctionGap;
-        void Feature(SettingsAction a,string hint,string name)
-        {A(a,Padding,y,ContentWidth);y+=RowHeight+HintGap;V(name,ChildX,y,ChildWidth,H(hint,ChildWidth));y+=H(hint,ChildWidth);}
-        Feature(SettingsAction.DefaultOrientation,OrientationHint,"orientation-hint");G("auto-group");
-        Feature(SettingsAction.AutoInsert,InsertHint,"insert-hint");y+=ChildGap;A(SettingsAction.AutoInsertHidden,ChildX,y,ChildWidth);
-        y+=RowHeight+HintGap;
-        float closedTextX=ChildX+MarkerGutter,closedWidth=Right-closedTextX;
-        float closedHeight=H(SettingsRuntime.HiddenInsertHint,closedWidth);
-        V("insert-hidden-hint",closedTextX,y,closedWidth,closedHeight);y+=closedHeight+FunctionGap;
-        Feature(SettingsAction.ContentRouting,SettingsRuntime.ContentRoutingHint,"page-route-hint");
-        y+=ChildGap;A(SettingsAction.ReferenceTabNames,ChildX,y,ChildWidth);y+=RowHeight+HintGap;
-        float namesHeight=H(SettingsRuntime.ReferenceTabNamesHint,closedWidth);
-        V("page-name-hint",closedTextX,y,closedWidth,namesHeight);y+=namesHeight+ChildGap;A(SettingsAction.BatchPageRoom,ChildX,y,ChildWidth);y+=RowHeight+HintGap;
-        float batchHeight=H(SettingsRuntime.BatchPageRoomHint,closedWidth);
-        V("page-batch-hint",closedTextX,y,closedWidth,batchHeight);y+=batchHeight+FunctionGap;
-        Feature(SettingsAction.AfterInsert,AfterInsertHint,"after-hint");y+=ChildGap;
-        y=LayoutAfterScopes(y,s=>W(s));y+=FunctionGap;
-        Feature(SettingsAction.FixedPlacement,FixedPlacementHint,"alt-hint");G("keys-group");
-        float KeyWidth(SettingsHotkey key,SettingsBinding binding)=>Math.Max(KeyMinWidth,W(keys?.Capture==binding?T("按键…","Press key…"):Display(key),SettingsTextRole.Child)+KeyPadding*2);
-        float ChangeWidth=W(T("修改","Change")),clearWidth=W(T("清除","Clear")),resetWidth=W(T("重置","Reset"));
-        float x=Padding;string openLabel=R("打开本窗口","Open this window","Открыть окно");float labelWidth=W(openLabel,SettingsTextRole.Parent);
-        V("open-label",x,y,labelWidth);x+=labelWidth+LinkGap;float keyWidth=KeyWidth(keys?.Open??SettingsHotkey.DefaultOpen,SettingsBinding.Open);
-        V("open-key",x,y,keyWidth,KeyHeight);x+=keyWidth+LinkGap;A(SettingsAction.OpenModify,x,y,ChangeWidth);x+=ChangeWidth+LinkGap;A(SettingsAction.OpenDefault,x,y,resetWidth);y+=RowHeight+OptionGap;
-        A(SettingsAction.BatchEnabled,Padding,y,ContentWidth);y+=RowHeight+ChildGap;
-        float ShortcutWidth(string caption,SettingsHotkey key,SettingsBinding binding)=>W(caption,SettingsTextRole.Child)+LinkGap+KeyWidth(key,binding)+LinkGap+ChangeWidth+LinkGap+clearWidth;
-        string arrange=R("整理","Arrange","Сортировка"),undo=R("撤销","Undo","Отмена");
-        var arrangeKey=keys?.Arrange??SettingsHotkey.None;var undoKey=keys?.Undo??SettingsHotkey.None;
-        float arrangeWidth=ShortcutWidth(arrange,arrangeKey,SettingsBinding.Arrange),undoWidth=ShortcutWidth(undo,undoKey,SettingsBinding.Undo);
-        bool keysInline=Chinese&&arrangeWidth+ShortcutGroupGap+undoWidth<=ChildWidth;
-        void Shortcut(string name,string caption,SettingsHotkey key,SettingsBinding binding,SettingsAction change,SettingsAction clear,float left,float rowY)
+
+        if(StartupCompatibility.HasDiagnostics)
         {
-            float w=W(caption,SettingsTextRole.Child);V(name+"-label",left,rowY,w);left+=w+LinkGap;w=KeyWidth(key,binding);V(name+"-key",left,rowY,w,KeyHeight);left+=w+LinkGap;
-            A(change,left,rowY,ChangeWidth);left+=ChangeWidth+LinkGap;A(clear,left,rowY,clearWidth);
+            y+=FirstGroupGap;
+            V("compatibility-group",Padding,y,ContentWidth,GroupHeight);
+            y=LayoutCompatibility(y+GroupHeight+GroupAfter,H,s=>W(s,SettingsTextRole.Child));
         }
-        Shortcut("arrange",arrange,arrangeKey,SettingsBinding.Arrange,SettingsAction.ArrangeModify,SettingsAction.ArrangeClear,ChildX,y);
-        Shortcut("undo",undo,undoKey,SettingsBinding.Undo,SettingsAction.UndoModify,SettingsAction.UndoClear,keysInline?ChildX+arrangeWidth+ShortcutGroupGap:ChildX,keysInline?y:y+RowHeight+OptionGap);
-        y+=(RowHeight+OptionGap)*(keysInline?1:2);
-        string scope=R("范围","Scope","Область");V("scope-label",ChildX,y,W(scope,SettingsTextRole.Child));x=ChildX+W(scope,SettingsTextRole.Child)+LinkGap;
-        float firstWidth=MarkerGutter+W(T("鼠标所在容器","Container under cursor"),SettingsTextRole.Child),secondWidth=MarkerGutter+W(T("所有打开的容器","All open containers"),SettingsTextRole.Child);
-        bool scopeInline=x+firstWidth+LinkGap+secondWidth<=Right;A(SettingsAction.ScopeMouse,x,y,firstWidth);A(SettingsAction.ScopeAll,scopeInline?x+firstWidth+LinkGap:x,scopeInline?y:y+RowHeight+OptionGap,secondWidth);
-        y+=RowHeight+(scopeInline?0:RowHeight+OptionGap);G("menu-group");
-        float menuWidth=MarkerGutter+W(KeepMenuCaption,SettingsTextRole.Parent),topWidth=MarkerGutter+W(MenuTopCaption,SettingsTextRole.Parent);
-        bool menuInline=menuWidth+InlineGap+topWidth<=ContentWidth;A(SettingsAction.PreserveEnabled,Padding,y,menuInline?menuWidth:ContentWidth);A(SettingsAction.MenuTop,menuInline?Padding+menuWidth+InlineGap:Padding,menuInline?y:y+RowHeight+OptionGap,menuInline?topWidth:ContentWidth);
-        y+=RowHeight+(menuInline?0:RowHeight+OptionGap);G("prompts-group");
-        A(SettingsAction.Notifications,Padding,y,ContentWidth);y+=RowHeight+OptionGap;A(SettingsAction.AutoInsertStatus,Padding,y,ContentWidth);y+=RowHeight+OptionGap;
-        string release=R("有新功能时显示提示","Show new-feature notices","Подсказки о новых возможностях"),once=R("每条只显示一次","Each appears only once","Каждая — только один раз");
-        float releaseWidth=MarkerGutter+W(release,SettingsTextRole.Parent),onceX=Padding+releaseWidth+InlineGap;bool onceInline=onceX+W(once)<=Right;
-        A(SettingsAction.ReleaseNotices,Padding,y,onceInline?releaseWidth:ContentWidth);V("once",onceInline?onceX:ChildX,onceInline?y:y+RowHeight+HintGap,onceInline?Right-onceX:ChildWidth,onceInline?RowHeight:H(once,ChildWidth));y+=RowHeight+(onceInline?0:HintGap+H(once,ChildWidth));
-        y+=OptionGap;A(SettingsAction.ReplayReleaseNotice,Padding,y,Math.Min(ContentWidth,W(ReplayNoticeCaption)+2*ButtonPadding));y+=RowHeight;
-        y+=FooterGap;float restoreWidth=W(T("恢复默认","Reset All"));A(SettingsAction.Defaults,Padding,y,restoreWidth);V("saved",Padding+restoreWidth+LinkGap,y,ContentWidth-restoreWidth-LinkGap-CloseWidth-LinkGap);A(SettingsAction.Close,Right-CloseWidth,y,CloseWidth,CloseHeight);_height=y+CloseHeight+BottomPadding;
+        float Section(string name)
+        {
+            y+=MainCardGap;
+            float start=y;
+            y+=MainCardPadY;
+            V(name+"-title",left,y,available,MainCardTitleHeight);
+            y+=MainCardTitleHeight+MainCardTitleGap;
+            return start;
+        }
+        void EndSection(string name,float start)
+        {
+            y+=MainCardPadY;
+            V(name,Padding,start,ContentWidth,y-start);
+        }
+        void InlineHint(string key,string hint,float x,float end,float lineY,float fallbackX)
+        {
+            if(x+W(hint)<=end)
+            {
+                V(key,x,lineY,end-x);
+                return;
+            }
+            V(key,fallbackX,y,end-fallbackX,MainDescriptionLine);
+            y+=MainDescriptionLine;
+        }
+        void Option(SettingsAction a,bool child=false,bool experimental=false,SettingsTextRole role=SettingsTextRole.Parent)
+        {
+            float start=child?childX:left, textX=start+MarkerGutter;
+            if(child)role=SettingsTextRole.Child;
+            A(a,start,y,right-start);
+            float badge=experimental?W(ExperimentalCaption,SettingsTextRole.Experiment)+2*BadgePadding:0;
+            float label=Math.Min(W(MainCaption(a),role)+MainTextSlack,right-textX-(experimental?badge+InlineGap:0));
+            V(a+"-caption",textX,y,label);
+            float next=textX+label+InlineGap;
+            if(experimental)
+            {
+                V("experiment",next,y+(RowHeight-BadgeHeight)/2,badge,BadgeHeight);
+                next+=badge+InlineGap;
+            }
+            float row=y;
+            y+=RowHeight;
+            string hint=MainHint(a);
+            if(hint.Length>0)InlineHint(a+"-hint",hint,next,right,row,textX);
+        }
+
+        float start=Section("sort-card");
+        float modeX=left+MainModeInset,textX=modeX+MarkerGutter,modeRight=right-MainModeInset;
+        float modeStart=y;
+        y+=MainModePadY;
+        float smartWidth=Math.Min(modeRight-textX,W(SmartName,SettingsTextRole.Parent)+MainTextSlack);
+        V("smart-name",textX,y,smartWidth);
+        y+=RowHeight;
+        InlineHint("smart-inline",SmartHint,textX+smartWidth+InlineGap,modeRight,y-RowHeight,textX);
+        y+=MainModePadY;
+        A(SettingsAction.ModeSmart,left,modeStart,available,y-modeStart);
+        y+=MainOptionGap;
+
+        modeStart=y;
+        y+=MainModePadY;
+        float nameWidth=W(ModeName,SettingsTextRole.Parent)+MainTextSlack, buttonWidth=Math.Min(modeRight-textX,W(SelectItems)+2*ButtonPadding);
+        bool buttonInline=textX+nameWidth+LinkGap+buttonWidth<=modeRight;
+        V("mode-name",textX,y,Math.Min(nameWidth,modeRight-textX));
+        y+=RowHeight;
+        A(SettingsAction.FixedRulesLink,modeRight-buttonWidth,buttonInline?y-RowHeight:y,buttonWidth,SelectHeight);
+        if(!buttonInline)y+=SelectHeight;
+        InlineHint("mode-description",PreserveDescription,modeRight,modeRight,y-RowHeight,textX);
+        y+=MainModePadY;
+        A(SettingsAction.ModePreserve,left,modeStart,available,y-modeStart);
+        y+=MainFeatureGap;
+        Option(SettingsAction.DefaultOrientation);
+        EndSection("sort-card",start);
+
+        start=Section("insert-card");
+        float flowX=left, stepSpace=available-FlowArrowWidth*FlowActions.Length;
+        float flowText=W(FlowLabel(SettingsAction.None));
+        foreach(var flow in FlowActions)flowText+=W(FlowLabel(flow));
+        int stepCount=1+FlowActions.Length;
+        float pad=Math.Max(FlowTextInset,Math.Min(FlowSpacing,(stepSpace-flowText)/(2*stepCount)));
+        float fraction=Math.Min(1,(stepSpace-2*stepCount*pad)/flowText);
+        float FlowWidth(SettingsAction a)=>W(FlowLabel(a))*fraction+2*pad;
+        V("flow-drop",flowX,y,FlowWidth(SettingsAction.None),FlowHeight);
+        flowX+=FlowWidth(SettingsAction.None);
+        foreach(var flow in FlowActions)
+        {
+            V(flow+"-arrow",flowX,y,FlowArrowWidth,FlowHeight);
+            flowX+=FlowArrowWidth;
+            float size=FlowWidth(flow);
+            A(flow,flowX,y,size,FlowHeight);
+            flowX+=size;
+        }
+        y+=FlowHeight+MainFeatureGap;
+        Option(SettingsAction.AutoInsert);
+        if(SettingsRuntime.AutoInsert) {y+=MainChildGap;Option(SettingsAction.AutoInsertHidden,true);}
+        y+=MainFeatureGap;
+        Option(SettingsAction.ContentRouting);
+        if(SettingsRuntime.RouteByContents)
+        {
+            y+=MainChildGap;Option(SettingsAction.ReferenceTabNames,true);
+            y+=MainChildGap;Option(SettingsAction.BatchPageRoom,true,true);
+        }
+        y+=MainFeatureGap;
+        Option(SettingsAction.AfterInsert);
+        if(SettingsRuntime.ArrangeAfterInsert)
+        {
+            y+=MainChildGap;
+            A(SettingsAction.AfterScopeToggle,childX,y,right-childX);
+            y+=RowHeight;
+            if(scopesExpanded)y=LayoutAfterScopes(y,childX,right,s=>W(s));
+            y+=MainChildGap;
+            A(SettingsAction.AfterInsertWait,childX,y,right-childX);
+            y+=RowHeight;
+        }
+        y+=MainFeatureGap;
+        Option(SettingsAction.FixedPlacement);
+        EndSection("insert-card",start);
+
+        start=Section("keys-card");
+        float KeyWidth(SettingsHotkey key,SettingsBinding binding)=>Math.Max(KeyMinWidth,W(keys?.Capture==binding?T("按键…","Press key…"):Display(key),SettingsTextRole.Child)+KeyPadding*2);
+        float changeWidth=W(T("修改","Change")),clearWidth=W(T("清除","Clear")),resetWidth=W(T("重置","Reset"));
+        float x=left,labelWidth=W(OpenCaption,SettingsTextRole.Parent);
+        V("open-label",x,y,labelWidth);x+=labelWidth+LinkGap;
+        float keyWidth=KeyWidth(keys?.Open??SettingsHotkey.DefaultOpen,SettingsBinding.Open);
+        V("open-key",x,y,keyWidth,KeyHeight);x+=keyWidth+LinkGap;
+        A(SettingsAction.OpenModify,x,y,changeWidth);x+=changeWidth+LinkGap;
+        A(SettingsAction.OpenDefault,x,y,resetWidth);y+=RowHeight+MainOptionGap;
+        Option(SettingsAction.BatchEnabled);
+        if(SettingsRuntime.ArrangeHotkeyEnabled)
+        {
+            y+=MainChildGap;
+            float ShortcutWidth(string caption,SettingsHotkey key,SettingsBinding binding)=>W(caption,SettingsTextRole.Child)+LinkGap+KeyWidth(key,binding)+LinkGap+changeWidth+LinkGap+clearWidth;
+            var arrangeKey=keys?.Arrange??SettingsHotkey.None;
+            var undoKey=keys?.Undo??SettingsHotkey.None;
+            float arrangeWidth=ShortcutWidth(ArrangeCaption,arrangeKey,SettingsBinding.Arrange);
+            bool keysInline=arrangeWidth+ShortcutGroupGap+ShortcutWidth(UndoCaption,undoKey,SettingsBinding.Undo)<=right-childX;
+            void Shortcut(string name,string caption,SettingsHotkey key,SettingsBinding binding,SettingsAction change,SettingsAction clear,float at)
+            {
+                float w=W(caption,SettingsTextRole.Child);V(name+"-label",at,y,w);at+=w+LinkGap;
+                w=KeyWidth(key,binding);V(name+"-key",at,y,w,KeyHeight);at+=w+LinkGap;
+                A(change,at,y,changeWidth);at+=changeWidth+LinkGap;A(clear,at,y,clearWidth);
+            }
+            Shortcut("arrange",ArrangeCaption,arrangeKey,SettingsBinding.Arrange,SettingsAction.ArrangeModify,SettingsAction.ArrangeClear,childX);
+            if(!keysInline)y+=RowHeight+MainOptionGap;
+            Shortcut("undo",UndoCaption,undoKey,SettingsBinding.Undo,SettingsAction.UndoModify,SettingsAction.UndoClear,keysInline?childX+arrangeWidth+ShortcutGroupGap:childX);
+            y+=RowHeight+MainOptionGap;
+
+            V("scope-label",childX,y,W(ScopeCaption,SettingsTextRole.Child));
+            x=childX+W(ScopeCaption,SettingsTextRole.Child)+LinkGap;
+            float first=MarkerGutter+W(MainCaption(SettingsAction.ScopeMouse),SettingsTextRole.Child);
+            float second=MarkerGutter+W(MainCaption(SettingsAction.ScopeAll),SettingsTextRole.Child);
+            bool sameLine=x+first+LinkGap+second<=right;
+            A(SettingsAction.ScopeMouse,x,y,first);
+            A(SettingsAction.ScopeAll,sameLine?x+first+LinkGap:x,sameLine?y:y+RowHeight+MainOptionGap,second);
+            y+=RowHeight+(sameLine?0:RowHeight+MainOptionGap);
+        }
+        y+=MainMenuGap;
+        float menuWidth=MarkerGutter+W(MainCaption(SettingsAction.PreserveEnabled),SettingsTextRole.Parent);
+        float topWidth=MarkerGutter+W(MainCaption(SettingsAction.MenuTop),SettingsTextRole.Parent);
+        bool menuInline=menuWidth+InlineGap+topWidth<=available;
+        A(SettingsAction.PreserveEnabled,left,y,menuInline?menuWidth:available);
+        A(SettingsAction.MenuTop,menuInline?left+menuWidth+InlineGap:left,menuInline?y:y+RowHeight+MainOptionGap,menuInline?topWidth:available);
+        y+=RowHeight+(menuInline?0:RowHeight+MainOptionGap);
+        EndSection("keys-card",start);
+
+        start=Section("prompt-card");
+        float promptWidth=W(PromptCaption);
+        var prompts=new[]{SettingsAction.Notifications,SettingsAction.AutoInsertStatus,SettingsAction.ReleaseNotices};
+        float total=promptWidth+W(ReplayNoticeCaption);
+        foreach(var a in prompts)total+=W(MainCaption(a));
+        float fixedWidth=MainPromptGap*(prompts.Length+1)+MainPromptMarkerGutter*prompts.Length+MainPromptSeparatorWidth;
+        float promptScale=Math.Min(1,(available-fixedWidth)/total);
+        x=left;
+        V("prompt-label",x,y,promptWidth*promptScale);
+        x+=promptWidth*promptScale+MainPromptGap;
+        foreach(var a in prompts)
+        {
+            float w=MainPromptMarkerGutter+W(MainCaption(a))*promptScale;
+            A(a,x,y,w);
+            x+=w+MainPromptGap;
+        }
+        V("prompt-separator",x,y,MainPromptSeparatorWidth);
+        x+=MainPromptSeparatorWidth;
+        A(SettingsAction.ReplayReleaseNotice,x,y,right-x);
+        y+=RowHeight;
+        EndSection("prompt-card",start);
+
+        y+=MainFooterGap;
+        float restoreWidth=W(T("恢复默认","Reset All"));
+        A(SettingsAction.Defaults,Padding,y,restoreWidth);
+        V("saved",Padding+restoreWidth+LinkGap,y,ContentWidth-restoreWidth-LinkGap-CloseWidth-LinkGap);
+        A(SettingsAction.Close,Right-CloseWidth,y,CloseWidth,CloseHeight);
+        _height=y+CloseHeight+BottomPadding;
     }
+
     private void MeasureLayout()
     {
-        BuildMainLayout((text,width)=>UiLines(text,width).Count*DescriptionLine,TextWidth,Model);
-        _mainScroll=Math.Max(0,Math.Min(_mainScroll,Math.Max(0,LayoutHeight-Panel().height/MainScale)));
+        BuildMainLayout((text,width)=>UiLines(text,width).Count*DescriptionLine,TextWidth,Model,_scopesExpanded);
+        _mainScroll=ClampMainScroll(_mainScroll);
         if(_panelTop==null||_panelWidth!=Screen.width||_panelHeight!=Screen.height){_panelTop=Panel().y;_panelWidth=Screen.width;_panelHeight=Screen.height;}
     }
-    // Explicit wrapping prevents a closing punctuation mark from starting a line
-    // regardless of Unity's font-dependent word-break implementation.
+
+    private static float ClampMainScroll(float scroll)=>Math.Max(0,Math.Min(scroll,Math.Max(0,LayoutHeight-Panel().height/MainScale)));
+    private void ScrollToFlowOption(SettingsAction target)
+    {
+        if(!_mainBounds.TryGetValue(target,out var r))return;
+        _mainScroll=ClampMainScroll(r.y-TopPadding);
+        _jumpHighlight=target;
+    }
+
+    // The compatibility panel and the rule page still wrap their unrestricted paragraphs.
     private List<string> UiLines(string text,float width)
     {
         var tokens=Chinese?text.Select(c=>c.ToString()).ToList():System.Text.RegularExpressions.Regex.Matches(text,@"\S+\s*").Cast<System.Text.RegularExpressions.Match>().Select(m=>m.Value).ToList();
@@ -129,66 +341,148 @@ internal sealed partial class UnifiedSettingsGui
     {var r=_view[name];int i=0;foreach(string line in UiLines(text,r.width))Label(Local(r.x,r.y+i++*DescriptionLine,r.width,DescriptionLine),line,Muted,_heading);}
     private void FitLabel(Rect r,string text,Color color,GUIStyle style)
     {int size=style.fontSize;while(style.fontSize>MinimumFontSize&&style.CalcSize(new GUIContent(text)).x>r.width)style.fontSize--;Label(r,text,color,style);style.fontSize=size;}
+    private Rect ViewRect(string name)
+    {var r=_view[name];return Local(r.x,r.y,r.width,r.height);}
     private void ViewLabel(string name,string text,Color color,GUIStyle? style=null)
-    {var r=_view[name];FitLabel(Local(r.x,r.y,r.width,r.height),text,color,style??_label!);}
+    =>FitLabel(ViewRect(name),text,color,style??_label!);
     private void TextLink(SettingsAction action,string text)=>DrawLink(Bounds(action),text,ActionEnabled(action),false,MainScale);
-    private void SmallKey(string name,SettingsHotkey key,SettingsBinding binding,Color foreground)
+
+    private void SmallKey(string name,SettingsHotkey key,SettingsBinding binding)
     {
-        var v=_view[name];var r=Local(v.x,v.y,v.width,v.height);bool active=binding==SettingsBinding.Open||SettingsRuntime.ArrangeHotkeyEnabled;
-        Frame(r,!active?Disabled:Model.Capture==binding?Accent:Edge,KeyBackground);
-        FitLabel(new Rect(r.x+KeyPadding*MainScale,r.y,r.width-2*KeyPadding*MainScale,r.height),Model.Capture==binding?(Chinese?"按键…":T("按键…","Press key…")):Display(key),!active?Disabled:Model.Capture==binding?Accent:foreground,_button!);
+        var r=ViewRect(name);
+        bool capture=Model.Capture==binding;
+        Frame(r,capture?Accent:Edge,KeyBackground);
+        FitLabel(Inset(r,KeyPadding*MainScale,0),capture?T("按键…","Press key…"):Display(key),capture?Accent:TextColor,_button!);
     }
-    private void Experiment(SettingsAction action,string caption,bool value)
+    private void DrawOption(SettingsAction action,bool selected,bool child=false)
     {
-        Control(action,"",value);var r=_mainBounds[action];float badge=TextWidth(T("实验","Experimental"),SettingsTextRole.Experiment)+2*BadgePadding;
-        float captionWidth=Math.Min(ChildWidth-badge-InlineGap,TextWidth(caption,SettingsTextRole.Parent));FitLabel(Local(ChildX,r.y,captionWidth,RowHeight),caption,TextColor,_label!);
-        var b=Local(ChildX+captionWidth+InlineGap,r.y+(RowHeight-BadgeHeight)/2,badge,BadgeHeight);Frame(b,Gold,Background);FitLabel(Inset(b,BadgePadding*MainScale,0),T("实验","Experimental"),Gold,_experiment!);
+        if(!_mainBounds.ContainsKey(action))return;
+        var r=Bounds(action);
+        bool active=ActionEnabled(action);
+        if(action==_jumpHighlight)Frame(r,Accent,TagSelected);
+        float size=MarkerSize*MainScale;
+        DrawMark(new Rect(r.x,r.y+(r.height-size)/2,size,size),selected,active,false,active&&Hovered(r));
+        ViewLabel(action+"-caption",MainCaption(action),active?TextColor:Disabled,child?_child:_label);
+        if(_view.ContainsKey(action+"-hint"))ViewLabel(action+"-hint",MainHint(action),active?Muted:Disabled,_heading);
+        if(action==SettingsAction.BatchPageRoom)
+        {
+            var badge=ViewRect("experiment");
+            Frame(badge,Gold,Background);
+            FitLabel(Inset(badge,BadgePadding*MainScale,0),ExperimentalCaption,Gold,_experiment!);
+        }
     }
-    private void ModeCard(SettingsAction action,bool selected)
+    private void DrawModeCard(SettingsAction action,bool selected)
     {
-        var r=Bounds(action);bool hover=Hovered(r);Frame(r,selected||hover?Accent:Edge,selected?CardSelected:Background);
-        var v=_mainBounds[action];DrawMark(Local(Padding+CardPaddingX,v.y+CardPaddingY+(RowHeight-MarkerSize)/2,MarkerSize,MarkerSize),selected,true,true,hover);
-        if(action==SettingsAction.ModeSmart){ViewLabel("smart-name",T("智能排列","Smart Arrange"),TextColor);ViewLabel("smart-inline",R("所有物品重新排列。","All items are rearranged.","Все предметы перестраиваются."),Muted,_heading);return;}
-        ViewLabel("mode-name",ModeName,TextColor);ViewLabel("mode-old",OldModeName,Muted,_heading);
-        var link=Bounds(SettingsAction.FixedRulesLink);Frame(link,Accent,Background);DrawLink(Inset(link,ButtonPadding*MainScale,0),SelectItems,true,true,MainScale,Hovered(link));Hint("mode-description",PreserveDescription);
+        var r=Bounds(action);
+        bool hover=Hovered(r);
+        Frame(r,selected||hover?Accent:Edge,selected?CardSelected:Background);
+        var v=_mainBounds[action];
+        DrawMark(Local(v.x+MainModeInset,v.y+MainModePadY+(RowHeight-MarkerSize)/2,MarkerSize,MarkerSize),selected,true,true,hover);
+        if(action==SettingsAction.ModeSmart)
+        {
+            ViewLabel("smart-name",SmartName,TextColor);
+            ViewLabel("smart-inline",SmartHint,Muted,_heading);
+            return;
+        }
+        ViewLabel("mode-name",ModeName,TextColor);
+        var link=Bounds(SettingsAction.FixedRulesLink);
+        Frame(link,Accent,Background);
+        DrawLink(Inset(link,ButtonPadding*MainScale,0),SelectItems,true,true,MainScale,Hovered(link));
+        ViewLabel("mode-description",PreserveDescription,Muted,_heading);
     }
-    private float VersionWidth()
+    private void DrawFlow()
     {
-        _displayVersion??=SortErrorRecord.BuildVersion;
-        return TextWidth("v"+_displayVersion,SettingsTextRole.Auxiliary);
+        ViewLabel("flow-drop",FlowLabel(SettingsAction.None),Muted,_auxCenter);
+        foreach(var flow in FlowActions)
+        {
+            ViewLabel(flow+"-arrow","→",Muted,_auxCenter);
+            var r=Bounds(flow);
+            bool canJump=FlowAvailable(flow),on=FlowOn(flow);
+            Frame(r,!canJump?Disabled:on||Hovered(r)?Accent:Edge,on?TagSelected:Background);
+            FitLabel(Inset(r,FlowTextInset*MainScale,0),FlowLabel(flow),canJump?TextColor:Disabled,_auxCenter!);
+        }
     }
-    private static string ReplayNoticeCaption=>R("查看最近一次更新说明","View latest update notes","Что нового в последнем обновлении");
+    private void DrawMainCard(string name,string title)
+    {
+        Frame(ViewRect(name),Edge,MainCardBackground);
+        GroupAt(ViewRect(name+"-title"),title,MainScale);
+    }
+    private void DrawPrompt(SettingsAction action,bool selected)
+    {
+        var r=Bounds(action);
+        bool active=ActionEnabled(action);
+        float s=MainPromptMarker*MainScale,gutter=MainPromptMarkerGutter*MainScale;
+        DrawMark(new Rect(r.x,r.y+(r.height-s)/2,s,s),selected,active,false,active&&Hovered(r));
+        FitLabel(new Rect(r.x+gutter,r.y,r.width-gutter,r.height),MainCaption(action),active?TextColor:Disabled,_heading!);
+    }
     private void DrawMainPage()
     {
-        _title!.alignment=TextAnchor.MiddleLeft;FitLabel(Local(Padding,TopPadding,ContentWidth-VersionWidth()-LinkGap,TitleHeight),T("智能仓库排列设置","Smart Inventory Arrange Settings"),TextColor,_title);_title.alignment=TextAnchor.MiddleCenter;
         _displayVersion??=SortErrorRecord.BuildVersion;
-        FitLabel(Local(Right-VersionWidth(),TopPadding,VersionWidth(),TitleHeight),"v"+_displayVersion,Muted,_heading!);
+        string version="v"+_displayVersion;
+        float versionWidth=TextWidth(version,SettingsTextRole.Auxiliary);
+        _title!.alignment=TextAnchor.MiddleLeft;
+        FitLabel(Local(Padding,TopPadding,ContentWidth-versionWidth-LinkGap,TitleHeight),T("智能仓库排列设置","Smart Inventory Arrange Settings"),TextColor,_title);
+        _title.alignment=TextAnchor.MiddleCenter;
+        FitLabel(Local(Right-versionWidth,TopPadding,versionWidth,TitleHeight),version,Muted,_heading!);
         DrawCompatibility();
-        Group(_view["mode-group"].y,"整理方式","Arrange mode");ModeCard(SettingsAction.ModeSmart,!SettingsRuntime.ShortcutPreserve);ModeCard(SettingsAction.ModePreserve,SettingsRuntime.ShortcutPreserve);
-        Experiment(SettingsAction.DefaultOrientation,OrientationCaption,SettingsRuntime.DefaultOrientation);Hint("orientation-hint",OrientationHint);
-        Group(_view["auto-group"].y,"自动功能","Automatic features");
-        Experiment(SettingsAction.AutoInsert,InsertCaption,SettingsRuntime.AutoInsert);Hint("insert-hint",InsertHint);
-        Control(SettingsAction.AutoInsertHidden,SettingsRuntime.HiddenInsertCaption,SettingsRuntime.IncludeHiddenPages);
-        Control(SettingsAction.ContentRouting,SettingsRuntime.ContentRoutingCaption,SettingsRuntime.RouteByContents);Hint("page-route-hint",SettingsRuntime.ContentRoutingHint);
-        Control(SettingsAction.ReferenceTabNames,SettingsRuntime.ReferenceTabNamesCaption,SettingsRuntime.ReferenceTabNames);
-        Hint("page-name-hint",SettingsRuntime.ReferenceTabNamesHint);
-        Control(SettingsAction.BatchPageRoom,SettingsRuntime.BatchPageRoomCaption,SettingsRuntime.BatchPageRoom);
-        Hint("page-batch-hint",SettingsRuntime.BatchPageRoomHint);
-        Hint("insert-hidden-hint",SettingsRuntime.HiddenInsertHint);
-        Experiment(SettingsAction.AfterInsert,AfterInsertCaption,SettingsRuntime.ArrangeAfterInsert);Hint("after-hint",AfterInsertHint);
-        DrawAfterScopes();
-        Experiment(SettingsAction.FixedPlacement,AltCaption,SettingsRuntime.FixedPlacement);Hint("alt-hint",FixedPlacementHint);
-        Group(_view["keys-group"].y,"快捷键","Hotkey");ViewLabel("open-label",R("打开本窗口","Open this window","Открыть окно"),TextColor);SmallKey("open-key",Model.Open,SettingsBinding.Open,TextColor);TextLink(SettingsAction.OpenModify,T("修改","Change"));TextLink(SettingsAction.OpenDefault,T("重置","Reset"));
-        Control(SettingsAction.BatchEnabled,T("启用整理快捷键","Enable arrange hotkey"),SettingsRuntime.ArrangeHotkeyEnabled);var child=SettingsRuntime.ArrangeHotkeyEnabled?ChildColor:Disabled;
-        ViewLabel("arrange-label",R("整理","Arrange","Сортировка"),child,_child);SmallKey("arrange-key",Model.Arrange,SettingsBinding.Arrange,child);TextLink(SettingsAction.ArrangeModify,T("修改","Change"));TextLink(SettingsAction.ArrangeClear,T("清除","Clear"));
-        ViewLabel("undo-label",R("撤销","Undo","Отмена"),child,_child);SmallKey("undo-key",Model.Undo,SettingsBinding.Undo,child);TextLink(SettingsAction.UndoModify,T("修改","Change"));TextLink(SettingsAction.UndoClear,T("清除","Clear"));
-        ViewLabel("scope-label",R("范围","Scope","Область"),child,_child);bool mouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;Control(SettingsAction.ScopeMouse,T("鼠标所在容器","Container under cursor"),mouse,true);Control(SettingsAction.ScopeAll,T("所有打开的容器","All open containers"),!mouse,true);
-        Group(_view["menu-group"].y,"右键菜单","Right-click Menu");Control(SettingsAction.PreserveEnabled,KeepMenuCaption,SettingsRuntime.PreserveMenuEnabled);Control(SettingsAction.MenuTop,MenuTopCaption,SettingsRuntime.MenuOnTop);
-        Group(_view["prompts-group"].y,"提示","Prompts");Control(SettingsAction.Notifications,T("整理时显示提示","Show arrange prompts"),SettingsRuntime.ShowArrangeNotifications);Control(SettingsAction.AutoInsertStatus,R("自动腾位时显示提示","Show make-room prompts","Подсказки при освобождении места"),SettingsRuntime.ShowSmartInsertStatus);
-        Control(SettingsAction.ReleaseNotices,R("有新功能时显示提示","Show new-feature notices","Подсказки о новых возможностях"),SettingsRuntime.ShowReleaseNotices);var once=_view["once"];FitLabel(Local(once.x,once.y,once.width,once.height),R("每条只显示一次","Each appears only once","Каждая — только один раз"),Muted,_heading!);
-        Control(SettingsAction.ReplayReleaseNotice,ReplayNoticeCaption);
-        TextLink(SettingsAction.Defaults,T("恢复默认","Reset All"));ViewLabel("saved",Model.Capture!=SettingsBinding.None?T("请按键… Esc 取消","Press key… Esc cancels"):T("修改后自动保存","Changes are saved automatically"),Muted,_heading);Control(SettingsAction.Close,T("关闭","Close"));
+
+        DrawMainCard("sort-card",R("整理时","When arranging","При сортировке"));
+        DrawModeCard(SettingsAction.ModeSmart,!SettingsRuntime.ShortcutPreserve);
+        DrawModeCard(SettingsAction.ModePreserve,SettingsRuntime.ShortcutPreserve);
+        DrawOption(SettingsAction.DefaultOrientation,SettingsRuntime.DefaultOrientation);
+
+        DrawMainCard("insert-card",R("放入物品时","When placing items","При помещении предметов"));
+        DrawFlow();
+        DrawOption(SettingsAction.AutoInsert,SettingsRuntime.AutoInsert);
+        DrawOption(SettingsAction.AutoInsertHidden,SettingsRuntime.IncludeHiddenPages,true);
+        DrawOption(SettingsAction.ContentRouting,SettingsRuntime.RouteByContents);
+        DrawOption(SettingsAction.ReferenceTabNames,SettingsRuntime.ReferenceTabNames,true);
+        DrawOption(SettingsAction.BatchPageRoom,SettingsRuntime.BatchPageRoom,true);
+        DrawOption(SettingsAction.AfterInsert,SettingsRuntime.ArrangeAfterInsert);
+        if(SettingsRuntime.ArrangeAfterInsert)DrawAfterScopes();
+        DrawOption(SettingsAction.FixedPlacement,SettingsRuntime.FixedPlacement);
+
+        DrawMainCard("keys-card",R("快捷键与菜单","Shortcuts and menu","Горячие клавиши и меню"));
+        ViewLabel("open-label",OpenCaption,TextColor);
+        SmallKey("open-key",Model.Open,SettingsBinding.Open);
+        TextLink(SettingsAction.OpenModify,T("修改","Change"));
+        TextLink(SettingsAction.OpenDefault,T("重置","Reset"));
+        DrawOption(SettingsAction.BatchEnabled,SettingsRuntime.ArrangeHotkeyEnabled);
+        if(SettingsRuntime.ArrangeHotkeyEnabled)
+        {
+            ViewLabel("arrange-label",ArrangeCaption,TextColor,_child);
+            SmallKey("arrange-key",Model.Arrange,SettingsBinding.Arrange);
+            TextLink(SettingsAction.ArrangeModify,T("修改","Change"));
+            TextLink(SettingsAction.ArrangeClear,T("清除","Clear"));
+            ViewLabel("undo-label",UndoCaption,TextColor,_child);
+            SmallKey("undo-key",Model.Undo,SettingsBinding.Undo);
+            TextLink(SettingsAction.UndoModify,T("修改","Change"));
+            TextLink(SettingsAction.UndoClear,T("清除","Clear"));
+            ViewLabel("scope-label",ScopeCaption,TextColor,_child);
+            bool mouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;
+            Control(SettingsAction.ScopeMouse,MainCaption(SettingsAction.ScopeMouse),mouse,true);
+            Control(SettingsAction.ScopeAll,MainCaption(SettingsAction.ScopeAll),!mouse,true);
+        }
+        Control(SettingsAction.PreserveEnabled,MainCaption(SettingsAction.PreserveEnabled),SettingsRuntime.PreserveMenuEnabled);
+        Control(SettingsAction.MenuTop,MainCaption(SettingsAction.MenuTop),SettingsRuntime.MenuOnTop);
+
+        DrawMainCard("prompt-card",R("提示","Prompts","Подсказки"));
+        ViewLabel("prompt-label",PromptCaption,Muted,_heading);
+        DrawPrompt(SettingsAction.Notifications,SettingsRuntime.ShowArrangeNotifications);
+        DrawPrompt(SettingsAction.AutoInsertStatus,SettingsRuntime.ShowSmartInsertStatus);
+        DrawPrompt(SettingsAction.ReleaseNotices,SettingsRuntime.ShowReleaseNotices);
+        ViewLabel("prompt-separator","·",Muted,_heading);
+        TextLink(SettingsAction.ReplayReleaseNotice,ReplayNoticeCaption);
+
+        TextLink(SettingsAction.Defaults,T("恢复默认","Reset All"));
+        ViewLabel("saved",Model.Capture!=SettingsBinding.None?T("请按键… Esc 取消","Press key… Esc cancels"):T("修改后自动保存","Changes are saved automatically"),Muted,_heading);
+        Control(SettingsAction.Close,T("关闭","Close"));
         var status=FooterStatus;
-        if(status.Length>0&&status!=T("修改后自动保存","Changes are saved automatically")){var saved=_view["saved"];Fill(Local(saved.x,saved.y,saved.width,saved.height),Background);FitLabel(Local(saved.x,saved.y,saved.width,saved.height),status,Muted,_heading!);}
+        if(status.Length>0&&status!=T("修改后自动保存","Changes are saved automatically"))
+        {
+            var saved=ViewRect("saved");
+            Fill(saved,Background);
+            FitLabel(saved,status,Muted,_heading!);
+        }
     }
 }
