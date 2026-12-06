@@ -8,6 +8,9 @@ internal sealed partial class UnifiedSettingsGui
     private static readonly Dictionary<SettingsAction,Rect> _mainBounds=new();
     private static readonly Dictionary<string,Rect> _view=new();
     private static readonly List<Rect> _treeStrokes=new();
+    private static readonly Dictionary<string,string[]> _helpRows=new();
+    private static float _helpLineHeight;
+    private static float _panelScale;
     private static float? _panelTop;
     private static int _panelWidth=-1,_panelHeight=-1;
     private static float _height=RuleMaxHeight;
@@ -82,12 +85,15 @@ internal sealed partial class UnifiedSettingsGui
     private static string PathRoom=>R("放不下就腾位","Make room if needed","Освободить место");
     private static string PathArrange=>R("放入后整理","Arrange after drop","Автосортировка");
 
-    private static void BuildMainLayout(Func<string,float,float>? measure,Func<string,SettingsTextRole,float>? width=null,SettingsHotkeys? keys=null,bool scopesExpanded=false)
+    private static void BuildMainLayout(Func<string,float,float>? measure,Func<string,SettingsTextRole,float>? width=null,
+        SettingsHotkeys? keys=null,bool scopesExpanded=false,float measuredHelpLine=0)
     {
         _mainBounds.Clear();
         _view.Clear();
         _treeStrokes.Clear();
         _afterScopeBounds.Clear();
+        _helpRows.Clear();
+        _helpLineHeight=Math.Max(F6HelpRow,measuredHelpLine);
         const float left=F6Padding,right=F6Right,available=right-left,child=left+F6Indent;
         float y=F6TitleHeight+F6BodyTop;
         float W(string text,SettingsTextRole role=SettingsTextRole.Auxiliary)=>
@@ -105,12 +111,21 @@ internal sealed partial class UnifiedSettingsGui
             else A(action,right-hint,y,hint,F6SectionHeight);
             y+=F6SectionHeight+F6SectionBelow;
         }
+        string[] WrapHelp(string text,float maxWidth)
+            =>SplitVisualLines(text,maxWidth,t=>W(t),Chinese).ToArray();
         void Help(string name,string text,float inlineX,float row,float rowH,float nextX)
         {
             if(inlineX+W(text)+F6TextSlack<=right)
-            {V(name,inlineX,row,right-inlineX,rowH);return;}
-            V(name,nextX,y,right-nextX,F6HelpRow);
-            y+=F6HelpRow;
+            {
+                _helpRows[name]=new[]{text};
+                V(name,inlineX,row,right-inlineX,rowH);
+                return;
+            }
+            var lines=WrapHelp(text,right-nextX);
+            _helpRows[name]=lines;
+            float height=_helpLineHeight*lines.Length;
+            V(name,nextX,y,right-nextX,height);
+            y+=height;
         }
         float Option(SettingsAction a,bool nested=false,bool experiment=false)
         {
@@ -150,14 +165,18 @@ internal sealed partial class UnifiedSettingsGui
         float hintW=W(PreserveHint)+F6TextSlack;
         bool pickInline=hintW+F6InlineGap+linkW<=cardText;
         float nameY=cardsY+F6ModePadY,hintY=nameY+F6ModeNameRow;
-        float cardsH=F6ModePadY*2+F6ModeNameRow+F6HelpRow+(pickInline?0:F6HelpRow);
+        _helpRows["smart-help"]=WrapHelp(SmartHint,cardText);
+        _helpRows["keep-help"]=pickInline?new[]{PreserveHint}:WrapHelp(PreserveHint,cardText);
+        float smartHelp=_helpLineHeight*_helpRows["smart-help"].Length,keepHelp=_helpLineHeight*_helpRows["keep-help"].Length;
+        float cardsH=Math.Max(F6ModeMinHeight,F6ModePadY*2+F6ModeNameRow+
+            Math.Max(smartHelp,keepHelp+(pickInline?0:_helpLineHeight)));
         A(SettingsAction.ModeSmart,left,cardsY,cardW,cardsH);
         A(SettingsAction.ModePreserve,keepX,cardsY,cardW,cardsH);
-        A(SettingsAction.FixedRulesLink,pickInline?keepLabelX+hintW+F6InlineGap:keepLabelX,pickInline?hintY:hintY+F6HelpRow,linkW,F6HelpRow);
+        A(SettingsAction.FixedRulesLink,pickInline?keepLabelX+hintW+F6InlineGap:keepLabelX,pickInline?hintY:hintY+keepHelp,linkW,_helpLineHeight);
         V("smart-name",smartX,nameY,cardText,F6ModeNameRow);
         V("keep-name",keepLabelX,nameY,cardText,F6ModeNameRow);
-        V("smart-help",smartX,hintY,cardText,F6HelpRow);
-        V("keep-help",keepLabelX,hintY,pickInline?hintW:cardText,F6HelpRow);
+        V("smart-help",smartX,hintY,cardText,smartHelp);
+        V("keep-help",keepLabelX,hintY,pickInline?hintW:cardText,keepHelp);
         y+=cardsH+F6ModeBelow;
 
         Option(SettingsAction.DefaultOrientation);
@@ -215,29 +234,37 @@ internal sealed partial class UnifiedSettingsGui
 
         y+=F6SectionGap;
         Section("insert",InsertSection,InsertWhy);
-        float pathTop=y,pl=Math.Max(W(PathOpen),W(PathIcon))+F6TextSlack+F6Gap;
-        float pathStart=left+F6PathPad+pl;
-        float pathEnd=right-F6PathPad;
+        float pathTop=y,pathEnd=right-F6PathPad,pathLeft=left+F6PathPad;
+        string[] openSteps={PathRoom,PathArrange},iconSteps={PathRoute,PathRoom,PathArrange};
+        float StepWidth(string text)=>W(text)+F6TextSlack+2*F6PathChipPad;
+        float wideLane=iconSteps.Sum(StepWidth)+(iconSteps.Length-1)*F6ArrowWidth;
+        float leftLabel=Math.Min(Math.Max(W(PathOpen),W(PathIcon))+F6TextSlack,
+            Math.Max(F6PathMinimumLabel,pathEnd-pathLeft-wideLane-F6Gap));
+        float pathStart=pathLeft+leftLabel+F6Gap;
         y+=F6PathPadY;
-        void PathRow(string id,bool choose)
+        void PathRow(string id,string caption,string[] texts)
         {
-            V(id+"-label",left+F6PathPad,y,pl-F6Gap,F6PathRow);
+            string label=id+"-label";
+            var lines=WrapHelp(caption,leftLabel);
+            _helpRows[label]=lines;
+            float height=Math.Max(F6PathRow,lines.Length*_helpLineHeight);
+            V(label,pathLeft,y,leftLabel,height);
             float at=pathStart;
-            var texts=choose?new[]{PathRoute,PathRoom,PathArrange}:new[]{PathRoom,PathArrange};
             float labels=texts.Sum(t=>W(t)+F6TextSlack);
             float reserved=texts.Length*2*F6PathChipPad+(texts.Length-1)*F6ArrowWidth;
             float ratio=Math.Min(1,(pathEnd-at-reserved)/labels);
             for(int i=0;i<texts.Length;i++)
             {
-                if(i>0){V(id+"-arrow"+i,at,y,F6ArrowWidth,F6PathRow);at+=F6ArrowWidth;}
+                if(i>0){V(id+"-arrow"+i,at,y,F6ArrowWidth,height);at+=F6ArrowWidth;}
                 float w=(W(texts[i])+F6TextSlack)*ratio+2*F6PathChipPad;
-                V(id+"-step"+i,at,y+(F6PathRow-F6PathChipHeight)/2,w,F6PathChipHeight);
+                V(id+"-step"+i,at,y+(height-F6PathChipHeight)/2,w,F6PathChipHeight);
                 at+=w;
             }
-            y+=F6PathRow;
+            y+=height;
         }
-        PathRow("path-open",false);
-        PathRow("path-icon",true);
+        PathRow("path-open",PathOpen,openSteps);
+        y+=F6PathLaneGap;
+        PathRow("path-icon",PathIcon,iconSteps);
         y+=F6PathPadY;
         V("paths",left,pathTop,available,y-pathTop);
         y+=F6PathBelow;
@@ -279,13 +306,13 @@ internal sealed partial class UnifiedSettingsGui
 
         float promptW=W(PromptCaption)+F6TextSlack;
         float total=promptW+F6Gap;
-        foreach(var a in PromptActions)total+=F6PromptGutter+W(MainCaption(a))+F6TextSlack+F6PromptGap;
+        foreach(var a in PromptActions)total+=F6PromptGutter+W(MainCaption(a),SettingsTextRole.Parent)+F6TextSlack+F6PromptGap;
         float ratio=Math.Min(1,available/total),promptX=left;
         V("prompt-label",promptX,y,promptW*ratio);
         promptX+=promptW*ratio+F6Gap;
         foreach(var a in PromptActions)
         {
-            float w=F6PromptGutter+(W(MainCaption(a))+F6TextSlack)*ratio;
+            float w=F6PromptGutter+(W(MainCaption(a),SettingsTextRole.Parent)+F6TextSlack)*ratio;
             A(a,promptX,y,w);
             promptX+=w+F6PromptGap*ratio;
         }
@@ -303,22 +330,26 @@ internal sealed partial class UnifiedSettingsGui
 
     private void MeasureLayout()
     {
-        BuildMainLayout((text,width)=>UiLines(text,width).Count*DescriptionLine,TextWidth,Model,_scopesExpanded);
+        float scale=MainScale;
+        float lineHeight=_heading!.CalcSize(new GUIContent("Mg")).y/scale;
+        BuildMainLayout((text,width)=>UiLines(text,width).Count*DescriptionLine,TextWidth,Model,_scopesExpanded,lineHeight);
         _mainScroll=ClampMainScroll(_mainScroll);
-        if(_panelTop==null||_panelWidth!=Screen.width||_panelHeight!=Screen.height)
-        {_panelTop=Panel().y;_panelWidth=Screen.width;_panelHeight=Screen.height;}
+        if(_panelTop==null||_panelWidth!=Screen.width||_panelHeight!=Screen.height||_panelScale!=scale)
+        {_panelTop=Panel().y;_panelWidth=Screen.width;_panelHeight=Screen.height;_panelScale=scale;}
     }
 
     private static float ClampMainScroll(float scroll)=>Math.Max(0,Math.Min(scroll,Math.Max(0,LayoutHeight-Panel().height/MainScale)));
 
     private List<string> UiLines(string text,float width)
+        =>SplitVisualLines(text,width,t=>_hint!.CalcSize(new GUIContent(t)).x/TextScale,Chinese);
+    internal static List<string> SplitVisualLines(string text,float width,Func<string,float> measure,bool useCharacters)
     {
-        var tokens=Chinese?text.Select(c=>c.ToString()).ToList():System.Text.RegularExpressions.Regex.Matches(text,@"\S+\s*").Cast<System.Text.RegularExpressions.Match>().Select(m=>m.Value).ToList();
+        var tokens=useCharacters?text.Select(c=>c.ToString()).ToList():System.Text.RegularExpressions.Regex.Matches(text,@"\S+\s*").Cast<System.Text.RegularExpressions.Match>().Select(m=>m.Value).ToList();
         const string closing="，。；：！？、）】》”’.,;:!?)]}»";
         for(int i=tokens.Count-1;i>0;i--)if(tokens[i].Length>0&&closing.Contains(tokens[i][0])){tokens[i-1]+=tokens[i];tokens.RemoveAt(i);}
         var lines=new List<string>();string line="";
         foreach(string token in tokens)
-        {if(line.Length>0&&_hint!.CalcSize(new GUIContent(line+token)).x>width*TextScale){lines.Add(line.TrimEnd());line=token.TrimStart();}else line+=token;}
+        {if(line.Length>0&&measure(line+token)>width){lines.Add(line.TrimEnd());line=token.TrimStart();}else line+=token;}
         if(line.Length>0)lines.Add(line.TrimEnd());return lines;
     }
     private void Hint(string name,string text)
@@ -329,6 +360,14 @@ internal sealed partial class UnifiedSettingsGui
     {var r=_view[name];return Local(r.x,r.y,r.width,r.height);}
     private void ViewLabel(string name,string text,Color color,GUIStyle? style=null)
     =>FitLabel(ViewRect(name),text,color,style??_label!);
+    private void DrawHelp(string name,Color color)
+    {
+        var logical=_view[name];
+        var lines=_helpRows[name];
+        if(lines.Length==1){Label(ViewRect(name),lines[0],color,_heading);return;}
+        for(int i=0;i<lines.Length;i++)
+            Label(Local(logical.x,logical.y+i*_helpLineHeight,logical.width,_helpLineHeight),lines[i],color,_heading);
+    }
     private void MainLink(SettingsAction action,string text,bool muted=false)
     {
         if(!_mainBounds.ContainsKey(action))return;
@@ -349,7 +388,11 @@ internal sealed partial class UnifiedSettingsGui
         {
             var asset=loader==null?null:Chinese?loader.simplifiedChineseFont:loader.notoSans;
             var font=asset==null?null:asset.sourceFontFile;
-            _mainTitle!.font=font!=null&&caption.All(c=>font.HasCharacter(c))?font:inherited;
+            string? face=asset==null?null:asset.faceInfo.styleName?.Trim();
+            bool regular=face!=null&&(face.Equals("Regular",StringComparison.OrdinalIgnoreCase)||
+                face.Equals("Normal",StringComparison.OrdinalIgnoreCase)||face.Equals("Roman",StringComparison.OrdinalIgnoreCase));
+            _mainTitle!.font=font!=null&&regular&&font.name.IndexOf("Bold",StringComparison.OrdinalIgnoreCase)<0&&
+                caption.All(c=>font.HasCharacter(c))?font:inherited;
         }
         catch { _mainTitle!.font=inherited; }
     }
@@ -371,31 +414,31 @@ internal sealed partial class UnifiedSettingsGui
         CutFill(tab,F6Teal,F6RibbonCut*MainScale,false);
         FitLabel(Inset(tab,F6RibbonInset*MainScale,0),text,F6Ink,_mainSection!);
         var line=ViewRect(id+"-rule");
-        Fill(new Rect(line.x,line.y+line.height/2,line.width,Border),F6Rule);
+        Fill(new Rect(line.x,line.y+line.height/2,line.width,F6LineStroke*MainScale),F6Rule);
         if(why!=null)ViewLabel(id+"-why",why,F6Muted,_heading);
     }
     private void DrawPaths()
     {
-        Frame(ViewRect("paths"),F6Rule,F6Path);
-        void One(string id,string caption,(string Text,bool On)[] steps)
+        FrameF6(ViewRect("paths"),F6Rule,F6Path);
+        void One(string id,(string Text,bool On)[] steps)
         {
-            ViewLabel(id+"-label",caption,F6CaptionMuted,_heading);
+            DrawHelp(id+"-label",F6CaptionMuted);
             for(int i=0;i<steps.Length;i++)
             {
                 if(i>0)ViewLabel(id+"-arrow"+i,"→",F6Teal,_auxCenter);
                 var step=ViewRect(id+"-step"+i);
                 var (text,on)=steps[i];
-                Frame(step,on?F6Teal:F6Rule,on?F6ModeSelect:F6Path);
+                FrameF6(step,on?F6Teal:F6Rule,on?F6ModeSelect:F6Path);
                 FitLabel(Inset(step,F6PathChipPad*MainScale,0),text,on?F6Bright:F6Inactive,_auxCenter!);
             }
         }
-        One("path-open",PathOpen,new[]{(PathRoom,SettingsRuntime.AutoInsert),(PathArrange,SettingsRuntime.ArrangeAfterInsert)});
-        One("path-icon",PathIcon,new[]{(PathRoute,SettingsRuntime.RouteByContents),(PathRoom,SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages),(PathArrange,SettingsRuntime.ArrangeAfterInsert)});
+        One("path-open",new[]{(PathRoom,SettingsRuntime.AutoInsert),(PathArrange,SettingsRuntime.ArrangeAfterInsert)});
+        One("path-icon",new[]{(PathRoute,SettingsRuntime.RouteByContents),(PathRoom,SettingsRuntime.AutoInsert&&SettingsRuntime.IncludeHiddenPages),(PathArrange,SettingsRuntime.ArrangeAfterInsert)});
     }
     private void SmallKey(string name,SettingsHotkey key,SettingsBinding binding)
     {
         var r=ViewRect(name+"-key");bool capture=Model.Capture==binding;
-        Frame(r,capture?F6Bright:F6Teal,F6KeyBg);
+        FrameF6(r,capture?F6Bright:F6Teal,F6KeyBg);
         FitLabel(Inset(r,F6KeyPad*MainScale,0),capture?T("按键…","Press key…"):Display(key),capture?F6Bright:F6Text,_auxCenter!);
     }
     private void DrawModeCard(SettingsAction action,bool selected)
@@ -404,11 +447,11 @@ internal sealed partial class UnifiedSettingsGui
         float s=MainScale;
         var edge=selected||Hovered(r)?F6Teal:F6Rule;
         if(selected){Fill(r,edge);Fill(Inset(r,F6SelectedStroke*s,F6SelectedStroke*s),F6ModeSelect);}
-        else Frame(r,edge,F6Bg);
+        else FrameF6(r,edge,F6Bg);
         DrawF6Mark(new Rect(r.x+F6ModePadX*s,r.y+(F6ModePadY+(F6ModeNameRow-F6Marker)/2)*s,F6Marker*s,F6Marker*s),selected,true,true,Hovered(r));
         bool preserve=action==SettingsAction.ModePreserve;
         ViewLabel(preserve?"keep-name":"smart-name",preserve?ModeName:SmartCaption,F6Text);
-        ViewLabel(preserve?"keep-help":"smart-help",preserve?PreserveHint:SmartHint,selected?F6SelectedHint:F6Muted,_heading);
+        DrawHelp(preserve?"keep-help":"smart-help",selected?F6SelectedHint:F6Muted);
         if(preserve)MainLink(SettingsAction.FixedRulesLink,SelectItems);
     }
     private void DrawMainOption(SettingsAction action,bool selected,bool nested=false)
@@ -417,11 +460,11 @@ internal sealed partial class UnifiedSettingsGui
         DrawF6Check(action,selected);
         var active=ActionEnabled(action);
         ViewLabel(action+"-caption",MainCaption(action),active?F6Text:F6Inactive,nested?_child:_label);
-        ViewLabel(action+"-hint",MainHint(action),active?F6Muted:F6Inactive,_heading);
+        DrawHelp(action+"-hint",active?F6Muted:F6Inactive);
         if(action==SettingsAction.BatchPageRoom)
         {
             var badge=ViewRect("experiment");
-            Frame(badge,F6Amber,F6Bg);
+            FrameF6(badge,F6Amber,F6Bg);
             FitLabel(Inset(badge,BadgePadding*MainScale,0),ExperimentalCaption,F6Amber,_experiment!);
         }
     }
@@ -436,7 +479,7 @@ internal sealed partial class UnifiedSettingsGui
         var r=Bounds(action);bool active=ActionEnabled(action);
         DrawF6Check(action,selected,radio);
         float gutter=(radio?F6MarkerGutter:F6PromptGutter)*MainScale;
-        FitLabel(new Rect(r.x+gutter,r.y,r.width-gutter,r.height),MainCaption(action),active?F6Text:F6Inactive,radio?_child!:_heading!);
+        FitLabel(new Rect(r.x+gutter,r.y,r.width-gutter,r.height),MainCaption(action),active?F6Text:F6Inactive,radio?_child!:_label!);
     }
     private void DrawMainPage()
     {
@@ -462,7 +505,7 @@ internal sealed partial class UnifiedSettingsGui
             SmallKey("undo",Model.Undo,SettingsBinding.Undo);
             MainLink(SettingsAction.UndoModify,T("修改","Change"));
             MainLink(SettingsAction.UndoClear,T("清除","Clear"));
-            ViewLabel("undo-hint",UndoHint,F6Muted,_heading);
+            DrawHelp("undo-hint",F6Muted);
         }
         ViewLabel("menu-heading",MenuCaption,F6Text,_child);
         DrawMainOption(SettingsAction.PreserveEnabled,SettingsRuntime.PreserveMenuEnabled,true);
@@ -496,7 +539,7 @@ internal sealed partial class UnifiedSettingsGui
         DrawCompactOption(SettingsAction.ReleaseNotices,SettingsRuntime.ShowReleaseNotices);
 
         var rule=ViewRect("footer-line");
-        Fill(new Rect(rule.x,rule.y,rule.width,Border),F6Rule);
+        Fill(new Rect(rule.x,rule.y,rule.width,F6LineStroke*MainScale),F6Rule);
         MainLink(SettingsAction.Defaults,T("恢复默认","Reset All"),true);
         string status=FooterStatus,autoSave=T("修改后自动保存","Changes are saved automatically");
         string saved=status.Length>0&&status!=autoSave?status:Model.Capture!=SettingsBinding.None?
