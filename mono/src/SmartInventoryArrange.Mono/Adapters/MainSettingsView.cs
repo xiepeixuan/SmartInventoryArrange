@@ -414,7 +414,7 @@ internal sealed partial class UnifiedSettingsGui
         CutFill(tab,F6Teal,F6RibbonCut*MainScale,false);
         FitLabel(Inset(tab,F6RibbonInset*MainScale,0),text,F6Ink,_mainSection!);
         var line=ViewRect(id+"-rule");
-        Fill(new Rect(line.x,line.y+line.height/2,line.width,F6LineStroke*MainScale),F6Rule);
+        Fill(new Rect(line.x,line.y+line.height/2,line.width,F6LinePixels(MainScale)),F6Rule);
         if(why!=null)ViewLabel(id+"-why",why,F6Muted,_heading);
     }
     private void DrawPaths()
@@ -539,7 +539,7 @@ internal sealed partial class UnifiedSettingsGui
         DrawCompactOption(SettingsAction.ReleaseNotices,SettingsRuntime.ShowReleaseNotices);
 
         var rule=ViewRect("footer-line");
-        Fill(new Rect(rule.x,rule.y,rule.width,F6LineStroke*MainScale),F6Rule);
+        Fill(new Rect(rule.x,rule.y,rule.width,F6LinePixels(MainScale)),F6Rule);
         MainLink(SettingsAction.Defaults,T("恢复默认","Reset All"),true);
         string status=FooterStatus,autoSave=T("修改后自动保存","Changes are saved automatically");
         string saved=status.Length>0&&status!=autoSave?status:Model.Capture!=SettingsBinding.None?

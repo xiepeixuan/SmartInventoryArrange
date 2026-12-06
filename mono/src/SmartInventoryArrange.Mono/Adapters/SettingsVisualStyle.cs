@@ -42,6 +42,7 @@ internal static class SettingsVisualStyle
         F6FooterGap=8, F6FooterInsetTop=8, F6CloseWidth=108, F6CloseHeight=32, F6DoubleGap=3,
         F6Bottom=13, F6CrossSize=12, F6CrossStroke=1.5f;
     internal const int F6TitleFont=26, F6SectionFont=17, F6ParentFont=14, F6ChildFont=13, F6HelpFont=12, F6CloseFont=16;
+    internal static float F6LinePixels(float scale)=>Math.Max(Border,F6LineStroke*scale);
     internal static int F6FontPixels(int size,float scale)=>Math.Max(MinimumFontSize,(int)Math.Round(size*scale,MidpointRounding.AwayFromZero));
     internal const int SearchMaxLength=120, PickerWheelRows=3, CircleTextureSize=32;
     internal static readonly Color TextColor=new(.92f,.94f,.96f,1), Muted=new(145/255f,156/255f,168/255f,1),
@@ -182,7 +183,7 @@ internal sealed partial class UnifiedSettingsGui
 
     private static void FrameF6(Rect r,Color border,Color fill)
     {
-        float line=SettingsVisualStyle.F6LineStroke*MainScale;
+        float line=SettingsVisualStyle.F6LinePixels(MainScale);
         Fill(r,border);
         Fill(Inset(r,line,line),fill);
     }
@@ -247,12 +248,12 @@ internal sealed partial class UnifiedSettingsGui
         var color=hover?SettingsVisualStyle.F6Bright:muted?SettingsVisualStyle.F6Muted:SettingsVisualStyle.F6Link;
         FitLabel(r,text,color,_heading!);
         float w=Math.Min(r.width,_heading!.CalcSize(new GUIContent(text)).x);
-        Fill(new Rect(r.x,r.y+r.height/2+_heading.fontSize/2f,w,SettingsVisualStyle.F6LineStroke*MainScale),color);
+        Fill(new Rect(r.x,r.y+r.height/2+_heading.fontSize/2f,w,SettingsVisualStyle.F6LinePixels(MainScale)),color);
     }
     private void DrawTreeStroke(Rect r)
     {
         float s=MainScale,dash=SettingsVisualStyle.F6Dash*s,step=(SettingsVisualStyle.F6Dash+SettingsVisualStyle.F6DashGap)*s;
-        float length=r.height>0?r.height:r.width,stroke=SettingsVisualStyle.F6LineStroke*s;
+        float length=r.height>0?r.height:r.width,stroke=SettingsVisualStyle.F6LinePixels(s);
         for(float x=0;x<length;x+=step)
         {
             float piece=Math.Min(dash,length-x);
