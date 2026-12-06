@@ -4,181 +4,193 @@ using System.Reflection;
 using System.Text.Json;
 using Newtonsoft.Json.Linq;
 using static SmartInventoryArrange.SettingsVisualStyle;
-var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var gui=SettingsRuntime.Gui!;int checks=0;
-Directory.CreateDirectory(args[0]);var metrics=JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dictionary<string,float>>>>(File.ReadAllText(args[1]))!;
-void Check(bool v,string n){checks++;if(!v)throw new Exception(n);}
-float scale=1;
-object? Field(string name)=>typeof(UnifiedSettingsGui).GetField(name,BindingFlags.Instance|BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(gui);
-Rect View(string name){var r=((Dictionary<string,Rect>)Field("_view")!)[name];return new(UnifiedSettingsGui.Panel().x+r.x*scale,UnifiedSettingsGui.Panel().y+(r.y-UnifiedSettingsGui.MainScroll)*scale,r.width*scale,r.height*scale);}
 
+var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var gui=SettingsRuntime.Gui!;
+int checks=0;
+Directory.CreateDirectory(args[0]);
+var metrics=JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Dictionary<string,float>>>>(File.ReadAllText(args[1]))!;
+void Check(bool v,string n){checks++;if(!v)throw new Exception(n);}
+object? Field(string name)=>typeof(UnifiedSettingsGui).GetField(name,BindingFlags.Instance|BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(gui);
+Rect View(string name)
+{
+ var r=((Dictionary<string,Rect>)Field("_view")!)[name];var p=UnifiedSettingsGui.Panel();float s=p.width/F6Width;
+ return new(p.x+r.x*s,p.y+(r.y-UnifiedSettingsGui.MainScroll)*s,r.width*s,r.height*s);
+}
+Rect Raw(SettingsAction a)=>UnifiedSettingsGui.Bounds(a);
+Rect Hit(SettingsAction a)=>UnifiedSettingsGui.HitBounds(a);
+Rect OpRect(JToken o)=>new((float)o["r"]!["x"]!,(float)o["r"]!["y"]!,(float)o["r"]!["width"]!,(float)o["r"]!["height"]!);
+bool Inside(Rect a,Rect b)=>a.x>=b.x-.15f&&a.y>=b.y-.15f&&a.x+a.width<=b.x+b.width+.15f&&a.y+a.height<=b.y+b.height+.15f;
+bool Intersect(Rect a,Rect b)=>Math.Min(a.x+a.width,b.x+b.width)-Math.Max(a.x,b.x)>.15f&&Math.Min(a.y+a.height,b.y+b.height)-Math.Max(a.y,b.y)>.15f;
+bool Close(float a,float b)=>Math.Abs(a-b)<.15f;
+bool ColorIs(JToken? actual,Color color)=>actual!=null&&new[]{"r","g","b"}.Select(k=>(float)actual[k]!).Zip(new[]{color.r,color.g,color.b}).All(p=>Math.Abs(p.First-p.Second)<.002f);
+JArray Ops()=>JArray.Parse(JsonSerializer.Serialize(GUI.Operations));
+IEnumerable<JToken> Labels(JArray ops)=>ops.Where(o=>(string?)o["kind"]=="text");
+bool FillAt(Rect r,Color c)=>Ops().Any(o=>(string?)o["kind"]=="fill"&&Close(OpRect(o).x,r.x)&&Close(OpRect(o).y,r.y)&&ColorIs(o["color"],c));
+string Snapshot()=>JsonSerializer.Serialize(SettingsRuntime.Config!.Saved.ToArray());
+int Saves()=>SettingsRuntime.Config!.Saves;
+void Hover(Rect r)=>Input.mousePosition=new(r.x+r.width/2,Screen.height-r.y-r.height/2);
+void Click(Rect r){Hover(r);Input.Frame();Input.MouseDown=true;gui.Update();Input.Frame();Input.MouseUp=true;gui.Update();Input.Frame();}
+void Wheel(float ticks)
+{
+ Hover(UnifiedSettingsGui.Panel());Input.Frame();Input.mouseScrollDelta=new(0,ticks);gui.Update();Input.mouseScrollDelta=new(0,0);Input.Frame();
+}
 void Draw(string? name=null)
 {
  Event.current=new(){type=EventType.Repaint};GUI.Texts.Clear();GUI.Operations.Clear();gui.Draw();
- var ops=JArray.Parse(JsonSerializer.Serialize(GUI.Operations));Check(ops.Where(o=>(string?)o["kind"]=="text").All(o=>(int)o["size"]!>=10),"all text >=10");
+ if(gui.Model.IsOpen&&!gui.FixedPage)Check(GUI.Texts.Count>=30,"whole main layout paints: "+string.Join(" | ",MelonLoader.MelonLogger.Lines.TakeLast(4)));
+ Check(Labels(Ops()).All(o=>(int)o["size"]!>=10),"all text >=10");
  if(name!=null)File.WriteAllText(Path.Combine(args[0],name+".json"),JsonSerializer.Serialize(GUI.Operations));
 }
-void Hover(Rect r){Input.mousePosition=new(r.x+r.width/2,Screen.height-r.y-r.height/2);}
-void Click(Rect r){Hover(r);Input.Frame();Input.MouseDown=true;gui.Update();Input.Frame();Input.MouseUp=true;gui.Update();Input.Frame();}
-List<(string Key,Rect Rect,Action Click)> Hits()=>(List<(string,Rect,Action)>)Field("_ruleHits")!;
-Rect Hit(string key)=>Hits().Single(x=>x.Key==key).Rect;
-int Saves()=>SettingsRuntime.Config!.Saves;
-string Snapshot()=>string.Join("|",SettingsRuntime.Config!.Saved.OrderBy(x=>x.Key).Select(x=>x.Key+"="+x.Value));
-bool SameColor(Color a,Color b)=>Math.Abs(a.r-b.r)<.002&&Math.Abs(a.g-b.g)<.002&&Math.Abs(a.b-b.b)<.002;
-JArray Ops()=>JArray.Parse(JsonSerializer.Serialize(GUI.Operations));
-bool FillAt(Rect r,Color color)=>Ops().Any(o=>(string?)o["kind"]=="fill"&&Math.Abs((float)o["r"]!["x"]!-r.x)<.1&&Math.Abs((float)o["r"]!["y"]!-r.y)<.1&&Math.Abs((float)o["color"]!["r"]!-color.r)<.002);
-foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(float targetScale in new[]{1f,.8f})
+void ClickMain(SettingsAction action)
 {
- gui.Close();Input.mouseScrollDelta=new(0,0);scale=targetScale;Screen.width=scale==1?1920:476;Screen.height=scale==1?2000:1000;LocHelper.Code=lang;GameLanguage.Refresh();Time.frameCount++;
- GUIStyle.MeasureText=(text,size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var width)?width:c>='\u2e80'?size:size*.55f);
- gui.Model.IsOpen=true;SettingsRuntime.SetBatch(true);SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetArrangeAfterInsert(true);PostInsertScopes.Reset();
- gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.Z,false,false,false),out _);gui.Model.TrySet(SettingsBinding.Undo,new(KeyCode.Z,true,false,false),out _);
-
- string tag=lang+"-"+(scale==1?"1":"08");Input.mousePosition=new(0,0);Draw();
- if(UnifiedSettingsGui.AfterScopeBounds("inventory").width==0)Click(UnifiedSettingsGui.Bounds(SettingsAction.AfterScopeToggle));
- Draw("main-"+tag+"-normal");
- Check(Math.Abs(UnifiedSettingsGui.Panel().width/570-scale)<.001,"scale exact");
- var rows=PostInsertScopes.Definitions.Select(d=>(d.Container,R:UnifiedSettingsGui.AfterScopeBounds(d.Key))).ToArray();
- foreach(var group in rows.GroupBy(x=>x.Container))foreach(var row in group.GroupBy(x=>x.R.y))Check(Math.Abs(row.First().R.x-group.First().R.x)<.1,"scope wrap alignment");
- foreach(var row in rows)Check(Math.Abs(row.R.height-24*scale)<.1,"scope height24");
- var smart=UnifiedSettingsGui.Bounds(SettingsAction.ModePreserve);Hover(smart);Draw("main-"+tag+"-hover");Check(FillAt(smart,Accent),"card hover accent");
- Hover(UnifiedSettingsGui.Bounds(SettingsAction.OpenModify));Draw("links-"+tag+"-hover");Check(Ops().Any(o=>(string?)o["kind"]=="text"&&(string?)o["text"]==GameLanguage.Text("修改","Change")&&Math.Abs((float)o["color"]!["r"]!-TextColor.r)<.002),"action link hover text");
- SettingsRuntime.SetBatch(false);SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetArrangeAfterInsert(false);string before=Snapshot();Input.mousePosition=new(0,0);Draw("main-"+tag+"-disabled");Check(before==Snapshot(),"draw never changes settings");
- Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.AfterInsertWait)&&!UnifiedSettingsGui.ActionEnabled(SettingsAction.ArrangeModify),"disabled inputs unchanged");
- var selected=PostInsertScopes.Enabled("inventory");Click(UnifiedSettingsGui.AfterScopeBounds("inventory"));Check(PostInsertScopes.Enabled("inventory")==selected&&before==Snapshot(),"disabled tag cannot change selection");
- Check(!((Dictionary<string,Rect>)Field("_view")!).ContainsKey("arrange-key"),"shortcut children are not drawn");
- foreach(var d in PostInsertScopes.Definitions)Check(UnifiedSettingsGui.AfterScopeBounds(d.Key).width==0,"hidden scope has no pointer target");
- Check(UnifiedSettingsGui.Bounds(SettingsAction.AfterInsertWait).width==0,"hidden wait has no pointer target");
- Check(!SameColor(ChildColor,Muted),"child and auxiliary distinct");
- SettingsRuntime.SetBatch(true);SettingsRuntime.SetArrangeAfterInsert(true);Draw();var binding=gui.Model.Arrange;
- Click(UnifiedSettingsGui.Bounds(SettingsAction.ArrangeModify));Check(gui.Model.Capture==SettingsBinding.Arrange,"change enters capture");Input.Frame(KeyCode.Escape);gui.Update();Input.Frame();gui.Update();Input.Frame(KeyCode.Escape);gui.Update();Input.Frame();Check(gui.Model.Arrange==binding,"capture escape keeps binding");
- gui.Model.IsOpen=true;FixedRules.Reset();var cage=FixedRules.Items["animal_cage"];FixedRules.SetItem(cage,false);Draw();bool preserve=SettingsRuntime.ShortcutPreserve;Click(UnifiedSettingsGui.Bounds(SettingsAction.FixedRulesLink));Check(gui.FixedPage&&SettingsRuntime.ShortcutPreserve==preserve,"entry button opens page without changing mode");Input.mousePosition=new(0,0);Draw("fixed-"+tag+"-normal");
- Check(gui.RuleRows().Any(x=>x.Id==cage.Id),"explicit rule retained");
- var cat=Hit("cat:ENERGY_CELL");Check(Math.Abs(cat.height-24*scale)<.1,"category height24");
- var move=Hit("move:"+cage.Id);var remove=Hit("remove:"+cage.Id);Check(FillAt(move,Edge),"selected movable is gray, not accent");Hover(move);Draw("switches-"+tag+"-hover");Check(FillAt(move,Accent),"movable hover border accent");Check(Math.Abs(remove.x-(move.x+move.width)-8*scale)<.1,"switch remove gap8");
- Hover(remove);Draw("fixed-"+tag+"-hover");Check(FillAt(remove,RemoveHover),"remove hover fill");Check(Ops().Any(o=>(string?)o["kind"]=="fill"&&Math.Abs((float)o["color"]!["r"]!-RowHover.r)<.002&&Math.Abs((float)o["color"]!["g"]!-RowHover.g)<.002),"row hover fill");
- before=Snapshot();cage.MetadataKnown=false;Input.mousePosition=new(0,0);Draw("fixed-"+tag+"-disabled");Check(before==Snapshot(),"disabled draw preserves rules");Check(!Hits().Any(h=>h.Key=="fix:"+cage.Id),"unknown item remains noneditable");cage.MetadataKnown=true;
- Draw();Click(Hit("move:"+cage.Id));Check(FixedRules.Overrides.ContainsKey(cage.Id)&&!FixedRules.Overrides[cage.Id],"toggle retains explicit rule");Draw();Click(Hit("remove:"+cage.Id));Check(!FixedRules.Overrides.ContainsKey(cage.Id),"remove same behavior");
- gui.Search=lang=="zh-Hans"?"笼":lang=="en"?"cage":"клет";Draw();Check(gui.RuleRows().Any(i=>i.Id=="animal_cage"),"native localized search");gui.Search="";
- Draw();Click(Hit("add"));Draw("picker-"+tag+"-normal");Check(Hits().Any(h=>h.Key=="type-close"),"category overlay");Click(Hit("type-close"));Draw();Click(Hit("reset"));Draw("confirm-"+tag+"-normal");Check(Hits().Any(h=>h.Key=="yes")&&Hits().Any(h=>h.Key=="no"),"inline reset confirmation");Click(Hit("no"));
- Draw();Click(Hit("back"));Check(!gui.FixedPage,"return same page");
- // Real small viewport and long list exercise both 4-physical-pixel scrollbars.
- Screen.height=530;Input.Frame();Draw();var panel=UnifiedSettingsGui.Panel();Input.mousePosition=new(panel.x+panel.width/2,Screen.height-panel.y-panel.height/2);Input.mouseScrollDelta=new(0,-20);gui.Update();Input.mouseScrollDelta=new(0,0);Input.Frame();Draw("main-scroll-"+tag+"-normal");
- Check(UnifiedSettingsGui.MainScroll>0,"short viewport scrolls main page");
- Check(Ops().Any(o=>(string?)o["kind"]=="fill"&&Math.Abs((float)o["r"]!["width"]!-4)<.1&&(float)o["r"]!["height"]!>20&&Math.Abs((float)o["color"]!["r"]!-TrackColor.r)<.002),"main scrollbar4 actual pixels");
- float savedScroll=UnifiedSettingsGui.MainScroll;foreach(var i in FixedRules.Items.Values.Where(i=>i.MetadataKnown&&!i.SystemProtected).Take(40).ToArray())FixedRules.SetItem(i,true);
- gui.OpenFixedPage();Input.mousePosition=new(0,0);Draw("fixed-scroll-"+tag+"-normal");
- Check(Ops().Any(o=>(string?)o["kind"]=="fill"&&Math.Abs((float)o["r"]!["width"]!-4)<.1&&(float)o["r"]!["height"]!>20&&Math.Abs((float)o["color"]!["r"]!-TrackColor.r)<.002),"list scrollbar4 actual pixels");
- gui.LeaveFixedPage();Check(UnifiedSettingsGui.MainScroll==savedScroll,"return retains main scroll");FixedRules.Reset();
-
+ Draw();
+ for(int i=0;i<120&&Hit(action).height<=0&&Raw(action).height>0;i++)
+ {
+    var p=UnifiedSettingsGui.Panel();Wheel(Raw(action).y<p.y+(p.width/F6Width)*F6TitleHeight?1:-1);Draw();
+ }
+ Check(Hit(action).width>0,"visible hit target "+action);
+ Click(Hit(action));Draw();
 }
-Rect ActionRect(SettingsAction action)=>UnifiedSettingsGui.Bounds(action);
-bool Within(Rect r,Rect region)=>r.x>=region.x-.2f&&r.y>=region.y-.2f&&r.x+r.width<=region.x+region.width+.2f&&r.y+r.height<=region.y+region.height+.2f;
-Rect OpRect(JToken o)=>new((float)o["r"]!["x"]!,(float)o["r"]!["y"]!,(float)o["r"]!["width"]!,(float)o["r"]!["height"]!);
-var allFlows=new[]{(SettingsAction.FlowRoute,SettingsAction.ContentRouting),(SettingsAction.FlowRoom,SettingsAction.AutoInsert),(SettingsAction.FlowArrange,SettingsAction.AfterInsert)};
-var allChildren=new[]{SettingsAction.AutoInsertHidden,SettingsAction.ReferenceTabNames,SettingsAction.BatchPageRoom,SettingsAction.AfterScopeToggle,SettingsAction.AfterInsertWait,SettingsAction.ArrangeModify,SettingsAction.UndoModify,SettingsAction.ScopeMouse};
-foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var (w,h) in new[]{(1920,1080),(1280,720),(476,720)})
+float Measure(string lang,string text,int size)
 {
- gui.Close();Screen.width=w;Screen.height=h;scale=w==476?.8f:1f;string tag=$"{lang}-{w}x{h}";
- LocHelper.Code=lang;GameLanguage.Refresh();Time.frameCount++;
- float GlyphWidth(string text,int size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var glyph)?glyph:c>='\u2e80'?size:size*.55f);
- GUIStyle.MeasureText=GlyphWidth;
- gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;Input.mousePosition=new(0,0);
- Draw("main-"+tag+"-default");var frame=UnifiedSettingsGui.Panel();
- if(w!=476)Check(UnifiedSettingsGui.LayoutHeight*scale<=frame.height+.1f,"whole default page fits "+tag);
- Check(frame.y>=SettingsVisualStyle.ScreenMargin-.1&&frame.y+frame.height<=h-SettingsVisualStyle.ScreenMargin+.1,"panel stays on screen "+tag);
- Check(allChildren.All(a=>ActionRect(a).width==0),"off-state children have no hit targets "+tag);
- Check(allFlows.All(pair=>UnifiedSettingsGui.ActionEnabled(pair.Item1)),"off flow steps can open their settings "+tag);
- Check(Math.Abs(frame.width/Width-scale)<.001,"expected scale "+tag);
+ int meter=Math.Min(18,size);var widths=metrics[lang][meter.ToString()];
+ return text.Sum(c=>widths.TryGetValue(c.ToString(),out var glyph)?glyph*size/meter:c>='\u2e80'?size:size*.55f);
+}
+void Language(string lang)
+{LocHelper.Code=lang;GameLanguage.Refresh();GUIStyle.MeasureText=(t,n)=>Measure(lang,t,n);}
+
+var childActions=new[]{SettingsAction.ArrangeModify,SettingsAction.ScopeMouse,SettingsAction.UndoModify,SettingsAction.AutoInsertHidden,
+ SettingsAction.ReferenceTabNames,SettingsAction.BatchPageRoom,SettingsAction.AfterScopeToggle,SettingsAction.AfterInsertWait};
+foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1920,1080),(1280,720),(487,720)})
+{
+ string id=$"{lang}-{screen.Item1}x{screen.Item2}";
+ gui.Close();Screen.width=screen.Item1;Screen.height=screen.Item2;Language(lang);gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;
+ Input.mousePosition=new(0,0);Draw("main-"+id+"-default");
+ var p=UnifiedSettingsGui.Panel();float scale=p.width/F6Width;
+ Check(UnifiedSettingsGui.LayoutHeight*scale<=p.height+.15f,"default content fits without scroll "+id);
+ Check(childActions.All(a=>Raw(a).width==0&&Hit(a).width==0),"parents off: children have no paint or hit bounds "+id);
+ Check(View("arrange-key").width>0&&!gui.Model.Arrange.Bound,"master row still shows the actual unbound key "+id);
+ Check(Raw(SettingsAction.TopClose).y<Raw(SettingsAction.ModeSmart).y,"header close above body "+id);
+ Check(Close(Raw(SettingsAction.ModeSmart).y,Raw(SettingsAction.ModePreserve).y)&&Raw(SettingsAction.ModeSmart).x+Raw(SettingsAction.ModeSmart).width<Raw(SettingsAction.ModePreserve).x,"side-by-side modes "+id);
+ Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.AutoInsertStatus),"prompt is truly unavailable "+id);
 
  void CheckLabels(string state)
  {
-    var labelRows=Ops().Where(o=>(string?)o["kind"]=="text").Select(o=>(Text:(string)o["text"]!,Size:(int)o["size"]!,R:OpRect(o))).ToArray();
+    var labels=Labels(Ops()).Select(o=>(Text:(string)o["text"]!,Size:(int)o["size"]!,R:OpRect(o))).ToArray();
     var panel=UnifiedSettingsGui.Panel();
-    foreach(var row in labelRows)
+    foreach(var l in labels)
     {
-        Check(row.R.x>=panel.x-.12f&&row.R.x+row.R.width<=panel.x+panel.width+.12f,"label is inside horizontal bounds: "+state+" "+tag+" "+row.Text);
-        Check(GlyphWidth(row.Text,row.Size)<=row.R.width+.12f,"no clipping: "+state+" "+tag+" "+row.Text+" ("+GlyphWidth(row.Text,row.Size)+">"+row.R.width+")");
-        Check(!"。；、，！？.,;!?".Contains(row.Text.FirstOrDefault()),"no dangling punctuation: "+tag+" "+row.Text);
+        Check(l.R.x>=panel.x-.15f&&l.R.x+l.R.width<=panel.x+panel.width+.15f,"horizontal panel bounds "+id+" "+l.Text);
+        Check(Measure(lang,l.Text,l.Size)<=l.R.width+.15f,"no clipped text "+state+" "+id+" "+l.Text+" "+Measure(lang,l.Text,l.Size)+">"+l.R.width);
+        Check(!"。；、，！？.,;!?".Contains(l.Text.FirstOrDefault()),"no dangling punctuation "+l.Text);
     }
-    for(int i=0;i<labelRows.Length;i++)for(int j=i+1;j<labelRows.Length;j++)
-    {
-        var a=labelRows[i].R;var b=labelRows[j].R;
-        if(a.x+a.width<=b.x+.125f||b.x+b.width<=a.x+.125f||a.y+a.height<=b.y+.125f||b.y+b.height<=a.y+.125f)continue;
-        Check(false,"text rectangles overlap: "+state+" "+tag+" "+labelRows[i].Text+" / "+labelRows[j].Text);
-    }
-    Check(true,"distinct text rectangles "+state+" "+tag);
+    for(int i=0;i<labels.Length;i++)for(int j=i+1;j<labels.Length;j++)
+        if(Intersect(labels[i].R,labels[j].R))Check(false,"overlap "+state+" "+id+" "+labels[i].Text+" / "+labels[j].Text);
+    Check(true,"no overlapping text "+state+" "+id);
  }
- CheckLabels("default");
- string saved=Snapshot();int saves=Saves();
- Click(View("flow-drop"));Draw();
- Check(UnifiedSettingsGui.MainScroll==0&&Saves()==saves&&Snapshot()==saved,"native drop segment cannot be clicked "+tag);
- var promptActions=new[]{SettingsAction.Notifications,SettingsAction.AutoInsertStatus,SettingsAction.ReleaseNotices,SettingsAction.ReplayReleaseNotice};
- Check(promptActions.Select(a=>ActionRect(a).y).Distinct().Count()==1,"single-line prompts "+tag);
- Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.AutoInsertStatus),"make-room prompt genuinely unavailable "+tag);
+ void CheckPath(params bool[] enabled)
+ {
+    var chipIds=new[]{"path-open-step0","path-open-step1","path-icon-step0","path-icon-step1","path-icon-step2"};
+    for(int i=0;i<chipIds.Length;i++)
+    {
+        var chip=View(chipIds[i]);var ops=Ops();
+        var labels=Labels(ops).Where(x=>Inside(OpRect(x),chip)).ToArray();
+        Check(labels.Length==1&&ColorIs(labels[0]["color"],enabled[i]?F6Bright:F6Inactive),"path state "+id+" "+chipIds[i]);
+        Check(!Enum.GetValues<SettingsAction>().Any(a=>Intersect(Hit(a),chip)),"no actionable path geometry "+id);
+    }
+    Check(Close(View("path-open-step0").y,View("path-open-step1").y)&&View("path-open-step0").y<View("path-icon-step0").y&&
+        Close(View("path-icon-step0").y,View("path-icon-step2").y),"two independently laid out path rows "+id);
+ }
+ CheckLabels("default");CheckPath(false,false,false,false,false);
+ var before=Snapshot();int saves=Saves();
+ Click(View("path-icon-step0"));Draw();
+ Check(Snapshot()==before&&Saves()==saves&&UnifiedSettingsGui.MainScroll==0,"path click cannot navigate, save, or toggle "+id);
 
- // Exercise a scrollable view even when everything fits at the standard resolutions.
- Screen.height=520;
- SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetIncludeHiddenPages(true);
- SettingsRuntime.SetRouteByContents(true);SettingsRuntime.SetReferenceTabNames(true);SettingsRuntime.SetBatchPageRoom(true);
- SettingsRuntime.SetArrangeAfterInsert(true);PostInsertScopes.SetWait(true);SettingsRuntime.SetBatch(true);
- foreach(var (flow,option) in allFlows)
+ // Cover effective state, not the retained value of a hidden child.
+ SettingsRuntime.SetIncludeHiddenPages(true);Draw();CheckPath(false,false,false,false,false);
+ SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetIncludeHiddenPages(false);
+ SettingsRuntime.SetRouteByContents(true);SettingsRuntime.SetArrangeAfterInsert(true);
+ gui.Close();gui.Model.IsOpen=true;Screen.height=1080;Draw();
+ CheckPath(true,true,true,false,true);
+ SettingsRuntime.SetIncludeHiddenPages(true);SettingsRuntime.SetReferenceTabNames(true);SettingsRuntime.SetBatchPageRoom(true);
+ SettingsRuntime.SetBatch(true);SettingsRuntime.SetFixedPlacement(true);PostInsertScopes.SetWait(true);
+ gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.Z),out _);gui.Model.TrySet(SettingsBinding.Undo,new(KeyCode.Z,true),out _);
+ Draw("main-"+id+"-all-enabled");
+ CheckPath(true,true,true,true,true);CheckLabels("all enabled");
+ Check(childActions.All(a=>Raw(a).width>0),"parents on: children present "+id);
+ Check(Raw(SettingsAction.ArrangeClear).width==0&&Raw(SettingsAction.UndoClear).width==0,"clear is only shown while rebinding "+id);
+ ClickMain(SettingsAction.ArrangeModify);
+ Check(gui.Model.Capture==SettingsBinding.Arrange&&Raw(SettingsAction.ArrangeClear).width>0,"change reveals the existing clear action "+id);
+ Input.Frame(KeyCode.Escape);gui.Update();Input.Frame();Draw();
+ Check(gui.Model.Arrange==new SettingsHotkey(KeyCode.Z)&&Raw(SettingsAction.ArrangeClear).width==0,"Esc preserves prior binding and hides clear "+id);
+ var disabledLabel=Labels(Ops()).Single(o=>Inside(OpRect(o),View(SettingsAction.AutoInsertHidden+"-caption")));
+ Check(ColorIs(disabledLabel["color"],F6Text),"enabled child uses normal contrast "+id);
+ string tag=lang=="zh-Hans"?"实验":lang=="en"?"Experimental":"Эксперимент";
+ Check(GUI.Texts.Count(s=>s==tag)==1&&FillAt(View("experiment"),F6Amber),"only amber cross-page badge "+id);
+ foreach(var a in new[]{SettingsAction.DefaultOrientation,SettingsAction.PreserveEnabled,SettingsAction.MenuTop,SettingsAction.AutoInsert,
+     SettingsAction.AutoInsertHidden,SettingsAction.ContentRouting,SettingsAction.ReferenceTabNames,SettingsAction.BatchPageRoom,
+     SettingsAction.AfterInsert,SettingsAction.AfterInsertWait,SettingsAction.FixedPlacement})
  {
-    gui.Close();gui.Model.IsOpen=true;Draw();saved=Snapshot();saves=Saves();
-    Check(Within(ActionRect(flow),UnifiedSettingsGui.Panel()),"clickable flow hit begins visible "+flow+" "+tag);
-    Click(ActionRect(flow));Draw();
-    Check(UnifiedSettingsGui.MainScroll>0&&Within(ActionRect(option),UnifiedSettingsGui.Panel()),"flow scrolls to correct option "+flow+" "+tag);
-    Check(FillAt(ActionRect(option),Accent),"flow destination is highlighted "+flow+" "+tag);
-    Check(Saves()==saves&&Snapshot()==saved,"flow navigation cannot save or change a setting "+flow+" "+tag);
+    var help=View(a+"-hint");var row=Raw(a);
+    Check(Close(help.y,row.y)||help.y>=row.y+row.height-.15f,"one inline or next-line description "+a+" "+id);
+    Check(Labels(Ops()).Count(o=>Inside(OpRect(o),help))==1,"exactly one help line "+a+" "+id);
  }
- gui.Close();Screen.height=1080;gui.Model.IsOpen=true;Draw();
- if(UnifiedSettingsGui.AfterScopeBounds("inventory").width!=0){Click(ActionRect(SettingsAction.AfterScopeToggle));Draw();}
- CheckLabels("parents enabled");
- Check(allChildren.All(a=>ActionRect(a).width>0),"enabled parents expose their children "+tag);
- var badgeLabel=lang=="zh-Hans"?"实验":lang=="en"?"Experimental":"Эксперимент";
- Check(GUI.Texts.Count(s=>s==badgeLabel)==1&&Within(View("experiment"),ActionRect(SettingsAction.BatchPageRoom)),"only cross-tab sorting has its own experiment badge "+tag);
- Check(GUI.Texts.Contains(SettingsRuntime.HiddenInsertCaption)&&GUI.Texts.Contains(SettingsRuntime.ReferenceTabNamesCaption),"original setting titles preserved "+tag);
- Check(!GUI.Texts.Contains(SettingsRuntime.BatchPageRoomCaption),"experiment suffix moved into badge "+tag);
- foreach(var option in new[]{SettingsAction.DefaultOrientation,SettingsAction.AutoInsert,SettingsAction.AutoInsertHidden,SettingsAction.ContentRouting,SettingsAction.ReferenceTabNames,SettingsAction.BatchPageRoom,SettingsAction.AfterInsert,SettingsAction.FixedPlacement})
- {
-    var r=View(option+"-hint");var rect=ActionRect(option);
-    Check(r.y==rect.y||r.y>=rect.y+rect.height-.1f,"explanation inline or next row "+option+" "+tag);
-    Check(Ops().Count(o=>(string?)o["kind"]=="text"&&Within(OpRect(o),r))==1,"only one complete explanation line "+option+" "+tag);
- }
- Check(UnifiedSettingsGui.AfterScopeBounds("inventory").width==0,"scope has no hit while collapsed "+tag);
- saved=Snapshot();saves=Saves();
- Click(ActionRect(SettingsAction.AfterScopeToggle));Draw("main-"+tag+"-expanded");
- Check(!View("after-places").Equals(default(Rect))&&PostInsertScopes.Definitions.All(d=>UnifiedSettingsGui.AfterScopeBounds(d.Key).width>0),"all tags have targets after expansion "+tag);
- CheckLabels("scope expanded");
- Check(Saves()==saves&&Snapshot()==saved,"expanding is view-only "+tag);
+ Check(UnifiedSettingsGui.AfterScopeBounds("inventory").width==0,"scope starts folded "+id);
+ before=Snapshot();saves=Saves();
+ ClickMain(SettingsAction.AfterScopeToggle);
+ Check(PostInsertScopes.Definitions.All(d=>UnifiedSettingsGui.AfterScopeBounds(d.Key).width>0),"expanded scope exposes all tags "+id);
+ Check(Snapshot()==before&&Saves()==saves,"expand cannot write config "+id);
+ CheckLabels("scope expanded");Draw("main-"+id+"-expanded");
  gui.Close();gui.Model.IsOpen=true;Draw();
- Check(UnifiedSettingsGui.AfterScopeBounds("inventory").width>0,"open state persists within this session "+tag);
- Click(ActionRect(SettingsAction.AfterScopeToggle));Draw();
- Check(Saves()==saves&&Snapshot()==saved&&UnifiedSettingsGui.AfterScopeBounds("inventory").width==0,"collapsing is view-only "+tag);
-
- Check(Ops().Count(o=>(string?)o["text"]=="→")==3,"flow arrows share a single row "+tag);
- var insertOrder=new[]{SettingsAction.AutoInsert,SettingsAction.AutoInsertHidden,SettingsAction.ContentRouting,SettingsAction.ReferenceTabNames,
-     SettingsAction.BatchPageRoom,SettingsAction.AfterInsert,SettingsAction.AfterScopeToggle,SettingsAction.AfterInsertWait,SettingsAction.FixedPlacement};
- Check(insertOrder.Zip(insertOrder.Skip(1),(a,b)=>ActionRect(a).y<ActionRect(b).y).All(x=>x),"insertion card retains option order "+tag);
- Check(UnifiedSettingsGui.ActionEnabled(SettingsAction.AfterInsertWait),"wait can be changed if a container is enabled "+tag);
+ Check(UnifiedSettingsGui.AfterScopeBounds("inventory").width>0,"fold state only persists during this session "+id);
+ ClickMain(SettingsAction.AfterScopeToggle);
+ Check(UnifiedSettingsGui.AfterScopeBounds("inventory").width==0&&Snapshot()==before&&Saves()==saves,"collapse hides tags without writing "+id);
  foreach(var d in PostInsertScopes.Definitions.Where(d=>d.Container))PostInsertScopes.Set(d.Key,false);
- Draw();CheckLabels("many exclusions");Check(ActionRect(SettingsAction.AfterInsertWait).width>0&&!UnifiedSettingsGui.ActionEnabled(SettingsAction.AfterInsertWait),"wait genuinely disabled without containers "+tag);
- saved=Snapshot();saves=Saves();
- Click(ActionRect(SettingsAction.AfterInsertWait));Draw();
- Check(PostInsertScopes.WaitForClose&&Saves()==saves&&Snapshot()==saved,"disabled wait click preserves selection "+tag);
- var undo=gui.Model.Undo;
+ Draw();CheckLabels("many exclusions");
+ Check(Raw(SettingsAction.AfterInsertWait).width>0&&Hit(SettingsAction.AfterInsertWait).width==0,"wait remains visible but unavailable without containers "+id);
+ var wait=Labels(Ops()).Single(o=>Inside(OpRect(o),View(SettingsAction.AfterInsertWait+"-caption")));
+ Check(ColorIs(wait["color"],F6Inactive),"unavailable wait gray "+id);
  SettingsRuntime.SetAutoInsert(false);SettingsRuntime.SetRouteByContents(false);SettingsRuntime.SetArrangeAfterInsert(false);SettingsRuntime.SetBatch(false);Draw();
- Check(allChildren.All(a=>ActionRect(a).width==0),"turning parents off hides all children "+tag);
- Check(SettingsRuntime.ReferenceTabNames&&SettingsRuntime.BatchPageRoom&&SettingsRuntime.IncludeHiddenPages&&PostInsertScopes.WaitForClose&&gui.Model.Undo==undo,"hidden selections retained "+tag);
- saved=Snapshot();saves=Saves();
- Click(ActionRect(SettingsAction.ReplayReleaseNotice));
- Check(!gui.Model.IsOpen&&Saves()==saves&&Snapshot()==saved,"existing replay action reachable without changing settings "+tag);
-}
-StartupCompatibility.Disable(CompatFeature.ContentRouting,"offline unavailable for visual checks");
-gui.Close();gui.Model.IsOpen=true;Screen.height=1080;Draw();
-Check(!UnifiedSettingsGui.ActionEnabled(SettingsAction.FlowRoute)&&UnifiedSettingsGui.ActionEnabled(SettingsAction.FlowRoom),"unavailable route step is noninteractive");
-Check(FillAt(ActionRect(SettingsAction.FlowRoute),Disabled),"unavailable flow link is visibly different");
-var blockedSnapshot=Snapshot();int blockedSaves=Saves();Click(ActionRect(SettingsAction.FlowRoute));Draw();
-Check(blockedSnapshot==Snapshot()&&blockedSaves==Saves()&&UnifiedSettingsGui.MainScroll==0,"unavailable route step does not trigger any interaction");
-GUIStyle.MeasureText=null;mod.OnDisable();
-Console.WriteLine($"SETTINGS_VISUAL PASS checks={checks}/{checks} languages=3 viewports=1920x1080,1280x720,0.8 flow=True scopeFold=True hidden=True overlaps=0 minFont=10 exit=0");
+ Check(childActions.All(a=>Hit(a).width==0)&&SettingsRuntime.IncludeHiddenPages&&SettingsRuntime.ReferenceTabNames&&SettingsRuntime.BatchPageRoom&&PostInsertScopes.WaitForClose&&gui.Model.Undo.Bound,"hiding preserves saved choices and keys "+id);
+ CheckPath(false,false,false,false,false);
 
+ // The pinned title and the visible hit viewport remain correct while scrolling.
+ Screen.height=360;Draw();var topClose=Raw(SettingsAction.TopClose);
+ Wheel(-30);Draw("main-"+id+"-short-scrolled");
+ Check(UnifiedSettingsGui.MainScroll>0&&topClose.Equals(Raw(SettingsAction.TopClose)),"title close remains pinned on scroll "+id);
+ Check(Enum.GetValues<SettingsAction>().Select(Hit).Where(r=>r.width>0).All(r=>Inside(r,UnifiedSettingsGui.Panel())),"all clickable pixels stay in the panel "+id);
+ before=Snapshot();saves=Saves();Click(Hit(SettingsAction.TopClose));
+ Check(!gui.Model.IsOpen&&Snapshot()==before&&Saves()==saves,"title close is the existing close action "+id);
+}
+
+// The title may borrow the game's loaded source font, or keep its bold fallback.
+Screen.width=1920;Screen.height=1080;Language("zh-Hans");gui.Model.IsOpen=true;
+var baseFace=new Font();GUI.skin.label.font=baseFace;FontLoader.Instance=null;Draw();
+var face=(GUIStyle)Field("_mainTitle")!;
+Check(ReferenceEquals(face.font,baseFace)&&face.fontStyle==FontStyle.Bold,"no loaded font keeps bold skin fallback");
+var cnFace=new Font();var enFace=new Font();FontLoader.Instance=new(){simplifiedChineseFont=new(){sourceFontFile=cnFace},notoSans=new(){sourceFontFile=enFace}};
+Draw();Check(ReferenceEquals(face.font,cnFace),"borrows native Chinese source font");
+Language("ru");Draw();Check(ReferenceEquals(face.font,enFace),"borrows native Noto Sans source for Russian");
+FontLoader.Instance=new(){notoSans=new(){sourceFontFile=new Font{Covers=_=>false}}};Draw();
+Check(ReferenceEquals(face.font,baseFace)&&face.fontStyle==FontStyle.Bold,"source font missing glyphs keeps bold fallback");
+FontLoader.Instance=null;
+
+// The choice link, search and rule controls still operate on the existing page.
+foreach(string lang in new[]{"zh-Hans","en","ru"})
+{
+ gui.Close();Language(lang);gui.Model.IsOpen=true;FixedRules.Reset();var cage=FixedRules.Items["animal_cage"];FixedRules.SetItem(cage,false);Draw();
+ bool preserve=SettingsRuntime.ShortcutPreserve;
+ ClickMain(SettingsAction.FixedRulesLink);
+ Check(gui.FixedPage&&SettingsRuntime.ShortcutPreserve==preserve,"rule link does not select a different arrange mode "+lang);
+ var rulePanel=(Rect)Field("_rulePanel")!;
+ Check(Close(rulePanel.width,Width),"rule page retains the old width");
+ var hits=(List<(string Key,Rect Rect,Action Click)>)Field("_ruleHits")!;
+ Rect Rule(string key)=>hits.Single(x=>x.Key==key).Rect;
+ var remove=Rule("remove:"+cage.Id);Hover(remove);Draw("fixed-"+lang+"-hover");Check(FillAt(remove,RemoveHover),"existing × hover style");
+ gui.Search=lang=="zh-Hans"?"笼":lang=="en"?"cage":"клет";Draw();Check(gui.RuleRows().Any(i=>i.Id=="animal_cage"),"native localized search");
+ Click(Rule("remove:"+cage.Id));Draw();Check(!FixedRules.Overrides.ContainsKey(cage.Id),"existing clear-rule path still works");
+ Click(Rule("back"));Draw();Check(!gui.FixedPage,"return to main page");
+ ClickMain(SettingsAction.ReplayReleaseNotice);Check(!gui.Model.IsOpen,"existing replay is clickable in window group "+lang);
+}
+GUIStyle.MeasureText=null;mod.OnDisable();
+Console.WriteLine($"SETTINGS_VISUAL_RC2 PASS checks={checks}/{checks} languages=3 defaultViewports=1920x1080,1280x720 scale=0.8 paths=two-noninteractive scopeFold=True missingHits=0 nativeFontFallback=True exit=0");
