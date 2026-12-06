@@ -18,6 +18,8 @@ internal sealed partial class UnifiedSettingsGui
     private static string? _displayVersion;
     private FontLoader? _titleLoader;
     private string? _fontCaption;
+    private (bool Chinese,bool Russian,float HelpLine)? _defaultSpacingKey;
+    private float _standardDefaultHeight;
 
     private static string WindowCaption=>T("智能仓库排列设置","Smart Inventory Arrange Settings");
     private static string SortSection=>R("整理","Arrange","Сортировка");
@@ -86,8 +88,11 @@ internal sealed partial class UnifiedSettingsGui
     private static string PathArrange=>R("放入后整理","Arrange after drop","Автосортировка");
 
     private static void BuildMainLayout(Func<string,float,float>? measure,Func<string,SettingsTextRole,float>? width=null,
-        SettingsHotkeys? keys=null,bool scopesExpanded=false,float measuredHelpLine=0)
+        SettingsHotkeys? keys=null,bool scopesExpanded=false,float measuredHelpLine=0,bool compact=false,bool measureDefault=false)
     {
+        float rowHeight=compact?F6CompactRow:F6Row,childHeight=compact?F6CompactChildRow:F6ChildRow,
+            sectionGap=compact?F6CompactSectionGap:F6SectionGap,sectionBelow=compact?F6CompactSectionBelow:F6SectionBelow,
+            laneGap=compact?F6CompactPathLaneGap:F6PathLaneGap;
         _mainBounds.Clear();
         _view.Clear();
         _treeStrokes.Clear();
@@ -99,8 +104,8 @@ internal sealed partial class UnifiedSettingsGui
         float W(string text,SettingsTextRole role=SettingsTextRole.Auxiliary)=>
             width?.Invoke(text,role)??text.Sum(c=>c>='\u2E80'?FontSize(role,1,Chinese):FontSize(role,1,Chinese)*.55f);
         float H(string text,float w)=>measure?.Invoke(text,w)??Math.Max(DescriptionLine,(float)Math.Ceiling(W(text)/Math.Max(1,w))*DescriptionLine);
-        void A(SettingsAction action,float x,float row,float w,float h=F6Row)=>_mainBounds[action]=new(x,row,w,h);
-        void V(string name,float x,float row,float w,float h=F6Row)=>_view[name]=new(x,row,w,h);
+        void A(SettingsAction action,float x,float row,float w,float? h=null)=>_mainBounds[action]=new(x,row,w,h??rowHeight);
+        void V(string name,float x,float row,float w,float? h=null)=>_view[name]=new(x,row,w,h??rowHeight);
         void Section(string id,string title,string rightText,SettingsAction action=SettingsAction.None)
         {
             float tab=W(title,SettingsTextRole.Section)+F6RibbonInset*2+F6RibbonCut;
@@ -109,7 +114,7 @@ internal sealed partial class UnifiedSettingsGui
             V(id+"-rule",left+tab+F6Gap,y,Math.Max(0,available-tab-hint-2*F6Gap),F6SectionHeight);
             if(action==SettingsAction.None)V(id+"-why",right-hint,y,hint,F6SectionHeight);
             else A(action,right-hint,y,hint,F6SectionHeight);
-            y+=F6SectionHeight+F6SectionBelow;
+            y+=F6SectionHeight+sectionBelow;
         }
         string[] WrapHelp(string text,float maxWidth)
             =>SplitVisualLines(text,maxWidth,t=>W(t),Chinese).ToArray();
@@ -129,7 +134,7 @@ internal sealed partial class UnifiedSettingsGui
         }
         float Option(SettingsAction a,bool nested=false,bool experiment=false)
         {
-            float x=nested?child:left,row=y,h=nested?F6ChildRow:F6Row;
+            float x=nested?child:left,row=y,h=nested?childHeight:rowHeight;
             var role=nested?SettingsTextRole.Child:SettingsTextRole.Parent;
             float textX=x+F6MarkerGutter,badge=experiment?W(ExperimentalCaption,SettingsTextRole.Experiment)+BadgePadding*2:0;
             float titleWidth=Math.Min(right-textX-(experiment?badge+F6Gap:0),W(MainCaption(a),role)+F6TextSlack);
@@ -153,10 +158,10 @@ internal sealed partial class UnifiedSettingsGui
             if(second>=0)_treeStrokes.Add(new Rect(start,second,child-start,0));
         }
 
-        if(StartupCompatibility.HasDiagnostics)
+        if(!measureDefault&&StartupCompatibility.HasDiagnostics)
         {
             V("compatibility-group",Padding,y,ContentWidth,GroupHeight);
-            y=LayoutCompatibility(y+GroupHeight+GroupAfter,H,s=>W(s,SettingsTextRole.Child))+F6SectionGap;
+            y=LayoutCompatibility(y+GroupHeight+GroupAfter,H,s=>W(s,SettingsTextRole.Child))+sectionGap;
         }
         Section("sort",SortSection,SortWhy);
         float cardsY=y,cardW=(available-F6ModeGap)/2,keepX=left+cardW+F6ModeGap;
@@ -204,35 +209,35 @@ internal sealed partial class UnifiedSettingsGui
         float arrangeWidth=W(ArrangeCaption,SettingsTextRole.Parent)+F6TextSlack,arrangeY=y;
         A(SettingsAction.BatchEnabled,left,y,F6MarkerGutter+arrangeWidth);
         V("arrange-label",left+F6MarkerGutter,y,arrangeWidth);
-        float afterKey=Key("arrange",keys?.Arrange??SettingsHotkey.None,SettingsBinding.Arrange,left+F6MarkerGutter+arrangeWidth+F6InlineGap,y,F6Row);
-        y+=F6Row;
-        if(SettingsRuntime.ArrangeHotkeyEnabled)
+        float afterKey=Key("arrange",keys?.Arrange??SettingsHotkey.None,SettingsBinding.Arrange,left+F6MarkerGutter+arrangeWidth+F6InlineGap,y,rowHeight);
+        y+=rowHeight;
+        if(!measureDefault&&SettingsRuntime.ArrangeHotkeyEnabled)
         {
-            float scopeX=KeyActions(SettingsBinding.Arrange,afterKey,arrangeY,F6Row,SettingsAction.ArrangeModify,SettingsAction.ArrangeClear);
+            float scopeX=KeyActions(SettingsBinding.Arrange,afterKey,arrangeY,rowHeight,SettingsAction.ArrangeModify,SettingsAction.ArrangeClear);
             float scopeWidth=W(ScopeCaption)+F6TextSlack,scopeMouse=F6MarkerGutter+W(MainCaption(SettingsAction.ScopeMouse),SettingsTextRole.Child)+F6TextSlack,
                 scopeAll=F6MarkerGutter+W(MainCaption(SettingsAction.ScopeAll),SettingsTextRole.Child)+F6TextSlack;
             float scopeStart=scopeX+F6InlineGap,scopeY=arrangeY;
-            if(scopeStart+scopeWidth+scopeMouse+scopeAll+2*F6Gap>right){scopeStart=child;scopeY=y;y+=F6ChildRow;}
-            V("scope-label",scopeStart,scopeY,scopeWidth,F6ChildRow);
-            A(SettingsAction.ScopeMouse,scopeStart+scopeWidth+F6Gap,scopeY,scopeMouse,F6ChildRow);
-            A(SettingsAction.ScopeAll,scopeStart+scopeWidth+scopeMouse+2*F6Gap,scopeY,scopeAll,F6ChildRow);
+            if(scopeStart+scopeWidth+scopeMouse+scopeAll+2*F6Gap>right){scopeStart=child;scopeY=y;y+=childHeight;}
+            V("scope-label",scopeStart,scopeY,scopeWidth,childHeight);
+            A(SettingsAction.ScopeMouse,scopeStart+scopeWidth+F6Gap,scopeY,scopeMouse,childHeight);
+            A(SettingsAction.ScopeAll,scopeStart+scopeWidth+scopeMouse+2*F6Gap,scopeY,scopeAll,childHeight);
             float undoy=y,undoW=W(UndoCaption,SettingsTextRole.Child)+F6TextSlack;
-            V("undo-label",child,y,undoW,F6ChildRow);
-            float undoX=Key("undo",keys?.Undo??SettingsHotkey.None,SettingsBinding.Undo,child+undoW+F6Gap,y,F6ChildRow);
-            undoX=KeyActions(SettingsBinding.Undo,undoX,y,F6ChildRow,SettingsAction.UndoModify,SettingsAction.UndoClear);
-            y+=F6ChildRow;
-            Help("undo-hint",UndoHint,undoX,undoy,F6ChildRow,child);
+            V("undo-label",child,y,undoW,childHeight);
+            float undoX=Key("undo",keys?.Undo??SettingsHotkey.None,SettingsBinding.Undo,child+undoW+F6Gap,y,childHeight);
+            undoX=KeyActions(SettingsBinding.Undo,undoX,y,childHeight,SettingsAction.UndoModify,SettingsAction.UndoClear);
+            y+=childHeight;
+            Help("undo-hint",UndoHint,undoX,undoy,childHeight,child);
             if(scopeY==arrangeY)
-                Branch(arrangeY+F6Row,undoy+F6ChildRow/2);
-            else Branch(arrangeY+F6Row,scopeY+F6ChildRow/2,undoy+F6ChildRow/2);
+                Branch(arrangeY+rowHeight,undoy+childHeight/2);
+            else Branch(arrangeY+rowHeight,scopeY+childHeight/2,undoy+childHeight/2);
         }
-        V("menu-heading",left,y,available,F6ChildRow);
-        y+=F6ChildRow;
+        V("menu-heading",left,y,available,childHeight);
+        y+=childHeight;
         float menu=Option(SettingsAction.PreserveEnabled,true);
         float top=Option(SettingsAction.MenuTop,true);
-        Branch(menu-F6ChildRow,menu,top);
+        Branch(menu-childHeight,menu,top);
 
-        y+=F6SectionGap;
+        y+=sectionGap;
         Section("insert",InsertSection,InsertWhy);
         float pathTop=y,pathEnd=right-F6PathPad,pathLeft=left+F6PathPad;
         string[] openSteps={PathRoom,PathArrange},iconSteps={PathRoute,PathRoom,PathArrange};
@@ -263,46 +268,46 @@ internal sealed partial class UnifiedSettingsGui
             y+=height;
         }
         PathRow("path-open",PathOpen,openSteps);
-        y+=F6PathLaneGap;
+        y+=laneGap;
         PathRow("path-icon",PathIcon,iconSteps);
         y+=F6PathPadY;
         V("paths",left,pathTop,available,y-pathTop);
         y+=F6PathBelow;
 
         float parent=Option(SettingsAction.AutoInsert);
-        if(SettingsRuntime.AutoInsert)Branch(parent+F6Row/2,Option(SettingsAction.AutoInsertHidden,true));
+        if(!measureDefault&&SettingsRuntime.AutoInsert)Branch(parent+rowHeight/2,Option(SettingsAction.AutoInsertHidden,true));
 
         parent=Option(SettingsAction.ContentRouting);
-        if(SettingsRuntime.RouteByContents)
+        if(!measureDefault&&SettingsRuntime.RouteByContents)
         {
             float names=Option(SettingsAction.ReferenceTabNames,true);
             float experimental=Option(SettingsAction.BatchPageRoom,true,true);
-            Branch(parent+F6Row/2,names,experimental);
+            Branch(parent+rowHeight/2,names,experimental);
         }
 
         parent=Option(SettingsAction.AfterInsert);
-        if(SettingsRuntime.ArrangeAfterInsert)
+        if(!measureDefault&&SettingsRuntime.ArrangeAfterInsert)
         {
             float row=y, edit=W(ScopeEditCaption(scopesExpanded))+F6TextSlack;
             float summarySpace=right-child-edit-F6InlineGap;
             _scopeSummary=ScopeSummary(summarySpace,t=>W(t)+F6TextSlack);
             float summaryWidth=Math.Min(summarySpace,W(_scopeSummary)+F6TextSlack);
-            V("ScopeSummary",child,y,summaryWidth,F6ChildRow);
-            A(SettingsAction.AfterScopeToggle,child+summaryWidth+F6InlineGap,y,edit,F6ChildRow);
-            y+=F6ChildRow;
+            V("ScopeSummary",child,y,summaryWidth,childHeight);
+            A(SettingsAction.AfterScopeToggle,child+summaryWidth+F6InlineGap,y,edit,childHeight);
+            y+=childHeight;
             if(scopesExpanded)y=LayoutAfterScopes(y,child,right,s=>W(s));
             float wait=Option(SettingsAction.AfterInsertWait,true);
-            Branch(parent+F6Row/2,row+F6ChildRow/2,wait);
+            Branch(parent+rowHeight/2,row+childHeight/2,wait);
         }
         Option(SettingsAction.FixedPlacement);
 
-        y+=F6SectionGap;
+        y+=sectionGap;
         Section("window",WindowSection,ReplayNoticeCaption,SettingsAction.ReplayReleaseNotice);
         float openW=W(OpenCaption,SettingsTextRole.Parent)+F6TextSlack;
         V("open-label",left,y,openW);
-        float openX=Key("open",keys?.Open??SettingsHotkey.DefaultOpen,SettingsBinding.Open,left+openW+F6Gap,y,F6Row);
-        KeyActions(SettingsBinding.Open,openX,y,F6Row,SettingsAction.OpenModify,SettingsAction.OpenDefault,true);
-        y+=F6Row;
+        float openX=Key("open",keys?.Open??SettingsHotkey.DefaultOpen,SettingsBinding.Open,left+openW+F6Gap,y,rowHeight);
+        KeyActions(SettingsBinding.Open,openX,y,rowHeight,SettingsAction.OpenModify,SettingsAction.OpenDefault,true);
+        y+=rowHeight;
 
         float promptW=W(PromptCaption)+F6TextSlack;
         float total=promptW+F6Gap;
@@ -316,7 +321,7 @@ internal sealed partial class UnifiedSettingsGui
             A(a,promptX,y,w);
             promptX+=w+F6PromptGap*ratio;
         }
-        y+=F6Row+F6FooterGap;
+        y+=rowHeight+F6FooterGap;
         V("footer-line",left,y,available,0);
         y+=F6FooterInsetTop;
         float restore=W(T("恢复默认","Reset All"))+F6TextSlack;
@@ -332,7 +337,21 @@ internal sealed partial class UnifiedSettingsGui
     {
         float scale=MainScale;
         float lineHeight=_heading!.CalcSize(new GUIContent("Mg")).y/scale;
-        BuildMainLayout((text,width)=>UiLines(text,width).Count*DescriptionLine,TextWidth,Model,_scopesExpanded,lineHeight);
+        bool compact=false;
+        if(Screen.height<F6ReferenceHeight&&scale==F6MinScale)
+        {
+            var key=(Chinese,GameLanguage.Russian,lineHeight);
+            if(_defaultSpacingKey!=key)
+            {
+                // Measure the same layout with default keys and all default-off
+                // subtrees hidden. Never toggle or persist the player's settings.
+                BuildMainLayout(null,TextWidth,measuredHelpLine:lineHeight,measureDefault:true);
+                _standardDefaultHeight=LayoutHeight;
+                _defaultSpacingKey=key;
+            }
+            compact=_standardDefaultHeight>Screen.height-2*ScreenMargin;
+        }
+        BuildMainLayout((text,width)=>UiLines(text,width).Count*DescriptionLine,TextWidth,Model,_scopesExpanded,lineHeight,compact);
         _mainScroll=ClampMainScroll(_mainScroll);
         if(_panelTop==null||_panelWidth!=Screen.width||_panelHeight!=Screen.height||_panelScale!=scale)
         {_panelTop=Panel().y;_panelWidth=Screen.width;_panelHeight=Screen.height;_panelScale=scale;}
