@@ -257,8 +257,11 @@ internal sealed partial class UnifiedSettingsGui
         if(SettingsRuntime.ArrangeAfterInsert)
         {
             float row=y, edit=W(ScopeEditCaption(scopesExpanded))+F6TextSlack;
-            V("ScopeSummary",child,y,right-child-edit-F6InlineGap,F6ChildRow);
-            A(SettingsAction.AfterScopeToggle,right-edit,y,edit,F6ChildRow);
+            float summarySpace=right-child-edit-F6InlineGap;
+            _scopeSummary=ScopeSummary(summarySpace,t=>W(t)+F6TextSlack);
+            float summaryWidth=Math.Min(summarySpace,W(_scopeSummary)+F6TextSlack);
+            V("ScopeSummary",child,y,summaryWidth,F6ChildRow);
+            A(SettingsAction.AfterScopeToggle,child+summaryWidth+F6InlineGap,y,edit,F6ChildRow);
             y+=F6ChildRow;
             if(scopesExpanded)y=LayoutAfterScopes(y,child,right,s=>W(s));
             float wait=Option(SettingsAction.AfterInsertWait,true);

@@ -7,6 +7,7 @@ internal sealed partial class UnifiedSettingsGui
 {
     private static readonly Dictionary<string,Rect> _afterScopeBounds=new(StringComparer.Ordinal);
     private bool _scopesExpanded;
+    private static string _scopeSummary="";
     private string _afterScopePressed="";
     private int _afterScopePressWidth,_afterScopePressHeight;
     internal static Rect AfterScopeBounds(string key)
@@ -32,36 +33,29 @@ internal sealed partial class UnifiedSettingsGui
         return y;
     }
 
-    private string ScopeSummary(float width)
+    private static string ScopeSummary(float width,Func<string,float> measure)
     {
         var excluded=PostInsertScopes.Definitions.Where(d=>!PostInsertScopes.Enabled(d.Key)).ToArray();
         int enabled=PostInsertScopes.Definitions.Length-excluded.Length;
         string summary=R($"整理范围 {enabled} 处",$"Arrange in: {enabled} areas",$"Зоны сортировки: {enabled}");
         if(excluded.Length==0)return summary;
 
-        // Keep the count visible even if the viewport or a long localized name
-        // leaves insufficient space to list three names. Expand for the full list.
-        var style=_heading!;
-        int size=style.fontSize;
-        style.fontSize=MinimumFontSize;
-        try
+        // Long localized lists keep the count visible; the expanded rows
+        // always show the full names.
+        for(int shown=Math.Min(3,excluded.Length);shown>0;shown--)
         {
-            for(int shown=Math.Min(3,excluded.Length);shown>0;shown--)
-            {
-                string names=string.Join(R("、",", ",", "),excluded.Take(shown).Select(d=>d.Name()));
-                string label=summary+(shown<excluded.Length
-                    ?R($"，{names}等 {excluded.Length} 处除外",$" (except {names}; {excluded.Length} in all)",$" (кроме: {names} и др., всего {excluded.Length})")
-                    :R($"，{names}除外",$" (except {names})",$" (кроме: {names})"));
-                if(style.CalcSize(new GUIContent(label)).x<=width)return label;
-            }
-            return summary+R($"，{excluded.Length} 处除外",$" ({excluded.Length} excluded)",$" (исключено: {excluded.Length})");
+            string names=string.Join(R("、",", ",", "),excluded.Take(shown).Select(d=>d.Name()));
+            string label=summary+(shown<excluded.Length
+                ?R($"，{names}等 {excluded.Length} 处除外",$" (except {names}; {excluded.Length} in all)",$" (кроме: {names} и др., всего {excluded.Length})")
+                :R($"，{names}除外",$" (except {names})",$" (кроме: {names})"));
+            if(measure(label)<=width)return label;
         }
-        finally {style.fontSize=size;}
+        return summary+R($"，{excluded.Length} 处除外",$" ({excluded.Length} excluded)",$" (исключено: {excluded.Length})");
     }
     private void DrawAfterScopes()
     {
         var summary=ViewRect("ScopeSummary");
-        FitLabel(summary,ScopeSummary(summary.width),F6Text,_heading!);
+        FitLabel(summary,_scopeSummary,F6Text,_heading!);
         MainLink(SettingsAction.AfterScopeToggle,ScopeEditCaption(_scopesExpanded));
         if(!_scopesExpanded)return;
         ViewLabel("after-places",R("地点","Places","Места"),F6Muted,_heading);
