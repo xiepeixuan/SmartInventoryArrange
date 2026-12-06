@@ -29,7 +29,7 @@ internal static class SettingsVisualStyle
     // Main F6 tokens are in 1080p reference pixels. The native canvas uses
     // 540 design units at that height, so its factor is 2 at the same reference.
     internal const float F6Width=584, F6Padding=22, F6Right=F6Width-F6Padding,
-        F6ReferenceHeight=1080, F6NativeReferenceFactor=2, F6MinScale=.8f, F6MaxScale=2,
+        F6ReferenceHeight=1080, F6NativeReferenceFactor=2, F6MinScale=1, F6MaxScale=2,
         F6TitleHeight=46, F6HeaderLeft=24, F6HeaderRight=10, F6HeaderClose=28, F6Cut=18, F6Stroke=2, F6LineStroke=1,
         F6BodyTop=12, F6SectionHeight=26, F6SectionBelow=8, F6SectionGap=15, F6RibbonCut=8, F6RibbonInset=8,
         F6Row=26, F6ChildRow=24, F6HelpRow=16, F6Indent=26, F6BranchX=12, F6Dash=3, F6DashGap=3,
@@ -41,6 +41,9 @@ internal static class SettingsVisualStyle
         F6KeyPad=8, F6KeyMin=30, F6KeyHeight=20,
         F6FooterGap=8, F6FooterInsetTop=8, F6CloseWidth=108, F6CloseHeight=32, F6DoubleGap=3,
         F6Bottom=13, F6CrossSize=12, F6CrossStroke=1.5f;
+    // Use only when the unscaled default page exceeds a sub-1080p viewport.
+    internal const float F6CompactRow=22, F6CompactChildRow=20, F6CompactSectionGap=10,
+        F6CompactSectionBelow=6, F6CompactPathLaneGap=4;
     internal const int F6TitleFont=26, F6SectionFont=17, F6ParentFont=14, F6ChildFont=13, F6HelpFont=12, F6CloseFont=16;
     internal static float F6LinePixels(float scale)=>Math.Max(Border,F6LineStroke*scale);
     internal static int F6FontPixels(int size,float scale)=>Math.Max(MinimumFontSize,(int)Math.Round(size*scale,MidpointRounding.AwayFromZero));
@@ -87,6 +90,7 @@ internal sealed partial class UnifiedSettingsGui
             float ratio=native>0&&!float.IsNaN(native)&&!float.IsInfinity(native)?
                 native/SettingsVisualStyle.F6NativeReferenceFactor:height/SettingsVisualStyle.F6ReferenceHeight;
             float bounded=Math.Clamp(ratio,SettingsVisualStyle.F6MinScale,SettingsVisualStyle.F6MaxScale);
+            // Width is the only exception to the ordinary scale floor (very narrow windowed viewports).
             _resolvedScale=Math.Min(bounded,Math.Max(1,width-2*SettingsVisualStyle.ScreenMargin)/SettingsVisualStyle.F6Width);
             _scaleFrame=frame;_scaleWidth=width;_scaleHeight=height;
             return _resolvedScale;
