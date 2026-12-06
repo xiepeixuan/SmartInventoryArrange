@@ -3,7 +3,7 @@ namespace SmartInventoryArrange;
 
 // All settings presentation tokens are in logical pixels at Width=570, except
 // Border/ScrollbarWidth/ScrollbarMinThumb, which are actual screen pixels.
-internal enum SettingsTextRole { Title, Parent, Child, Auxiliary, Experiment }
+internal enum SettingsTextRole { Title, Parent, Child, Auxiliary, Experiment, Section }
 internal static class SettingsVisualStyle
 {
     internal const float Width=570, Padding=20, TopPadding=14, BottomPadding=20, ScreenMargin=10;
@@ -26,11 +26,19 @@ internal static class SettingsVisualStyle
         ListColumnGap=6, NameFraction=.62f, ChipViewportHeight=3*TagHeight+2*TagGap,
         PickerWidth=440, PickerMaxHeight=280, PickerMinHeight=80, PickerPadding=10,
         MainWheelStep=40;
-    internal const float MainCardGap=7, MainCardInset=10, MainCardPadY=5, MainCardTitleHeight=18, MainCardTitleGap=2,
-        MainModeInset=8, MainModePadY=2, MainFeatureGap=4, MainOptionGap=3, MainChildGap=3, MainMenuGap=6,
-        MainFooterGap=8, MainDescriptionLine=16, MainTextSlack=1, FlowHeight=22, FlowArrowWidth=15, FlowSpacing=7, FlowTextInset=2,
-        MainPromptGap=6, MainPromptMarker=12, MainPromptMarkerGutter=17, MainPromptSeparatorWidth=10,
-        ScopeToggleInset=6;
+    // Main F6 target chrome; the rule picker continues to use the tokens above.
+    internal const float F6Width=584, F6Padding=22, F6Right=F6Width-F6Padding,
+        F6TitleHeight=39, F6HeaderLeft=24, F6HeaderRight=10, F6HeaderClose=28, F6Cut=18, F6Stroke=2,
+        F6BodyTop=9, F6SectionHeight=22, F6SectionBelow=5, F6SectionGap=6, F6RibbonCut=8, F6RibbonInset=8,
+        F6Row=25, F6ChildRow=22, F6HelpRow=15, F6Indent=26, F6BranchX=12, F6Dash=3, F6DashGap=3,
+        F6Marker=13, F6MarkerDot=5, F6MarkerStroke=2, F6MarkerGutter=21, F6PromptGutter=18,
+        F6Gap=7, F6InlineGap=9, F6PromptGap=9, F6TextSlack=1,
+        F6ModeGap=10, F6ModePadX=9, F6ModePadY=5, F6ModeNameRow=18, F6ModeBelow=2, F6SelectedStroke=2,
+        F6PathRow=23, F6PathChipHeight=18, F6PathPad=9, F6PathPadY=4, F6PathChipPad=5, F6ArrowWidth=17, F6PathBelow=3,
+        F6KeyPad=8, F6KeyMin=30, F6KeyHeight=20,
+        F6FooterGap=5, F6FooterInsetTop=7, F6CloseWidth=108, F6CloseHeight=30, F6DoubleGap=3,
+        F6Bottom=12, F6CrossSize=12, F6CrossStroke=1.5f;
+    internal const int F6TitleFont=24, F6SectionFont=15, F6CloseFont=16;
     internal const int SearchMaxLength=120, PickerWheelRows=3, CircleTextureSize=32;
     internal static readonly Color TextColor=new(.92f,.94f,.96f,1), Muted=new(145/255f,156/255f,168/255f,1),
         ChildColor=new(110/255f,120/255f,132/255f,1), Disabled=new(.36f,.39f,.43f,1), Accent=new(.38f,.78f,.91f,1),
@@ -41,18 +49,34 @@ internal static class SettingsVisualStyle
         ButtonBackground=new(.13f,.16f,.20f,1), ButtonPressed=new(.15f,.30f,.36f,1),
         SearchBackground=new(.10f,.12f,.15f,1), TrackColor=new(.16f,.19f,.23f,1),
         MovableSelected=new(58/255f,66/255f,77/255f,1), SelectedText=new(.05f,.12f,.15f,1),
-        RemoveHover=new(40/255f,48/255f,58/255f,1), MainCardBackground=new(23/255f,28/255f,35/255f,1);
+        RemoveHover=new(40/255f,48/255f,58/255f,1);
+    internal static readonly Color F6Bg=Rgb(0x1b1d2b), F6Teal=Rgb(0x76a8a5), F6Link=Rgb(0x9fd1cc), F6Bright=Rgb(0xd4f0ec),
+        F6Text=Rgb(0xe6ecef), F6Muted=Rgb(0x8a93a6), F6CaptionMuted=Rgb(0xa8b1c0), F6Inactive=Rgb(0x677188),
+        F6Ink=Rgb(0x1b1d2b), F6VersionInk=Rgb(0x26303d), F6Rule=Rgb(0x3b4660), F6Branch=Rgb(0x46536d),
+        F6Path=Rgb(0x181a27), F6ModeSelect=Rgb(0x22303a), F6SelectedHint=Rgb(0xa9c8c5),
+        F6MarkIdle=Rgb(0x697992), F6KeyBg=Rgb(0x23263a), F6Amber=Rgb(0xe3a64a);
+    private static Color Rgb(int rgb)=>new(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,1);
     internal static int FontSize(SettingsTextRole role,float scale,bool chinese)=>Math.Max(MinimumFontSize,(int)(scale*(role switch
     {SettingsTextRole.Title=>TitleFont,SettingsTextRole.Parent=>chinese?ParentChineseFont:ParentOtherFont,
-     SettingsTextRole.Child=>chinese?ChildChineseFont:ChildOtherFont,SettingsTextRole.Experiment=>ExperimentFont,_=>AuxiliaryFont})));
+     SettingsTextRole.Child=>chinese?ChildChineseFont:ChildOtherFont,SettingsTextRole.Experiment=>ExperimentFont,SettingsTextRole.Section=>F6SectionFont,_=>AuxiliaryFont})));
 }
 
 internal sealed partial class UnifiedSettingsGui
 {
-    private GUIStyle? _child,_auxCenter,_experiment;
+    private GUIStyle? _child,_auxCenter,_experiment,_mainTitle,_mainSection,_mainCloseLabel;
+    private float TextScale=>_fixedPage?_rulePanel.width/SettingsVisualStyle.Width:MainScale;
     // DrawMainPage runs inside GUI.BeginGroup; input remains screen-relative.
     private static bool Hovered(Rect r)
-    {if(_drawingClip){var p=Panel();r=new Rect(r.x+p.x,r.y+p.y,r.width,r.height);}return r.Contains(Mouse());}
+    {
+        var at=Mouse();
+        if(_drawingClip)
+        {
+            var p=MainBodyPanel();
+            if(!p.Contains(at))return false;
+            r=new Rect(r.x+p.x,r.y+p.y,r.width,r.height);
+        }
+        return r.Contains(at);
+    }
     private void SetVisualFonts(float scale,bool items=false)
     {
         _label!.fontSize=SettingsVisualStyle.FontSize(items?SettingsTextRole.Child:SettingsTextRole.Parent,scale,Chinese);
@@ -62,10 +86,16 @@ internal sealed partial class UnifiedSettingsGui
         _hint!.fontSize=_heading.fontSize;_auxCenter!.fontSize=_heading.fontSize;
         _experiment!.fontSize=SettingsVisualStyle.FontSize(SettingsTextRole.Experiment,scale,Chinese);
         _title!.fontSize=SettingsVisualStyle.FontSize(SettingsTextRole.Title,scale,Chinese);
+        if(!items)
+        {
+            _mainTitle!.fontSize=Math.Max(SettingsVisualStyle.MinimumFontSize,(int)(scale*SettingsVisualStyle.F6TitleFont));
+            _mainSection!.fontSize=SettingsVisualStyle.FontSize(SettingsTextRole.Section,scale,Chinese);
+            _mainCloseLabel!.fontSize=Math.Max(SettingsVisualStyle.MinimumFontSize,(int)(scale*SettingsVisualStyle.F6CloseFont));
+        }
     }
     private GUIStyle RoleStyle(SettingsTextRole role)=>role switch
-    {SettingsTextRole.Title=>_title!,SettingsTextRole.Parent=>_label!,SettingsTextRole.Child=>_child!,SettingsTextRole.Experiment=>_experiment!,_=>_heading!};
-    private float TextWidth(string text,SettingsTextRole role)=>RoleStyle(role).CalcSize(new GUIContent(text)).x/MainScale;
+    {SettingsTextRole.Title=>_title!,SettingsTextRole.Parent=>_label!,SettingsTextRole.Child=>_child!,SettingsTextRole.Experiment=>_experiment!,SettingsTextRole.Section=>_mainSection!,_=>_heading!};
+    private float TextWidth(string text,SettingsTextRole role)=>RoleStyle(role).CalcSize(new GUIContent(text)).x/TextScale;
     private static Rect Inset(Rect r,float x,float y)=>new(r.x+x,r.y+y,Math.Max(0,r.width-2*x),Math.Max(0,r.height-2*y));
     private static void Frame(Rect r,Color border,Color fill)
     {Fill(r,border);Fill(Inset(r,SettingsVisualStyle.Border,SettingsVisualStyle.Border),fill);}
@@ -111,5 +141,88 @@ internal sealed partial class UnifiedSettingsGui
     {
         Fill(track,SettingsVisualStyle.TrackColor);float thumb=Math.Min(track.height,Math.Max(SettingsVisualStyle.ScrollbarMinThumb,track.height*track.height/Math.Max(track.height,content)));
         float max=Math.Max(0,content-track.height);Fill(new Rect(track.x,track.y+(max==0?0:(track.height-thumb)*Math.Min(max,offset)/max),SettingsVisualStyle.ScrollbarWidth,thumb),SettingsVisualStyle.Muted);
+    }
+
+    // The chrome is drawn from clipped strips, without loading sprites.
+    private static void CutFill(Rect r,Color color,float cut,bool topLeft)
+    {
+        int edge=Math.Min((int)Math.Min(r.width,r.height),Math.Max(0,(int)Math.Ceiling(cut)));
+        if(edge==0){Fill(r,color);return;}
+        if(topLeft)
+        {
+            for(int i=0;i<edge;i++)Fill(new Rect(r.x+edge-i,r.y+i,r.width-edge+i,1),color);
+            Fill(new Rect(r.x,r.y+edge,r.width,r.height-edge),color);
+        }
+        else
+        {
+            Fill(new Rect(r.x,r.y,r.width,r.height-edge),color);
+            for(int i=0;i<edge;i++)Fill(new Rect(r.x,r.y+r.height-edge+i,r.width-i-1,1),color);
+        }
+    }
+    private static void DrawMainShell(Rect rect)
+    {
+        float s=MainScale,edge=SettingsVisualStyle.F6Stroke*s,cut=SettingsVisualStyle.F6Cut*s;
+        CutFill(rect,SettingsVisualStyle.F6Teal,cut,true);
+        var inset=Inset(rect,edge,edge);
+        CutFill(inset,SettingsVisualStyle.F6Bg,cut-2*edge,true);
+        float h=SettingsVisualStyle.F6TitleHeight*s-edge;
+        CutFill(new Rect(inset.x,inset.y,inset.width,h),SettingsVisualStyle.F6Teal,cut-2*edge,true);
+    }
+    private static void DrawMainCross(Rect r,Color color)
+    {
+        float s=MainScale,size=SettingsVisualStyle.F6CrossSize*s,stroke=SettingsVisualStyle.F6CrossStroke*s;
+        float x=r.x+(r.width-size)/2,y=r.y+(r.height-size)/2;
+        for(float i=0;i<size;i+=SettingsVisualStyle.Border)
+        {
+            Fill(new Rect(x+i,y+i,stroke,stroke),color);
+            Fill(new Rect(x+size-i-stroke,y+i,stroke,stroke),color);
+        }
+    }
+    private void DrawMainClose(Rect r,string text)
+    {
+        float s=MainScale;
+        bool hover=Hovered(r);
+        var color=hover?SettingsVisualStyle.F6Bright:SettingsVisualStyle.F6Teal;
+        Frame(r,color,SettingsVisualStyle.F6Bg);
+        var box=Inset(r,SettingsVisualStyle.F6DoubleGap*s,SettingsVisualStyle.F6DoubleGap*s);
+        Fill(box,color);
+        Fill(Inset(box,SettingsVisualStyle.F6Stroke*s,SettingsVisualStyle.F6Stroke*s),hover?SettingsVisualStyle.F6ModeSelect:SettingsVisualStyle.F6Bg);
+        FitLabel(box,text,hover?SettingsVisualStyle.F6Bright:SettingsVisualStyle.F6Link,_mainCloseLabel!);
+    }
+    private void DrawF6Mark(Rect r,bool selected,bool active,bool radio,bool hover)
+    {
+        var edge=!active?SettingsVisualStyle.F6Inactive:selected||hover?SettingsVisualStyle.F6Teal:SettingsVisualStyle.F6MarkIdle;
+        var texture=radio?_circle:null;
+        float s=MainScale,stroke=SettingsVisualStyle.F6MarkerStroke*s,dot=SettingsVisualStyle.F6MarkerDot*s;
+        Fill(r,edge,texture);
+        Fill(Inset(r,stroke,stroke),SettingsVisualStyle.F6Bg,texture);
+        if(selected)Fill(new Rect(r.x+(r.width-dot)/2,r.y+(r.height-dot)/2,dot,dot),active?SettingsVisualStyle.F6Link:SettingsVisualStyle.F6Inactive,texture);
+    }
+    private void DrawF6Link(Rect r,string text,bool muted=false)
+    {
+        bool hover=Hovered(r);
+        var color=hover?SettingsVisualStyle.F6Bright:muted?SettingsVisualStyle.F6Muted:SettingsVisualStyle.F6Link;
+        FitLabel(r,text,color,_heading!);
+        float w=Math.Min(r.width,_heading!.CalcSize(new GUIContent(text)).x);
+        Fill(new Rect(r.x,r.y+r.height/2+_heading.fontSize/2f,w,SettingsVisualStyle.Border),color);
+    }
+    private void DrawTreeStroke(Rect r)
+    {
+        float s=MainScale,dash=SettingsVisualStyle.F6Dash*s,step=(SettingsVisualStyle.F6Dash+SettingsVisualStyle.F6DashGap)*s;
+        float length=r.height>0?r.height:r.width;
+        for(float x=0;x<length;x+=step)
+        {
+            float piece=Math.Min(dash,length-x);
+            Fill(r.height>0?new Rect(r.x,r.y+x,SettingsVisualStyle.Border,piece):new Rect(r.x+x,r.y,piece,SettingsVisualStyle.Border),SettingsVisualStyle.F6Branch);
+        }
+    }
+    private void DrawF6ScopeTag(Rect r,string text,bool selected)
+    {
+        float s=MainScale;
+        Frame(r,selected||Hovered(r)?SettingsVisualStyle.F6Teal:SettingsVisualStyle.F6Rule,selected?SettingsVisualStyle.F6ModeSelect:SettingsVisualStyle.F6Bg);
+        if(selected)DrawCheck(new Rect(r.x+SettingsVisualStyle.TagLeft*s,r.y+(r.height-SettingsVisualStyle.TagCheck*s)/2,
+            SettingsVisualStyle.TagCheck*s,SettingsVisualStyle.TagCheck*s),SettingsVisualStyle.F6Link);
+        float labelX=(SettingsVisualStyle.TagLeft+SettingsVisualStyle.TagCheck+SettingsVisualStyle.TagTextGap)*s;
+        FitLabel(new Rect(r.x+labelX,r.y,r.width-labelX-SettingsVisualStyle.TagRight*s,r.height),text,SettingsVisualStyle.F6Text,_heading!);
     }
 }

@@ -23,7 +23,7 @@ internal sealed partial class UnifiedSettingsGui
     {
         Model.Capture=SettingsBinding.None;EndSearchInput();GUIUtility.keyboardControl=0;
         _fixedPage=true;_search="";_typeSearch="";_ruleScroll=_typeScroll=_chipScroll=0;_chooseType=_resetConfirm=false;
-        _rulePanel=Panel();_ruleScreenWidth=Screen.width;_ruleScreenHeight=Screen.height;_rulePressed="";_removedRows.Clear();_shownTypes.Clear();
+        _rulePanel=StartRulePanel();_ruleScreenWidth=Screen.width;_ruleScreenHeight=Screen.height;_rulePressed="";_removedRows.Clear();_shownTypes.Clear();
         GameLanguage.Refresh();FixedRules.RefreshCatalog();_shownTypes.UnionWith(FixedRules.DefaultTypes);_shownTypes.UnionWith(FixedRules.Categories);
     }
     internal void LeaveFixedPage()
@@ -35,7 +35,13 @@ internal sealed partial class UnifiedSettingsGui
         .Where(i=>_search.Length>0?(ItemNameResolver.SearchName(i)+" "+i.Id+" "+string.Join(" ",i.Types.Select(FixedRules.TypeName))).IndexOf(_search,StringComparison.CurrentCultureIgnoreCase)>=0:
             FixedRules.Overrides.ContainsKey(i.Id))
         .OrderBy(FixedRules.Name,StringComparer.CurrentCultureIgnoreCase).ThenBy(i=>i.Id,StringComparer.Ordinal).ToArray();
-    private static float MainScale=>Math.Max(MinimumScale,Panel().width/Width);
+    private static float MainScale=>Math.Max(MinimumScale,Panel().width/F6Width);
+    private static Rect StartRulePanel()
+    {
+        var p=Panel();
+        float width=Math.Max(1,Math.Min(Width,Screen.width-2*ScreenMargin));
+        return new((Screen.width-width)/2,p.y,width,p.height);
+    }
     private Rect RuleRect(float x,float y,float w,float h)
     {float scale=_rulePanel.width/Width;return new(_rulePanel.x+x*scale,_rulePanel.y+y*scale,w*scale,h*scale);}
     private void RuleHit(string key,Rect rect,Action click)=>_ruleHits.Add((key,rect,click));
@@ -55,7 +61,7 @@ internal sealed partial class UnifiedSettingsGui
     private void DrawFixedPage()
     {
         _ruleHits.Clear();_searchFieldReady=false;
-        if(_ruleScreenWidth!=Screen.width||_ruleScreenHeight!=Screen.height){_rulePanel=Panel();_ruleScreenWidth=Screen.width;_ruleScreenHeight=Screen.height;_rulePressed="";}
+        if(_ruleScreenWidth!=Screen.width||_ruleScreenHeight!=Screen.height){_rulePanel=StartRulePanel();_ruleScreenWidth=Screen.width;_ruleScreenHeight=Screen.height;_rulePressed="";}
         float scale=_rulePanel.width/Width,height=Math.Min(RuleMaxHeight*scale,Screen.height-_rulePanel.y-ScreenMargin);
         _rulePanel=new Rect(_rulePanel.x,_rulePanel.y,_rulePanel.width,Math.Max(RuleMinHeight,height));SetVisualFonts(scale,true);Frame(_rulePanel,Edge,Background);
         string back=R("‹ 返回设置","‹ Back to settings","‹ К настройкам");RuleLink("back",Padding,TopPadding,TextWidth(back,SettingsTextRole.Auxiliary),back,LeaveFixedPage);

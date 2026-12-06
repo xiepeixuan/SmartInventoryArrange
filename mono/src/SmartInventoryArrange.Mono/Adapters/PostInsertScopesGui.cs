@@ -36,7 +36,7 @@ internal sealed partial class UnifiedSettingsGui
     {
         var excluded=PostInsertScopes.Definitions.Where(d=>!PostInsertScopes.Enabled(d.Key)).ToArray();
         int enabled=PostInsertScopes.Definitions.Length-excluded.Length;
-        string summary=R($"整理范围：{enabled} 处",$"Arrange in: {enabled} areas",$"Зоны сортировки: {enabled}");
+        string summary=R($"整理范围 {enabled} 处",$"Arrange in: {enabled} areas",$"Зоны сортировки: {enabled}");
         if(excluded.Length==0)return summary;
 
         // Keep the count visible even if the viewport or a long localized name
@@ -50,41 +50,31 @@ internal sealed partial class UnifiedSettingsGui
             {
                 string names=string.Join(R("、",", ",", "),excluded.Take(shown).Select(d=>d.Name()));
                 string label=summary+(shown<excluded.Length
-                    ?R($"（{names}等 {excluded.Length} 处除外）",$" (except {names}; {excluded.Length} in all)",$" (кроме: {names} и др., всего {excluded.Length})")
-                    :R($"（{names}除外）",$" (except {names})",$" (кроме: {names})"));
+                    ?R($"，{names}等 {excluded.Length} 处除外",$" (except {names}; {excluded.Length} in all)",$" (кроме: {names} и др., всего {excluded.Length})")
+                    :R($"，{names}除外",$" (except {names})",$" (кроме: {names})"));
                 if(style.CalcSize(new GUIContent(label)).x<=width)return label;
             }
-            return summary+R($"（排除 {excluded.Length} 处）",$" ({excluded.Length} excluded)",$" (исключено: {excluded.Length})");
+            return summary+R($"，{excluded.Length} 处除外",$" ({excluded.Length} excluded)",$" (исключено: {excluded.Length})");
         }
         finally {style.fontSize=size;}
     }
     private void DrawAfterScopes()
     {
-        var control=Bounds(SettingsAction.AfterScopeToggle);
-        bool hover=Hovered(control);
-        Frame(control,hover?Accent:Edge,Background);
-        float scale=MainScale;
-        string edit=_scopesExpanded?R("收起 ▴","Collapse ▴","Свернуть ▴"):R("编辑 ▾","Edit ▾","Изменить ▾");
-        float editWidth=TextWidth(edit,SettingsTextRole.Auxiliary)*scale;
-        var inner=Inset(control,ScopeToggleInset*scale,0);
-        var summary=new Rect(inner.x,inner.y,inner.width-editWidth-InlineGap*scale,inner.height);
-        FitLabel(summary,ScopeSummary(summary.width),TextColor,_heading!);
-        DrawLink(new Rect(inner.x+inner.width-editWidth,inner.y,editWidth,inner.height),edit,true,true,scale,hover);
-        if(_scopesExpanded)
-        {
-            ViewLabel("after-places",R("地点","Places","Места"),Muted,_heading);
-            ViewLabel("after-containers",R("容器","Containers","Контейнеры"),Muted,_heading);
-            foreach(var d in PostInsertScopes.Definitions)
-                DrawTag(AfterScopeBounds(d.Key),d.Name(),PostInsertScopes.Enabled(d.Key),true,scale,offText:TextColor);
-        }
-        Control(SettingsAction.AfterInsertWait,PostInsertScopes.WaitCaption,PostInsertScopes.WaitForClose);
+        var summary=ViewRect("ScopeSummary");
+        FitLabel(summary,ScopeSummary(summary.width),F6Text,_heading!);
+        MainLink(SettingsAction.AfterScopeToggle,ScopeEditCaption(_scopesExpanded));
+        if(!_scopesExpanded)return;
+        ViewLabel("after-places",R("地点","Places","Места"),F6Muted,_heading);
+        ViewLabel("after-containers",R("容器","Containers","Контейнеры"),F6Muted,_heading);
+        foreach(var d in PostInsertScopes.Definitions)
+            DrawF6ScopeTag(AfterScopeBounds(d.Key),d.Name(),PostInsertScopes.Enabled(d.Key));
     }
 
     private bool ProcessAfterScopePointer()
     {
         if(!Model.IsOpen||!SettingsRuntime.ArrangeAfterInsert||!_scopesExpanded){_afterScopePressed="";return false;}
         var at=Mouse();
-        string? hit=Panel().Contains(at)?PostInsertScopes.Definitions.FirstOrDefault(d=>AfterScopeBounds(d.Key).Contains(at))?.Key:null;
+        string? hit=MainBodyPanel().Contains(at)?PostInsertScopes.Definitions.FirstOrDefault(d=>AfterScopeBounds(d.Key).Contains(at))?.Key:null;
         if(Input.GetMouseButtonDown(0))
         {_afterScopePressed=hit??"";_afterScopePressWidth=Screen.width;_afterScopePressHeight=Screen.height;}
         if(!Input.GetMouseButtonUp(0))return false;
