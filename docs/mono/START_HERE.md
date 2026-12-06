@@ -1,9 +1,5 @@
-# 3.17.63 接手入口
-1. README：原生Mono、当前默认值、源码唯一入口mono。
-2. AI_HANDOFF：修改边界、禁止触碰项、验收和当前基线。
-3. BUILD_TEST：本地游戏引用和current.py；无游戏可先check_handoff.py。
-4. ARCHITECTURE：按问题定位文件。
-5. SETTINGS_VISUAL / POST_INSERT / CONFIGURATION：最新两页与14范围迁移。
-6. VALIDATION / RELEASE：已测与未测边界、构建发布和精确回滚。
+# Mono 维护入口
 
-已发布工坊3.17.63；不要把本机开发目录、CURRENT_*本机指针或历史根目录实现当成仓库当前版本。查看VERSION.json和mono/src。普通竖向与实验默认方向算法分流保留，后台不能访问Unity对象。
+当前只维护 Mono / IMod；根目录的 IL2CPP 树留作历史参考。读[构建与验证](BUILD_TEST.md)和[架构](ARCHITECTURE.md)，再按任务读[配置](CONFIGURATION.md)、[F6 视觉](SETTINGS_VISUAL.md)、[事务与撤销](UNDO.md)或[发布](RELEASE.md)。
+
+不要把本机开发目录、CURRENT_*本机指针或历史根目录实现当成仓库当前版本。源码版见 [VERSION.json](../../VERSION.json)；线上版本以已核实的发布记录为准。后台不能访问Unity对象。

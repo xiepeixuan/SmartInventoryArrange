@@ -1,10 +1,10 @@
 # SmartInventoryArrange · 智能仓库排列
 
-当前版本：**3.17.70**。游戏原生 Mono / IMod。
+游戏原生 Mono / IMod。源码版本见 [VERSION.json](VERSION.json)，已发布版本以工坊回读为准。
 
 修复失焦后快捷键无反应和 Alt 拖放的接管问题。两类输入诊断日志继续保留，便于定位偶发输入问题。
 
-整理大型容器时减少临时内存分配，整理结果不变。只有检测到兼容性故障时，F6 顶部才显示兼容性说明，可复制诊断。
+整理大型容器时减少临时内存分配，整理结果不变。F6 会在有兼容性故障或实际冲突线索时给出说明，可复制诊断；同位补丁不是冲突定责。
 
 自动腾位现在会在模组启用后预热。相同物品重复拖入、相关库存和设置都没变时，会记住「放不下」的结果，省去重复求解。手动整理排法不变。
 
@@ -24,14 +24,14 @@
 
 F6 → 自动功能的「放入仓库时按内容选页」默认关闭。对多页仓库，优先选能直接放入的同种页或相近页；否则沿用原版流程，不为选页移动已有物品。
 
-放入后自动整理默认关闭，支持14个范围，只处理实际收货页、不跨页。展示柜范围默认关闭；等打开容器关闭后再整理默认关闭。旧主开关和两个旧范围值一次性迁移，维持旧触发行为。
+放入后自动整理默认关闭，按 [当前范围定义](mono/src/SmartInventoryArrange.Mono/Adapters/PostInsertScopes.Mono.cs) 处理实际收货页、不跨页。展示柜范围默认关闭；等打开容器关闭后再整理默认关闭。旧主开关和两个旧范围值一次性迁移，维持旧触发行为。
 
 Alt强制放置默认关闭，指定姿态优先，支持让位/跨容器交换及整组撤销。整理通知默认关闭，更新通知默认开启，均保留玩家保存的选择。启动兼容检查仅隔离受影响的自身功能，不修改别的模组补丁。
 
 ## 安装与开发
-发布包仅主DLL、manifest.xml、README.txt、LICENSE。退出游戏后放入 `<游戏>/Mods/SmartInventoryArrange.Mono/`；备份放Mods外，同ID本地副本可能覆盖工坊版本。不要混装旧IL2CPP。
+沿用审核的完整发布包，成员由[打包门禁](docs/mono/RELEASE.md)校验。退出游戏后放入 `<游戏>/Mods/SmartInventoryArrange.Mono/`；备份放Mods外，同ID本地副本可能覆盖工坊版本。不要混装旧IL2CPP。
 
-Windows x64、Python 3.10+、.NET SDK 8.0.425 和匹配游戏安装。历史离线契约测试还用到 .NET 6 运行时；模组 DLL 仍是 `netstandard2.1`。
+Windows x64、Python 3.10+、匹配的游戏安装及 [构建工具链](docs/mono/BUILD_TEST.md)。历史离线契约测试还用到 .NET 6 运行时；模组 DLL 仍是 `netstandard2.1`。
 ```powershell
 $env:PROBABLY_STOLEN_MONO_DIR='C:/Games/Steam/steamapps/common/Probably Stolen'
 # 可选：$env:DOTNET_EXE='C:/path/to/dotnet.exe'
@@ -39,7 +39,7 @@ $env:CheckEolTargetFramework='false' # 只为已有 net6.0 离线夹具的 SDK �
 python -X utf8 mono/tools/current.py
 ```
 
-`check_handoff.py` 校验正式版源文件的原始哈希，应在冻结的 `5134e88` 基底上运行；它不是对测试分支重新生成正式金标的工具。
-构建/测试不安装、不发布、不改玩家数据。游戏DLL、Unity/Harmony/Newtonsoft DLL、字体文件、玩家存档、私人日志、凭据均不包含在源码仓库。权限声明为空。
+[构建与验证](docs/mono/BUILD_TEST.md)分别说明已冻结交接、普通开发和新候选。现行工具不重新生成正式金标。
+构建/测试不安装、不发布、不改玩家数据。游戏DLL、Unity/Harmony/Newtonsoft DLL、字体文件、玩家存档、私人日志、凭据均不包含在源码仓库。权限声明与 Local、Workshop 原生扫描结果以对应包的回执为准。
 
-3.17.63统一两页字号/颜色/间距/悬停/禁用/缩放；功能和设置不变。[更新说明](CHANGELOG.txt)采用纯文本。发布二进制原始哈希见 VERSION.json；跨路径重编译不承诺位级相同。
+[更新说明](CHANGELOG.txt)采用纯文本。已发布二进制以发布回读哈希为准；跨路径重编译不承诺位级相同。
