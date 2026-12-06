@@ -38,7 +38,7 @@ void Draw(string? name=null)
 {
  Event.current=new(){type=EventType.Repaint};GUI.Texts.Clear();GUI.Operations.Clear();gui.Draw();
  if(gui.Model.IsOpen&&!gui.FixedPage)Check(GUI.Texts.Count>=30,"whole main layout paints: "+string.Join(" | ",MelonLoader.MelonLogger.Lines.TakeLast(4)));
- Check(Labels(Ops()).All(o=>(int)o["size"]!>=10),"all text >=10");
+ Check(Labels(Ops()).All(o=>(int)o["size"]!>=10),"every painted font is at least 10 physical pixels");
  if(name!=null)File.WriteAllText(Path.Combine(args[0],name+".json"),JsonSerializer.Serialize(GUI.Operations));
 }
 void ClickMain(SettingsAction action)
@@ -80,14 +80,50 @@ foreach(bool native in new[]{false,true})
 {
  string id=$"{lang}-{screen.Item1}x{screen.Item2}-{(native?"native":"fallback")}";
  gui.Close();Screen.width=screen.Item1;Screen.height=screen.Item2;Canvas(native);Language(lang);gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;
- Input.mousePosition=new(0,0);Draw("main-"+id+"-default");
+ bool standard720p=screen==(1280,720);
+ Input.mousePosition=new(0,0);
+ float unscaledDefault=0;
+ if(standard720p)
+ {
+     // Independently measure the actual default state at 1x with forced standard spacing.
+     Screen.height=1080;Canvas(native);Draw();
+     unscaledDefault=UnifiedSettingsGui.LayoutHeight;
+     gui.Close();gui.Model.IsOpen=true;Screen.height=screen.Item2;Canvas(native);
+ }
+ Draw("main-"+id+"-default");
  var p=UnifiedSettingsGui.Panel();float scale=p.width/F6Width;
  float baseScale=native?CanvasFactor(Screen.height)/2f:Screen.height/1080f;
- float expected=Math.Min(Math.Clamp(baseScale,.8f,2),(Screen.width-20)/584f);
- Check(Math.Abs(scale-expected)<.0001,"expected native-relative or fallback scale "+id);
- Check(UnifiedSettingsGui.LayoutHeight*scale<=p.height+.15f,"default content fits without scroll "+id);
- Check(Raw(SettingsAction.DefaultOrientation).height>=26*scale-.15f&&Raw(SettingsAction.ModeSmart).height>=52*scale-.15f,
-    "base row and card minimum heights "+id);
+ float expected=Math.Min(Math.Clamp(baseScale,1f,2),(Screen.width-2*ScreenMargin)/F6Width);
+ Check(Math.Abs(scale-expected)<.0001,"expected native-relative or fallback scale with width exception "+id);
+ float visible=Screen.height-2*ScreenMargin;
+ bool compact=standard720p&&unscaledDefault>visible;
+ float rowHeight=compact?22:26,childHeight=compact?20:24,sectionGap=compact?10:15,
+       sectionBelow=compact?6:8,laneGap=compact?4:6;
+ float excess=Math.Max(0,UnifiedSettingsGui.LayoutHeight*scale-p.height);
+ if(standard720p)
+ {
+    Check(UnifiedSettingsGui.MainScale>=1f,"1280x720 never scales below 1x "+id);
+    Check(compact||excess<=.15f,"default fits whenever its 1x standard spacing fits "+id);
+    var standardExcess=Math.Max(0,unscaledDefault-visible);
+    Check(!compact||excess<standardExcess,"compact spacing helps without shrinking font size "+id);
+    Console.WriteLine(FormattableString.Invariant($"RC4_DEFAULT {id} scale={scale:0.000} spacing={(compact?"compact":"standard")} standard={unscaledDefault:0.00} content={UnifiedSettingsGui.LayoutHeight*scale:0.00} visible={visible:0.00} excess={excess:0.00}"));
+ }
+ else Check(excess<=.15f,"default content fits without scroll at unchanged or width-only resolutions "+id);
+ Check(Close(Raw(SettingsAction.DefaultOrientation).height,rowHeight*scale)&&Raw(SettingsAction.ModeSmart).height>=52*scale-.15f,
+    "selected row height and unchanged card minimum "+id);
+ Check(Close(Raw(SettingsAction.MenuTop).height,childHeight*scale),"child row height matches selected spacing "+id);
+ float Bottom(Rect r)=>r.y+r.height;
+ void CheckSpacing()
+ {
+    Check(Close(Raw(SettingsAction.ModeSmart).y-Bottom(View("sort-tab")),sectionBelow*scale)&&
+          Close(View("paths").y-Bottom(View("insert-tab")),sectionBelow*scale)&&
+          Close(View("open-label").y-Bottom(View("window-tab")),sectionBelow*scale),"tab-to-first-row spacing "+id);
+    Check(Close(View("insert-tab").y-Math.Max(Bottom(Raw(SettingsAction.MenuTop)),Bottom(View(SettingsAction.MenuTop+"-hint"))),sectionGap*scale)&&
+          Close(View("window-tab").y-Math.Max(Bottom(Raw(SettingsAction.FixedPlacement)),Bottom(View(SettingsAction.FixedPlacement+"-hint"))),sectionGap*scale),
+         "group spacing is applied after measured descriptions "+id);
+    Check(Close(View("path-icon-label").y-Bottom(View("path-open-label")),laneGap*scale),"path lane gap "+id);
+ }
+ CheckSpacing();
  Check(childActions.All(a=>Raw(a).width==0&&Hit(a).width==0),"parents off: children have no paint or hit bounds "+id);
  Check(View("arrange-key").width>0&&!gui.Model.Arrange.Bound,"master row still shows the actual unbound key "+id);
  Check(Raw(SettingsAction.TopClose).y<Raw(SettingsAction.ModeSmart).y,"header close above body "+id);
@@ -134,7 +170,7 @@ foreach(bool native in new[]{false,true})
  Check((bool?)headerLabel["bold"]==false&&(int)headerLabel["size"]! == F6FontPixels(26,scale),"normal 26px title at reference scale "+id);
  Typeface("sort-tab",17,false);Typeface("smart-name",14,true);Typeface("menu-heading",13,true);
  Typeface(SettingsAction.DefaultOrientation+"-caption",14,true);
- Check(View("path-icon-label").y-View("path-open-label").y>= (F6PathRow+6)*scale-.15f,"path lanes have the requested gap "+id);
+ Check(View("path-open-label").height>=F6PathRow*scale-.15f,"path lanes still measure wrapped text "+id);
  Check(Close(View("paths").x-p.x,22*scale),"22px scaled inner inset "+id);
  CheckLabels("default");CheckPath(false,false,false,false,false);
  var before=Snapshot();int saves=Saves();
@@ -155,7 +191,9 @@ foreach(bool native in new[]{false,true})
  if(Screen.height>=1080)
     Check(UnifiedSettingsGui.LayoutHeight*scale<=UnifiedSettingsGui.Panel().height+.15f,"all-enabled visible without scroll "+id);
  Typeface(SettingsAction.AutoInsertHidden+"-caption",13,true);
- Check(Raw(SettingsAction.AutoInsertHidden).height>=24*scale-.15f,"24px child-row minimum "+id);
+ Check(Close(Raw(SettingsAction.AutoInsertHidden).height,childHeight*scale)&&
+       Close(Raw(SettingsAction.DefaultOrientation).height,rowHeight*scale),"saved settings do not switch the default-driven spacing "+id);
+ CheckSpacing();
  Check(childActions.All(a=>Raw(a).width>0),"parents on: children present "+id);
  Check(Raw(SettingsAction.ArrangeClear).width==0&&Raw(SettingsAction.UndoClear).width==0,"clear is only shown while rebinding "+id);
  ClickMain(SettingsAction.ArrangeModify);
@@ -207,7 +245,28 @@ foreach(bool native in new[]{false,true})
  Check(!gui.Model.IsOpen&&Snapshot()==before&&Saves()==saves,"title close is the existing close action "+id);
 }
 
-// The title may borrow the game's loaded source font, or keep its bold fallback.
+// Exercise the low-height threshold on both sides without mutating any settings.
+gui.Close();Language("ru");Screen.width=1280;Screen.height=1080;Canvas(false);
+gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;Draw();
+int threshold=(int)Math.Ceiling(UnifiedSettingsGui.LayoutHeight+2*ScreenMargin);
+var thresholdProfile=Snapshot();int thresholdSaves=Saves();
+Screen.height=threshold;Canvas(false);Draw();
+Check(Close(Raw(SettingsAction.DefaultOrientation).height,26),"exact default-height fit keeps standard spacing");
+Screen.height=threshold-1;Canvas(false);Draw();
+Check(Close(Raw(SettingsAction.DefaultOrientation).height,22),"one pixel below exact default-height fit enables compact spacing");
+Check(Snapshot()==thresholdProfile&&Saves()==thresholdSaves,"height-driven spacing never writes settings");
+
+foreach(var (w,h,applied) in new[]{(604,720,1f),(603,720,1f),(487,720,1f),(800,1440,1.335f),(799,1440,1.335f),
+                                   (1188,2160,2f),(1187,2160,2f),(3840,2160,2f)})
+{
+ Screen.width=w;Screen.height=h;Canvas(true);Draw();
+ float want=Math.Min(F6Width*applied,w-2*ScreenMargin);
+ Check(Close(UnifiedSettingsGui.Panel().width,want),"width safeguard remains independent of height "+w+"x"+h);
+}
+Check(F6FontPixels(12,.6f)==10&&FontSize(SettingsTextRole.Auxiliary,.6f,false)==10,
+      "small effects of the width limit still observe the 10px font floor");
+
+// The title may borrow the game's loaded source font, or keep its regular fallback.
 Screen.width=1920;Screen.height=1080;Language("zh-Hans");gui.Model.IsOpen=true;
 var baseFace=new Font();GUI.skin.label.font=baseFace;FontLoader.Instance=null;Draw();
 var face=(GUIStyle)Field("_mainTitle")!;
@@ -265,4 +324,4 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})
  ClickMain(SettingsAction.ReplayReleaseNotice);Check(!gui.Model.IsOpen,"existing replay is clickable in window group "+lang);
 }
 GUIStyle.MeasureStyledText=null;mod.OnDisable();
-Console.WriteLine($"SETTINGS_VISUAL_RC3 PASS checks={checks}/{checks} languages=3 defaultViewports=1280x720,1920x1080,2560x1440,3840x2160 scaleBranches=2 paths=two-noninteractive scopeFold=True missingHits=0 nativeFontFallback=True exit=0");
+Console.WriteLine($"SETTINGS_VISUAL_RC4 PASS checks={checks}/{checks} languages=3 defaultViewports=1280x720,1920x1080,2560x1440,3840x2160 scaleBranches=2 spacingThreshold=True minFontPixels=10 paths=two-noninteractive scopeFold=True missingHits=0 nativeFontFallback=True exit=0");
