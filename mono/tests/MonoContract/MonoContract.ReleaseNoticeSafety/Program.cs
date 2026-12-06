@@ -86,25 +86,24 @@ Input.Frame();Input.MouseUp=true;ReleaseNotice.Update(SmartInsertFeedback.Now);
 Check(ReleaseNotice.BlocksPointer&&Marked()&&Draw()=="","close release prevents click-through and never replays");
 Reset();ModHelper.BeforeWrite=(path,_)=>{if(path==ReleaseNotice.MarkerFile)throw new IOException("probe");};
 Check(Draw().Contains("跨页归类")&&!Marked(),"marker failure is not a premature dismissal");Input.Frame();ReleaseNotice.Update(ReleaseNoticeNow()+6);Check(!Marked(),"failed marker remains unread");ModHelper.BeforeWrite=null;
-foreach(var (locale,label,hint,heading) in new[]{
-    ("zh-Hans","有新功能时显示提示","每条只显示一次","新实验功能：跨页归类（默认关闭）"),
-    ("en","Show new-feature notices","Each appears only once","New experiment: Sort across tabs"),
-    ("ru","Подсказки о новых возможностях","Каждая — только один раз","Новая функция: распределение между вкладками")})
+foreach(var (locale,label,heading) in new[]{
+    ("zh-Hans","有新功能时","新实验功能：跨页归类（默认关闭）"),
+    ("en","New features","New experiment: Sort across tabs"),
+    ("ru","О новом","Новая функция: распределение между вкладками")})
 foreach(var screen in new[]{(1920,1080),(1280,720),(800,600),(480,360)})
 {
     Reset();Screen.width=screen.Item1;Screen.height=screen.Item2;LocHelper.Code=locale;GameLanguage.Refresh();
     SettingsRuntime.Gui.Model.IsOpen=true;GUI.Texts.Clear();GUI.Operations.Clear();SettingsRuntime.Gui.Draw();
-    Check(GUI.Texts.Contains(label)&&GUI.Texts.Contains(hint),"localized settings label and gray help "+locale);
+    Check(GUI.Texts.Contains(label),"localized notification caption "+locale);
     var row=UnifiedSettingsGui.Bounds(SettingsAction.ReleaseNotices);
     var ordinary=UnifiedSettingsGui.Bounds(SettingsAction.Notifications);
     var orientation=UnifiedSettingsGui.Bounds(SettingsAction.DefaultOrientation);
-    Check(orientation.y+orientation.height<ordinary.y&&ordinary.y+ordinary.height<row.y,"independent checkbox in prompts group");
+    Check(orientation.y+orientation.height<row.y&&ordinary.y==row.y&&ordinary.x+ordinary.width<=row.x,"independent checkboxes on the compact prompt row");
     using var ops=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(GUI.Operations));
-    var op=ops.RootElement.EnumerateArray().Single(x=>x.GetProperty("kind").GetString()=="text"&&x.GetProperty("text").GetString()==hint);
+    var op=ops.RootElement.EnumerateArray().Single(x=>x.GetProperty("kind").GetString()=="text"&&x.GetProperty("text").GetString()==label);
     var r=op.GetProperty("r");
-    var style=new GUIStyle{fontSize=op.GetProperty("size").GetInt32(),wordWrap=true};
-    Check(style.CalcHeight(new GUIContent(hint),r.GetProperty("width").GetSingle())<=r.GetProperty("height").GetSingle()&&
-        r.GetProperty("y").GetSingle()>=row.y&&r.GetProperty("y").GetSingle()+r.GetProperty("height").GetSingle()<=row.y+row.height,"inline hint fits prompt row");
+    Check(r.GetProperty("x").GetSingle()>=row.x-.1f&&r.GetProperty("x").GetSingle()+r.GetProperty("width").GetSingle()<=row.x+row.width+.1f&&
+        r.GetProperty("y").GetSingle()==row.y,"localized caption stays inside its own hit area");
     SettingsRuntime.Gui.Close();Check(Draw().Contains(heading)&&SmartInsertStatusGui.LastBounds.width<=Screen.width-20&&SmartInsertStatusGui.LastBounds.height<=Screen.height-20,"localized notice fits viewport");
 }
 SmartInventoryArrange.InstanceOrderInfo Fruit(string id,string stable,int? score)
