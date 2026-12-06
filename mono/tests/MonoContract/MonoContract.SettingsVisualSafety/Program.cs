@@ -29,7 +29,7 @@ bool FillAt(Rect r,Color color)=>Ops().Any(o=>(string?)o["kind"]=="fill"&&Math.A
 foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(float targetScale in new[]{1f,.8f})
 {
  gui.Close();Input.mouseScrollDelta=new(0,0);scale=targetScale;Screen.width=scale==1?1920:476;Screen.height=scale==1?2000:1000;LocHelper.Code=lang;GameLanguage.Refresh();Time.frameCount++;
- GUIStyle.MeasureText=(text,size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var width)?width:size*.55f);
+ GUIStyle.MeasureText=(text,size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var width)?width:c>='\u2e80'?size:size*.55f);
  gui.Model.IsOpen=true;SettingsRuntime.SetBatch(true);SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetArrangeAfterInsert(true);PostInsertScopes.Reset();
  gui.Model.TrySet(SettingsBinding.Arrange,new(KeyCode.Z,false,false,false),out _);gui.Model.TrySet(SettingsBinding.Undo,new(KeyCode.Z,true,false,false),out _);
 
@@ -80,7 +80,7 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var (w,h) in new[]{(19
 {
  gui.Close();Screen.width=w;Screen.height=h;scale=w==476?.8f:1f;string tag=$"{lang}-{w}x{h}";
  LocHelper.Code=lang;GameLanguage.Refresh();Time.frameCount++;
- float GlyphWidth(string text,int size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var glyph)?glyph:size*.55f);
+ float GlyphWidth(string text,int size)=>text.Sum(c=>metrics[lang][size.ToString()].TryGetValue(c.ToString(),out var glyph)?glyph:c>='\u2e80'?size:size*.55f);
  GUIStyle.MeasureText=GlyphWidth;
  gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;Input.mousePosition=new(0,0);
  Draw("main-"+tag+"-default");var frame=UnifiedSettingsGui.Panel();
