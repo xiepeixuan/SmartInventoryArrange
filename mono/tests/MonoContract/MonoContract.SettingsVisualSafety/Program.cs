@@ -135,6 +135,8 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})foreach(var screen in new[]{(1
     Check(Close(help.y,row.y)||help.y>=row.y+row.height-.15f,"one inline or next-line description "+a+" "+id);
     Check(Labels(Ops()).Count(o=>Inside(OpRect(o),help))==1,"exactly one help line "+a+" "+id);
  }
+ var summary=View("ScopeSummary");var edit=Raw(SettingsAction.AfterScopeToggle);
+ Check(Close(edit.y,summary.y)&&Close(edit.x-summary.x-summary.width,F6InlineGap*scale),"edit is adjacent to the current scope summary "+id);
  Check(UnifiedSettingsGui.AfterScopeBounds("inventory").width==0,"scope starts folded "+id);
  before=Snapshot();saves=Saves();
  ClickMain(SettingsAction.AfterScopeToggle);
