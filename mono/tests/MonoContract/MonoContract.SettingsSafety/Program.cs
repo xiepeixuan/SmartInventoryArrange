@@ -36,7 +36,7 @@ Frame(gui,KeyCode.LeftControl,KeyCode.F6);Check(gui.Model.IsOpen,"exact modifier
 Frame(gui);GUI.Draws=0;gui.Draw();gui.Draw();Check(GUI.Draws>0&&!SettingsRuntime.ArrangeHotkeyEnabled,"draw never activates controls");
 Check(GUI.depth==0&&GUI.enabled,"GUI state restored");
 foreach(var lang in new[]{SystemLanguage.English,SystemLanguage.Chinese}){Application.systemLanguage=lang;GUI.Texts.Clear();gui.Draw();Check(GUI.Texts.Any(x=>x.Contains(lang==SystemLanguage.English?"Smart Inventory Arrange Settings":"智能仓库排列设置")),"localized title "+lang);}
-var box=UnifiedSettingsGui.Panel();Check(box.width==570&&box.height<=Math.Min(UnifiedSettingsGui.LayoutHeight,Screen.height-20)&&box.y>=10&&box.y+box.height<=Screen.height-10,"panel maximum and expanded-mode space");
+var box=UnifiedSettingsGui.Panel();Check(box.width==SettingsVisualStyle.F6Width&&box.height<=Math.Min(UnifiedSettingsGui.LayoutHeight,Screen.height-20)&&box.y>=10&&box.y+box.height<=Screen.height-10,"panel maximum and expanded-mode space");
 Screen.width=480;Screen.height=360;box=UnifiedSettingsGui.Panel();Check(box.width==460&&box.height<=340&&box.x==10&&box.y>=10&&box.y+box.height<=350,"small screen scaled panel");Screen.width=1280;Screen.height=720;
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Mouse(gui,SettingsAction.BatchEnabled,false,true,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"drag outside cancels click");
 Mouse(gui,SettingsAction.BatchEnabled,true,false);Screen.width=1281;Mouse(gui,SettingsAction.BatchEnabled,false,true);Check(!SettingsRuntime.ArrangeHotkeyEnabled,"resize cancels click");Screen.width=1280;
@@ -73,7 +73,7 @@ Frame(gui,KeyCode.F6);Check(!gui.Model.IsOpen,"TMP input blocks hotkey");EventSy
 Frame(gui,KeyCode.F6);Click(gui,SettingsAction.OpenModify);Frame(gui);Frame(gui,KeyCode.F8);Frame(gui);Frame(gui);
 Check(gui.Model.Open==new SettingsHotkey(KeyCode.F8)&&config.Saved["OpenSettingsHotkey"]=="F8","settings key rebound and persisted");
 gui.Close();Frame(gui,KeyCode.F6);Check(!gui.Model.IsOpen,"old key no longer opens");Frame(gui,KeyCode.F8);Check(gui.Model.IsOpen,"new key opens");
-Click(gui,SettingsAction.ArrangeClear);Check(!gui.Model.Arrange.Bound&&config.Saved["ArrangeOpenContainersHotkey"]=="None","clear binding saved");
+Click(gui,SettingsAction.ArrangeModify);Click(gui,SettingsAction.ArrangeClear);Check(!gui.Model.Arrange.Bound&&config.Saved["ArrangeOpenContainersHotkey"]=="None","clear binding saved");
 Frame(gui);Frame(gui);Click(gui,SettingsAction.OpenModify);Frame(gui);config.FailSave=true;Frame(gui,KeyCode.F7);config.FailSave=false;
 Check(gui.Model.Open==new SettingsHotkey(KeyCode.F7)&&MelonLogger.Lines.Any(x=>x.Contains("Settings save:")),"save failure retains session and logs failure");
 
@@ -163,7 +163,7 @@ var preview=args.Length>0?args[0]:".";Directory.CreateDirectory(preview);
 foreach(var locale in new[]{"zh-Hans","en"})foreach(var on in new[]{false,true})
 {
  LocHelper.Code=locale;GameLanguage.Reset();GameLanguage.Refresh();SettingsRuntime.SetBatch(on);GUI.Operations.Clear();GUI.Texts.Clear();gui.Draw();
- Check(GUI.Texts.Contains(locale=="en"?"Shortcuts and menu":"快捷键与菜单"),"localized group "+locale);
+ Check(GUI.Texts.Contains(locale=="en"?"Window and prompts":"窗口与提示"),"localized group "+locale);
  Check(!GUI.Texts.Any(x=>x.Contains("仅影响快捷键")||x.Contains("default off")||x.Contains("无目标")),"obsolete hints absent "+locale);
  File.WriteAllText(Path.Combine(preview,$"draw-{locale}-{on}.json"),System.Text.Json.JsonSerializer.Serialize(GUI.Operations));
 }

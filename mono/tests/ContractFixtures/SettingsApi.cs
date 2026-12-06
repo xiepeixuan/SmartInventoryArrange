@@ -7,6 +7,7 @@ return ItemLocalization?.Invoke(key,native)??native;
 }public static string GetCurrentLocaleCode(){Reads++;if(Fail)throw new InvalidOperationException("locale not ready");return Code;}}
 public interface IMod {void Init(ModManifest manifest);void OnEnable();void OnDisable();}
 public sealed class ModManifest {public string ID="smart_inventory_arrange",Name="Smart Inventory Arrange";}
+public sealed class FontLoader {public static FontLoader? Instance;public TMPro.TMP_FontAsset? simplifiedChineseFont,notoSans;}
 public sealed class LoadedMod {public ModManifest Manifest=new();public bool IsEnabled=true;public System.Reflection.Assembly? Assembly;public ulong WorkshopId;}
 public sealed class ModConfig
 {
@@ -122,6 +123,8 @@ namespace UnityEngine
     public static partial class GUIUtility {public static int keyboardControl,hotControl;public static string systemCopyBuffer="";}
     public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
     public enum TextAnchor {MiddleLeft,MiddleCenter,UpperLeft}
+    public enum FontStyle {Normal,Bold}
+    public sealed class Font:Object {public Func<char,bool>? Covers;public bool HasCharacter(char c)=>Covers?.Invoke(c)??true;}
     public enum TextureFormat {RGBA32}
     public enum HideFlags {HideAndDontSave}
     public readonly record struct Color(float r,float g,float b,float a) {public static Color white=>new(1,1,1,1);}
@@ -129,15 +132,15 @@ namespace UnityEngine
     public sealed class GUIStyleState {public Color textColor=Color.white;}
     public sealed class RectOffset {public int left,right,top,bottom;public RectOffset(int left,int right,int top,int bottom){this.left=left;this.right=right;this.top=top;this.bottom=bottom;}}
     public sealed partial class GUIStyle
-    {public TextAnchor alignment;public GUIStyleState normal=new(),focused=new();public int fontSize;public bool wordWrap,richText;public RectOffset? padding;public GUIStyle(){}public GUIStyle(GUIStyle s){}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
+    {public TextAnchor alignment;public FontStyle fontStyle;public Font? font;public GUIStyleState normal=new(),focused=new();public int fontSize;public bool wordWrap,richText;public RectOffset? padding;public GUIStyle(){}public GUIStyle(GUIStyle s){font=s.font;fontStyle=s.fontStyle;}public void Draw(Rect r,GUIContent c,bool hover,bool pressed,bool on,bool focus){GUI.Draws++;GUI.Texts.Add(c.Text);}}
     public sealed class GUISkin {public GUIStyle label=new(),button=new(),box=new(),toggle=new();}
     public static partial class GUI
-    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r=Global(r),color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture)});}public static void BeginGroup(Rect r){Groups.Push(r);}public static void EndGroup(){Groups.Pop();}private static readonly Stack<Rect> Groups=new();private static Rect Global(Rect r){foreach(var g in Groups)r=new(r.x+g.x,r.y+g.y,r.width,r.height);return r;}public static GUISkin skin=new();public static bool enabled=true,changed;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r=Global(r),text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter,top=style?.alignment==TextAnchor.UpperLeft,wrap=style?.wordWrap??false,rich=style?.richText??false});}}
+    {public static Color color=Color.white,contentColor=Color.white;public static List<object> Operations=new();public static void DrawTexture(Rect r,Texture2D texture){Draws++;Operations.Add(new {kind="fill",r=Global(r),color,circle=!ReferenceEquals(texture,Texture2D.whiteTexture),clip=Groups.Count>0?(Rect?)Groups.Peek():null});}public static void BeginGroup(Rect r){Groups.Push(r);}public static void EndGroup(){Groups.Pop();}private static readonly Stack<Rect> Groups=new();private static Rect Global(Rect r){foreach(var g in Groups)r=new(r.x+g.x,r.y+g.y,r.width,r.height);return r;}public static GUISkin skin=new();public static bool enabled=true,changed;public static int depth,Draws;public static Matrix4x4 matrix;public static List<string> Texts=new();public static void Box(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);}public static void Label(Rect r,string s,GUIStyle? style){Draws++;Texts.Add(s);Operations.Add(new {kind="text",r=Global(r),text=s,size=style?.fontSize??14,color=style?.normal.textColor??Color.white,center=style?.alignment==TextAnchor.MiddleCenter,top=style?.alignment==TextAnchor.UpperLeft,wrap=style?.wordWrap??false,rich=style?.richText??false,bold=style?.fontStyle==FontStyle.Bold,clip=Groups.Count>0?(Rect?)Groups.Peek():null});}}
     public enum EventType {Repaint,Layout,MouseDown,MouseUp,KeyDown,ExecuteCommand,Used}
     public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;public KeyCode keyCode;public Vector2 mousePosition;public void Use()=>type=EventType.Used;}
 }
 namespace UnityEngine.UI {public sealed class InputField {public bool isFocused;}}
-namespace TMPro {public sealed class TMP_InputField {public bool isFocused;}}
+namespace TMPro {public sealed class TMP_FontAsset:UnityEngine.Object {public UnityEngine.Font? sourceFontFile;} public sealed class TMP_InputField {public bool isFocused;}}
 namespace UnityEngine.EventSystems {
  public sealed class PointerEventData {public PointerEventData(EventSystem e){}public UnityEngine.Vector2 position;}
  public struct RaycastResult {public UnityEngine.GameObject gameObject;}

@@ -33,11 +33,11 @@ foreach(string locale in new[]{"zh-Hans","en","ru"})
   if(UnifiedSettingsGui.AfterScopeBounds("inventory").width>0)
   {ClickRect(UnifiedSettingsGui.Bounds(SettingsAction.AfterScopeToggle));Draw();}
   Check(PostInsertScopes.Definitions.All(d=>UnifiedSettingsGui.AfterScopeBounds(d.Key).width==0),"no tag hits before expanding "+locale);
-  string summary=GUI.Texts.Single(t=>t.StartsWith(locale=="zh-Hans"?"整理范围：":locale=="en"?"Arrange in: ":"Зоны сортировки: "));
+  string summary=GUI.Texts.Single(t=>t.StartsWith(locale=="zh-Hans"?"整理范围 ":locale=="en"?"Arrange in: ":"Зоны сортировки: "));
   int n=PostInsertScopes.Definitions.Count(d=>PostInsertScopes.Enabled(d.Key));
   Check(summary.Contains(n.ToString(System.Globalization.CultureInfo.InvariantCulture)),"summary matches enabled scope count "+locale);
   var excluded=PostInsertScopes.Definitions.Where(d=>!PostInsertScopes.Enabled(d.Key)).ToArray();
-  var (from,separator,delimiter,tail)=locale=="zh-Hans"?("（","等 ","、","除外）"):
+  var (from,separator,delimiter,tail)=locale=="zh-Hans"?("，","等 ","、","除外"):
     locale=="en"?(" (except ","; ",", ",")"):(" (кроме: "," и др.",", ",")");
   if(excluded.Length>0)
   {

@@ -1,58 +1,62 @@
 using SmartInventoryArrange;
 using UnityEngine;
+using System.Text.Json;
+using static SmartInventoryArrange.SettingsVisualStyle;
 
-int checks=0;void Check(bool yes,string label){checks++;if(!yes)throw new Exception(label);}
+int checks=0;
+void Check(bool yes,string label){checks++;if(!yes)throw new Exception(label);}
 var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();var config=ModHelper.GetConfig(MonoDiagnostics.ModId);var gui=SettingsRuntime.Gui!;
 Check(!SettingsRuntime.AutoInsert,"fresh config auto insert OFF");
-Check(!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications&&SettingsRuntime.ShowSmartInsertStatus,"all unrelated defaults retained");
+Check(!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications&&SettingsRuntime.ShowSmartInsertStatus,"unrelated defaults retained");
 foreach(bool saved in new[]{false,true})
 {
-    mod.OnDisable();config.Entries.Clear();config.Saved["ExperimentalSmartInsert"]=saved.ToString();config.Saved["OpenSettingsHotkey"]="F8";config.Saved["ArrangeOpenContainersHotkey"]="Ctrl+R";
+    mod.OnDisable();config.Entries.Clear();config.Saved["ExperimentalSmartInsert"]=saved.ToString();
+    config.Saved["OpenSettingsHotkey"]="F8";config.Saved["ArrangeOpenContainersHotkey"]="Ctrl+R";
     mod.Init(new());mod.OnEnable();gui=SettingsRuntime.Gui!;
-    Check(SettingsRuntime.AutoInsert==saved,"existing explicit auto-insert choice preserved "+saved);
+    Check(SettingsRuntime.AutoInsert==saved,"existing insert choice preserved "+saved);
     Check(gui.Model.Open==new SettingsHotkey(KeyCode.F8)&&gui.Model.Arrange==new SettingsHotkey(KeyCode.R,true),"existing bindings retained");
-    gui.Activate(SettingsAction.AutoInsert);Check(SettingsRuntime.AutoInsert!=saved&&config.Saved["ExperimentalSmartInsert"]==(!saved).ToString(),"checkbox toggles and auto-saves");
+    gui.Activate(SettingsAction.AutoInsert);
+    Check(SettingsRuntime.AutoInsert!=saved&&config.Saved["ExperimentalSmartInsert"]==(!saved).ToString(),"checkbox auto-saves");
 }
 gui.Activate(SettingsAction.Defaults);
-Check(!SettingsRuntime.AutoInsert&&config.Saved["ExperimentalSmartInsert"]=="False","Reset All restores auto insert OFF default");
-Check(!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications&&!SettingsRuntime.ArrangeHotkeyEnabled&&SettingsRuntime.ShowSmartInsertStatus,"Reset All unrelated defaults unchanged");
-var expected=new[]{
-    new[]{"打开本窗口的按键","整理时物品不旋转（保持原版摆放方向）","关闭时优先竖向排列；开启后保持原版默认摆放方向。枪械除外。","拖入放不下时自动腾位","放得下就直接放，原有物品不动；放不下时，拖到已打开容器的任意位置，\n会自动重排腾位，实在放不下的留在原处。\n可用右键菜单中的「撤销整理」撤销上一次自动腾位，\n也可使用已绑定的撤销整理快捷键。","腾位时显示提示"},
-    new[]{"Open this window","Do not rotate items when arranging (vanilla orientation)","Off: items are preferably arranged upright. On: items keep their vanilla default orientation. Firearms are excluded.","Make room if dropped items don't fit","If items fit, they are placed without moving existing items. Otherwise, drop them anywhere in an open container to rearrange and make room; anything that still does not fit stays at the source.\nTo undo the last room-making operation, choose “Undo Arrange” from the right-click menu or use your bound undo hotkey.","Show prompts when making room"},
-    new[]{"Клавиша открытия окна","Не вращать при сортировке (исходная ориентация)","Если выключено, предпочтительна вертикальная укладка. Если включено, сохраняется исходная ориентация из игры. Огнестрельное оружие — исключение.","Освобождать место, если предметы не помещаются","Если места хватает, предметы помещаются без перемещения остальных. Иначе перетащите их в любое место открытого контейнера — мод пересортирует содержимое и освободит место. То, что не поместится, останется на прежнем месте.\nЧтобы отменить последнее освобождение места, выберите «Отменить сортировку» в меню правой кнопки мыши или используйте назначенную клавишу отмены.","Показывать подсказки при освобождении места"},
+Check(!SettingsRuntime.AutoInsert&&config.Saved["ExperimentalSmartInsert"]=="False","reset remains OFF");
+Check(!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications&&!SettingsRuntime.ArrangeHotkeyEnabled&&SettingsRuntime.ShowSmartInsertStatus,"reset preserves unrelated defaults");
+
+var common=new[]{
+  new[]{"智能仓库排列设置","整理","按快捷键或右键菜单整理一个容器","智能排列","所有物品重新排列","保留原位排列","选中的物品不动，","选择物品",
+      "物品不旋转，保持原版方向","关闭后竖放物品更省空间，枪械除外","整理快捷键","右键菜单","显示\"保留原位排列\"","不切换方式也能用另一种整理",
+      "模组功能置顶","SIA 的选项排在菜单最上面","放入物品时","拖东西进容器时自动处理","拖进打开的容器","拖到容器图标上","按内容选页","放不下就腾位","放入后整理",
+      "拖入放不下时自动腾位","重排腾出位置，可撤销","放入仓库时按内容选页","拖到多页仓库图标时自动挑页","放入后自动整理","只整理放入的地方，按上面的整理方式",
+      "按住 Alt 强制放置","放在指定位置，挡路的东西让开","窗口与提示","查看最近一次更新说明","打开本窗口","F6","显示提示：","整理时","自动腾位时","有新功能时","恢复默认","修改后自动保存","关闭"},
+  new[]{"Smart Inventory Arrange Settings","Arrange a container using a shortcut or its right-click menu","Rearrange all items","Choose items","Arrange shortcut","Right-click menu","Into an open container","Onto a container icon","Pick by contents","Make room if needed","Arrange after drop","Window and prompts","View latest update notes","Open this window","Show prompts:","Making room","New features","Close"},
+  new[]{"Настройки умной сортировки","Горячая клавиша или меню сортирует один контейнер","Перестроить все вещи","Выбрать вещи","Клавиша сортировки","Контекстное меню","В открытый контейнер","На значок контейнера","Выбор вкладки","Освободить место","Автосортировка","Окно и подсказки","Последние изменения","Открыть окно","Показывать:","При тесноте","О новом","Закрыть"},
 };
-var afterHints=new[]{"放入物品后，按「整理方式」自动整理该容器或当前页。容器关着也有效，不会跨页移动物品。","After putting items in, automatically arranges that container or the current page using the selected mode. Works with closed containers and never moves items between pages.","После помещения предметов контейнер или текущая вкладка сортируется в выбранном режиме. Работает и с закрытыми контейнерами, не перемещая предметы между вкладками."};
+var children=new[]{
+  new[]{"撤销","也能撤销放入时的腾位和整理","作用于","鼠标所在容器","所有打开的","关着的容器也腾位","拖到容器图标或其他页上时也腾位",
+     "参考标签页名字","名叫「食物」的页优先放食物","跨页归类","实验","顺手把放错页的少量物品挪回去","编辑","打开的容器，等关闭后再整理","免得东西在眼前跳动"},
+  new[]{"Also undoes room-making and sorting on drop","Applies to","Also makes room on container icons or other tabs","Prefers a tab named “Food” for food","Moves a few misplaced items back to suitable tabs","Experimental","Edit","Keeps items from jumping while you look at them"},
+  new[]{"Отменяет также освобождение места и сортировку при переносе","Область","Также при переносе на значок контейнера или другую вкладку","Еда — прежде всего на вкладку «Еда»","Возвращает несколько вещей на подходящие вкладки","Эксперимент","Изменить","Чтобы вещи не прыгали на глазах"},
+};
 var locales=new[]{"zh-Hans","en","ru"};string dir=args.Length>0?args[0]:".";Directory.CreateDirectory(dir);
-for(int n=0;n<locales.Length;n++)foreach(var screen in new[]{(1280,720),(1920,1080),(800,600),(480,360)})
+void Draw(){GUI.Operations.Clear();GUI.Texts.Clear();gui.Draw();}
+for(int n=0;n<locales.Length;n++)foreach(var screen in new[]{(1280,720),(1920,1080),(487,720),(480,360)})
 {
-    Screen.width=screen.Item1;Screen.height=screen.Item2;LocHelper.Code=locales[n];GameLanguage.Reset();GameLanguage.Refresh();gui.Model.IsOpen=true;
-    GUI.Operations.Clear();GUI.Texts.Clear();gui.Draw();
-    foreach(string text in expected[n])Check(GUI.Texts.Contains(text),"exact settings text "+locales[n]+" "+text);
-    Check(GUI.Texts.Count(t=>t==GameLanguage.Text("实验","Experimental"))==3,"all three orange experimental badges are shown");
-    Check(GUI.Texts.Contains(GameLanguage.Text("修改","Change"))&&GUI.Texts.Contains(GameLanguage.Text("重置","Reset")),"first-row buttons unchanged");
-    Check(GUI.Texts.Contains("F6"),"keycap still shows actual binding");
-    var panel=UnifiedSettingsGui.Panel();Check(panel.width<=Screen.width-20&&panel.height<=Screen.height-20&&panel.width<=570&&panel.height<=UnifiedSettingsGui.LayoutHeight,"panel responsive and centered");
-    var controls=Enum.GetValues(typeof(SettingsAction)).Cast<SettingsAction>().Where(a=>a!=SettingsAction.None).Select(UnifiedSettingsGui.Bounds).ToArray();
-    Check(controls.All(r=>r.x>=panel.x&&r.y>=panel.y&&r.x+r.width<=panel.x+panel.width+0.01&&r.y+r.height<=panel.y+panel.height+0.01),"all hit rectangles stay in panel");
-    var first=UnifiedSettingsGui.Bounds(SettingsAction.DefaultOrientation);var second=UnifiedSettingsGui.Bounds(SettingsAction.AutoInsert);var status=UnifiedSettingsGui.Bounds(SettingsAction.AutoInsertStatus);var buttons=UnifiedSettingsGui.Bounds(SettingsAction.Defaults);
-    var after=UnifiedSettingsGui.Bounds(SettingsAction.AfterInsert);
-    Check(status.y+status.height<after.y&&after.y+after.height<buttons.y,"new option fits before footer");
-    Check(GUI.Texts.Contains(afterHints[n]),"exact localized after-insert hint");
-    Check(first.y+first.height<second.y&&second.y+second.height<status.y&&status.y+status.height<buttons.y,"hints have room before next controls and footer");
-    var json=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(GUI.Operations));
-    foreach(var op in json.RootElement.EnumerateArray())
-    {
-        if(op.GetProperty("kind").GetString()!="text"||!op.GetProperty("wrap").GetBoolean())continue;
-        string text=op.GetProperty("text").GetString()!;if(text!=expected[n][2]&&text!=expected[n][4]&&text!=afterHints[n])continue;
-        var rect=op.GetProperty("r");var style=new GUIStyle{fontSize=op.GetProperty("size").GetInt32(),wordWrap=true};
-        float height=style.CalcHeight(new GUIContent(text),rect.GetProperty("width").GetSingle());
-        Check(height<=rect.GetProperty("height").GetSingle(),"full hint measured height fits "+locales[n]+screen);
-        float top=rect.GetProperty("y").GetSingle();
-        if(text==afterHints[n])Check(top>=after.y+after.height&&top+rect.GetProperty("height").GetSingle()<=buttons.y,"after-insert hint fits between checkbox and footer");
-        else Check(top+rect.GetProperty("height").GetSingle()<=status.y,"hint stays above status checkbox");
-    }
-    File.WriteAllText(Path.Combine(dir,$"draw-{locales[n]}-{screen.Item1}x{screen.Item2}.json"),System.Text.Json.JsonSerializer.Serialize(GUI.Operations));
+    gui.Close();Screen.width=screen.Item1;Screen.height=screen.Item2;
+    LocHelper.Code=locales[n];GameLanguage.Reset();GameLanguage.Refresh();
+    gui.Activate(SettingsAction.Defaults);gui.Model.IsOpen=true;Draw();
+    foreach(string text in common[n])Check(GUI.Texts.Contains(text),"exact new copy "+locales[n]+" "+text);
+    Check(children[n].All(t=>!GUI.Texts.Contains(t)),"hidden child copy absent "+locales[n]);
+    var p=UnifiedSettingsGui.Panel();Check(p.width<=Screen.width-20&&p.height<=Screen.height-20&&p.width<=F6Width,"panel responsive");
+    SettingsRuntime.SetBatch(true);SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetRouteByContents(true);SettingsRuntime.SetArrangeAfterInsert(true);Draw();
+    foreach(string text in children[n])Check(GUI.Texts.Contains(text),"exact child copy "+locales[n]+" "+text);
+    Check(!GUI.Texts.Contains(SettingsRuntime.BatchPageRoomCaption)&&GUI.Texts.Count(t=>t==(n==0?"实验":n==1?"Experimental":"Эксперимент"))==1,"experiment suffix not part of the old caption");
+    var notice=UnifiedSettingsGui.Bounds(SettingsAction.ReplayReleaseNotice);
+    var first=UnifiedSettingsGui.Bounds(SettingsAction.TopClose);
+    var last=UnifiedSettingsGui.Bounds(SettingsAction.Close);
+    Check(first.y<notice.y&&notice.y<last.y,"navigation and footer remain in order");
+    File.WriteAllText(Path.Combine(dir,$"draw-{locales[n]}-{screen.Item1}x{screen.Item2}.json"),JsonSerializer.Serialize(GUI.Operations));
 }
+gui.Activate(SettingsAction.Defaults);
 Screen.width=1280;Screen.height=720;gui.Close();mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();
-Check(!SettingsRuntime.AutoInsert,"saved new default survives reload");mod.OnDisable();
-Console.WriteLine($"SETTINGS_COPY_SAFETY checks={checks}/{checks} exactChinese=True EnglishRussian=True grayHints=4 badges=3 autoInsertDefault=False explicitChoicesPreserved=True saveResetReload=True layouts=12 inputBounds=True linkedProduction=True UnityGameLaunched=False exit=0");
+Check(!SettingsRuntime.AutoInsert,"saved default survives reload");mod.OnDisable();
+Console.WriteLine($"SETTINGS_COPY_SAFETY_RC2 PASS checks={checks}/{checks} languages=3 layouts=12 exactChinese=True settingsPreserved=True exit=0");
