@@ -35,7 +35,6 @@ internal sealed partial class UnifiedSettingsGui
         .Where(i=>_search.Length>0?(ItemNameResolver.SearchName(i)+" "+i.Id+" "+string.Join(" ",i.Types.Select(FixedRules.TypeName))).IndexOf(_search,StringComparison.CurrentCultureIgnoreCase)>=0:
             FixedRules.Overrides.ContainsKey(i.Id))
         .OrderBy(FixedRules.Name,StringComparer.CurrentCultureIgnoreCase).ThenBy(i=>i.Id,StringComparer.Ordinal).ToArray();
-    private static float MainScale=>Math.Max(MinimumScale,Panel().width/F6Width);
     private static Rect StartRulePanel()
     {
         var p=Panel();

@@ -18,6 +18,7 @@ internal sealed partial class UnifiedSettingsGui
     private int _consumedShortcutFrame=-1,_paintedFrame=-1;
     private bool _ownsLeftPress;
     private int _pressWidth,_pressHeight,_blockedPointerFrame=-1,_blockedCancelFrame=-1;
+    private float _pressScale;
     private string _status="";
     private string _arrangeStatus="";
     private bool _lastChinese=Chinese;
@@ -53,17 +54,17 @@ internal sealed partial class UnifiedSettingsGui
     }
     internal static Rect Panel()
     {
-        float w=Math.Max(1,Math.Min(F6Width,Screen.width-2*ScreenMargin)),s=w/F6Width;
+        float s=MainScale,w=F6Width*s;
         float h=Math.Max(1,Math.Min(LayoutHeight*s,Screen.height-2*ScreenMargin));
         float top=Math.Max(ScreenMargin,(Screen.height-h)/2f);
-        if(_panelTop.HasValue&&_panelWidth==Screen.width&&_panelHeight==Screen.height)
+        if(_panelTop.HasValue&&_panelWidth==Screen.width&&_panelHeight==Screen.height&&_panelScale==s)
             top=Math.Min(_panelTop.Value,Screen.height-ScreenMargin-h);
         return new((Screen.width-w)/2f,top,w,h);
     }
     private static Rect MainBodyPanel()
     {
         var p=Panel();float title=F6TitleHeight*MainScale;
-        return new(p.x,p.y+title,p.width,Math.Max(0,p.height-title-Border));
+        return new(p.x,p.y+title,p.width,Math.Max(0,p.height-title-F6Stroke*MainScale));
     }
     private static Rect Local(float x,float y,float w,float h)
     {
@@ -133,10 +134,10 @@ internal sealed partial class UnifiedSettingsGui
     {
         if(!Model.IsOpen){_pressed=SettingsAction.None;return false;}
         var hit=Hit(Mouse());
-        if(Input.GetMouseButtonDown(0)){_pressed=hit;_pressWidth=Screen.width;_pressHeight=Screen.height;}
+        if(Input.GetMouseButtonDown(0)){_pressed=hit;_pressWidth=Screen.width;_pressHeight=Screen.height;_pressScale=MainScale;}
         if(!Input.GetMouseButtonUp(0))return false;
         var action=_pressed;_pressed=SettingsAction.None;
-        if(action==SettingsAction.None||action!=hit||Screen.width!=_pressWidth||Screen.height!=_pressHeight)return false;
+        if(action==SettingsAction.None||action!=hit||Screen.width!=_pressWidth||Screen.height!=_pressHeight||MainScale!=_pressScale)return false;
         _blockedPointerFrame=Time.frameCount;
         GUIUtility.keyboardControl=0;Activate(action);return true;
     }
@@ -271,8 +272,8 @@ internal sealed partial class UnifiedSettingsGui
         _child=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft};
         _auxCenter=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
         _experiment=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
-        _mainTitle=new(GUI.skin.label){fontStyle=FontStyle.Bold,wordWrap=false,alignment=TextAnchor.MiddleLeft};
-        _mainSection=new(GUI.skin.label){fontStyle=FontStyle.Bold,wordWrap=false,alignment=TextAnchor.MiddleLeft};
+        _mainTitle=new(GUI.skin.label){fontStyle=FontStyle.Normal,wordWrap=false,alignment=TextAnchor.MiddleLeft};
+        _mainSection=new(GUI.skin.label){fontStyle=FontStyle.Normal,wordWrap=false,alignment=TextAnchor.MiddleLeft};
         _mainCloseLabel=new(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleCenter};
         foreach(var style in new[]{_label,_button,_heading,_hint,_title,_child,_auxCenter,_experiment,_mainTitle,_mainSection,_mainCloseLabel})style.padding=new RectOffset(0,0,0,0);
         _circle=new Texture2D(CircleTextureSize,CircleTextureSize,TextureFormat.RGBA32,false){hideFlags=HideFlags.HideAndDontSave};
@@ -329,10 +330,11 @@ internal sealed partial class UnifiedSettingsGui
             DrawMainPage();
             GUI.EndGroup();_drawingClip=false;
             DrawMainHeader();_paintedFrame=Time.frameCount;
-            if(ClampMainScroll(float.MaxValue)>0&&body.height>2*ScrollbarInset)
+            float scrollInset=ScrollbarInset*scale,scrollWidth=ScrollbarWidth*scale;
+            if(ClampMainScroll(float.MaxValue)>0&&body.height>2*scrollInset)
             {
-                var track=new Rect(body.x+body.width-ScrollbarInset-ScrollbarWidth,body.y+ScrollbarInset,ScrollbarWidth,body.height-2*ScrollbarInset);
-                ScrollVisual(track,LayoutHeight*scale-F6TitleHeight*scale-2*ScrollbarInset,_mainScroll*scale);
+                var track=new Rect(body.x+body.width-scrollInset-scrollWidth,body.y+scrollInset,scrollWidth,body.height-2*scrollInset);
+                ScrollVisual(track,(LayoutHeight-F6TitleHeight)*scale-2*scrollInset,_mainScroll*scale,scale);
             }
         }
         catch(Exception ex){MonoLog.Warning("Settings GUI: "+ex.Message);}

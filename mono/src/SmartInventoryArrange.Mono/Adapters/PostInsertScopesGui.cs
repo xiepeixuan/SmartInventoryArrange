@@ -10,6 +10,7 @@ internal sealed partial class UnifiedSettingsGui
     private static string _scopeSummary="";
     private string _afterScopePressed="";
     private int _afterScopePressWidth,_afterScopePressHeight;
+    private float _afterScopePressScale;
     internal static Rect AfterScopeBounds(string key)
     =>_afterScopeBounds.TryGetValue(key,out var r)?Local(r.x,r.y,r.width,r.height):default;
 
@@ -70,10 +71,10 @@ internal sealed partial class UnifiedSettingsGui
         var at=Mouse();
         string? hit=MainBodyPanel().Contains(at)?PostInsertScopes.Definitions.FirstOrDefault(d=>AfterScopeBounds(d.Key).Contains(at))?.Key:null;
         if(Input.GetMouseButtonDown(0))
-        {_afterScopePressed=hit??"";_afterScopePressWidth=Screen.width;_afterScopePressHeight=Screen.height;}
+        {_afterScopePressed=hit??"";_afterScopePressWidth=Screen.width;_afterScopePressHeight=Screen.height;_afterScopePressScale=MainScale;}
         if(!Input.GetMouseButtonUp(0))return false;
         string pressed=_afterScopePressed;_afterScopePressed="";
-        if(pressed.Length==0||pressed!=hit||Screen.width!=_afterScopePressWidth||Screen.height!=_afterScopePressHeight)return false;
+        if(pressed.Length==0||pressed!=hit||Screen.width!=_afterScopePressWidth||Screen.height!=_afterScopePressHeight||_afterScopePressScale!=MainScale)return false;
         _blockedPointerFrame=Time.frameCount;
         try{PostInsertScopes.Set(pressed,!PostInsertScopes.Enabled(pressed));Save();}
         catch(Exception ex){_status=T("保存失败；本次会话仍生效。","Save failed; session settings remain active.");MonoLog.Warning("Post-insert scope: "+ex.Message);}
