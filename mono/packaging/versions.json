@@ -1,0 +1,858 @@
+{
+  "schema": 1,
+  "records": [
+    {
+      "version": "3.17.12-mono.1",
+      "workshopManifest": "7838481675988018462",
+      "dllSha256": "4B452EFCD9F9A19B125622D78E1C0D2D710C27E814EB767F4AE9A3B1C368C33B",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.12-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.12-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.12-mono.1/published-state.json",
+        "release/workshop-publish-3.17.12-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.15-mono.1",
+      "workshopManifest": "5312548705268353433",
+      "dllSha256": "F8482D70C8A8D13E64C6C668F3382FAF094CDA15ABAA4BD33BEE3AA2CA75FCA3",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.15-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.15-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.15-mono.1/published-state.json",
+        "release/workshop-publish-3.17.15-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.16-mono.1",
+      "workshopManifest": "4573781224659542606",
+      "dllSha256": "EF295C8A88E5D315705E6385D83D9A3BB26A02EC5229EFCB9E99CE2A14A49FB4",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.16-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.16-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.16-mono.1/published-state.json",
+        "release/workshop-publish-3.17.16-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.18-mono.1",
+      "workshopManifest": "8545704400469103425",
+      "dllSha256": "B66131DF5973282E1B28BF159BBD917DE47B70585F930D7C025F7FBADCC485BE",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.18-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.18-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.18-mono.1/published-state.json",
+        "release/workshop-publish-3.17.18-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.19-mono.1",
+      "workshopManifest": "677129348036530669",
+      "dllSha256": "2B7C0632B9F397FD1945F60B13CF8F7EE019F69C2E71180C14ADAB8B698E6B24",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.19-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.19-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.19-mono.1/published-state.json",
+        "release/workshop-publish-3.17.19-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.20-mono.1",
+      "workshopManifest": "3272172068549037885",
+      "dllSha256": "B24F037AE6DA79A7F4D6E2E02F4CF972077DC9AED0B5B5E63C5D113A69D966A4",
+      "zipSha256": "1B2CDEFE4733651FCD11F775247B8E7E8854CCB0043CD330285D0E8C9D6F11EB",
+      "commit": null,
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.20-mono.1.zip",
+        "release/workshop-publish-3.17.20-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.20-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.20-mono.1/published-state.json",
+        "release/workshop-publish-3.17.20-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.21-mono.1",
+      "workshopManifest": "4383415821988709233",
+      "dllSha256": "5F33B1C96C16DCC6970FE950170D8F53825C21ABD4B857A91BD510F37202B6B7",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.21-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.21-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.21-mono.1/published-state.json",
+        "release/workshop-publish-3.17.21-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.22-mono.1",
+      "workshopManifest": "4383415821988709233",
+      "dllSha256": "556EA20DC518B27BB8115973DEB0D443CB69653896CC99086786D7A8F4A8C75F",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.22-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.22-mono.1/published-state.json",
+        "release/workshop-publish-3.17.22-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.23-mono.1",
+      "workshopManifest": "5435863933343623683",
+      "dllSha256": "F51631DF90EC6632722A1B421FAFF6759B2ADAF289AB411092B70EA0BEF953EB",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.23-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.23-mono.1/published-state.json",
+        "release/workshop-publish-3.17.23-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.24-mono.1",
+      "workshopManifest": "8818982500226112239",
+      "dllSha256": "812CE3CF8EAF98F6F5E02671AD443BBADBF8412BFAAAA2995BA2869CC37D531D",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.24-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.24-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.24-mono.1/published-state.json",
+        "release/workshop-publish-3.17.24-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.25-mono.1",
+      "workshopManifest": "1633461825397495689",
+      "dllSha256": "D1F5F1DAFD9503BB3C738E947AE25F35EC277AF8C0AF74C194C3C6AE88EA5355",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.25-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.25-mono.1/published-state.json",
+        "release/workshop-publish-3.17.25-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.26-mono.1",
+      "workshopManifest": "8806470310040481407",
+      "dllSha256": "093A8B66F0E7D77382DFC609219D3C620B21D2951410576A488042C73DF08F80",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.26-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.26-mono.1/published-state.json",
+        "release/workshop-publish-3.17.26-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.27-mono.1",
+      "workshopManifest": "222778737017148860",
+      "dllSha256": "B7C958527A9371DCDF24A97C1892417B54D975E73001579DEDCE2AA1E79EEBC9",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.27-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.27-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.27-mono.1/published-state.json",
+        "release/workshop-publish-3.17.27-mono.1/remote-final.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.29-mono.1",
+      "workshopManifest": "389617724285416180",
+      "dllSha256": "80FF64BC2CBD63FD6C40C771A94908BB6533D523DAA57A3A48A8FCECBA39FA48",
+      "zipSha256": "5FD52CF35634084D927ADDD626785AD41524D518C9F0D95C315EE8E22F7827CC",
+      "commit": null,
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.29-mono.1.zip",
+        "release/workshop-publish-3.17.29-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.29-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.29-mono.1/published-state.json",
+        "release/workshop-publish-3.17.29-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.30-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.30-mono.1",
+      "workshopManifest": "6163706319155249980",
+      "dllSha256": "F419ACDFDB730679B97055F3F10C14F6D24DD89403E61839CEF74B7D02B9F2C2",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.30-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.30-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.30-mono.1/published-state.json",
+        "release/workshop-publish-3.17.30-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.31-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.31-mono.1",
+      "workshopManifest": "4229914269887597492",
+      "dllSha256": "E800DC10874B93F92AD001C84A2B24C73E6A7AA9C57CB386286F9A2CA2660754",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.31-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.31-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.31-mono.1/published-state.json",
+        "release/workshop-publish-3.17.31-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.32-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.32-mono.1",
+      "workshopManifest": "6575741795683332551",
+      "dllSha256": "3E3686B1F07BCCB4691AD78AC6D553574C8A1910C8C66FCF8C75D37C5A612AFA",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.32-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.32-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.32-mono.1/published-state.json",
+        "release/workshop-publish-3.17.32-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.33-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.33-mono.1",
+      "workshopManifest": "5680844386711573428",
+      "dllSha256": "A76DAE67626B38D5613F1F49B8F7795EE09BFE1A4E0F71C5F32BD9F64E288ED4",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.33-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.33-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.33-mono.1/published-state.json",
+        "release/workshop-publish-3.17.33-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.41-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.41-mono.1",
+      "workshopManifest": "3328722726637128437",
+      "dllSha256": "34F7ED23DC7A7BF931FD46440C786D0B34442D7835D8C379A7EBD441233F5C48",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.41-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.41-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.41-mono.1/published-state.json",
+        "release/workshop-publish-3.17.41-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.42-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.42-mono.1",
+      "workshopManifest": "4404027790616112875",
+      "dllSha256": "E923C56FF0BA5078F55E32BDE33D84F119012E1E2C9A6B1F323AAC915E1321AC",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.42-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.42-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.42-mono.1/published-state.json",
+        "release/workshop-publish-3.17.42-mono.1/remote-final.json",
+        "release/workshop-publish-3.17.46-mono.1/before-CURRENT_WORKSHOP.json",
+        "release/workshop-publish-3.17.47-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.46-mono.1",
+      "workshopManifest": "2470853399789946458",
+      "dllSha256": "8CB72CDF46D81D0160312E62F31A858D73BE120D87C099DE08DC871C85B549ED",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.46-mono.1/remote-final.json",
+        "release/workshop-publish-3.17.46-mono.1/content/manifest.xml"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.47-mono.1",
+      "workshopManifest": "2236313410135502055",
+      "dllSha256": "9FA7244BA20DE549FEB74731875D31C17E14F06E2024EAE36D9FD1BB3E34DC33",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-module-series/VERIFICATION.txt",
+        "release/workshop-publish-module-series/content/manifest.xml",
+        "release/workshop-publish-module-series/remote-after.json",
+        "release/workshop-publish-smart-insert-batch-chain/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.47-mono.1",
+      "workshopManifest": "4355632337642835588",
+      "dllSha256": "1E5809D8AB887527A715BC865238601DD29BA646C5036E1E0A31B9490699559B",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.47-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.47-mono.1/published-state.json",
+        "release/workshop-publish-3.17.47-mono.1/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.47-mono.1",
+      "workshopManifest": "4645334504422312316",
+      "dllSha256": "032465FDD8F2FE525CBD5202F9C968A7AC35C5A6D19F6160FA94941CDB5685B1",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-after-insert-release-notice/VERIFICATION.txt",
+        "release/workshop-publish-after-insert-release-notice/content/manifest.xml",
+        "release/workshop-publish-after-insert-release-notice/remote-after.json",
+        "release/workshop-publish-empty-source-fix/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.47-mono.1",
+      "workshopManifest": "4893518686032991634",
+      "dllSha256": "F16FEF2E6E7756EFDB6C1A9BDC3D50C0146E9189BB19DB3B451FB651456C9D88",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-empty-source-fix/VERIFICATION.txt",
+        "release/workshop-publish-empty-source-fix/content/manifest.xml",
+        "release/workshop-publish-empty-source-fix/remote-after.json",
+        "release/workshop-publish-module-series/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.47-mono.1",
+      "workshopManifest": "5610244441126040734",
+      "dllSha256": "9F58AC4568307F272583DD53C89358C59D960A4DF34128B7B60BCA61B00B3E85",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-f6-auto-insert/remote-after.json",
+        "release/workshop-publish-f6-auto-insert/content/manifest.xml",
+        "release/workshop-publish-f6-auto-insert/VERIFICATION.txt"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.47-mono.1",
+      "workshopManifest": "7358377535733150361",
+      "dllSha256": "8CD116171102DD5F2A0972EA3A21B3F4361AB23BD2A83BD3C590E197EE2351B1",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-auto-insert-undo/remote-after.json",
+        "release/workshop-publish-auto-insert-undo/content/manifest.xml",
+        "release/workshop-publish-auto-insert-undo/VERIFICATION.txt"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.47-mono.1",
+      "workshopManifest": "8248726158643973541",
+      "dllSha256": "9FE11990036BE8D628AD509CF91392E0DD827CFFE6CB346EF4A6DB3753AD65CF",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.48-mono.1/before-CURRENT_WORKSHOP.json",
+        "release/workshop-publish-smart-insert-batch-chain/VERIFICATION.txt",
+        "release/workshop-publish-smart-insert-batch-chain/content/manifest.xml",
+        "release/workshop-publish-smart-insert-batch-chain/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.48-mono.1",
+      "workshopManifest": "5380006005779006687",
+      "dllSha256": "4092E94B28CEED54D5223CD4B07C716D4C86BB9FA9D3B712C99AC96CC1AFC52B",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.48-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.48-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.48-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.53-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.53-mono.1",
+      "workshopManifest": "6564993864251659782",
+      "dllSha256": "DD20D54D8FB582720A429B900B6D7DC49F6C5891563D8688B96D086C05F10372",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.53-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.53-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.53-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.54-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.54-mono.1",
+      "workshopManifest": "831106158540510653",
+      "dllSha256": "AD6D367B257818B5A686F5D2BA65FD4FB7538A6B2F8CAD3273B9D0708B2708B1",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.54-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.54-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.54-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.55-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.55-mono.1",
+      "workshopManifest": "6139496351399376125",
+      "dllSha256": "84BB1EAEE9932C0FFE782D681BA5699B1BDF508B70B317E15EFFD9D9F4AA29C5",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.55-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.55-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.55-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.56-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.56-mono.1",
+      "workshopManifest": "4502650308479749052",
+      "dllSha256": "87BBE85122A0344F0E8EFB7C9FC28AD0938FC74A0FA06CBA46AF1A4812B22B49",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.56-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.56-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.56-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.57-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.57-mono.1",
+      "workshopManifest": "3816274180422710111",
+      "dllSha256": "E853254B64013025BBAB51D7CFD6F18101C999AC33B9DA1B7AE2F04A3644DD05",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.57-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.57-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.57-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.58-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.58-mono.1",
+      "workshopManifest": "3188727970453694940",
+      "dllSha256": "8CB172868AC36F7ECB9692F49B426F85FA6376E810CEAFB3B83409C5E811E02E",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.58-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.58-mono.1/published-state.json",
+        "release/workshop-publish-3.17.58-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.59-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.59-mono.1",
+      "workshopManifest": "3840517748265588893",
+      "dllSha256": "2AE17F7FB04722E46F906AC41BF776D082456F0A6FA028D41C054324BD574BA0",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.59-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.59-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.59-mono.1/published-state.json",
+        "release/workshop-publish-3.17.59-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.60-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.60-mono.1",
+      "workshopManifest": "4952081907836131692",
+      "dllSha256": "EEB79EC3201DF672115C01F0ADC8A01C45A0DFCB3C059806F9DACCF19EA31772",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.60-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.60-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.60-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.61-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.61-mono.1",
+      "workshopManifest": "4594295875032979427",
+      "dllSha256": "370027A5724D725FD24F912A2A045CFA96113358A04C2CD478FC825DF2A2898F",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.61-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.61-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.62-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.62-mono.1",
+      "workshopManifest": "4606993183546223349",
+      "dllSha256": "BC75D3A24D5AF1C8753D1966D1763DE06E75F6661B339D67ED52596A8D08304C",
+      "zipSha256": "B59E1269EAB47AC1B3C93AD541C3CF60AB86857AC214C73318D3B82D92520A16",
+      "commit": null,
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.62-mono.1.zip",
+        "release/workshop-publish-3.17.62-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.62-mono.1/remote-final.json",
+        "release/workshop-publish-3.17.63-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.63-mono.1",
+      "workshopManifest": "5973318581629260855",
+      "dllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106",
+      "zipSha256": "9831B3610A99CE705580FAB9EA7C69949CE121EDCB5AB2A5A3D3E95C1E6E7C90",
+      "commit": null,
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.63-mono.1.zip",
+        "release/workshop-publish-3.17.63-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.63-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.64-mono.1/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.64-mono.1",
+      "workshopManifest": "1801428534329802762",
+      "dllSha256": "80C667AC328F638CF61A514F902F1114625A7572390530378B114B54649E85E8",
+      "zipSha256": "E50AE4C8B2E05E4B40E6EB197A10A04D80FF5897103F81C16D0F272241CB6000",
+      "commit": "73ef2a8a2a03fe1f728a4c10648d4ecad890992d",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.64-mono.1.zip",
+        "release/workshop-publish-3.17.64-mono.1/VERIFICATION.txt",
+        "release/workshop-publish-3.17.64-mono.1/content/manifest.xml",
+        "release/workshop-publish-3.17.64-mono.1/remote-after.json",
+        "release/workshop-publish-3.17.64-mono.2/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.64-mono.2",
+      "workshopManifest": "6636629598147675892",
+      "dllSha256": "7FC1D8A86AB7A3D93B4F2C09801A12E72138E53A782F463A8239EA83394FF81A",
+      "zipSha256": "F1A06452C9E4E84E063449D80094F48604EC8DF6B6DC5D87C2B917AE1C40FF57",
+      "commit": null,
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.64-mono.2.zip",
+        "release/workshop-publish-3.17.64-mono.2/content/manifest.xml",
+        "release/workshop-publish-3.17.64-mono.2/remote-after.json",
+        "release/workshop-publish-3.17.65/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.65",
+      "workshopManifest": "4177086935675280003",
+      "dllSha256": "83C4D579B6203E8ED9AE9BA915A2891212F54751C81F97AFD2BF15EF7E0310B2",
+      "zipSha256": "D427FE4FC5668E7D904FBD606F0408E3C311DC10E5889AE98F7F2BE14BB3C7B2",
+      "commit": null,
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.65.zip",
+        "release/workshop-publish-3.17.65/content/manifest.xml",
+        "release/workshop-publish-3.17.65/remote-after.json",
+        "release/workshop-publish-3.17.66/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.66",
+      "workshopManifest": "2919551565798957078",
+      "dllSha256": "E8445D3737049BE5195A75742663429A4A7A795B24BA30B65D217782AD7F7EC5",
+      "zipSha256": null,
+      "commit": null,
+      "proof": [
+        "release/workshop-publish-3.17.66-post-insert/content/manifest.xml",
+        "release/workshop-publish-3.17.66-post-insert/published-workshop-state.json",
+        "release/workshop-publish-3.17.66-post-insert/remote-after.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.66",
+      "workshopManifest": "4099303954231163550",
+      "dllSha256": "BC5FDC3C1C820514122A4145E5FC857DED13E09BC201439EED013083EF590634",
+      "zipSha256": "1DC7498D055FE9E9A530D43A82E2D5A57688CEF9DB194789DB10AE9CE6446601",
+      "commit": "dc97a2df64c4a8bf1255d0c9662f525ba5dc1d1e",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.66.zip",
+        "release/workshop-publish-3.17.66-post-insert/before-CURRENT_WORKSHOP.json",
+        "release/workshop-publish-3.17.66/content/manifest.xml",
+        "release/workshop-publish-3.17.66/package.json",
+        "release/workshop-publish-3.17.66/remote-after.json",
+        "release/workshop-publish-3.17.67/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "reserved"
+    },
+    {
+      "version": "3.17.67",
+      "workshopManifest": "3734818967311195339",
+      "dllSha256": "1EECDA327A2BB9B9E100A1B3B8F22F59EC2AB5AA040A4160B738862F2BC68060",
+      "zipSha256": "07238933E21474B92C09BE1D0858967E836F348C9E0B674B4B2C675A8E2FB315",
+      "commit": "ef5d42a65b91658ad44ed39fe049b293001540af",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.67.zip",
+        "release/workshop-publish-3.17.67/content/manifest.xml",
+        "release/workshop-publish-3.17.67/package.json",
+        "release/workshop-publish-3.17.67/published-workshop-state.json",
+        "release/workshop-publish-3.17.67/remote-after.json",
+        "release/workshop-publish-3.17.67/remote-content-hashes.json",
+        "release/workshop-publish-3.17.68/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.68",
+      "workshopManifest": "4635623831612952024",
+      "dllSha256": "B644030062D4482068D5266EE2E045D4E54C6BD98FB4EFB06953D5F82F2544CE",
+      "zipSha256": "02BA0894441359400EF84500DA8964A469B361D65BF9CCE88C7F45731FF95165",
+      "commit": "23ff863d019ccaae43bd7a806bf072baf34d0521",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.68.zip",
+        "release/workshop-publish-3.17.68/content/manifest.xml",
+        "release/workshop-publish-3.17.68/package.json",
+        "release/workshop-publish-3.17.68/published-workshop-state.json",
+        "release/workshop-publish-3.17.68/remote-after.json",
+        "release/workshop-publish-3.17.68/remote-content-hashes.json",
+        "release/workshop-publish-3.17.69/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.69",
+      "workshopManifest": "4301555393649421150",
+      "dllSha256": "1D9A9F03FF74AB7846ADECB5AFDF3F220CA473ADAD9A19984177D0C8AA94B13E",
+      "zipSha256": "C773613C27455500F9ED3B9814450BA168F3FFDAE865DEE89FC8CFABC6554851",
+      "commit": "b941ecca5742d9bde69dbffb12f5e9a91fa12dee",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.69.zip",
+        "release/workshop-publish-3.17.69/content/manifest.xml",
+        "release/workshop-publish-3.17.69/package.json",
+        "release/workshop-publish-3.17.69/published-workshop-state.json",
+        "release/workshop-publish-3.17.69/remote-after.json",
+        "release/workshop-publish-3.17.69/remote-content-hashes.json",
+        "release/workshop-publish-3.17.70/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.70",
+      "workshopManifest": "7080374037843596623",
+      "dllSha256": "9B9774622660937E359623AA0E584DCEA820F0895BFE2BBCE8023A920F54D053",
+      "zipSha256": "64FFAEC1D2CE2B70F167B4EB154A60A7A9C6E0B9190D16A7A70544324ADEB2EF",
+      "commit": "4897c103e71e10d24bb8a4766fcd6188b1f1b7b1",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.70.zip",
+        "release/workshop-publish-3.17.70/content/manifest.xml",
+        "release/workshop-publish-3.17.70/package.json",
+        "release/workshop-publish-3.17.70/published-workshop-state.json",
+        "release/workshop-publish-3.17.70/remote-after.json",
+        "release/workshop-publish-3.17.70/remote-content-hashes.json",
+        "release/workshop-publish-3.17.71/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.71",
+      "workshopManifest": "6239216412063840791",
+      "dllSha256": "51DA29509C30858DDDAA0E42C715E7CDB4666DF85EA2944490EBACDE7045A301",
+      "zipSha256": "618BA7AF88EEAF2AB54C65D834887139B1900B239070069E946C05B605369AC1",
+      "commit": "9bf399f62b87d1e36d83c42315783d5da8940acb",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.71.zip",
+        "release/workshop-publish-3.17.71/content/manifest.xml",
+        "release/workshop-publish-3.17.71/package.json",
+        "release/workshop-publish-3.17.71/remote-after.json",
+        "release/workshop-publish-3.17.71/remote-content-hashes.json",
+        "release/workshop-publish-3.17.72/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.72",
+      "workshopManifest": "5420534402741265362",
+      "dllSha256": "1B3C01DC9084F8EBD28F8A254A82A8DE240290D9C38AED97E8DD47C60B98D9E0",
+      "zipSha256": "62E7095FB28054BD4707CA94899FB40AB2A3DAD835CF77BDD67A65BB6B26EF28",
+      "commit": "01e82fa82a89ab2387a06d04993b502188dd1dd7",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.72.zip",
+        "release/workshop-publish-3.17.72/content/manifest.xml",
+        "release/workshop-publish-3.17.72/package.json",
+        "release/workshop-publish-3.17.72/published-workshop-state.json",
+        "release/workshop-publish-3.17.72/remote-after.json",
+        "release/workshop-publish-3.17.72/remote-content-hashes.json",
+        "release/workshop-publish-3.17.73/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.73",
+      "workshopManifest": "7899726778402536110",
+      "dllSha256": "6132934F051FE8EDB0D9468EB591D460A9CF8F6717A3715CF089497103F344FD",
+      "zipSha256": "F601EF96F9818C4152E33FCD4AB02B8725D64C5B7E50543EDF0206DA98EC48C6",
+      "commit": "56ef208576a31ac72162d6baa9ea21b6fa8dd34f",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.73.zip",
+        "release/workshop-publish-3.17.73/content/manifest.xml",
+        "release/workshop-publish-3.17.73/package.json",
+        "release/workshop-publish-3.17.73/published-workshop-state.json",
+        "release/workshop-publish-3.17.73/remote-after.json",
+        "release/workshop-publish-3.17.73/remote-content-hashes.json",
+        "release/workshop-publish-3.17.74/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.74",
+      "workshopManifest": "2834977636094455674",
+      "dllSha256": "4CBC2E4091E53229BC102D6A092316C39BFAA74BF645825A3DD95A0C6ADFABAF",
+      "zipSha256": "4D5CDC3EFFA9ECDF95C9859245C18EA3A2A7CA1D427CAF76A3534BF5751214AC",
+      "commit": "11853cd8ac5f00f13c5da11cbe39e7839ec7db55",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.74.zip",
+        "release/workshop-publish-3.17.74/content/manifest.xml",
+        "release/workshop-publish-3.17.74/package.json",
+        "release/workshop-publish-3.17.74/published-workshop-state.json",
+        "release/workshop-publish-3.17.74/remote-after.json",
+        "release/workshop-publish-3.17.74/remote-content-hashes.json",
+        "release/workshop-publish-3.17.75/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.75",
+      "workshopManifest": "6495589399312050050",
+      "dllSha256": "CBE5B01B0B73E116581E2AE692CAF644931FF00B9236793ECBADD2741A57C6ED",
+      "zipSha256": "1897361748D63C92687473036587C7376E946FA426921B624112F4CC8B3996FF",
+      "commit": "3aa73d29df8dd60d30a6d074aa3f87227e3709ae",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.75.zip",
+        "release/workshop-publish-3.17.75/content/manifest.xml",
+        "release/workshop-publish-3.17.75/package.json",
+        "release/workshop-publish-3.17.75/published-workshop-state.json",
+        "release/workshop-publish-3.17.75/remote-after.json",
+        "release/workshop-publish-3.17.75/remote-content-hashes.json",
+        "release/workshop-publish-3.17.76/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.76",
+      "workshopManifest": "6054824853549064615",
+      "dllSha256": "C86FAC91062AE6934D1E7DA3BA0907979E94A94A9C3E5D10D3EB2824EBA76FD1",
+      "zipSha256": "94C94D383246A4A56475B2C9507E196EA3DDCEA9ADD28C7F5EABE8FD2947C98D",
+      "commit": "c22466efb0601e273ab8a783ab97727fb7a39754",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.76.zip",
+        "release/workshop-publish-3.17.76/content/manifest.xml",
+        "release/workshop-publish-3.17.76/package.json",
+        "release/workshop-publish-3.17.76/published-workshop-state.json",
+        "release/workshop-publish-3.17.76/remote-after.json",
+        "release/workshop-publish-3.17.76/remote-content-hashes.json",
+        "release/workshop-publish-3.17.77/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.77",
+      "workshopManifest": "7535421969092407095",
+      "dllSha256": "F60E179384D23FB7D8396D5DF0C6CE9E11CDD83874A94AC6649A7792D089EA3A",
+      "zipSha256": "B7D15ED6A5F5CD33E881A4F0F6EE5E5A4B738EC2FB65384A512B63689F6D0665",
+      "commit": "35731e9a0cfaf629b43c714ddcdff547106e013e",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.77.zip",
+        "release/workshop-publish-3.17.77/content/manifest.xml",
+        "release/workshop-publish-3.17.77/package.json",
+        "release/workshop-publish-3.17.77/published-workshop-state.json",
+        "release/workshop-publish-3.17.77/remote-after.json",
+        "release/workshop-publish-3.17.77/remote-content-hashes.json",
+        "release/workshop-publish-3.17.78/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.78",
+      "workshopManifest": "4527568046736091383",
+      "dllSha256": "3AF264E07FFA77A97BD460F107456C34854CAAEC0F2F447A38028F00A70A6A49",
+      "zipSha256": "CC0DBFFE3CE5797E044CE5833C5C2984D43D40C9A3703F4A8494BBEB60886CAA",
+      "commit": "83ccfb3a5f3f8440f4f5e3af760a4c904f83d3e8",
+      "proof": [
+        "release/SmartInventoryArrange.Mono-3.17.78.zip",
+        "release/workshop-publish-3.17.78/content/manifest.xml",
+        "release/workshop-publish-3.17.78/package.json",
+        "release/workshop-publish-3.17.78/published-workshop-state.json",
+        "release/workshop-publish-3.17.78/remote-after.json",
+        "release/workshop-publish-3.17.78/remote-content-hashes.json",
+        "release/workshop-publish-3.17.79/before-CURRENT_WORKSHOP.json"
+      ],
+      "state": "published"
+    },
+    {
+      "version": "3.17.79",
+      "workshopManifest": "490493837638729135",
+      "dllSha256": "F40AC4A05153A98842CC0FF119D4D33361109BD7FD1617F74275E52F202B91A1",
+      "zipSha256": "AE8BE8AE91536F31EA836827C035C3BD5F034EC0B037C6815D5F381377C33DB8",
+      "commit": "97e8098481c1fd8c53d34bc2dec6de363d6a9ebb",
+      "proof": [
+        "CURRENT_WORKSHOP.json",
+        "release/SmartInventoryArrange.Mono-3.17.79.zip",
+        "release/workshop-publish-3.17.79/content/manifest.xml",
+        "release/workshop-publish-3.17.79/package.json",
+        "release/workshop-publish-3.17.79/published-workshop-state.json",
+        "release/workshop-publish-3.17.79/remote-after.json",
+        "release/workshop-publish-3.17.79/remote-content-hashes.json"
+      ],
+      "state": "published"
+    }
+  ]
+}

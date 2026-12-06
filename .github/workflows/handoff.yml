@@ -1,14 +1,30 @@
-name: Public handoff integrity
+name: Mono portable repository checks
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  metadata:
+  portable:
+    name: Portable metadata, references, Git paths and new identities
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python mono/tools/check_handoff.py
-# Full native Mono tests need the locally installed proprietary game runtime.
+      - name: Check the actual comparison range
+        env:
+          EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -eu
+          if [ -z "$EVENT_BASE" ] || [ "$EVENT_BASE" = 0000000000000000000000000000000000000000 ]; then
+            echo 'SIA_GIT_RANGE_INVALID no event baseline; run dev with a verified ancestor before accepting a release' >&2
+            exit 1
+          fi
+          base=$(git merge-base "$EVENT_BASE" HEAD)
+          python -X utf8 mono/tools/check_handoff.py dev --base "$base"
+      - name: Portable version, ZIP, Git path and identity negative fixtures
+        run: python -X utf8 -B -m unittest discover -s mono/tests/ReleaseGuards -p test_portable.py -v
+# No proprietary game runtime here. Native candidate scans run locally and are not reported by this workflow.
