@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 // Narrow API doubles for linked production transfer code. Game data, Unity
 // rendering and actual native callbacks are not emulated as a game acceptance.
-public static partial class RenderHandler
+public partial class RenderHandler
 {
     public static Il2Cpp.GameItem? RaycastItem;
     public static Il2Cpp.GameInventory? RaycastInventory;

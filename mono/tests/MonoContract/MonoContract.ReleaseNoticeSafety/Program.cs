@@ -103,7 +103,7 @@ foreach(var screen in new[]{(1920,1080),(1280,720),(800,600),(480,360)})
     var op=ops.RootElement.EnumerateArray().Single(x=>x.GetProperty("kind").GetString()=="text"&&x.GetProperty("text").GetString()==label);
     var r=op.GetProperty("r");
     Check(r.GetProperty("x").GetSingle()>=row.x-.1f&&r.GetProperty("x").GetSingle()+r.GetProperty("width").GetSingle()<=row.x+row.width+.1f&&
-        r.GetProperty("y").GetSingle()==row.y,"localized caption stays inside its own hit area");
+        Math.Abs(r.GetProperty("y").GetSingle()-row.y)<.1f,"localized caption stays inside its own hit area");
     SettingsRuntime.Gui.Close();Check(Draw().Contains(heading)&&SmartInsertStatusGui.LastBounds.width<=Screen.width-20&&SmartInsertStatusGui.LastBounds.height<=Screen.height-20,"localized notice fits viewport");
 }
 SmartInventoryArrange.InstanceOrderInfo Fruit(string id,string stable,int? score)

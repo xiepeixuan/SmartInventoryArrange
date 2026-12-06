@@ -14,6 +14,18 @@ var config=ModHelper.GetConfig(MonoDiagnostics.ModId);var gui=SettingsRuntime.Gu
 Check(SettingsRuntime.PreserveMenuEnabled&&!SettingsRuntime.AutoInsert&&!SettingsRuntime.DefaultOrientation&&!SettingsRuntime.ShowArrangeNotifications,"original defaults");
 var modes=new[]{"保留原位排列","Keep-in-Place Arrange","Сортировка с сохранением мест"};
 var hints=new[]{"选中的物品不动，","Leave chosen items in place.","Выбранные вещи остаются на месте."};
+bool HasHint(string hint)
+{
+    if(GUI.Texts.Contains(hint))return true;
+    // Word/character wrapping draws one label per line. Check the exact
+    // copy across those labels rather than asking that it be a single label.
+    string Flat(string text)=>string.Concat(text.Where(c=>!char.IsWhiteSpace(c)));
+    var parts=GUI.Texts.ToArray();
+    for(int start=0;start<parts.Length;start++)
+    for(int count=2;count<=Math.Min(4,parts.Length-start);count++)
+        if(Flat(string.Concat(parts.Skip(start).Take(count)))==Flat(hint))return true;
+    return false;
+}
 var locales=new[]{"zh-Hans","en","ru"};
 string dir=args.Length>0?args[0]:".";Directory.CreateDirectory(dir);
 void Draw()
@@ -65,15 +77,15 @@ for(int n=0;n<locales.Length;n++)foreach(var screen in new[]{(1920,1080),(1280,7
     var panel=UnifiedSettingsGui.Panel();var smart=UnifiedSettingsGui.Bounds(SettingsAction.ModeSmart);
     var preserve=UnifiedSettingsGui.Bounds(SettingsAction.ModePreserve);
     Check(Near(smart.y,preserve.y)&&smart.x+smart.width<preserve.x,"two mode cards share one row");
-    Check(GUI.Texts.Contains(modes[n])&&GUI.Texts.Contains(hints[n]),"mode hint and title are visible");
+    Check(GUI.Texts.Contains(modes[n])&&HasHint(hints[n]),"mode hint and title are visible");
     ClickAction(SettingsAction.ModePreserve);
     Check(SettingsRuntime.ShortcutPreserve&&config.Saved["ArrangeShortcutMode"]=="Preserve","mode is independent of batch hotkey");
-    Check(Same(panel,UnifiedSettingsGui.Panel())&&Same(preserve,UnifiedSettingsGui.Bounds(SettingsAction.ModePreserve))&&GUI.Texts.Contains(hints[n]),"mode changes do not move cards or help");
+    Check(Same(panel,UnifiedSettingsGui.Panel())&&Same(preserve,UnifiedSettingsGui.Bounds(SettingsAction.ModePreserve))&&HasHint(hints[n]),"mode changes do not move cards or help");
     ClickAction(SettingsAction.FixedRulesLink);
     Check(gui.FixedPage&&SettingsRuntime.ShortcutPreserve,"nested selection link opens the original page without selecting a mode");
     gui.LeaveFixedPage();Draw();
     ClickAction(SettingsAction.PreserveEnabled);
-    Check(!SettingsRuntime.PreserveMenuEnabled&&SettingsRuntime.ShortcutPreserve&&GUI.Texts.Contains(hints[n]),"menu neither changes mode nor removes mode help");
+    Check(!SettingsRuntime.PreserveMenuEnabled&&SettingsRuntime.ShortcutPreserve&&HasHint(hints[n]),"menu neither changes mode nor removes mode help");
     ClickAction(SettingsAction.PreserveEnabled);
     ClickAction(SettingsAction.BatchEnabled);
     ClickAction(SettingsAction.ScopeMouse);
@@ -99,4 +111,4 @@ Check(SettingsRuntime.PreserveMenuEnabled&&!SettingsRuntime.AutoInsert&&!Setting
 SettingsRuntime.SetPreserve(false);gui.Close();mod.OnDisable();config.Entries.Clear();mod.Init(new());mod.OnEnable();
 Check(!SettingsRuntime.PreserveMenuEnabled&&SettingsRuntime.Gui!.Model.Open==SettingsHotkey.DefaultOpen,"reload persisted native options");
 mod.OnDisable();
-Console.WriteLine($"CONTEXTUAL_SETTINGS_RC2 PASS checks={checks}/{checks} locales=3 screens=4 pairs={pairs} clippedHitBounds=True defaultsPreserved=True exit=0");
+Console.WriteLine($"CONTEXTUAL_SETTINGS_RC3 PASS checks={checks}/{checks} locales=3 screens=4 pairs={pairs} clippedHitBounds=True defaultsPreserved=True exit=0");

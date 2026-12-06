@@ -124,7 +124,7 @@ namespace UnityEngine
     public sealed class GUIContent {public string Text;public GUIContent(string s){Text=s;}}
     public enum TextAnchor {MiddleLeft,MiddleCenter,UpperLeft}
     public enum FontStyle {Normal,Bold}
-    public sealed class Font:Object {public Func<char,bool>? Covers;public bool HasCharacter(char c)=>Covers?.Invoke(c)??true;}
+    public sealed class Font:Object {public string name="Fixture Regular";public Func<char,bool>? Covers;public bool HasCharacter(char c)=>Covers?.Invoke(c)??true;}
     public enum TextureFormat {RGBA32}
     public enum HideFlags {HideAndDontSave}
     public readonly record struct Color(float r,float g,float b,float a) {public static Color white=>new(1,1,1,1);}
@@ -140,7 +140,8 @@ namespace UnityEngine
     public sealed class Event {public static Event? current=new(){type=EventType.Repaint};public EventType type;public KeyCode keyCode;public Vector2 mousePosition;public void Use()=>type=EventType.Used;}
 }
 namespace UnityEngine.UI {public sealed class InputField {public bool isFocused;}}
-namespace TMPro {public sealed class TMP_FontAsset:UnityEngine.Object {public UnityEngine.Font? sourceFontFile;} public sealed class TMP_InputField {public bool isFocused;}}
+namespace UnityEngine.TextCore {public struct FaceInfo {public string styleName;}}
+namespace TMPro {public sealed class TMP_FontAsset:UnityEngine.Object {public UnityEngine.Font? sourceFontFile;public UnityEngine.TextCore.FaceInfo faceInfo=new(){styleName="Regular"};} public sealed class TMP_InputField {public bool isFocused;}}
 namespace UnityEngine.EventSystems {
  public sealed class PointerEventData {public PointerEventData(EventSystem e){}public UnityEngine.Vector2 position;}
  public struct RaycastResult {public UnityEngine.GameObject gameObject;}
