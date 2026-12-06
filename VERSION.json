@@ -1,10 +1,10 @@
 {
-  "version": "3.17.79",
-  "assemblyVersion": "3.17.79.0",
+  "version": "3.17.80",
+  "assemblyVersion": "3.17.80.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.79 candidate: verified brewing-fruit quality and passive runtime conflict clues.",
+  "userRuntimeFeedback": "3.17.80 candidate: F6 settings layout only.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
@@ -16,7 +16,7 @@
     "supplyBoxes": 1910
   },
   "referenceBaseline": "frozen/v3.17.63-mono.1",
-  "publishedVersion": "3.17.78",
-  "publishedDllSha256": "3AF264E07FFA77A97BD460F107456C34854CAAEC0F2F447A38028F00A70A6A49",
+  "publishedVersion": "3.17.79",
+  "publishedDllSha256": "F40AC4A05153A98842CC0FF119D4D33361109BD7FD1617F74275E52F202B91A1",
   "referenceBaselineDllSha256": "F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106"
 }

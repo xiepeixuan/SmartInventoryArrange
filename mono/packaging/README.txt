@@ -1,4 +1,4 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.79
+智能仓库排列 / Smart Inventory Arrange — 3.17.80
 改进：荧光莓等酿酒原料按品质从高到低整理；F6 在有实际线索时显示可能相关的模组。
 Improvements: sort Bloomberries and other supported brewing fruit by quality; F6 shows possible mod conflicts only when relevant runtime evidence is observed.
 
