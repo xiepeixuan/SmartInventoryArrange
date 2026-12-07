@@ -4,6 +4,9 @@ using UnityEngine;
 int checks=0;
 void Check(bool yes,string name){checks++;if(!yes)throw new Exception(name);}
 var mod=new SmartArrangeMonoMod();mod.Init(new());mod.OnEnable();LocHelper.Code="zh-Hans";GameLanguage.Refresh();
+const string legacyMarker="release-notice-cross-tab-31773-v1.txt";
+const string newHeading="设置页（F6）重新排版了。";
+const string fullChinese=newHeading+"分成「整理」「放入物品时」「窗口与提示」三组，每个选项后面都有一句说明，相关选项挂在主选项下面。你原来的设置全部原样保留；整理快捷键和右键菜单移到了「整理」组。2K、4K 屏幕下窗口会跟着放大。";
 string dataKey=MonoDiagnostics.ModId+"/"+ReleaseNotice.MarkerFile;
 var config=ModHelper.GetConfig(MonoDiagnostics.ModId);
 string Draw(){GUI.Texts.Clear();GUI.Operations.Clear();SmartInsertStatusGui.Draw();return string.Join("\n",GUI.Texts);}
@@ -16,12 +19,36 @@ void Reset()
     SettingsRuntime.SetNotifications(false);ArrangeFeedback.ResetTransient();ModHook.Load();
     LocHelper.Code="zh-Hans";GameLanguage.Refresh();ReleaseNotice.ManualArrangementFinished(ArrangeOutcome.Applied);
 }
+if((args.Length is 3 or 4)&&args[0]=="--notice-draw")
+{
+    NoticeDrawCapture.Run(args[1],args[2],args.Length==4?args[3]:null);
+    mod.OnDisable();return;
+}
 if(args.Length==2)
 {
     ModHelper.DataRoot=Path.GetFullPath(args[1]);SettingsRuntime.SetReleaseNotices(true);ModHook.Load();
+    if(args[0]=="write")
+    {
+        ModHelper.WriteModDataFileText(MonoDiagnostics.ModId,legacyMarker,"previous");
+        Check(!Marked(),"legacy 3.17.73 marker must not suppress the F6 note");
+    }
+    else if(args[0]!="read")throw new ArgumentException("Expected write or read.");
+    Check(ReleaseNotice.MarkerFile=="release-notice-f6-31781-v1.txt","new marker namespace");
+    Check(ModHelper.ModDataFileExists(MonoDiagnostics.ModId,legacyMarker),"legacy marker present on disk");
     ReleaseNotice.ManualArrangementFinished(ArrangeOutcome.Applied);
-    if(args[0]=="write"){Check(!Marked(),"fresh marker");Check(Draw().Contains("跨页归类（默认关闭）"),"displays");Check(!Marked(),"not written on first paint");Input.Frame();ReleaseNotice.Update(ReleaseNoticeNow()+5.1);Check(Marked(),"written after five visible seconds");}
-    else{Check(Marked(),"read marker in new process");Check(Draw()=="","no repeat");}
+    if(args[0]=="write")
+    {
+        Check(Draw().Replace("\n","",StringComparison.Ordinal).Contains(fullChinese,StringComparison.Ordinal),"old marker present: exact new Chinese notice appears");
+        Check(!Marked(),"not written on first paint");
+        Input.Frame();ReleaseNotice.Update(ReleaseNoticeNow()+5.1);
+        Check(Marked(),"new marker written after five visible seconds");
+    }
+    else
+    {
+        Check(Marked(),"read new marker in new process");
+        Check(Draw()=="","new marker present: no repeat");
+    }
+    Check(ModHelper.ReadModDataFileText(MonoDiagnostics.ModId,legacyMarker)=="previous","old marker is preserved");
     Console.WriteLine($"RELEASE_NOTICE_DISK PASS mode={args[0]} checks={checks}");return;
 }
 SortErrorRecord.External("version-contract",new Exception("test record"));
@@ -33,7 +60,7 @@ ModHelper.Data[MonoDiagnostics.ModId+"/release-notice-alt-placement-v1.txt"]="se
 ModHelper.Data[MonoDiagnostics.ModId+"/release-notice-compact-31764-v1.txt"]="seen";
 ModHelper.Data[MonoDiagnostics.ModId+"/release-notice-page-routing-31768-v1.txt"]="seen";
 SettingsRuntime.SetReleaseNotices(true);Check(Draw()==""&&!Marked(),"old announcement marker does not consume the new announcement");
-SettingsRuntime.SetReleaseNotices(false);ModHook.Load();Check(Draw()==""&&!Marked(),"opt-out ignores current notice");
+SettingsRuntime.SetReleaseNotices(false);ModHook.Load();ReleaseNotice.ManualArrangementFinished(ArrangeOutcome.Applied);Check(Draw()==""&&!Marked(),"opt-out ignores current notice");
 SettingsRuntime.Gui!.Activate(SettingsAction.ReleaseNotices);Check(SettingsRuntime.ShowReleaseNotices&&config.Saved["ShowReleaseNotices"]=="True","checkbox saves opt-in");
 Check(Draw()==""&&!Marked(),"opening and enabling do not announce");
 foreach(var outcome in new[]{ArrangeOutcome.Failed,ArrangeOutcome.Cancelled,ArrangeOutcome.Empty,ArrangeOutcome.NoCandidate})ReleaseNotice.ManualArrangementFinished(outcome);
@@ -43,7 +70,7 @@ inv.Add(new GameItem{identifier="fruit",Name="fruit",uniqueId=88,modifiedShape=G
 SmartArrangeMod.Run(inv,preserveContainers:true);MelonLoader.MelonCoroutines.Drain();
 SettingsIntro.Preempt();OrientationIntro.Preempt();
 Check(ArrangeFeedback.CurrentNotice!.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged,"real manual keep-in-place controller succeeds");
-Check(ReleaseNotice.TryGetText(SmartInsertFeedback.Now).Contains("新实验功能：跨页归类（默认关闭）")&&!Marked(),"keep-in-place arms the release notice independently of onboarding display priority");
+Check(ReleaseNotice.TryGetText(SmartInsertFeedback.Now).Contains(newHeading)&&!Marked(),"keep-in-place arms the release notice independently of onboarding display priority");
 
 
 Input.mousePosition=new(0,0);ReleaseNotice.Painted(new Rect(10,10,400,150),new Rect(380,12,20,20));Input.Frame();ReleaseNotice.Update(ReleaseNoticeNow()+5.1);Check(Marked(),"manual preserve marker after paint");ReleaseNotice.Cancel();
@@ -57,12 +84,12 @@ Check(ArrangeFeedback.CurrentNotice!.Outcome is ArrangeOutcome.Applied or Arrang
 SettingsRuntime.SetNotifications(false);SettingsRuntime.Gui.Model.IsOpen=true;Check(Draw()==""&&!Marked(),"wait while settings open");SettingsRuntime.Gui.Close();
 Application.isFocused=false;Check(Draw()==""&&!Marked(),"background does not consume");Application.isFocused=true;
 SettingsRuntime.SetNotifications(true);var normal=ArrangeFeedback.Begin();ArrangeFeedback.Finish(normal,ArrangeOutcome.Applied);
-Check(!Draw().Contains("跨页归类（默认关闭）")&&!Marked(),"regular notices win");SettingsRuntime.SetNotifications(false);
+Check(!Draw().Contains(newHeading)&&!Marked(),"regular notices win");SettingsRuntime.SetNotifications(false);
 SettingsIntro.ArrangementFinished(ArrangeOutcome.Applied);
 Check(Draw().Contains("你知道吗")&&!Marked(),"onboarding wins");
 SettingsIntro.Preempt();
 var drawn=Draw();
-Check(drawn.Contains("新实验功能：跨页归类（默认关闭）")&&drawn.Contains("每次最多挪 3 件，可以撤销")&&drawn.Contains("功能还在实验中")&&drawn.Contains("「放入仓库时按内容选页」下开启")&&drawn.Contains("×"),"uses shared toast independent of arrange switch");
+Check(drawn.Replace("\n","",StringComparison.Ordinal).Contains(fullChinese,StringComparison.Ordinal)&&drawn.Contains("×"),"uses shared toast independent of arrange switch");
 var rect=SmartInsertStatusGui.LastBounds;
 Check(rect.width==570&&rect.y==24&&!Marked(),"shared frame without early marker");
 Input.Frame();ReleaseNotice.Update(SmartInsertFeedback.Now+4);
@@ -70,7 +97,7 @@ Check(ReleaseNotice.RemainingFraction is >.6f and <.9f,"foreground progress");
 Application.isFocused=false;ReleaseNotice.FocusChanged();ReleaseNotice.Update(SmartInsertFeedback.Now+30);
 Check(Draw()==""&&ReleaseNotice.RemainingFraction>.6f,"focus pauses");
 Application.isFocused=true;ReleaseNotice.FocusChanged();ReleaseNotice.Update(SmartInsertFeedback.Now);
-Check(Draw().Contains("新实验功能：跨页归类（默认关闭）"),"focus resumes same notice");
+Check(Draw().Contains(newHeading),"focus resumes same notice");
 ReleaseNotice.Update(SmartInsertFeedback.Now+6);Draw();Input.Frame();ReleaseNotice.Update(SmartInsertFeedback.Now+35);
 Check(Draw()=="","expires and does not replay");
 SettingsRuntime.SetReleaseNotices(false);SettingsRuntime.SetReleaseNotices(true);Check(Draw()=="","toggle does not replay");
@@ -85,11 +112,11 @@ Check(ReleaseNotice.BlocksPointer,"close press prevents click-through");
 Input.Frame();Input.MouseUp=true;ReleaseNotice.Update(SmartInsertFeedback.Now);
 Check(ReleaseNotice.BlocksPointer&&Marked()&&Draw()=="","close release prevents click-through and never replays");
 Reset();ModHelper.BeforeWrite=(path,_)=>{if(path==ReleaseNotice.MarkerFile)throw new IOException("probe");};
-Check(Draw().Contains("跨页归类")&&!Marked(),"marker failure is not a premature dismissal");Input.Frame();ReleaseNotice.Update(ReleaseNoticeNow()+6);Check(!Marked(),"failed marker remains unread");ModHelper.BeforeWrite=null;
+Check(Draw().Contains(newHeading)&&!Marked(),"marker failure is not a premature dismissal");Input.Frame();ReleaseNotice.Update(ReleaseNoticeNow()+6);Check(!Marked(),"failed marker remains unread");ModHelper.BeforeWrite=null;
 foreach(var (locale,label,heading) in new[]{
-    ("zh-Hans","有新功能时","新实验功能：跨页归类（默认关闭）"),
-    ("en","New features","New experiment: Sort across tabs"),
-    ("ru","О новом","Новая функция: распределение между вкладками")})
+    ("zh-Hans","有新功能时",newHeading),
+    ("en","New features","F6 settings have a new layout."),
+    ("ru","О новом","Обновили окно настроек (F6).")})
 foreach(var screen in new[]{(1920,1080),(1280,720),(800,600),(480,360)})
 {
     Reset();Screen.width=screen.Item1;Screen.height=screen.Item2;LocHelper.Code=locale;GameLanguage.Refresh();
@@ -119,7 +146,10 @@ foreach(var language in new[]{"zh-Hans","en","ru"})
     var localized=ReleaseNotice.TryGetText(t);
     int letters=language=="zh-Hans"?localized.Count(c=>c>=0x3400&&c<=0x9fff):localized.Count(char.IsLetter);
     double duration=Math.Max(12,letters/(language=="zh-Hans"?8d:15d));
-    Check(duration>12&&ReleaseNotice.DisplaySeconds(new string('A',35),false)==12,"minimum and localized duration "+language);
+    Check(ReleaseNotice.DisplaySeconds(localized,language=="zh-Hans")==duration&&
+        ReleaseNotice.DisplaySeconds(new string('A',35),false)==12&&
+        ReleaseNotice.DisplaySeconds(new string('A',195),false)==13&&
+        ReleaseNotice.DisplaySeconds(new string('文',120),true)==15,"minimum and localized duration "+language);
     void Advance(double sec){Draw();Input.Frame();ReleaseNotice.Update(t+sec);}
     void Same(double expected,string label)=>Check(Math.Abs(ReleaseNotice.RemainingFraction-expected)<.0001,label+" "+language);
     Advance(2);
