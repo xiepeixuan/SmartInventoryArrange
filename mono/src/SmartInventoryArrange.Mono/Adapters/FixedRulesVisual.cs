@@ -135,12 +135,28 @@ internal sealed partial class UnifiedSettingsGui
                 "Smart Arrange is selected. Switch to Keep-in-Place Arrange to use these rules.",
                 "Выбрана умная сортировка. Чтобы применить эти правила, включите «Сортировка с сохранением мест».");
         y+=RuleF6IntroGap;
-        float width=F6Right-F6Padding-2*RuleF6BannerX,line=RuleLine(_heading!,F6HelpRow);
-        var lines=RuleLines(message,width,_heading!);
-        float height=2*RuleF6BannerY+line*lines.Length;
+        float width=F6Right-F6Padding-2*RuleF6BannerX,pixels=width*_ruleScale;
+        var style=_heading!;
+        var lines=RuleLines(message,width,style);
+        var heights=new float[lines.Length];
+        float height=2*RuleF6BannerY;
+        for(int i=0;i<lines.Length;i++)
+        {
+            var content=new GUIContent(lines[i]);
+            // Measure what will be painted, not a Latin proxy such as "Mg".
+            // Round up in physical pixels before placing the next line.
+            float needed=Math.Max(style.CalcHeight(content,pixels),style.CalcSize(content).y);
+            heights[i]=(float)Math.Ceiling(Math.Max(F6HelpRow*_ruleScale,needed))/_ruleScale;
+            height+=heights[i];
+        }
         Fill(RuleRect(F6Padding,y,F6Right-F6Padding,height),RuleF6Banner);
         Fill(RuleRect(F6Padding,y,F6Stroke,height),F6Amber);
-        RuleLinesAt(F6Padding+RuleF6BannerX,y+RuleF6BannerY,width,line,lines,RuleF6BannerText,_heading!);
+        float lineY=y+RuleF6BannerY;
+        for(int i=0;i<lines.Length;i++)
+        {
+            Label(RuleRect(F6Padding+RuleF6BannerX,lineY,width,heights[i]),lines[i],RuleF6BannerText,style);
+            lineY+=heights[i];
+        }
         y+=height;
     }
 
@@ -185,12 +201,7 @@ internal sealed partial class UnifiedSettingsGui
                 FrameF6(chip,on||hover?F6Teal:F6Rule,on?RuleF6ChipSelected:F6Bg);
                 float mark=F6Marker*_ruleScale;
                 var box=new Rect(chip.x+RuleF6ChipLeft*_ruleScale,chip.y+(chip.height-mark)/2,mark,mark);
-                DrawF6Mark(box,false,true,false,on||hover);
-                if(on)
-                {
-                    float inset=(F6Marker-TagCheck)*_ruleScale/2;
-                    DrawCheck(Inset(box,inset,inset),F6Link);
-                }
+                DrawF6Mark(box,on,true,false,hover);
                 float textX=(RuleF6ChipLeft+F6Marker+RuleF6ChipLabelGap)*_ruleScale;
                 FitLabel(new Rect(chip.x+textX,chip.y,chip.width-textX-RuleF6ChipRight*_ruleScale,chip.height),entry.Caption,on?F6Text:F6CaptionMuted,_child!);
                 string type=entry.Type;RuleHit("cat:"+type,chip,()=>FixedRules.ToggleCategory(type));
@@ -397,12 +408,12 @@ internal sealed partial class UnifiedSettingsGui
             RuleF6IntroColor,_ruleSearchLabel!,RuleF6IntroLine);
         DrawRuleBanner(ref y);
         float chipTop=DrawRuleSection(y+gap,R("整类保留","Categories kept in place","Оставлять категории"),
-            R("勾选的类别整类不动。","Checked categories stay in place.","Отмеченные категории остаются на месте."),null);
+            R("勾选的类别整类不动","Checked categories stay in place","Отмеченные категории остаются на месте"),null);
         y=DrawRuleChips(chipTop);
         var items=RuleRows();
         y=DrawRuleSection(y+gap,_search.Length==0?R("单独设置","Individual settings","Отдельные настройки"):
             R("搜索结果","Search results","Результаты поиска"),
-            R("单独设置优先于类别。","Individual rules override categories.","Отдельные правила важнее категорий."),items.Count);
+            R("单独设置优先于类别","Individual rules override categories","Отдельные правила важнее категорий"),items.Count);
         float searchH=_ruleCompact?RuleF6CompactSearch:RuleF6Search;
         if(!_chooseType)
             DrawRuleSearch("search",RuleRect(x+RuleF6ItemInset,y,w-RuleF6ItemInset,searchH),
