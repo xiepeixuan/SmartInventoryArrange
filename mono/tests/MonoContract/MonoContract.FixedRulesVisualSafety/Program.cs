@@ -10,6 +10,9 @@ string output=Path.GetFullPath(args[0]);
 Directory.CreateDirectory(output);
 var metrics=JObject.Parse(File.ReadAllText(args[1]));
 bool pairedOnly=args.Contains("--paired-only");
+using var typographicResource=Assembly.GetExecutingAssembly().GetManifestResourceStream("SettingsFontLineMetrics")!;
+using var typographicReader=new StreamReader(typographicResource);
+var lineEnvelopes=JObject.Parse(typographicReader.ReadToEnd())["heights"]!;
 // A new synthetic profile for each invocation; never read a prior run's output.
 string profileDir=Path.Combine(output,"profile-"+Guid.NewGuid().ToString("N"));
 ModHelper.ConfigRoot=profileDir;
@@ -30,10 +33,16 @@ float Measure(string locale,string text,int px,bool bold)
     int meter=Math.Min(18,px);var widths=metrics[locale]![meter.ToString()]!;
     return text.Sum(c=>widths[c.ToString()] is {} glyph?(float)glyph*px/meter:c>='\u2e80'?px:px*.55f);
 }
+float LineEnvelope(string locale,int px,bool bold)
+    =>(float)lineEnvelopes[locale]![bold?"bold":"regular"]![px.ToString()]!;
 void Locale(string language)
 {
     LocHelper.Code=language;LocalizationSettings.Set(language);GameLanguage.Reset();GameLanguage.Refresh();
     GUIStyle.MeasureStyledText=(s,px,bold)=>Measure(language,s,px,bold);
+    // CalcSize("Mg") in the game API is not a conservative font envelope.
+    // Model the available CalcHeight result using fonts actually measured
+    // for the offline renderer, without replacing horizontal metrics.
+    if(!pairedOnly)GUIStyle.MeasureStyledHeight=(_,px,bold)=>LineEnvelope(language,px,bold);
 }
 void Viewport(int w,int h,bool native)
 {
@@ -142,7 +151,109 @@ bool Hue(JToken o,int rgb)
 }
 IEnumerable<JToken> Texts()=>Ops().Where(o=>(string?)o["kind"]=="text"&&!string.IsNullOrEmpty((string?)o["text"]));
 string Banner()=>string.Join(" ",Texts().Where(o=>Hue(o,0xd9c49a)).Select(o=>(string)o["text"]!));
-int matrix=0;
+int matrix=0,ownerChecks=0,bannerChecks=0;
+void CheckTextInBox(JToken op,Rect box,string locale,string role,string id)
+{
+    string text=(string)op["text"]!;var label=Position(op);
+    int px=(int)op["size"]!;bool bold=(bool)op["bold"]!;
+    float needsH=LineEnvelope(locale,px,bold),needsW=Measure(locale,text,px,bold);
+    float left=(bool)op["center"]!?label.x+(label.width-needsW)/2:label.x;
+    float top=(bool)op["top"]!?label.y:label.y+(label.height-needsH)/2;
+    var measured=new Rect(left,top,needsW,needsH);
+    // Validate the unclipped font envelope against its own label and owner.
+    // Scroll viewports may intentionally hide part of a correctly-sized row.
+    Check(Inside(measured,label)&&Inside(measured,box),
+        FormattableString.Invariant($"TEXT_FIT {role} {id}: '{text}' needs {needsW:0.00}×{needsH:0.00}px, label={label.width:0.00}×{label.height:0.00}px owner={box.width:0.00}×{box.height:0.00}px; excessH={Math.Max(0,needsH-label.height):0.00}px"));
+    ownerChecks++;
+}
+void CheckBannerBox(string locale,string id,bool shown)
+{
+    var ops=Ops();
+    var text=ops.Where(o=>(string?)o["kind"]=="text"&&Hue(o,0xd9c49a)).ToArray();
+    var panels=ops.Where(o=>(string?)o["kind"]=="fill"&&Hue(o,0x232331)).ToArray();
+    Check(shown?text.Length>0&&panels.Length==1:text.Length==0&&panels.Length==0,"banner presence "+id);
+    bannerChecks++;
+    if(!shown)return;
+    var p=Position(panels[0]);float s=UnifiedSettingsGui.MainScale;
+    var inner=new Rect(p.x+RuleF6BannerX*s,p.y+RuleF6BannerY*s,p.width-2*RuleF6BannerX*s,p.height-2*RuleF6BannerY*s);
+    // In particular the bottom line must fit before the bottom padding.
+    foreach(var line in text.Reverse())CheckTextInBox(line,inner,locale,"banner",id);
+}
+if(args.Contains("--banner-regression-only"))
+{
+    gui.Close();Locale("ru");Viewport(1920,1080,true);gui.Activate(SettingsAction.ModeSmart);
+    if(!SettingsRuntime.PreserveMenuEnabled)gui.Activate(SettingsAction.PreserveEnabled);
+    Open();Draw("ru-1080p-menu");
+    try{CheckBannerBox("ru","ru-1920x1080-native menu-on",true);}
+    catch(Exception ex)
+    {
+        Console.Error.WriteLine("BANNER_FIT FAIL "+ex.Message);
+        Stop();Environment.ExitCode=1;return;
+    }
+    Console.WriteLine("BANNER_FIT PASS ru-1920x1080-native menu-on; measured remaining bottom line fits");
+    Stop();return;
+}
+void CheckControlTextBoxes(string lang,string id,List<JToken> operations,(string Key,Rect Rect,Action Click)[] hits)
+{
+    float s=UnifiedSettingsGui.MainScale;
+    var text=operations.Where(o=>(string?)o["kind"]=="text"&&!string.IsNullOrEmpty((string?)o["text"])).ToArray();
+    var fills=operations.Where(o=>(string?)o["kind"]=="fill").ToArray();
+    foreach(var (key,hit,_) in hits)
+    {
+        bool chip=key.StartsWith("cat:"),pickerChoice=key.StartsWith("type:"),
+            segment=key.StartsWith("fix:")||key.StartsWith("move:"),
+            add=key=="add",footer=key=="back-bottom";
+        if(!(chip||pickerChoice||segment||add||footer))continue;
+        var owner=hit;
+        var captions=text.Where(o=>Intersects(Position(o),hit)).ToArray();
+        Check(captions.Length==1,"box has its own caption "+id+" "+key);
+        var label=captions[0];
+        // Check the physical owner, not a box synthesized from the caption's
+        // own size. For partial scroll rows restore the pre-clip owner.
+        if((chip||add)&&hit.height<(Field<bool>("_ruleCompact")?RuleF6CompactChip:RuleF6Chip)*s-.12f)
+        {
+            var row=Field<List<(string Type,string Caption,Rect Bounds)>>("_ruleChips")
+                .Single(c=>c.Type==(add?"":key.Substring("cat:".Length))).Bounds;
+            var p=Panel();
+            owner=new Rect(p.x+row.x*s,p.y+(row.y-Field<float>("_chipScroll"))*s,row.width*s,row.height*s);
+        }
+        if(segment&&hit.height<RuleF6Segment*s-.12f)
+        {
+            var pair=fills.Where(o=>Hue(o,0x46536d)).Select(Position)
+                .Single(f=>Math.Abs(f.height-RuleF6Segment*s)<.12f&&Intersects(f,hit)&&f.width>hit.width);
+            owner=new Rect(hit.x,pair.y,hit.width,pair.height);
+        }
+        CheckTextInBox(label,owner,lang,chip||add?"category-chip":"button",id+" "+key);
+    }
+    foreach(var label in text.Where(o=>Hue(o,0x8a93a6)&&(bool)o["center"]!&&
+        (int)o["size"]! ==F6FontPixels(RuleF6BadgeFont,s)))
+    {
+        var draw=Position(label);
+        var frame=fills.Select(o=>(Op:o,Rect:Position(o))).LastOrDefault(o=>Hue(o.Op,0x3b4660)&&
+            Math.Abs(o.Rect.x+RuleF6BadgePad*s-draw.x)<.12f&&
+            Math.Abs(o.Rect.width-2*RuleF6BadgePad*s-draw.width)<.13f&&Intersects(o.Rect,draw));
+        Check(frame.Op!=null,"category text paired with badge frame "+id);
+        CheckTextInBox(label,frame.Rect,lang,"category-badge",id);
+    }
+    foreach(var label in text.Where(o=>Hue(o,0x9fd1cc)&&(bool)o["center"]!&&((string)o["text"]!).All(char.IsDigit)))
+    {
+        var draw=Position(label);
+        var count=fills.Where(o=>Hue(o,0x46536d)).Select(Position)
+            .Single(r=>Inside(r,draw)&&Inside(draw,r));
+        CheckTextInBox(label,count,lang,"count-badge",id);
+    }
+    foreach(var label in text.Where(o=>Hue(o,0x1b1d2b)&&
+        (int)o["size"]! ==F6FontPixels(F6SectionFont,s)))
+    {
+        var draw=Position(label);
+        var stripes=fills.Where(o=>Hue(o,0x76a8a5)).Select(Position)
+            .Where(r=>Math.Abs(r.x+F6RibbonInset*s-draw.x)<.12f&&r.y>=draw.y-.12f&&
+                r.y+r.height<=draw.y+draw.height+.12f).ToArray();
+        Check(stripes.Length>0,"section caption paired with tab frame "+id);
+        CheckTextInBox(label,new Rect(stripes[0].x,draw.y,stripes.Max(r=>r.width),
+            stripes.Max(r=>r.y+r.height)-draw.y),lang,"section-tab",id);
+    }
+}
 void CheckSurface(string lang,string id,bool picker=false)
 {
     var panel=Panel();var ops=Ops();
@@ -164,6 +275,7 @@ void CheckSurface(string lang,string id,bool picker=false)
         }
     }
     else topmost.AddRange(ops);
+    CheckControlTextBoxes(lang,id,topmost,hits);
     var visible=new List<(Rect Rect,string Text)>();
     foreach(var o in topmost.Where(o=>(string?)o["kind"]=="text"))
     {
@@ -181,6 +293,19 @@ void CheckSurface(string lang,string id,bool picker=false)
     }
     for(int i=0;i<visible.Count;i++)for(int j=i+1;j<visible.Count;j++)
         Check(!Intersects(visible[i].Rect,visible[j].Rect),"text collision "+id+": "+visible[i].Text+" / "+visible[j].Text);
+}
+void CheckCheckboxMark(bool selected,string id)
+{
+    float scale=UnifiedSettingsGui.MainScale;
+    var hit=Hit("cat:STORAGE");
+    float size=F6Marker*scale,dot=F6MarkerDot*scale;
+    var box=new Rect(hit.x+RuleF6ChipLeft*scale,hit.y+(hit.height-size)/2,size,size);
+    var marks=Ops().Where(o=>(string?)o["kind"]=="fill"&&Hue(o,0x9fd1cc)&&Inside(Position(o),box)).ToArray();
+    Check(marks.Length==(selected?1:0),"checkbox contains one solid square or nothing "+id);
+    if(!selected)return;
+    var square=Position(marks[0]);
+    Check(Math.Abs(square.width-dot)<.12f&&Math.Abs(square.height-dot)<.12f&&
+        Math.Abs(square.x-box.x-(box.width-dot)/2)<.12f&&Math.Abs(square.y-box.y-(box.height-dot)/2)<.12f,"same solid marker geometry as main F6 "+id);
 }
 void Wheel(Rect target,int ticks)
 {
@@ -203,9 +328,26 @@ foreach(bool native in new[]{false,true})
     Check(Banner().Length>0,"smart + menu shows hint "+id);
     string menuHint=Banner();string original=Profile();int originalSaves=Saves();
     CheckSurface(language,id+" default");
-    gui.Activate(SettingsAction.PreserveEnabled);Draw();
+    CheckBannerBox(language,id+" menu-on",true);
+    var copy=GUI.Texts.ToArray();
+    string[] shortHints=language switch{
+        "zh-Hans"=>new[]{"勾选的类别整类不动","单独设置优先于类别"},
+        "ru"=>new[]{"Отмеченные категории остаются на месте","Отдельные правила важнее категорий"},
+        _=>new[]{"Checked categories stay in place","Individual rules override categories"},
+    };
+    Check(shortHints.All(copy.Contains),"no period in two section captions "+id);
+    string reminder=language switch{
+        "zh-Hans"=>"点 × 删掉单独设置，这件物品改回按类别处理。",
+        "ru"=>"Нажмите ×, чтобы удалить отдельное правило и вернуться к правилу категории.",
+        _=>"Click × to remove an individual rule and use the category rule again.",
+    };
+    Check(copy.Contains(reminder),"full sentence below item list keeps its punctuation "+id);
+    CheckCheckboxMark(true,id);Click("cat:STORAGE");CheckCheckboxMark(false,id);Click("cat:STORAGE");
+    gui.Activate(SettingsAction.PreserveEnabled);Draw("fixed-"+id+"-menu-off");
     Check(Banner().Length>0&&Banner()!=menuHint,"smart without menu has distinct hint "+id);
-    gui.Activate(SettingsAction.ModePreserve);Draw();
+    CheckBannerBox(language,id+" menu-off",true);
+    gui.Activate(SettingsAction.ModePreserve);Draw("fixed-"+id+"-preserve");
+    CheckBannerBox(language,id+" preserve",false);
     Check(Banner()==""&&!Ops().Any(o=>(string?)o["kind"]=="fill"&&Hue(o,0xd9c49a)),"preserve hides hint "+id);
     gui.Activate(SettingsAction.ModeSmart);gui.Activate(SettingsAction.PreserveEnabled);Draw();
     // From here onwards the only writes are the deliberate setup and edit clicks.
@@ -253,4 +395,4 @@ Check(FixedRules.Categories.Contains("STORAGE")==originalCategory,"DPI change re
 Viewport(487,720,true);Draw();
 Check(Panel().width<=487-2*ScreenMargin+.05f&&Texts().All(o=>(int)o["size"]!>=10),"narrow width limit and 10px font floor");
 Stop();
-Console.WriteLine($"FIXED_VISUAL_RC5 PASS matrices={matrix} checks={checks} draws={draws} locales=3 viewports=4 scaleBranches=2 scans=default,search,list-scroll,category-scroll,picker,confirm banner=3");
+Console.WriteLine($"FIXED_VISUAL_RC6 PASS matrices={matrix} checks={checks} draws={draws} locales=3 viewports=4 scaleBranches=2 scans=default,search,list-scroll,category-scroll,picker,confirm banner=3 bannerCases={bannerChecks} textOwnerChecks={ownerChecks}");
