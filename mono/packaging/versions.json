@@ -853,6 +853,31 @@
         "release/workshop-publish-3.17.79/remote-content-hashes.json"
       ],
       "state": "published"
+    },
+    {
+      "version": "3.17.81",
+      "state": "candidate",
+      "dllSha256": "C8C84236648F0D0375FC2D6267A15297E98B3BE96C3D6C3B414141C47AF64776",
+      "zipSha256": "E232F3C0F955CCCCA995B91BA518968DA3567CF2FE16359FB9AE21616294511D",
+      "commit": "5455dd1d713180a1d35523efe2293899f1d38239",
+      "workshopManifest": null,
+      "proof": [
+        "approval-3.17.81-rc.2.json",
+        "SmartInventoryArrange.Mono-3.17.81.zip"
+      ]
+    },
+    {
+      "version": "3.17.81",
+      "state": "published",
+      "dllSha256": "C8C84236648F0D0375FC2D6267A15297E98B3BE96C3D6C3B414141C47AF64776",
+      "zipSha256": "E232F3C0F955CCCCA995B91BA518968DA3567CF2FE16359FB9AE21616294511D",
+      "commit": "5455dd1d713180a1d35523efe2293899f1d38239",
+      "workshopManifest": "2898948536755907633",
+      "proof": [
+        "approval-3.17.81-rc.2.json",
+        "SmartInventoryArrange.Mono-3.17.81.zip",
+        "published-workshop-state.json"
+      ]
     }
   ]
 }
