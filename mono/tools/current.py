@@ -8,10 +8,10 @@ d.check();d.build()
 d.run('prewarm-il', ['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(P/'tools/Audit-SolverPrewarm.ps1'),
     '-Dll',str(d.PACKAGE/'SmartInventoryArrange.Mono.dll'),'-Managed',str(d.MANAGED),
     '-Report',str(P/'evidence/solver-prewarm-il.json'),'-SelfTest'])
-for name in ['SettingsVisualSafety','RuleRemoveSafety','RuleImeSafety','ItemNamesSafety','SupplyBoxesSafety']:
+for name in ['SettingsVisualSafety','FixedRulesVisualSafety','RuleRemoveSafety','RuleImeSafety','ItemNamesSafety','SupplyBoxesSafety']:
  n='MonoContract.'+name;d.build_project(P/'tests/MonoContract'/n/(n+'.csproj'),'build-'+name)
  args=[d.DOTNET,str(P/'artifacts'/n/'bin/Release/net6.0'/(n+'.dll')),str(P/'evidence'/('ui-draws' if name=='SettingsVisualSafety' else name))]
- if name=='SettingsVisualSafety':args.append(str(P/'tests/ContractFixtures/SettingsFontMetrics.json'))
+ if name in ('SettingsVisualSafety','FixedRulesVisualSafety'):args.append(str(P/'tests/ContractFixtures/SettingsFontMetrics.json'))
  d.run(name,args)
 d.build_project(P/'tools/MonoEmbedHost/MonoEmbedHost.csproj','build-host')
 n='MonoContract.PostInsertRangesSafety';d.build_project(P/'tests/MonoContract'/n/(n+'.csproj'),'build-ranges')
