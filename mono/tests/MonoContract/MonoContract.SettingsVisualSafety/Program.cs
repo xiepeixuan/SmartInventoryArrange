@@ -314,7 +314,7 @@ foreach(string lang in new[]{"zh-Hans","en","ru"})
  ClickMain(SettingsAction.FixedRulesLink);
  Check(gui.FixedPage&&SettingsRuntime.ShortcutPreserve==preserve,"rule link does not select a different arrange mode "+lang);
  var rulePanel=(Rect)Field("_rulePanel")!;
- Check(Close(rulePanel.width,Width),"rule page retains the old width");
+ Check(Close(rulePanel.width,UnifiedSettingsGui.Panel().width),"rule page uses the same actual width as main F6");
  var hits=(List<(string Key,Rect Rect,Action Click)>)Field("_ruleHits")!;
  Rect Rule(string key)=>hits.Single(x=>x.Key==key).Rect;
  var remove=Rule("remove:"+cage.Id);Hover(remove);Draw("fixed-"+lang+"-hover");Check(FillAt(remove,RemoveHover),"existing × hover style");
