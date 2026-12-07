@@ -18,7 +18,7 @@ internal static class PostInsertArrange
     [ThreadStatic] private static Gesture? _gesture;
     private static Job? _active;
     private static double _lastDeposit;
-    private static int _applied;
+    private static int _applied,_restricted;
     private static ArrangeUndo.Group? _undoGroup;
     internal static bool Applying {get;set;}
     internal static int PendingCount=>Queue.Count;
@@ -49,6 +49,7 @@ internal static class PostInsertArrange
         internal Task? Worker;
         internal bool Cancelled,Finished,WaitRequested,ResumeAfterRouting;
         internal ArrangeOutcome Outcome;
+        internal int RestrictedCount;
         internal Job(GameGridInventory grid,GameItem? owner,long generation,InsertUndo? routeUndo=null,bool suppressUndo=false){Grid=grid;Owner=owner;Generation=generation;RouteUndo=routeUndo;SuppressUndo=suppressUndo;}
         internal void Cancel()
         {
@@ -180,7 +181,7 @@ internal static class PostInsertArrange
         {
             if(target==null)Queue.Clear();else Queue.Remove(NativeIdentity.Of(target));
         }
-        _undoGroup=null;_applied=0;
+        _undoGroup=null;_applied=_restricted=0;
     }
     internal static void Clear(){PrioritizePlayer();_gesture=null;}
     internal static void Tick(double now)
@@ -195,10 +196,14 @@ internal static class PostInsertArrange
             if((job.WaitRequested&&!job.Cancelled||job.ResumeAfterRouting)&&SettingsRuntime.ArrangeAfterInsert&&AllowsScope(job.Grid)&&
                 SmartArrangeMod.Lifecycle.IsCurrent(job.Generation)&&ReferenceEquals(job.Grid.GetParentItem(),job.Owner))
                 Queue.TryAdd(NativeIdentity.Of(job.Grid),new(job.Grid,job.Owner,job.Generation,now+QuietSeconds,now+MaxWaitSeconds,PostInsertScopes.ShouldWait(job.Grid),job.RouteUndo,job.SuppressUndo));
-            if(job.Outcome==ArrangeOutcome.Applied&&!job.Cancelled&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))_applied++;
+            if(!job.Cancelled&&SmartArrangeMod.Lifecycle.IsCurrent(job.Generation))
+            {
+                if(job.Outcome==ArrangeOutcome.Applied)_applied++;
+                if(job.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged)_restricted+=job.RestrictedCount;
+            }
         }
         if(!SettingsRuntime.ArrangeAfterInsert){if(Queue.Count>0)Clear();return;}
-        if(Queue.Count==0&&_applied==0){_undoGroup=null;return;}
+        if(Queue.Count==0&&_applied==0&&_restricted==0){_undoGroup=null;return;}
         // Quiet time is only a debounce gate. While the native gesture is
         // still open there can be more accepted items on this same page.
         if(_gesture!=null||!Idle||now<_lastDeposit+QuietSeconds)return;
@@ -232,9 +237,17 @@ internal static class PostInsertArrange
             }
         }
         if(Queue.Count!=0)return;
-        if(_applied>0&&SettingsRuntime.ShowArrangeNotifications)
-            ArrangeFeedback.Notice($"放入后自动整理：已整理 {_applied} 个容器。",_applied==1?"Auto-arranged 1 container.":$"Auto-arranged {_applied} containers.");
-        _applied=0;_undoGroup=null;
+        if(SettingsRuntime.ShowArrangeNotifications)
+        {
+            string cn=$"放入后自动整理：已整理 {_applied} 个容器。";
+            string en=_applied==1?"Auto-arranged 1 container.":$"Auto-arranged {_applied} containers.";
+            if(_restricted>0)
+                ArrangeFeedback.NoticeRestricted(_applied>0?cn:"放入后自动整理：布局未变。",
+                    _applied>0?en:"Auto-arrange: layout unchanged.",
+                    _applied>0?$"Автосортировка: обработано контейнеров — {_applied}.":"Автосортировка: раскладка не изменилась.",_restricted);
+            else if(_applied>0)ArrangeFeedback.Notice(cn,en);
+        }
+        _applied=_restricted=0;_undoGroup=null;
     }
 }
 
