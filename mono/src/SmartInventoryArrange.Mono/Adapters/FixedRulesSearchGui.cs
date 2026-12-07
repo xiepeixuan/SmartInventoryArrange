@@ -22,7 +22,7 @@ internal sealed partial class UnifiedSettingsGui
     // repaint pass. Keep the rest of the settings window draw-only.
     private void DrawSearchInput(Event evt)
     {
-        if(!_searchFieldReady||_ruleScreenWidth!=Screen.width||_ruleScreenHeight!=Screen.height||Model.Capture!=SettingsBinding.None)return;
+        if(!_searchFieldReady||_ruleScreenWidth!=Screen.width||_ruleScreenHeight!=Screen.height||_ruleScale!=MainScale||Model.Capture!=SettingsBinding.None)return;
         if(OwnsSearchKeyboard&&evt.type==EventType.KeyDown&&evt.keyCode==KeyCode.Escape)
         {
             // The OS IME may have cleared its composition before Unity delivers
@@ -36,11 +36,12 @@ internal sealed partial class UnifiedSettingsGui
 
         string control=_chooseType?CategorySearchControl:ItemSearchControl;
         string query=_chooseType?_typeSearch:_search;
-        _searchStyle??=new GUIStyle(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft,padding=new RectOffset((int)(SearchPadding*TextScale),(int)(SearchPadding*TextScale),0,0)};
-        _searchStyle.padding=new RectOffset((int)(SearchPadding*TextScale),(int)(SearchPadding*TextScale),0,0);
-        _searchStyle.fontSize=_child!.fontSize;
-        _searchStyle.normal.textColor=TextColor;
-        _searchStyle.focused.textColor=TextColor;
+        int left=(int)Math.Ceiling(RuleF6SearchTextInset*TextScale),right=(int)Math.Ceiling(RuleF6SearchPad*TextScale);
+        _searchStyle??=new GUIStyle(GUI.skin.label){wordWrap=false,alignment=TextAnchor.MiddleLeft,fontStyle=FontStyle.Normal};
+        _searchStyle.padding=new RectOffset(left,right,0,0);
+        _searchStyle.fontSize=_ruleSearchLabel!.fontSize;
+        _searchStyle.normal.textColor=F6Text;
+        _searchStyle.focused.textColor=F6Text;
         bool repaint=evt.type==EventType.Repaint;
         GUI.SetNextControlName(control);
         string updated=GUI.TextField(_searchField,query,SearchMaxLength,_searchStyle);
@@ -59,7 +60,7 @@ internal sealed partial class UnifiedSettingsGui
             else Search=updated;
         }
         if(repaint&&updated.Length==0&&!OwnsSearchKeyboard)
-            RuleText((_searchField.x-_rulePanel.x)/TextScale+SearchPadding,(_searchField.y-_rulePanel.y)/TextScale,_searchField.width/TextScale-2*SearchPadding,_searchField.height/TextScale,_searchPlaceholder,Muted);
+            FitLabel(new Rect(_searchField.x+left,_searchField.y,Math.Max(0,_searchField.width-left-right),_searchField.height),_searchPlaceholder,RuleF6Placeholder,_ruleSearchLabel);
     }
 
     internal void SearchFocusLost()=>EndSearchInput();

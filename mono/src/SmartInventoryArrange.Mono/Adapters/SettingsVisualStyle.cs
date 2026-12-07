@@ -47,6 +47,19 @@ internal static class SettingsVisualStyle
     internal const int F6TitleFont=26, F6SectionFont=17, F6ParentFont=14, F6ChildFont=13, F6HelpFont=12, F6CloseFont=16;
     internal static float F6LinePixels(float scale)=>Math.Max(Border,F6LineStroke*scale);
     internal static int F6FontPixels(int size,float scale)=>Math.Max(MinimumFontSize,(int)Math.Round(size*scale,MidpointRounding.AwayFromZero));
+    // Keep-in-place page shares the F6 reference scale, shell and typography.
+    internal const float RuleF6Height=720, RuleF6BodyInset=10, RuleF6IntroGap=8, RuleF6IntroLine=20,
+        RuleF6BannerX=10, RuleF6BannerY=5, RuleF6Chip=28, RuleF6CompactChip=24, RuleF6ChipGap=8,
+        RuleF6CompactChipGap=6, RuleF6ChipLeft=8, RuleF6ChipRight=10, RuleF6ChipLabelGap=7,
+        RuleF6MaxChipRows=3, RuleF6Search=32, RuleF6CompactSearch=28, RuleF6SearchPad=10,
+        RuleF6SearchIcon=14, RuleF6Lens=10, RuleF6LensStroke=1.5f, RuleF6IconGap=8, RuleF6SearchAfter=4,
+        RuleF6Item=34, RuleF6CompactItem=30, RuleF6ItemInset=4, RuleF6ItemGap=10, RuleF6ItemPad=3,
+        RuleF6ItemLine=18, RuleF6Badge=16, RuleF6BadgePad=5, RuleF6BadgeBelow=2,
+        RuleF6Count=18, RuleF6CountPad=6, RuleF6Segment=24, RuleF6SegmentPad=10,
+        RuleF6Remove=22, RuleF6RemoveGap=8, RuleF6HintGap=8, RuleF6PickerWidth=440,
+        RuleF6PickerMax=280, RuleF6PickerMin=80, RuleF6PickerPad=10, RuleF6PickerGap=4;
+    internal const int RuleF6SearchFont=F6ChildFont, RuleF6BadgeFont=11;
+    internal const float RuleF6SearchTextInset=RuleF6SearchPad+RuleF6SearchIcon+RuleF6IconGap;
     internal const int SearchMaxLength=120, PickerWheelRows=3, CircleTextureSize=32;
     internal static readonly Color TextColor=new(.92f,.94f,.96f,1), Muted=new(145/255f,156/255f,168/255f,1),
         ChildColor=new(110/255f,120/255f,132/255f,1), Disabled=new(.36f,.39f,.43f,1), Accent=new(.38f,.78f,.91f,1),
@@ -63,6 +76,10 @@ internal static class SettingsVisualStyle
         F6Ink=Rgb(0x1b1d2b), F6VersionInk=Rgb(0x26303d), F6Rule=Rgb(0x3b4660), F6Branch=Rgb(0x46536d),
         F6Path=Rgb(0x181a27), F6ModeSelect=Rgb(0x22303a), F6SelectedHint=Rgb(0xa9c8c5),
         F6MarkIdle=Rgb(0x697992), F6KeyBg=Rgb(0x23263a), F6Amber=Rgb(0xe3a64a);
+    internal static readonly Color RuleF6IntroColor=Rgb(0xc9d1dc), RuleF6Banner=Rgb(0x232331),
+        RuleF6BannerText=Rgb(0xd9c49a), RuleF6ChipSelected=Rgb(0x1f2a33), RuleF6DashEdge=Rgb(0x5d6a85),
+        RuleF6SearchBg=Rgb(0x15171f), RuleF6Placeholder=Rgb(0x78839b), RuleF6RowLine=Rgb(0x2a3044),
+        RuleF6RowHover=Rgb(0x222535), RuleF6Movable=Rgb(0x839b98);
     private static Color Rgb(int rgb)=>new(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,1);
     internal static int FontSize(SettingsTextRole role,float scale,bool chinese)=>Math.Max(MinimumFontSize,(int)(scale*(role switch
     {SettingsTextRole.Title=>TitleFont,SettingsTextRole.Parent=>chinese?ParentChineseFont:ParentOtherFont,
@@ -72,7 +89,7 @@ internal static class SettingsVisualStyle
 internal sealed partial class UnifiedSettingsGui
 {
     private GUIStyle? _child,_auxCenter,_experiment,_mainTitle,_mainSection,_mainCloseLabel;
-    private float TextScale=>_fixedPage?_rulePanel.width/SettingsVisualStyle.Width:MainScale;
+    private float TextScale=>_fixedPage?_ruleScale:MainScale;
     private static int _scaleFrame=int.MinValue,_scaleWidth,_scaleHeight;
     private static float _resolvedScale;
 
