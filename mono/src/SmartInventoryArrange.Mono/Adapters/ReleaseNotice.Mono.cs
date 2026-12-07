@@ -3,7 +3,7 @@ namespace SmartInventoryArrange;
 
 internal static class ReleaseNotice
 {
-    internal const string MarkerFile="release-notice-cross-tab-31773-v1.txt";
+    internal const string MarkerFile="release-notice-f6-31781-v1.txt";
     private const double ReadThreshold=5,HoverSeconds=2,MaxLifetime=60;
     private static bool _loaded,_seen,_pending,_active,_painted,_mousePressed,_replay,_markerAttempted;
     private static double _duration,_remaining,_visible,_deadline,_lastNow=-1;
@@ -49,9 +49,9 @@ internal static class ReleaseNotice
         return text;
     }
 
-    private static string Text()=>GameLanguage.Russian?"Новая функция: распределение между вкладками.\nПо умолчанию выключено. Её можно включить в F6 → Автоматические функции → «Выбирать вкладку по содержимому». При помещении предметов в хранилище функция при необходимости освобождает место на подходящей вкладке, переносит несколько предметов на более подходящие вкладки и объединяет одинаковые стопки с разных вкладок. За одно перемещение переносится не более 3 предметов; действие можно отменить.\nФункция пока экспериментальная. Если возникнут проблемы, напишите в комментариях.":
-            GameLanguage.Chinese?"新实验功能：跨页归类（默认关闭）。\n可在 F6 → 自动功能 →「放入仓库时按内容选页」下开启。放入仓库时，必要时会在同类页里腾位，或把放错页的少量物品挪到更合适的页，并合并散落的同种堆叠。每次最多挪 3 件，可以撤销。\n功能还在实验中，遇到问题欢迎留言反馈。":
-            "New experiment: Sort across tabs.\nOff by default. Enable it in F6 → Automatic features → “Choose storage tabs by contents”. When you drop items into storage, it can make room on a matching tab, move a few misplaced items to more suitable tabs, and merge matching stacks scattered across tabs. It moves at most 3 items per drop and can be undone.\nThis feature is still experimental: if you run into issues, please leave a comment.";
+    private static string Text()=>GameLanguage.Russian?"Обновили окно настроек (F6).\nТеперь в нём три раздела: «Сортировка», «При переносе» и «Окно и подсказки». У каждой настройки есть краткое пояснение, а связанные опции находятся под основной настройкой.\nВаши настройки сохранены. Горячая клавиша сортировки и параметры контекстного меню теперь в разделе «Сортировка». На экранах 2K и 4K окно увеличивается.":
+            GameLanguage.Chinese?"设置页（F6）重新排版了。\n分成「整理」「放入物品时」「窗口与提示」三组，每个选项后面都有一句说明，相关选项挂在主选项下面。\n你原来的设置全部原样保留；整理快捷键和右键菜单移到了「整理」组。2K、4K 屏幕下窗口会跟着放大。":
+            "F6 settings have a new layout.\nOptions are grouped under “Arrange”, “When placing items”, and “Window and prompts”. Each option has a short description, and related options sit under their main setting.\nYour settings are unchanged. The arrange shortcut and right-click menu settings are now under “Arrange”. On 2K and 4K screens, the window scales up.";
 
     internal static void Painted(Rect panel,Rect close){_painted=true;_lastPaintFrame=Time.frameCount;_panel=panel;_close=close;_width=Screen.width;_height=Screen.height;}
     internal static void FocusChanged(){_blockedFrame=-1;_finger=null;_mousePressed=false;Suspend();}
