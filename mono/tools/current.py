@@ -14,8 +14,9 @@ for name in ['SettingsVisualSafety','FixedRulesVisualSafety','RuleRemoveSafety',
  if name in ('SettingsVisualSafety','FixedRulesVisualSafety'):args.append(str(P/'tests/ContractFixtures/SettingsFontMetrics.json'))
  d.run(name,args)
 d.build_project(P/'tools/MonoEmbedHost/MonoEmbedHost.csproj','build-host')
-n='MonoContract.PostInsertRangesSafety';d.build_project(P/'tests/MonoContract'/n/(n+'.csproj'),'build-ranges')
-d.run('ranges',[d.DOTNET,str(P/'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'),str(d.GAME/'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'),str(d.MANAGED),str(d.PACKAGE),str(P/'artifacts'/n/'bin/Release/netstandard2.1'/(n+'.dll')),str(P/'tests/Equivalence/public-inputs'),str(P/'evidence/ranges-actual.json'),'PostInsertRangesChecks'])
+for suite,label,entry in [('PostInsertRangesSafety','ranges','PostInsertRangesChecks'),('ArrangementSlotRetrySafety','slot-retry','ArrangementSlotRetryChecks')]:
+ n='MonoContract.'+suite;d.build_project(P/'tests/MonoContract'/n/(n+'.csproj'),'build-'+label)
+ d.run(label,[d.DOTNET,str(P/'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'),str(d.GAME/'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'),str(d.MANAGED),str(d.PACKAGE),str(P/'artifacts'/n/'bin/Release/netstandard2.1'/(n+'.dll')),str(P/'tests/Equivalence/public-inputs'),str(P/'evidence'/f'{label}-actual.json'),entry])
 d.vm_test('goldens');d.vm_test('replay')
 version=ET.parse(d.PACKAGE/'manifest.xml').getroot().findtext('ModVersion')
 print(f'CURRENT_CHECK PASS version={version} ui=628 rules=42 ime=23 names=1688 boxes=1910 ranges=1356 json=8205 layouts=208 noInstall=True exit=0')

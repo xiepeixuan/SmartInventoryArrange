@@ -147,7 +147,7 @@ internal static class SmartArrangeMod
             if(automatic!=null)
             {
                 if(automatic.Worker is {IsCompleted:false})automatic.Cancel();
-                automatic.Outcome=notice.Outcome;automatic.Finished=true;
+                automatic.Outcome=notice.Outcome;automatic.RestrictedCount=notice.RestrictedCount;automatic.Finished=true;
             }
             else
             {
@@ -177,8 +177,34 @@ internal static class SmartArrangeMod
         });
     }
 
-    private static IEnumerator SolveAndApply(InventoryTransaction tx, long generation, Func<bool>? stillEligible, ArrangeNotice notice, SortErrorRecord error, ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic)
+    private static IEnumerator SolveAndApply(InventoryTransaction tx,long generation,Func<bool>? stillEligible,ArrangeNotice notice,SortErrorRecord error,ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic)
     {
+        try
+        {
+            while(true)
+            {
+                int before=tx.ArrangementPinCount;
+                var attempt=SolveAttempt(tx,generation,stillEligible,notice,error,undoGroup,search,automatic);
+                using var disposal=attempt as IDisposable;
+                while(attempt.MoveNext())yield return attempt.Current;
+                if(notice.Outcome!=ArrangeOutcome.Running||tx.ArrangementPinCount==before)yield break;
+            }
+        }
+        finally
+        {
+            if(!Lifecycle.IsCurrent(generation))search.Reset();
+            if(automatic==null)Busy=false;else PostInsertArrange.Applying=false;
+        }
+    }
+
+    private static IEnumerator SolveAttempt(InventoryTransaction tx,long generation,Func<bool>? stillEligible,ArrangeNotice notice,SortErrorRecord error,ArrangeUndo.Group? undoGroup,GlobalArrangeController search,PostInsertArrange.Job? automatic)
+    {
+        if(tx.MovableCount==0)
+        {
+            WriteResult(tx,tx.OriginalPlacements,"kept-original");
+            ArrangeFeedback.Finish(notice,ArrangeOutcome.Unchanged);
+            yield break;
+        }
         // BC5FDC3C's native route for after-insert gun pages. Keep the
         // current manual route, and its no-movable-gun sibling, unchanged.
         bool layered=tx.DefaultOrientation&&(automatic==null
@@ -276,7 +302,7 @@ internal static class SmartArrangeMod
             var result = solved.result;
             notice.CanContinue=solved.progress.CanContinue;
             validatingSnapshot=true;
-            tx.AssertSnapshotCurrent();
+            tx.AssertArrangementCurrent();
             validatingSnapshot=false;
             MonoLog.Msg($"Smart arrange search complete: batch={solved.progress.Batch}, newNodes={solved.progress.NewNodes}, totalNodes={solved.progress.TotalNodes}, newCandidates={solved.progress.NewCandidates}, uniqueCandidates={solved.progress.TotalCandidates}, canContinue={solved.progress.CanContinue}, reason={solved.progress.Reason}");
             int comparison;
@@ -305,14 +331,14 @@ internal static class SmartArrangeMod
                     detail=$", firstDifference={DeterministicSolver.FirstDifferingMetric(tx.Problem,result.Score,baseline)}, baselineSpace=holes:{space.holes},narrow:{space.narrow},ragged:{space.raggedness}, candidateVisual={VisualSummary(result.Score)}, baselineVisual={VisualSummary(baseline)}, diagnostic={solved.Diagnostic}";
                 }
                 MonoLog.Msg($"Smart arrange kept original layout: reason={reason}, mode={DeterministicSolver.DensityMode(tx.Problem)}, occupancy={DeterministicSolver.OccupancyRatio(tx.Problem):P1}, candidate complete={result.Complete}, timeout={result.TimedOut}, fallback={result.UsedFallback}, candidateSpace=holes:{result.Holes},narrow:{result.NarrowFragments}{detail}");
-                ArrangeFeedback.Finish(notice,result.UsedFallback?ArrangeOutcome.NoCandidate:ArrangeOutcome.Unchanged);
+                ArrangeFeedback.Finish(notice,result.UsedFallback&&tx.ArrangementPinCount==0?ArrangeOutcome.NoCandidate:ArrangeOutcome.Unchanged);
                 yield break;
             }
 
             applicationStarted=true;error.Stage="commit";
             if(stillEligible!=null&&!stillEligible())throw new OperationCanceledException("Batch target no longer eligible at commit.");
             if(automatic!=null)PostInsertArrange.Applying=true;
-            tx.Apply(result.Placements);
+            tx.ApplyArrangement(result.Placements);
             applied=true;error.Stage="post-commit";
             WriteResult(tx,result.Placements,"applied");
             if(!layered)search.Complete(request!,tx.Problem,result.Placements);
@@ -334,21 +360,37 @@ internal static class SmartArrangeMod
         catch (Exception ex)
         {
             search.Reset();
-            Exception? recovery=null;
-            try {if(applied){tx.RestoreCapturedSnapshot();}}
-            catch(Exception recoveryError){recovery=recoveryError;}
-            WriteResult(tx,tx.OriginalPlacements,applied?"cancelled-restored":applicationStarted?"application-failed":"cancelled-before-apply");
-            bool changed=ex is InvalidOperationException&&ex.Message.StartsWith("Snapshot guard",StringComparison.Ordinal);
-            var outcome=recovery!=null||tx.RollbackException!=null?ArrangeOutcome.Failed:ex is OperationCanceledException?ArrangeOutcome.Cancelled:validatingSnapshot&&changed?ArrangeOutcome.InventoryChanged:ArrangeOutcome.Failed;
-            ArrangeFeedback.Finish(notice,outcome);
-            if(outcome==ArrangeOutcome.Cancelled&&recovery==null&&tx.RollbackException==null)
-                MonoLog.Warning("Smart arrange cancelled: "+ex.Message);
-            else error.Write(ex,tx,recovery,outcome!=ArrangeOutcome.Failed,outcome==ArrangeOutcome.InventoryChanged?"guard-rejection":"failure");
+            bool retry=false;
+            if(ex is InventoryTransaction.ArrangementSlotRejection rejection)
+            {
+                string decision;
+                try{decision=tx.PinRejectedArrangementItem(rejection);}
+                catch(Exception guard)
+                {
+                    decision="restored-guard-rejected";
+                    ex=new AggregateException("Arrangement retry check failed.",rejection,guard);
+                }
+                MonoLog.Warning($"SIA_SORT_SLOT_REJECT item={rejection.ItemId} instance={rejection.StableId} target={rejection.AttemptedPose} decision={decision}");
+                retry=decision=="pinned";
+                if(retry)notice.RestrictedCount=tx.ArrangementPinCount;
+            }
+            if(!retry)
+            {
+                Exception? recovery=null;
+                try {if(applied){tx.RestoreCapturedSnapshot();}}
+                catch(Exception recoveryError){recovery=recoveryError;}
+                WriteResult(tx,tx.OriginalPlacements,applied?"cancelled-restored":applicationStarted?"application-failed":"cancelled-before-apply");
+                bool changed=ex is InvalidOperationException&&ex.Message.StartsWith("Snapshot guard",StringComparison.Ordinal);
+                var outcome=recovery!=null||tx.RollbackException!=null?ArrangeOutcome.Failed:ex is OperationCanceledException?ArrangeOutcome.Cancelled:validatingSnapshot&&changed?ArrangeOutcome.InventoryChanged:ArrangeOutcome.Failed;
+                ArrangeFeedback.Finish(notice,outcome);
+                if(outcome==ArrangeOutcome.Cancelled&&recovery==null&&tx.RollbackException==null)
+                    MonoLog.Warning("Smart arrange cancelled: "+ex.Message);
+                else error.Write(ex,tx,recovery,outcome!=ArrangeOutcome.Failed,outcome==ArrangeOutcome.InventoryChanged?"guard-rejection":"failure");
+            }
         }
         finally
         {
-            if (!Lifecycle.IsCurrent(generation)) search.Reset();
-            if(automatic==null)Busy=false;else PostInsertArrange.Applying=false;
+            if(automatic!=null)PostInsertArrange.Applying=false;
         }
     }
 

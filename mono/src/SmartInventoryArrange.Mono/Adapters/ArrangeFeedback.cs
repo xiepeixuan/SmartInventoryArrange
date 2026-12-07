@@ -9,7 +9,7 @@ internal sealed class ArrangeNotice
     internal long Id;
     internal long DisplayOrder;
     internal double Started;
-    internal int BatchIndex,BatchTotal;
+    internal int BatchIndex,BatchTotal,RestrictedCount;
     internal bool CanContinue,Silent;
     internal ArrangeOutcome Outcome=ArrangeOutcome.Running;
 }
@@ -42,12 +42,28 @@ internal static class ArrangeFeedback
         if(r.Outcome!=ArrangeOutcome.Running)return;
         if(r.Silent){r.Outcome=outcome;return;}
         if(!Current(r))return;
-        r.Outcome=outcome;_noticeCn=_noticeEn=_noticeRu="";_undoRejected=_placementNotice=false;_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+(long)((outcome==ArrangeOutcome.Applied?1.5:outcome==ArrangeOutcome.Failed?5:3)*Stopwatch.Frequency):0;
+        r.Outcome=outcome;_noticeCn=_noticeEn=_noticeRu="";_undoRejected=_placementNotice=false;_until=SettingsRuntime.ShowArrangeNotifications?Stopwatch.GetTimestamp()+(long)((outcome==ArrangeOutcome.Failed||ShowRestriction(r)?5:outcome==ArrangeOutcome.Applied?1.5:3)*Stopwatch.Frequency):0;
     }
     internal static void Notice(string cn,string en)
     {
         if(!SettingsRuntime.ShowArrangeNotifications){ClearOverlay();return;}
         SetNotice(cn,en,false);
+    }
+    private static bool ShowRestriction(ArrangeNotice r)=>r.RestrictedCount>0&&r.Outcome is ArrangeOutcome.Applied or ArrangeOutcome.Unchanged;
+    internal static string WithRestriction(string text,int count,bool cn,bool ru=false)
+    {
+        if(count==0)return text;
+        return text+"\n"+(cn?$"{count} 件物品因游戏或其他模组的限制留在原位。":
+            ru?$"Предметы, оставленные на месте из-за ограничений игры или других модов: {count}.":
+            count==1?"1 item stayed in place due to a restriction from the game or another mod.":
+            $"{count} items stayed in place due to restrictions from the game or other mods.");
+    }
+    internal static void NoticeRestricted(string cn,string en,string ru,int count)
+    {
+        Notice(WithRestriction(cn,count,true),WithRestriction(en,count,false));
+        if(!SettingsRuntime.ShowArrangeNotifications)return;
+        _noticeRu=WithRestriction(ru,count,false,true);
+        _until=Stopwatch.GetTimestamp()+5*Stopwatch.Frequency;
     }
     internal static void UndoRejected(string cn,string en,string ru=""){SetNotice(cn,en,true);_noticeRu=ru;}
     internal static void PlacementNotice(string cn,string en){SetNotice(cn,en,false);_placementNotice=true;}
@@ -77,14 +93,16 @@ internal static class ArrangeFeedback
         ArrangeOutcome.NotSortable=>cn?"当前容器不允许整理":"This inventory cannot be sorted",
         _=>cn?"排列执行失败，请在游戏日志搜索 SIA_SORT_ERROR":"Arrangement failed; search game log for SIA_SORT_ERROR"
     };
-    internal static string ToastText(bool cn)
+    internal static string ToastText(bool cn)=>ToastText(cn,false);
+    private static string ToastText(bool cn,bool ru)
     {
         if(!SettingsRuntime.ShowArrangeNotifications&&!ExplicitUndoNotice&&!ExplicitPlacementNotice)return "";
-        if(_noticeCn.Length>0&&Stopwatch.GetTimestamp()<_until)return cn?_noticeCn:_noticeEn;
+        if(HasNotice)return cn?_noticeCn:ru?(_noticeRu.Length>0?_noticeRu:RussianText.Translate(_noticeEn)):_noticeEn;
         var r=CurrentNotice;if(r==null)return "";
         if(r.Outcome!=ArrangeOutcome.Running&&Stopwatch.GetTimestamp()>=_until)return "";
         string prefix=r.BatchTotal>0?(cn?$"容器 {r.BatchIndex}/{r.BatchTotal}：":$"Container {r.BatchIndex}/{r.BatchTotal}: "):"";
-        return prefix+OutcomeText(r,cn);
+        string text=prefix+OutcomeText(r,cn);
+        return WithRestriction(ru?RussianText.Translate(text):text,ShowRestriction(r)?r.RestrictedCount:0,cn,ru);
     }
     internal static string OverlayText(double now)
     {
@@ -93,9 +111,10 @@ internal static class ArrangeFeedback
         {
             if(r.Outcome==ArrangeOutcome.Running&&r.BatchTotal>0)
                 return string.Format(GameLanguage.Text("正在整理容器 {0}/{1}…","Arranging container {0}/{1}…"),r.BatchIndex,r.BatchTotal);
-            if(r.Outcome==ArrangeOutcome.Applied&&Stopwatch.GetTimestamp()<_until)return GameLanguage.Text("已完成","Completed");
+            if(r.Outcome==ArrangeOutcome.Applied&&Stopwatch.GetTimestamp()<_until)
+                return WithRestriction(GameLanguage.Text("已完成","Completed"),r.RestrictedCount,Chinese,GameLanguage.Russian);
         }
-        return GameLanguage.Russian?(HasNotice&&_noticeRu.Length>0?_noticeRu:RussianText.Translate(ToastText(false))):ToastText(Chinese);
+        return ToastText(Chinese,GameLanguage.Russian);
     }
     internal static void Draw()=>SmartInsertStatusGui.Draw();
 }

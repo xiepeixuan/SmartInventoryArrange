@@ -29,6 +29,9 @@ internal sealed partial class InventoryTransaction
     private readonly CapturedNativeState[] _initialStates;
     private string _instanceOrderingNotes="";
     private readonly List<Snap> _movable;
+    private List<Snap>? _arrangementPins;
+    private const int MaxArrangementPins=3;
+    internal int ArrangementPinCount=>_arrangementPins?.Count??0;
     private readonly List<(GameItem item, GridShape shape)> _allOriginal;
     private readonly int _originX;
     private readonly int _originY;
@@ -51,11 +54,11 @@ internal sealed partial class InventoryTransaction
         cancellation.ThrowIfCancellationRequested();
         _=_instanceOrder;
     }
-    public LayoutProblem Problem { get; }
-    public IReadOnlyList<Placement> OriginalPlacements { get; }
+    public LayoutProblem Problem { get; private set; }
+    public IReadOnlyList<Placement> OriginalPlacements { get; private set; }
     public int Width => Problem.Width;
     public int Height => Problem.Height;
-    public int MovableCount => _movable.Count;
+    public int MovableCount => Problem.Items.Count;
     public int FixedCount => Problem.Fixed.Count;
     public int CategoryCount => Problem.Items.Select(i => i.PrimaryCategory).Distinct(StringComparer.Ordinal).Count();
     public int MultiCategoryCount => Problem.Items.Count(i => i.Categories.Count > 1);
@@ -258,9 +261,11 @@ internal sealed partial class InventoryTransaction
 
     internal LayoutResult OrderLayeredInstances(LayoutResult result)
     {
-        if(!result.Complete||result.UsedFallback||_movable.Count<2)return result;
+        if(!result.Complete||result.UsedFallback||MovableCount<2)return result;
         var flipped=_movable.ToDictionary(i=>i.StableId,i=>i.Flipped,StringComparer.Ordinal);
-        var sorted=InstanceOrder.ApplyPreservingPose(Problem,result.Placements,_instanceOrder,flipped);
+        var order=_arrangementPins==null?_instanceOrder:
+            _instanceOrder.Where(i=>!_arrangementPins.Any(p=>p.StableId==i.StableId)).ToArray();
+        var sorted=InstanceOrder.ApplyPreservingPose(Problem,result.Placements,order,flipped);
         DefaultOrientationPolicy.Validate(_defaultOrientation,sorted,Problem.Items);
         return result with{Placements=sorted};
     }
@@ -550,6 +555,58 @@ internal sealed partial class InventoryTransaction
     internal GameGridInventory UndoTarget=>_inventory;
     internal UndoInventory? CreateUndo()=>UndoInventory.FromTransaction(_inventory,_allOriginal);
 
+    // Only rearrangement may retire an instance from the solve after a native slot denial.
+    // Insertion and exact placement still throw the original errors.
+    internal sealed class ArrangementSlotRejection : InvalidOperationException
+    {
+        internal string StableId {get;}
+        internal string ItemId {get;}
+        internal string AttemptedPose {get;}
+        internal bool Moved {get;}
+        internal ArrangementSlotRejection(string stableId,string itemId,GridShape attempted,bool moved)
+            :base($"Game slot/state validation rejected {stableId} at {attempted.minX},{attempted.minY} orientation {attempted.orientation}.")
+        {StableId=stableId;ItemId=itemId;AttemptedPose=$"{attempted.minX},{attempted.minY}/{attempted.orientation}";Moved=moved;}
+    }
+
+    internal string PinRejectedArrangementItem(ArrangementSlotRejection rejection)
+    {
+        if(RollbackStatus!="restored-verified"||RollbackException!=null)return "rollback-not-verified";
+        if(!rejection.Moved)return "unchanged-pose";
+        if(ArrangementPinCount>=MaxArrangementPins)return "limit";
+        AssertStrictCurrent("slot-retry-restored");
+        var snap=_movable.Single(s=>s.StableId==rejection.StableId);
+        // A restored shape is not proof the live game still accepts it. Do
+        // not hide a denial at the original pose or a state change by a callback.
+        if(!_inventory.CheckInventorySlotStillValid(snap.Item,snap.Item.modifiedShape,snap.Item.state))return "original-slot-rejected";
+        AssertStrictCurrent("slot-retry-original-slot");
+        var original=OriginalPlacements.Single(p=>p.StableId==snap.StableId);
+        var next=new LayoutProblem
+        {
+            Width=Problem.Width,Height=Problem.Height,Usable=Problem.Usable,CategoryOrder=Problem.CategoryOrder,
+            Items=Problem.Items.Where(i=>i.StableId!=snap.StableId).ToArray(),
+            Fixed=Problem.Fixed.Append(original with{Category="~fixed",Rotated=false}).ToArray()
+        };
+        var originals=OriginalPlacements.Where(p=>p.StableId!=snap.StableId).ToArray();
+        // Keep the full capture (including undo and native guard state). Only
+        // the next detached solve sees additional fixed geometry.
+        (_arrangementPins??=new List<Snap>(MaxArrangementPins)).Add(snap);
+        Problem=next;
+        OriginalPlacements=originals;
+        return "pinned";
+    }
+
+    internal void AssertArrangementCurrent(string stage="before-apply")
+    {
+        if(_arrangementPins==null)AssertSnapshotCurrent(stage);
+        else AssertStrictCurrent(stage);
+    }
+
+    internal void ApplyArrangement(IReadOnlyList<Placement> placements)
+    {
+        RollbackStatus="not-attempted";RollbackException=null;
+        ApplyCore(placements,0,arrangement:true);
+    }
+
     public void Apply(IReadOnlyList<Placement> placements)=>ApplyCore(placements,0);
 
     internal void ApplyLocalInsert(IReadOnlyList<Placement> placements,int localMoves)
@@ -558,10 +615,12 @@ internal sealed partial class InventoryTransaction
         ApplyCore(placements,localMoves);
     }
 
-    private void ApplyCore(IReadOnlyList<Placement> placements,int localMoves,FixedPlacementTarget? relocation=null,bool keepResidentPoses=false)
+    private void ApplyCore(IReadOnlyList<Placement> placements,int localMoves,FixedPlacementTarget? relocation=null,bool keepResidentPoses=false,bool arrangement=false)
     {
         bool preservePoses=localMoves>0||keepResidentPoses;
-        var movable=relocation==null?_movable:_movable.Where(s=>!ReferenceEquals(s.Item,relocation.Item)).ToList();
+        var pins=arrangement?_arrangementPins:null;
+        var movable=pins!=null?_movable.Where(s=>!pins.Contains(s)).ToList():
+            relocation==null?_movable:_movable.Where(s=>!ReferenceEquals(s.Item,relocation.Item)).ToList();
         if(!preservePoses)DefaultOrientationPolicy.Validate(_defaultOrientation,placements,(relocation?.Search.Problem??Problem).Items);
         else
         {
@@ -579,7 +638,7 @@ internal sealed partial class InventoryTransaction
         }
         if (placements.Count != movable.Count || placements.Select(p => p.StableId).Distinct(StringComparer.Ordinal).Count() != movable.Count)
             throw new InvalidOperationException("Candidate does not contain every movable item exactly once.");
-        AssertSnapshotCurrent("apply-entry");
+        if(arrangement)AssertArrangementCurrent("apply-entry");else AssertSnapshotCurrent("apply-entry");
         VerifyUnchanged();
         var positions=placements.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
         var targets = new List<(Snap snap, GridShape target, Placement placement, bool stage)>();
@@ -618,10 +677,23 @@ internal sealed partial class InventoryTransaction
                 throw new InvalidOperationException("Game slot/state validation rejected the exact fixed placement.");
             foreach (var entry in targets)
                 if (!_inventory.CheckInventorySlotStillValid(entry.snap.Item, entry.target, entry.snap.Item.state))
+                {
+                    if(arrangement)
+                        throw new ArrangementSlotRejection(entry.snap.StableId,entry.snap.Model.ItemId,entry.target,
+                            UndoInventory.Geometry(entry.target)!=UndoInventory.Geometry(entry.snap.OriginalShape));
                     throw new InvalidOperationException($"Game slot/state validation rejected {entry.snap.StableId} at {entry.placement.X},{entry.placement.Y} orientation {entry.placement.GameOrientation}.");
+                }
+            if(pins!=null)
+                foreach(var pin in pins)
+                    if(!_inventory.CheckInventorySlotStillValid(pin.Item,pin.Item.modifiedShape,pin.Item.state))
+                        throw new ArrangementSlotRejection(pin.StableId,pin.Model.ItemId,pin.Item.modifiedShape,moved:false);
             _inventory.Validate(); _inventory.ForceRecomputeDynamicBackground();
             AssertStrictCurrent("after-apply",allowMovedPoses:true,exact:relocation);
             VerifyUnchanged(ignoreShape: true);
+            if(pins!=null)
+                foreach(var pin in pins)
+                    if(UndoInventory.Geometry(pin.Item.modifiedShape)!=UndoInventory.Geometry(pin.OriginalShape))
+                        throw new InvalidOperationException("Game changed a restricted item's original pose.");
             if(relocation!=null)
             {
                 foreach(var fixedItem in relocation.OtherFixed)
