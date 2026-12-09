@@ -1,5 +1,5 @@
 # Mono 维护入口
 
-当前只维护 Mono / IMod；根目录的 IL2CPP 树留作历史参考。读[构建与验证](BUILD_TEST.md)和[架构](ARCHITECTURE.md)，再按任务读[配置](CONFIGURATION.md)、[F6 视觉](SETTINGS_VISUAL.md)、[事务与撤销](UNDO.md)或[发布](RELEASE.md)。
+从[构建与验证](BUILD_TEST.md)和[架构](ARCHITECTURE.md)开始。修改行为看[设计决策](DECISIONS.md)、[配置](CONFIGURATION.md)和相关合约；改界面看 [F6 外观规范](SETTINGS_VISUAL.md)；候选审查或发布看[流程](PROCESS.md)。
 
-不要把本机开发目录、CURRENT_*本机指针或历史根目录实现当成仓库当前版本。源码版见 [VERSION.json](../../VERSION.json)；线上版本以已核实的发布记录为准。后台不能访问Unity对象。
+源码版和线上版的区别见 [VERSION.json](../../VERSION.json)。本机安装不是线上证据。历史 IL2CPP 的位置见 [README](../../README.md#归档)，不参与现版开发。

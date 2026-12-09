@@ -1,8 +1,8 @@
 # 智能仓库排列 · 智能体维护入口
 
-只维护原生 Mono / IMod：源码、测试、构建入口在 [mono/](mono/)。根 src/、tests/、scripts/ 为历史 IL2CPP。先读 [构建与验证](docs/mono/BUILD_TEST.md) 和 [架构](docs/mono/ARCHITECTURE.md)。源码版见 [VERSION.json](VERSION.json)；线上版看发布回读记录，不以本机安装或旧文档代替。
+当前只维护原生 Mono / IMod；代码、测试、工具在 [mono/](mono/)。先读[构建与验证](docs/mono/BUILD_TEST.md)、[架构](docs/mono/ARCHITECTURE.md)和[设计决策](docs/mono/DECISIONS.md)。旧 IL2CPP 看 [README 的归档说明](README.md#归档)。
 
-保留原生准入；捕获与提交在主线程，后台只处理脱离游戏的托管数据。按改动跑对应合约，发布候选验证实际包；不把离线API替身或Mono VM称为Unity手测。UI仅改集中SettingsVisualStyle及布局；不改文案/设置语义，除非作者另行指定。
+源码版见 [VERSION.json](VERSION.json) 的 `version`，线上版以回读记录和 `publishedVersion` 为准。按任务跑相应合约；发布用实际已审核包，见[发布流程](docs/mono/PROCESS.md)。F6 的视觉规范和集中的样式入口见 [SETTINGS_VISUAL.md](docs/mono/SETTINGS_VISUAL.md)。不改文案或设置语义，除非作者另行指定。
 
 ## 红线
 

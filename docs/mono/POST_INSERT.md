@@ -1,6 +1,6 @@
 # 放入后自动整理
 
-范围、顺序、默认值及原版类别映射在 [PostInsertScopes.Mono.cs](../../mono/src/SmartInventoryArrange.Mono/Adapters/PostInsertScopes.Mono.cs) 中维护。缩进标签跟随定义，不维护第二份范围表。机器区从其原「储物设施」选择继承，初次迁移后保留玩家自己的机器区选择。历史子范围迁移不应改玩家升级前的实际行为，主开关保持原值。标记仅一次；恢复默认不再次迁移。8组合契约测试覆盖此不变量。
+现有 **15 个范围**（6 个地点、9 类容器）。顺序、默认值及原版类别映射在 [PostInsertScopes.Mono.cs](../../mono/src/SmartInventoryArrange.Mono/Adapters/PostInsertScopes.Mono.cs) 中维护。从 F6 →「放入物品时」→「放入后自动整理」→ 整理范围的「编辑」展开；标签跟随定义，不维护第二份范围表。机器区从其原「储物设施」选择继承，初次迁移后保留玩家自己的机器区选择。历史子范围迁移不应改玩家升级前的实际行为，主开关保持原值。标记仅一次；恢复默认不再次迁移。8组合契约测试覆盖此不变量。
 
 触发点以[收货页处理](../../mono/src/SmartInventoryArrange.Mono/Adapters/PostInsertArrange.Mono.cs)为准。安全约束：只整理实际收到物品的页面、不跨页。机器模块区和单槽排除。不要把BatchInventoryPolicy.Allows直接套给本触发，否则会再次屏蔽用户已开启的展示柜。展示柜需显式开启才自动整理；所有打开容器批量快捷键仍跳过它。此差异是设计，不是分类遗漏。
 

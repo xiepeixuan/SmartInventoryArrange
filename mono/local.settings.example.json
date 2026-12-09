@@ -1,4 +1,4 @@
 {
   "dotnetExe": "dotnet",
-  "gameDir": "C:/Games/Steam/steamapps/common/Probably Stolen"
+  "gameDir": "<your game installation directory>"
 }

@@ -1,45 +1,19 @@
 # SmartInventoryArrange · 智能仓库排列
 
-游戏原生 Mono / IMod。源码版本见 [VERSION.json](VERSION.json)，已发布版本以工坊回读为准。
+适用于《Probably Stolen》的原生 Mono / IMod。源码版与已发布版见 [VERSION.json](VERSION.json)；实际分发物以 [Steam 创意工坊发布回读](https://steamcommunity.com/sharedfiles/filedetails/changelog/3829206666)核对为准。[更新日志](CHANGELOG.txt)记录已发布变更。
 
-修复失焦后快捷键无反应和 Alt 拖放的接管问题。两类输入诊断日志继续保留，便于定位偶发输入问题。
+## 使用
 
-整理大型容器时减少临时内存分配，整理结果不变。F6 会在有兼容性故障或实际冲突线索时给出说明，可复制诊断；同位补丁不是冲突定责。
-
-自动腾位现在会在模组启用后预热。相同物品重复拖入、相关库存和设置都没变时，会记住「放不下」的结果，省去重复求解。手动整理排法不变。
-
-- [Steam工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829206666)
-- 当前源码、测试、打包入口只在 `mono/`；根 `src/`、`tests/`、`scripts/` 是历史 IL2CPP，不要混用。
-- 接手顺序：[START_HERE](docs/mono/START_HERE.md) → [维护交接](docs/mono/AI_HANDOFF.md) → [构建测试](docs/mono/BUILD_TEST.md) → [架构](docs/mono/ARCHITECTURE.md)。
-- 当前范围：[配置](docs/mono/CONFIGURATION.md) · [F6视觉](docs/mono/SETTINGS_VISUAL.md) · [放入后整理](docs/mono/POST_INSERT.md) · [版本验收](docs/mono/VALIDATION.md)。
-
-## 功能与默认值
-右键智能排列／保留原位排列；F6自定义IMGUI窗口；中英俄跟随游戏语言。可绑定整理与撤销快捷键，选择鼠标下／所有打开容器，批量快捷键仍跳过展示柜。
-
-新配置默认开启原版默认朝向；普通物品保持原版方向、枪械互锁。已有配置原值不变，关闭不旋转选项走既有竖向 V1。安全快照、原生槽位规则、提交前检查和失败回滚均保留；无合适方案不强行移动。
-
-保留原位规则支持原生类别及物品类型单独设置；实例原生固定仍按该实例保护，不会把同种其他实例误判成游戏锁定。搜索使用游戏当前语言的真实名称，兼容模组注册名称。
-
-自动腾位默认关闭，沿用整理方式和撤销。F6 的「关着的容器也腾位」默认关闭；开启后，拖到容器图标或其他标签上放不下时，也会腾位。不跨页移动原有物品。
-
-F6 → 自动功能的「放入仓库时按内容选页」默认关闭。对多页仓库，优先选能直接放入的同种页或相近页；否则沿用原版流程，不为选页移动已有物品。
-
-放入后自动整理默认关闭，按 [当前范围定义](mono/src/SmartInventoryArrange.Mono/Adapters/PostInsertScopes.Mono.cs) 处理实际收货页、不跨页。展示柜范围默认关闭；等打开容器关闭后再整理默认关闭。旧主开关和两个旧范围值一次性迁移，维持旧触发行为。
-
-Alt强制放置默认关闭，指定姿态优先，支持让位/跨容器交换及整组撤销。整理通知默认关闭，更新通知默认开启，均保留玩家保存的选择。启动兼容检查仅隔离受影响的自身功能，不修改别的模组补丁。
+- **整理**：用右键菜单选择「智能排列」或「保留原位排列」，也可绑定整理、撤销快捷键。「选择物品」可按类别或单件指定保留规则。正常整理不会跨页移动；原生锚定等限制始终生效。
+- **放入物品时**：自动腾位、按内容选页、放入后自动整理和 Alt 强制放置都在这一组。按内容选页默认关闭；开启后可进一步选用「参考标签页名字」或「跨页归类（实验）」，两项也默认关闭。不开实验选项时，选页不会为了改变落点而移动已有物品。自动整理的 [15 个范围](docs/mono/POST_INSERT.md)作用于实际收货页。
+- **窗口与提示**：改绑 F6、设置提示、重看最近更新说明。三语随游戏语言。设置值不因 F6 改版或子项被隐藏而变化。遇到兼容性问题时可复制诊断；发现同位补丁不等于冲突。
 
 ## 安装与开发
-沿用审核的完整发布包，成员由[打包门禁](docs/mono/RELEASE.md)校验。退出游戏后放入 `<游戏>/Mods/SmartInventoryArrange.Mono/`；备份放Mods外，同ID本地副本可能覆盖工坊版本。不要混装旧IL2CPP。
 
-Windows x64、Python 3.10+、匹配的游戏安装及 [构建工具链](docs/mono/BUILD_TEST.md)。历史离线契约测试还用到 .NET 6 运行时；模组 DLL 仍是 `netstandard2.1`。
-```powershell
-$env:PROBABLY_STOLEN_MONO_DIR='C:/Games/Steam/steamapps/common/Probably Stolen'
-# 可选：$env:DOTNET_EXE='C:/path/to/dotnet.exe'
-$env:CheckEolTargetFramework='false' # 只为已有 net6.0 离线夹具的 SDK 生命周期提示
-python -X utf8 mono/tools/current.py
-```
+使用已核验的四文件发布包。退出游戏后，把包内的 `SmartInventoryArrange.Mono/` 文件夹放在游戏的 `Mods/` 下；备份放在 `Mods/` 之外。同一模组只保留一个加载来源，不混装旧 IL2CPP。目录和验收方法见[发布流程](docs/mono/PROCESS.md)。
 
-[构建与验证](docs/mono/BUILD_TEST.md)分别说明已冻结交接、普通开发和新候选。现行工具不重新生成正式金标。
-构建/测试不安装、不发布、不改玩家数据。游戏DLL、Unity/Harmony/Newtonsoft DLL、字体文件、玩家存档、私人日志、凭据均不包含在源码仓库。权限声明与 Local、Workshop 原生扫描结果以对应包的回执为准。
+源码、工具和测试都在 [mono/](mono/)。从[维护入口](docs/mono/START_HERE.md)开始；按[构建与验证](docs/mono/BUILD_TEST.md)设置本机游戏路径，运行当前检查。[设计决策](docs/mono/DECISIONS.md)和 [F6 外观规范](docs/mono/SETTINGS_VISUAL.md)给出行为与视觉边界。仓库不附游戏 DLL、字体、存档、日志或盲测材料。
 
-[更新说明](CHANGELOG.txt)采用纯文本。已发布二进制以发布回读哈希为准；跨路径重编译不承诺位级相同。
+## 归档
+
+旧根目录的 IL2CPP 源码、测试、脚本和配套资料在标签 `archive/il2cpp-final`。它指向 [同步前的 GitHub main 快照](https://github.com/xiepeixuan/SmartInventoryArrange/tree/188dfd1bd3e72437e860b589f1bd85c86bbc7487)。需要查看时用 `git show archive/il2cpp-final:src/…` 或检出该标签到独立目录，不用于构建现行版本。历史署名与许可证仍随归档保留。

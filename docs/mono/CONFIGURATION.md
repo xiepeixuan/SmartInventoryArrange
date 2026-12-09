@@ -1,6 +1,6 @@
 # 配置与兼容
 
-配置由游戏原生接口保存，当前定义见 [SettingsRuntime.Mono.cs](../../mono/src/SmartInventoryArrange.Mono/Adapters/SettingsRuntime.Mono.cs)。保留历史键，不因UI更名改键。
+F6 当前分为「整理」「放入物品时」「窗口与提示」。配置由游戏原生接口保存，当前定义见 [SettingsRuntime.Mono.cs](../../mono/src/SmartInventoryArrange.Mono/Adapters/SettingsRuntime.Mono.cs)。保留历史键，不因UI更名改键。
 
 | 功能 | 新用户默认/升级 |
 |---|---|
@@ -10,8 +10,9 @@
 | 不旋转 | 新配置首次开启；已有ExperimentalDefaultOrientation值保留；分流由当前生产入口和方向合约维护 |
 | 保留菜单 | 默认显示；菜单置顶默认关 |
 | 整理提示 | ShowArrangeNotifications默认false，控制全部整理过程/结果提示 |
-| 自动腾位 | ExperimentalSmartInsert默认false；旧强制关闭迁移保留；状态提示ShowSmartInsertStatus默认true但父关时置灰 |
+| 自动腾位 | ExperimentalSmartInsert默认false；旧强制关闭迁移保留；「关着的容器也腾位」默认关闭；「窗口与提示」内的自动腾位提示在父关时置灰 |
 | 放入后整理 | ArrangeAfterSuccessfulInsert默认false；范围定义与默认值见[收货页整理](POST_INSERT.md)；等待关闭默认false |
+| 按内容选页 | 默认关闭；「参考标签页名字」「跨页归类（实验）」也默认关闭。现行排序见[设计决策](DECISIONS.md) |
 | Alt | ExperimentalAltPlacement默认false |
 | 更新提示 | ShowReleaseNotices默认true，已有关闭值保留；每条永久一次，任一手动模组整理模式可触发 |
 

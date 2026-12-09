@@ -7,7 +7,7 @@ for path in (root/'ui-draws').glob('*.json'):
  if not path.name.startswith(('main-','fixed-','picker-','confirm-','links-','switches-')):continue
  ops=json.loads(path.read_text('utf8'));p=ops[0]['r'];scale=2
  im=Image.new('RGB',(round(p['width']*scale),round(p['height']*scale)),(19,23,29));draw=ImageDraw.Draw(im)
- fontfile=str(Path(__import__('os').environ.get('WINDIR','C:/Windows'))/'Fonts/msyh.ttc') if 'zh' in path.name else str(Path(__import__('os').environ.get('WINDIR','C:/Windows'))/'Fonts/segoeui.ttf')
+ fontfile=str(Path(__import__('os').environ['WINDIR'])/'Fonts/msyh.ttc') if 'zh' in path.name else str(Path(__import__('os').environ['WINDIR'])/'Fonts/segoeui.ttf')
  for op in ops:
   r=op['r'];x=(r['x']-p['x'])*scale;y=(r['y']-p['y'])*scale;w=r['width']*scale;h=r['height']*scale
   if w<=0 or h<=0:continue

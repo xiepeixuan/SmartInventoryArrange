@@ -9,8 +9,6 @@ dist/
 *.pdb
 *.deps.json
 *.runtimeconfig.json
-.installed-backup
-SmartInventoryArrange-Snapshot.log
 
 # Mono generated files and local configuration
 **/artifacts/
@@ -19,3 +17,4 @@ SmartInventoryArrange-Snapshot.log
 **/local.settings.json
 **/__pycache__/
 *.zip
+*.log

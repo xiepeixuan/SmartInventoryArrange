@@ -26,12 +26,73 @@ ATTRIBUTION = frozenset(("author", "authors", "author-name", "author-email", "co
                          "ackedby", "reportedby", "suggestedby", "contributedby", "modifiedby",
                          "committedby", "作者", "共同作者", "协作者", "提交者", "提交人", "贡献者",
                          "审阅者", "测试者", "签署者", "署名"))
+CO_AUTHOR = frozenset(("co-author", "co-authors", "co-authored", "co-authored-by",
+                       "coauthor", "coauthorby", "coauthoredby", "共同作者", "协作者"))
 DIRS = frozenset(("moddata", "saves", "savegames", "real-inputs", "playerdata", "playerlogs", "game-logs",
                   "game-assemblies", "secrets", "savedinventories", "selftest", "evidence", "bin", "obj"))
 BINARIES = frozenset((".dll", ".exe", ".pdb", ".so", ".dylib", ".o", ".a", ".lib", ".nupkg", ".msi"))
 PLAYER_DATA = frozenset((".sav", ".save", ".savegame", ".es3", ".log", ".dmp", ".mdmp", ".crash", ".etl"))
 ARCHIVES = frozenset((".zip", ".7z", ".rar", ".tar", ".tgz", ".gz", ".xz", ".bz2", ".cab", ".zst", ".pak"))
 PRIVATE_NAMES = re.compile(r"^(?:gamelog(?:[_ .-]|$)|player(?:-prev)?\.(?:log|txt)$|(?:savegame|saveslot|slot_?save)(?:[\d_.-]|$)|local\.settings\.json$|steam_appid\.txt$|\.env(?:\.|$))")
+
+# Current-tree checks only: old, already published history stays intact and auditable.
+REVIEW_DIRS = frozenset(("release", "release-assets", "disassembly", "decompiled",
+                         "sealed", "blindtest", "blindtests", "blind-test", "blind-tests",
+                         "sealed-answers", "gamecaptures", "game-captures", "timing"))
+FONTS = frozenset((".ttf", ".ttc", ".otf", ".otc", ".woff", ".woff2", ".eot", ".fon"))
+MEDIA = frozenset((".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".tif", ".tiff"))
+IL_FILE = re.compile(r"(?:^|[_.-])(?:il|cil|disassembly|decompil\w*)(?:[_.-](?:txt|json|md)|$)")
+SEALED_FILE = re.compile(r"(?:^|[_.-])(?:blind[_.-]?(?:test|answers?|questions?)|sealed[_.-]?(?:answers?|questions?)|answer[_.-]?key|blind|答案|题目|封存)(?:[_.-]|$)")
+ABSOLUTE_PATH = re.compile(r"(?i)(?:\bfile:[\\/]{2,}|(?<!\w)[a-z]:[\\/]+[\w.]|(?<![\\\w])(?:\\{2}(?!u[0-9a-f]{4}\\)[a-z0-9][\w.$-]+\\(?![unrftb](?:[\x5c\x22]|[0-9a-f]{4}))[a-z0-9$][\w.$-]*|\\{4}(?!u[0-9a-f]{4}\\)[a-z0-9][\w.$-]+\\{2}[a-z0-9$][\w.$-]*)|(?<![\w./])/(?:Users|home|mnt/[a-z]|private/var)/[\w.-]+)")
+GAME_IL = re.compile(r"(?im)^\s*(?:il_[a-f0-9]{4,8}\s*:|\.assembly\s+extern\b|\.maxstack\s+\d+|(?:call(?:virt)?|ldflda?|ldsflda?|newobj)\s+[^\n]*\[(?:Assembly-CSharp|UnityEngine(?:\.[\w.]+)?|0Harmony)\])")
+CREDENTIAL = re.compile(r"(?im)(?:\b(?:gh[pousr]_[a-z0-9]{30,}|github_pat_[a-z0-9_]{30,}|a(?:kia|sia)[a-z0-9]{16})\b|-----BEGIN (?:[\w]+ )*PRIVATE KEY-----|(?:password|client_secret|api[_-]?key|access[_-]?token)[\"']?\s*[:=]\s*[\"'][A-Za-z0-9_.+/=-]{18,}[\"']|\bbearer\s+[A-Za-z0-9_.+/=-]{20,})")
+EMAIL = re.compile(r"(?<![\w.+%-])[\w.+%-]{1,64}@(?:[\w-]{1,63}\.)+[\w-]{2,63}")
+# Public legal attribution and the allowlisted project identity are not user profile data.
+# The checked-in upstream licenses may legitimately contain their authors' contacts.
+NON_PRIVATE_FIXTURE_EMAIL = "@example.invalid"
+
+
+def review_path_kind(path: str) -> str | None:
+    name = PurePosixPath(unicodedata.normalize("NFKC", path).casefold())
+    if any(part in REVIEW_DIRS for part in name.parts[:-1]):
+        return "evidence-release-or-sealed-content"
+    if any(ext in FONTS for ext in name.suffixes):
+        return "font"
+    if any(ext in MEDIA for ext in name.suffixes):
+        return "raster-media"
+    if IL_FILE.search(name.name):
+        return "decompiled-il"
+    if SEALED_FILE.search(name.name) or ("blind" in name.parts[:-1] and name.suffix not in (".cs", ".csproj")):
+        return "sealed-evaluation"
+    return None
+
+
+def content_kind(path: str, data: bytes) -> str | None:
+    if data.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04", b"UnityFS", b"ttcf", b"OTTO", b"wOFF", b"wOF2")) or b"\0" in data:
+        return "binary-or-non-text"
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return "binary-or-non-text"
+    if path == "AGENTS.md":
+        # This exact red line is a prohibition, not a local path dependency.
+        text = text.replace("不碰 D:" + chr(92) + "resources；", "", 1)
+    if ABSOLUTE_PATH.search(text):
+        return "local-absolute-path"
+    if GAME_IL.search(text):
+        return "decompiled-il"
+    if CREDENTIAL.search(text):
+        return "credential"
+    if path not in UPSTREAM_LICENSES and any(not m.casefold().endswith(NON_PRIVATE_FIXTURE_EMAIL) for m in EMAIL.findall(text)):
+        return "email"
+    return None
+
+
+UPSTREAM_LICENSES = frozenset((
+    "third_party/licenses/HarmonyX-v2.10.2-LICENSE.txt",
+    "third_party/licenses/Il2CppInterop-v1.5.1-LICENSE.txt",
+    "third_party/licenses/MelonLoader-v0.7.3-LICENSE.txt",
+))
 
 
 def git(repo: Path, *args: str, absent: bool = False) -> bytes | None:
@@ -67,6 +128,8 @@ def verify_commit(repo: Path, commit: str) -> None:
         if not found:
             continue
         key = re.sub(r"[\W_]+", "-", found["key"].casefold()).strip("-")
+        require(key not in CO_AUTHOR, "SIA_GIT_IDENTITY",
+                f"commit={commit} field=attribution co-author-trailer-not-allowed")
         if key.endswith("-by") or key in ATTRIBUTION:
             require(found["value"].strip() == IDENTITY, "SIA_GIT_IDENTITY",
                     f"commit={commit} field=attribution expected={IDENTITY}")
@@ -112,18 +175,38 @@ def path_kind(path: str) -> str | None:
     return None
 
 
-def check_paths(repo: Path, head: str = "HEAD", staged: bool = False) -> int:
-    total = 0
+def check_paths(repo: Path, head: str = "HEAD", staged: bool = False, *, historical: bool = False) -> int:
+    paths = []
     for mode, oid, path in entries(repo, head, staged):
-        total += 1
         require(mode in ("100644", "100755"), "SIA_FORBIDDEN_REPO_PATH", f"kind=indirection path={path!r}")
-        kind = path_kind(path)
-        if kind is None:
-            continue
-        approved = HISTORICAL_ZIPS.get(path) if kind == "archive" else None
-        require(bool(approved and digest(git(repo, "cat-file", "blob", oid)) == approved),
-                "SIA_FORBIDDEN_REPO_PATH", f"kind={kind} path={path!r}")
-    return total
+        kind = path_kind(path) or (None if historical else review_path_kind(path))
+        if kind:
+            approved = HISTORICAL_ZIPS.get(path) if historical and kind == "archive" else None
+            require(bool(approved and digest(git(repo, "cat-file", "blob", oid)) == approved),
+                    "SIA_FORBIDDEN_REPO_PATH", f"kind={kind} path={path!r}")
+        paths.append((oid, path))
+    if not historical:
+        with subprocess.Popen(["git", "--no-replace-objects", "-C", str(repo), "cat-file", "--batch"],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as blobs:
+            try:
+                for oid, path in paths:
+                    blobs.stdin.write(oid.encode("ascii") + bytes([10]))
+                    blobs.stdin.flush()
+                    header = blobs.stdout.readline().split()
+                    require(len(header) == 3 and header[1] == b"blob" and header[2].isdigit(),
+                            "SIA_GIT_CHECK_FAILED", "invalid blob header")
+                    size = int(header[2])
+                    require(size <= 16 * 1024 * 1024, "SIA_FORBIDDEN_REPO_CONTENT", f"kind=oversized path={path!r}")
+                    raw = blobs.stdout.read(size)
+                    require(len(raw) == size and blobs.stdout.read(1) == bytes([10]),
+                            "SIA_GIT_CHECK_FAILED", "truncated blob")
+                    kind = content_kind(path, raw)
+                    require(kind is None, "SIA_FORBIDDEN_REPO_CONTENT", f"kind={kind} path={path!r}")
+            finally:
+                blobs.stdin.close()
+                blobs.stdout.close()
+            require(blobs.wait() == 0, "SIA_GIT_CHECK_FAILED", "cat-file failed")
+    return len(paths)
 
 
 def main() -> None:

@@ -1,10 +1,5 @@
-# 3.17.63验收边界
+# Mono 验证边界
 
-发布包原DLL：F5085CA9E5D5D78039D24628F45AE2092D61047709FA725AD6DB04904781C106，工坊3829206666。用户确认统一F6视觉开发版游戏内正常；发布只改版本字符串，Release零警告零错误，502视觉检查及208布局精确比较再次通过。
+[构建与验证](BUILD_TEST.md)记录现行入口，结果使用实际回执。公开布局与 JSON 用原创合成输入；历史冻结参考见 [frozen](../../mono/frozen/)，不会随新候选覆盖。[VERSION.json](../../VERSION.json) 分别记录源码版、已发 DLL 和历史参考的散列。
 
-开发回归：范围1356（含8种迁移组合、展示柜、等待/分页）；规则42；IME23；物品名1688（三语各545项名称）；盒子数量1910；208布局与状态不变；权限扫描hardFlags=0、capabilities为空。离线回归不代表每个第三方模组、分辨率或全游戏场景都手动验证。
-
-GitHub同步后的独立克隆检查结果记录于test-results.json；以实际输出为准。源文件指纹见mono/published-source-sha256.json；VERSION.json区分正式包hash与跨路径重编译hash。不上传私人日志/库存作为“测试证据”。
-
-## 版本化参考
-原frozen根目录历史金标保留且未改。当前参考由VERSION.json.referenceBaseline指向frozen/v3.17.63-mono.1，provenance记录原工坊DLL哈希和生成来源。JSON用正式原DLL独立运行8205项，与本次重建输出一致。208布局与发布验收一致；对旧参考有138条差异，逐例字段在provenance中，JSON只有record新增BrewingFruitQuality:null一处差异。此为54到63已发布功能的同步，不是本轮改算法或抹去失败；后续不得覆盖任一版本参考。
+对现版改动，优先用对应发布 DLL、相同输入与运行时配对。[发布流程](PROCESS.md)要求把替身、Mono VM、离线渲染和 Unity 实机分开写明。历史 3.17.63 交接报告和旧验证快照可在 [README 的归档](../../README.md#归档)中查阅，不作现版状态。
