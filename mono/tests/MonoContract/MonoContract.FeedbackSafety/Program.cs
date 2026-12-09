@@ -58,7 +58,7 @@ Check(ArrangeFeedback.ToastText(false).StartsWith("Container 2/5"),"batch workin
 SmartArrangeMod.Lifecycle.Invalidate();MelonCoroutines.Drain();Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Cancelled,"stale lifecycle cancelled not failed");
 inventory=Inventory();inventory.RejectSlot=true;SmartArrangeMod.Run(inventory);MelonCoroutines.Drain();
 Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Failed&&inventory.childItems[0].modifiedShape.minX==8,"commit rejection is failure with layout restored");
-inventory=Inventory();inventory.OnShapeCheck=()=>throw new IOException("D:\\private\\save.json secret_item");SmartArrangeMod.Run(inventory);MelonCoroutines.Drain();
+inventory=Inventory();inventory.OnShapeCheck=()=>throw new IOException(string.Join((char)92, "D:", "private", "save.json secret_item"));SmartArrangeMod.Run(inventory);MelonCoroutines.Drain();
 Check(ArrangeFeedback.CurrentNotice!.Outcome==ArrangeOutcome.Failed&&!ArrangeFeedback.ToastText(false).Contains("private")&&!ArrangeFeedback.ToastText(false).Contains("save.json"),"exception details remain in log, not toast");
 foreach(var outcome in Enum.GetValues<ArrangeOutcome>())
 {

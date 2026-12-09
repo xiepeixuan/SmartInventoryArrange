@@ -2397,13 +2397,10 @@
     },
     "sign_berry": {
       "zh": {
-        "error": "System.InvalidOperationException: missing Item/item_sign_berry_name\r\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Eval|0(JToken x, String locale) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 20\r\n   at Program.<Main>$(String[] args) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 32"
       },
       "en": {
-        "error": "System.InvalidOperationException: missing Item/item_sign_berry_name\r\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Eval|0(JToken x, String locale) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 20\r\n   at Program.<Main>$(String[] args) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 32"
       },
       "ru": {
-        "error": "System.InvalidOperationException: missing Item/item_sign_berry_name\r\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Eval|0(JToken x, String locale) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 20\r\n   at Program.<Main>$(String[] args) in D:\\smart arrange\\workspace-item-names\\evidence\\format-probe\\Program.cs:line 32"
       }
     },
     "xray_scanner": {
