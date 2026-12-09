@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>F6 子页「保留原位的物品」目标设计</title>
+
+
+<style>
+body{margin:0;background:#15161f}
+a{color:#9fd1cc;text-decoration:underline;text-underline-offset:2px}a:hover{color:#d4f0ec}
+.sec{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+.tab{font-family:'ZCOOL QingKe HuangYou',sans-serif;font-size:17px;color:#1b1d2b;background:#76a8a5;padding:0 12px 0 10px;line-height:26px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.cnt{font-size:12px;color:#9fd1cc;border:1px solid #46536d;padding:0 6px;line-height:18px}
+.rule{flex:1;height:1px;background:#3b4660}
+.why{font-size:12px;color:#8a93a6}
+.hint{font-size:12px;color:#8a93a6}
+.cb{width:13px;height:13px;border:2px solid #76a8a5;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb i{width:5px;height:5px;background:#9fd1cc;display:block}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#e6ecef;border:1px solid #76a8a5;background:#1f2a33;padding:0 10px 0 8px;line-height:28px}
+.chip.add{border:1px dashed #5d6a85;background:transparent;color:#9fd1cc;font-weight:400}
+.item{display:flex;align-items:center;gap:10px;min-height:34px;border-bottom:1px solid #2a3044;padding:0 2px 0 4px}
+.nm{font-size:14px;font-weight:700;color:#e6ecef}
+.cat{font-size:11px;color:#8a93a6;border:1px solid #3b4660;padding:0 5px;line-height:16px}
+.cat.on{color:#a9c8c5;border-color:#46536d}
+.seg{margin-left:auto;display:flex;border:1px solid #46536d}
+.seg span{font-size:12px;line-height:22px;padding:0 10px;color:#a8b1c0}
+.seg span.on{background:#76a8a5;color:#1b1d2b;font-weight:700}
+.x{width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+
+<style>body{padding:24px}</style></head>
+<body>
+<p style="font:12px sans-serif;color:#8a93a6;margin:0 0 10px">目标设计稿（浏览器渲染，非游戏截图）。提示条在当前整理方式不是「保留原位排列」时显示。</p>
+
+<div style="width: 584px; height: 720px; box-sizing: border-box; background: #1b1d2b; border: 2px solid #76a8a5; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px); display: flex; flex-direction: column; font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif">
+
+<div style="display: flex; align-items: center; gap: 12px; background: #76a8a5; padding: 6px 10px 6px 24px">
+<h1 style="margin: 0; font-family: 'ZCOOL QingKe HuangYou', sans-serif; font-weight: 400; font-size: 26px; color: #1b1d2b; letter-spacing: 1px">保留原位的物品</h1>
+<button aria-label="关闭" style="margin-left: auto; width: 28px; height: 28px; background: #1b1d2b; border: 0; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9fd1cc" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg></button>
+</div>
+
+<div style="flex: 1; padding: 10px 22px 0; display: flex; flex-direction: column; gap: 12px; min-height: 0">
+
+<div>
+<a href="#" style="font-size: 13px">‹ 返回设置</a>
+<div style="font-size: 13px; color: #c9d1dc; margin-top: 8px; line-height: 20px">用「保留原位排列」整理时，下面这些东西留在原位，其他物品绕开它们。</div>
+<div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; border-left: 2px solid #e3a64a; background: #232331; padding: 5px 10px">
+<span style="font-size: 12px; color: #d9c49a">当前整理方式是「智能排列」，这里的设置只在右键菜单选「保留原位排列」时生效。</span>
+</div>
+</div>
+
+<div>
+<div class="sec"><span class="tab">整类保留</span><span class="rule"></span><span class="why">勾选的类别整类不动</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-left: 4px">
+<span class="chip"><span class="cb"><i></i></span>储藏</span>
+<span class="chip"><span class="cb"><i></i></span>机器</span>
+<span class="chip"><span class="cb"><i></i></span>能量电池</span>
+<span class="chip add">＋ 添加类别</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; min-height: 0">
+<div class="sec"><span class="tab">单独设置</span><span class="cnt">5</span><span class="rule"></span><span class="why">单独设置优先于类别</span></div>
+<div style="display: flex; align-items: center; gap: 8px; border: 1px solid #46536d; background: #15171f; padding: 0 10px; height: 32px; margin: 0 0 4px 4px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#76a8a5" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="6.5"></circle><path d="M15 15l6 6"></path></svg>
+<span style="font-size: 13px; color: #6e7891">搜索物品，单独保留或放开…</span>
+</div>
+<div class="item"><span class="nm">挎包（小）</span><span class="cat">未分类</span><span class="seg"><span class="on">保留原位</span><span>可移动</span></span><span class="x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8a93a6" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg></span></div>
+<div class="item"><span class="nm">背包（基础）</span><span class="cat">未分类</span><span class="seg"><span class="on">保留原位</span><span>可移动</span></span><span class="x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8a93a6" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg></span></div>
+<div class="item"><span class="nm">背包（大）</span><span class="cat">未分类</span><span class="seg"><span class="on">保留原位</span><span>可移动</span></span><span class="x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8a93a6" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg></span></div>
+<div class="item"><span class="nm">背包（小）</span><span class="cat">未分类</span><span class="seg"><span class="on">保留原位</span><span>可移动</span></span><span class="x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8a93a6" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg></span></div>
+<div class="item"><span class="nm">腰包</span><span class="cat">未分类</span><span class="seg"><span class="on">保留原位</span><span>可移动</span></span><span class="x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8a93a6" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg></span></div>
+<div class="hint" style="margin: 8px 0 0 4px">点 × 删掉单独设置，这件物品改回按类别处理。</div>
+</div>
+
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 22px 14px; border-top: 1px solid #3b4660; margin-top: 8px">
+<a href="#" style="font-size: 12px; color: #8a93a6">恢复默认</a>
+<span class="hint">修改后自动保存</span>
+<button style="margin-left: auto; font-family: 'ZCOOL QingKe HuangYou', sans-serif; font-size: 18px; color: #9fd1cc; background: #1b1d2b; border: 2px solid #76a8a5; outline: 1px solid #76a8a5; outline-offset: 3px; padding: 3px 28px">返回设置</button>
+</div>
+
+</div>
+
+</body></html>

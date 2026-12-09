@@ -15,7 +15,7 @@ from zipfile import ZipFile
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
 sys.path.insert(0, str(TOOLS))
 
-from check_handoff import check_links, check_native_receipt
+from check_handoff import check_links, check_native_receipt, metadata
 from release_guard import (DLL, FILES, PREFIX, GuardError, check_append_only, inspect_package)
 from repo_guard import IDENTITY
 
@@ -149,12 +149,13 @@ class ReleaseGuards(unittest.TestCase):
         def check(head, expected=0, reason=None):
             return self.run_cli("repo_guard.py", "--repo", self.path, "--head", head, "--base", base,
                                 expected=expected, reason=reason)
-        ok = self.new_object(base, f"test: good\n\nCo-authored-by: {IDENTITY}")
+        ok = self.new_object(base, "test: good")
         check(ok, reason="identityCommits=1")
         cases = (
             ("author", "test: author", {"GIT_AUTHOR_NAME": "Fixture Foreign", "GIT_AUTHOR_EMAIL": "hidden@example.invalid"}),
             ("committer", "test: committer", {"GIT_COMMITTER_NAME": "Fixture Foreign", "GIT_COMMITTER_EMAIL": "hidden@example.invalid"}),
             ("attribution", "test: fake author\n\nCo-authored-by: Fixture Foreign <hidden@example.invalid>\n\nnot a terminal trailer", {}),
+            ("attribution", f"test: same identity co-author\n\nCo-authored-by: {IDENTITY}", {}),
             ("attribution", "test: fake reviewer\n\nReviewed-by: Fixture Foreign <hidden@example.invalid>", {}),
             ("attribution", "test: historical attribution\n\nCo-authored: Fixture Foreign <hidden@example.invalid>", {}),
             ("attribution", "test: fake signer\n\nSigned-off-by：Fixture Foreign <hidden@example.invalid>", {}),
@@ -184,6 +185,64 @@ class ReleaseGuards(unittest.TestCase):
             self.local_git("rm","--cached","--",n)
             self.run_cli("repo_guard.py","--repo",self.path,"--head",base,"--stage",reason="mode=index")
         print("PROOF B06 clean=0 violation=1 restore=0 forceAdded=True indexAndTree=True examples=5")
+
+
+    def test_review_privacy_paths_and_bytes(self):
+        base = self.make_repo()
+        c = chr(92)
+        samples = (
+            ("out/Timing/frame.csv", b"synthetic", "evidence-release-or-sealed-content"),
+            ("out/fake.woff2", b"synthetic", "font"),
+            ("out/old.il.txt", b"synthetic", "decompiled-il"),
+            ("blind-answers.json", b"synthetic", "sealed-evaluation"),
+            ("release/raw.txt", b"synthetic", "evidence-release-or-sealed-content"),
+            ("evidence/raw.txt", b"synthetic", "private-or-unsafe-directory"),
+            ("source/synthetic.txt", b"M" + b"Z" + bytes([0]), "binary-or-non-text"),
+            ("notes/local.md", f"Copied from Q:{c}Synthetic{c}Private".encode(), "local-absolute-path"),
+            ("notes/excerpt.md", ("IL" + "_0000: nop\n").encode(), "decompiled-il"),
+            ("notes/key.md", ("gh" + "p_" + "x" * 36).encode(), "credential"),
+            ("notes/who.md", ("synthetic@" + "private.invalid").encode(), "email"),
+        )
+        for n, data, kind in samples:
+            with self.subTest(kind=kind, path=n):
+                self.run_cli("repo_guard.py", "--repo", self.path, "--stage", reason="mode=index")
+                path = self.path / n
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(data)
+                self.local_git("add", "-f", "--", n)
+                bad = self.new_object(base, "test: privacy guard fixture")
+                for args in (["--stage"], ["--head", bad]):
+                    output = self.run_cli("repo_guard.py", "--repo", self.path, *args,
+                                          expected=1, reason=f"kind={kind}")
+                    if kind in {"credential", "email", "local-absolute-path"}:
+                        self.assertNotIn(data.decode(), output)
+                self.local_git("rm", "--cached", "--", n)
+                self.run_cli("repo_guard.py", "--repo", self.path, "--stage", reason="mode=index")
+        print("PROOF REVIEW clean=0 violation=1 restore=0 indexAndTree=True syntheticCases=" + str(len(samples)))
+
+    def test_source_version_and_published_version_are_independent(self):
+        docs = {
+            "VERSION.json": b'{"version":"3.17.82-rc.1","publishedVersion":"3.17.81","activeRoot":"mono"}',
+            "mono/packaging/manifest.xml": b'<ModManifest><ModVersion>3.17.82-rc.1</ModVersion></ModManifest>',
+            "mono/src/SmartInventoryArrange.Mono/SmartInventoryArrange.Mono.csproj":
+                b'<Project><PropertyGroup><Version>3.17.82-rc.1</Version></PropertyGroup></Project>',
+        }
+        self.assertEqual(metadata(docs.__getitem__)["publishedVersion"], "3.17.81")
+        bad = {**docs, "mono/packaging/manifest.xml": b'<ModManifest><ModVersion>3.17.81</ModVersion></ModManifest>'}
+        with self.assertRaisesRegex(GuardError, "SIA_METADATA_MISMATCH field=manifest"):
+            metadata(bad.__getitem__)
+        self.assertEqual(metadata(docs.__getitem__)["version"], "3.17.82-rc.1")
+
+    def test_relative_anchors_html_and_images(self):
+        docs = {"README.md": b"[detail](docs/ref.html#target)\n[about](#about)\n# About\n![example][example]\n[example]: file.txt\n",
+                "docs/ref.html": b'<h1 id="target"><img src="../file.txt"></h1>',
+                "file.txt": b"synthetic"}
+        self.assertEqual(check_links(set(docs), docs.__getitem__), 4)
+        for value in (b'<h1 id="elsewhere">Target</h1>', b'<h1 id="target"><img src="../missing.txt"></h1>'):
+            bad = {**docs, "docs/ref.html": value}
+            with self.assertRaisesRegex(GuardError, "SIA_DOC_LINK_BROKEN"):
+                check_links(set(bad), bad.__getitem__)
+        self.assertEqual(check_links(set(docs), docs.__getitem__), 4)
 
     def test_receipt_and_document_missing_conditions(self):
         row = dict(mode="local", localFolder=True, refused=False, pending=[], capabilities=[], declared=[],

@@ -1,9 +1,9 @@
-# 发布与回滚
+# 发布操作索引
 
-1. 从当前维护分支建立独立候选，备份原源码/四文件包及原SHA。检查工作树，不能覆盖作者未提交文件。
-2. 区分源码版、已发版和待发 ZIP。版本号不复用。使用[追加式账本](../../mono/packaging/versions.json)核对已占用号；旧证据缺少完整元组时照样占用，不视为新号。候选预约和正式回读同一组 DLL、ZIP、源码提交，不算复用。使用 [workshop_versions.py](../../mono/tools/workshop_versions.py) 追加，不覆盖旧条目。
-3. 对批准的实际工件运行 [check_handoff.py](../../mono/tools/check_handoff.py) 的 `candidate --base <可信祖先> --package <ZIP> --approval <同包批准回执> --source <已审核提交> --managed <本机Managed目录> --output <新的隔离证据目录>`。核对最终包成员与四个哈希、正式 IL 纯净、预热 IL 及两种原生扫描；`--readback` 只用于核对已发布的相同工件。另跑任务对应的行为测试；不可私自更新frozen金标。门禁通过不是发布授权。
-4. 公告先由作者确认，纯文本。发布包不带游戏或测试依赖。工坊更新现有条目，仅content/changenote；预览、介绍、可见性不动。使用SteamCMD时直引号可能截断，必须核实公开公告全文，不能只看exit0。修改文案先确认，不默默改词。
-5. 提交后重新下载核对四文件hash，记录远端manifest及metadata；一次提交完成后只验证，避免盲目重传。新版回读和旧版备份均要留可核对的证据。本轮未授权不提交到外部服务。
-6. GitHub 仅在用户授权时执行；提交后核对远端提交和源码清单。发布附件使用工坊同一原DLL；不要把本地另一checkout重编译物冒充正式二进制。
-7. 回滚先在隔离副本恢复原hash和行为；本地或远端真正回滚需要作者授权。游戏运行时不能强行替换/杀进程，应暂存等待正常退出。未经要求不安装、不改变仓库可见性。
+顺序和证据要求统一见[候选、审核、发布和回读](PROCESS.md)；不要把仓库 CI 的通过当作发布许可。
+
+- [版本账本和追加工具](../../mono/packaging/versions.json) · [账本验证](../../mono/tools/workshop_versions.py)
+- [候选门禁](BUILD_TEST.md#校验入口) · [ZIP 成员与批准散列](../../mono/tools/release_guard.py)
+- [正式 IL 审计](../../mono/tools/Audit-ReleaseIL.ps1) · [预热 IL 审计](../../mono/tools/Audit-SolverPrewarm.ps1) · [原生 Local / Workshop](../../mono/tools/Test-NativeReleaseScan.ps1)
+
+公告含引号时需核对工坊全文，避免客户端上传成功但公告被截断。恢复先在独立副本核对四文件哈希，再决定是否进行真实回退。

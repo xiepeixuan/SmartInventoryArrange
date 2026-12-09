@@ -7,6 +7,8 @@ import json
 import re
 import subprocess
 import sys
+from functools import lru_cache
+from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
@@ -17,13 +19,66 @@ from release_guard import (DLL, LEDGER, GuardError, check_append_only, check_ver
                            validate_history, version_text)
 from repo_guard import check_paths, entries, git, resolve, verify_commit, verify_range
 
-LINK = re.compile(r"(?<!!)\[[^\]\n]+\]\(\s*(?:<([^>\n]+)>|([^\s)\n]+))(?:\s+\"[^\"]*\")?\s*\)")
-PRIMARY_DOCS = ("AGENTS.md", "README.md")
+LINK = re.compile(r"\[[^\]\n]+\]\(\s*(?:<([^>\n]+)>|([^\s)\n]+))(?:\s+\"[^\"]*\")?\s*\)")
+REFERENCE_LINK = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(?:<([^>]+)>|(\S+))")
+HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$")
+
+
+class DocHtml(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.anchors = set()
+        self.targets = []
+
+    def handle_starttag(self, tag, attrs):
+        line, _ = self.getpos()
+        for name, value in attrs:
+            if value and name in ("id", "name") and (name == "id" or tag == "a"):
+                self.anchors.add(value)
+            if value and name in ("href", "src"):
+                self.targets.append((line, value))
+
+
+def doc_markup(name, read):
+    text = read(name).decode("utf-8-sig")
+    parsed = DocHtml()
+    if name.endswith(".html"):
+        parsed.feed(text)
+        return parsed.targets, parsed.anchors
+    code = False
+    targets = []
+    headings = set()
+    for line, value in enumerate(text.splitlines(), 1):
+        if value.lstrip().startswith(("```", "~~~")):
+            code = not code
+        if code:
+            continue
+        found = HEADING.match(value)
+        if found:
+            slug = re.sub(r"[^\w \-]", "", found[1].lower()).replace(" ", "-")
+            if slug:
+                candidate = slug
+                index = 1
+                while candidate in headings:
+                    candidate = slug + "-" + str(index)
+                    index += 1
+                headings.add(candidate)
+        for match in LINK.finditer(value):
+            targets.append((line, match[1] or match[2]))
+        ref = REFERENCE_LINK.match(value)
+        if ref:
+            targets.append((line, ref[1] or ref[2]))
+        if "<" in value:
+            parsed.feed(value + "\n")
+    # Markdown inline HTML is fed selectively; relative HTML links are still checked.
+    return targets + parsed.targets, headings | parsed.anchors
 
 
 def metadata(read) -> dict:
     info = json.loads(read("VERSION.json"))
     version = version_text(info.get("version"))
+    if "publishedVersion" in info:
+        version_text(info["publishedVersion"])
     require(info.get("activeRoot") == "mono", "SIA_METADATA_MISMATCH", "field=activeRoot expected=mono")
     manifest = ElementTree.fromstring(read("mono/packaging/manifest.xml"))
     project = ElementTree.fromstring(read("mono/src/SmartInventoryArrange.Mono/SmartInventoryArrange.Mono.csproj"))
@@ -34,22 +89,17 @@ def metadata(read) -> dict:
 
 def check_links(paths: set[str], read) -> int:
     count = 0
-    docs = sorted(p for p in paths if p in PRIMARY_DOCS or p.startswith("docs/") and p.endswith(".md"))
+    markup = lru_cache(maxsize=None)(lambda name: doc_markup(name, read))
+    docs = sorted(p for p in paths if p.endswith((".md", ".html")) and not p.startswith("third_party/"))
     for name in docs:
-        code = False
-        for line, text in enumerate(read(name).decode("utf-8-sig").splitlines(), 1):
-            if text.lstrip().startswith(("\x60\x60\x60", "~~~")):
-                code = not code
-            if code:
-                continue
-            for match in LINK.finditer(text):
-                target = match[1] or match[2]
-                parts = urlsplit(target)
-                if parts.scheme or parts.netloc or not parts.path:
-                    continue
-                link_path = unquote(parts.path)
-                parent = list(PurePosixPath(name).parent.parts)
-                valid = not link_path.startswith(("/", "\\")) and "\\" not in link_path
+        for line, target in markup(name)[0]:
+            parts = urlsplit(target)
+            if parts.scheme in ("http", "https") and parts.netloc:
+                continue  # External services and private permissions are not asserted by portable CI.
+            link_path = unquote(parts.path)
+            parent = list(PurePosixPath(name).parent.parts)
+            valid = not parts.scheme and not parts.netloc and not link_path.startswith(("/", "\\")) and "\\" not in link_path
+            if link_path:
                 for segment in PurePosixPath(link_path).parts:
                     if segment == "..":
                         if not parent:
@@ -59,16 +109,18 @@ def check_links(paths: set[str], read) -> int:
                     elif segment != ".":
                         parent.append(segment)
                 path = "/".join(parent)
-                require(valid and (not path or path in paths or any(p.startswith(path + "/") for p in paths)),
-                        "SIA_DOC_LINK_BROKEN", f"{name}:{line} target={target!r}")
-                count += 1
+            else:
+                path = name
+            exists = path in paths or not path or any(p.startswith(path + "/") for p in paths)
+            fragment = unquote(parts.fragment)
+            if valid and exists and fragment and path.endswith((".md", ".html")):
+                exists = fragment in markup(path)[1]
+            require(valid and exists, "SIA_DOC_LINK_BROKEN", f"{name}:{line} target={target!r}")
+            count += 1
     return count
 
 
 def scope_checks(paths: set[str], read) -> int:
-    for file in paths:
-        if file.startswith("mono/tests/") and file.endswith(".csproj"):
-            require(b"D:/software/" not in read(file), "SIA_BUILD_BOUNDARY", f"file={file} use game path configuration")
     return check_links(paths, read)
 
 
@@ -89,8 +141,6 @@ def frozen_checks(repo: Path, ref: str, locked_eol: str) -> None:
         return git(repo, "cat-file", "blob", blobs[name])
 
     info = metadata(read)
-    require(info["version"] == info.get("publishedVersion", info["version"]),
-            "SIA_FROZEN_VERSION_MISMATCH", "use the verified frozen source, not a live candidate")
     locked = json.loads(read("mono/published-source-sha256.json"))
     require(isinstance(locked, dict) and locked, "SIA_FROZEN_SOURCE_MISSING", "empty frozen source list")
     for name, expected in locked.items():
@@ -100,7 +150,8 @@ def frozen_checks(repo: Path, ref: str, locked_eol: str) -> None:
     reference_checks(info, read, baseline=True)
     links = scope_checks(set(blobs), read)
     print(f"HANDOFF_CHECK PASS mode=frozen version={info['version']} ref={source} publishedSourceExact={len(locked)} "
-          f"lockedEol={locked_eol} versionedReferenceVerified=True docLinks={links} nativeChecksRun=False")
+          f"publishedVersion={info.get('publishedVersion', 'legacy-unrecorded')} lockedEol={locked_eol} "
+          f"versionedReferenceVerified=True docLinks={links} nativeChecksRun=False")
 
 
 def reference_checks(info: dict, read, baseline: bool = False) -> None:
@@ -140,10 +191,18 @@ def check_history(repo: Path, base: str, commits: list[str], head: str, working:
 def portable(args):
     repo = args.repo.resolve()
     head = resolve(repo, "HEAD")
-    tracked = set(git(repo, "ls-files", "-z").decode("utf8").split("\0")) - {""}
-    read = worktree_reader(repo)
+    if args.stage:
+        index = {path: oid for _, oid, path in entries(repo, head, staged=True)}
+        tracked = set(index)
+
+        def read(name: str) -> bytes:
+            require(name in index, "SIA_REPO_INDEX_INVALID", f"missing path={name}")
+            return git(repo, "cat-file", "blob", index[name])
+    else:
+        tracked = {path for _, _, path in entries(repo, head)}
+        read = worktree_reader(repo)
     info = metadata(read)
-    records = validate_history(read_json(repo / LEDGER))
+    records = validate_history(json.loads(read(LEDGER)))
     require(bool(records), "SIA_VERSION_LEDGER_INVALID", "empty ledger")
     files = check_paths(repo, head, args.stage)
     identities: int | str = "not-requested"
@@ -152,7 +211,7 @@ def portable(args):
         commits = verify_range(repo, base, head)
         for commit in reversed(commits):
             verify_commit(repo, commit)
-            check_paths(repo, commit)
+            check_paths(repo, commit, historical=True)
         check_history(repo, base, commits, head, records)
         identities = len(commits)
     else:

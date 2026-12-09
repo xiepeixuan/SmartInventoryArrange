@@ -37,7 +37,7 @@ def check():
     if not (os.environ.get('PROBABLY_STOLEN_MONO_DIR') or CFG.get('gameDir')):
         raise RuntimeError('Set PROBABLY_STOLEN_MONO_DIR; see docs/mono/BUILD_TEST.md')
     if not Path(DOTNET).is_file() and not shutil.which(DOTNET):
-        raise RuntimeError('Set DOTNET_EXE to a .NET SDK 6.0.428 dotnet.exe')
+        raise RuntimeError('Set DOTNET_EXE to an SDK satisfying mono/global.json')
     expected = json.loads((P / 'game-fingerprints.json').read_text('utf-8'))
     for name, value in expected.items():
         if sha(MANAGED / name) != value:
@@ -48,8 +48,10 @@ def check():
     print(f'ENVIRONMENT PASS gameAssemblies={len(expected)}/{len(expected)} nativeMonoPresent=True noInstall=True exit=0', flush=True)
 
 def build_project(project, label):
+    # Source-linked net6.0 fixtures compile the production C# sources with the pinned modern compiler.
+    compiler = ['-p:LangVersion=latest'] if project.is_relative_to(P / 'tests') else []
     return run(label, [DOTNET, 'build', str(project), '-c', 'Release', '--nologo', '-warnaserror',
-                       '-p:MonoGameDir=' + str(GAME), '-p:PROBABLY_STOLEN_MONO_DIR=' + str(GAME)])
+                       '-p:MonoGameDir=' + str(GAME), '-p:PROBABLY_STOLEN_MONO_DIR=' + str(GAME), *compiler])
 
 def build():
     build_project(PROJECT, 'build-main')
@@ -84,7 +86,7 @@ def suites(group):
         run('run-' + name, [DOTNET, str(exe), str(extra)])
     print(group + ' PASS', flush=True)
 
-def vm_test(kind):
+def vm_test(kind, approved_reference=None):
     build_project(P / 'tools/MonoEmbedHost/MonoEmbedHost.csproj', 'build-embed-host')
     if kind == 'goldens':
         project = P / 'tests/JsonGolden/Candidate/JsonGolden.Candidate.csproj'
@@ -100,9 +102,13 @@ def vm_test(kind):
     run('run-' + kind, [DOTNET, str(host), str(GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'),
                        str(MANAGED), str(PACKAGE), str(asm), str(P / 'tests/Equivalence/public-inputs'),
                        str(output), entry])
-    actual, frozen = json.loads(output.read_text('utf-8')), json.loads(expected.read_text('utf-8'))
-    if actual != frozen:
-        raise RuntimeError(kind + ' output differs from frozen current Mono baseline; diagnose, do not overwrite the oracle')
+    if approved_reference is not None:
+        expected = E / ('published-' + kind + '-actual.json')
+        run('run-published-' + kind, [DOTNET, str(host), str(GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'),
+            str(MANAGED), str(approved_reference), str(asm), str(P / 'tests/Equivalence/public-inputs'), str(expected), entry])
+    actual, reference = json.loads(output.read_text('utf-8')), json.loads(expected.read_text('utf-8'))
+    if actual != reference:
+        raise RuntimeError(kind + ' output differs from the selected reference; diagnose, do not overwrite the oracle')
     if kind == 'goldens':
         assert len(actual) == 8205
         print('JSON_GOLDENS PASS rows=8205/8205 actualMono=True UnityGameLaunched=False exit=0', flush=True)

@@ -1,5 +1,5 @@
 # 酿酒果实的组内顺序
 
-原版荧光莓也参与按果实品质从高到低排序。具体支持名单见 [InstanceOrderNative.Mono.cs 的 IsBrewingFruit](../../mono/src/SmartInventoryArrange.Mono/Adapters/InstanceOrderNative.Mono.cs)，同组比较器见 [InstanceOrder.cs](../../mono/src/PortedShared/InstanceOrder.cs)。只在已有格子间分配实例，不更改搜索、形状、朝向或校验。不加载或分发第三方 DLL。
+同 ItemId 的已支持酿酒果实按 `BERRY_CONDITION_INT` 品质从高到低排列，缺失值排后。原版荧光莓（`wine_berry`）及酿酒拓展的中秋月桂、赞赞果均已支持；完整判断只看 [IsBrewingFruit](../../mono/src/SmartInventoryArrange.Mono/Adapters/InstanceOrderNative.Mono.cs) 和[同组比较器](../../mono/src/PortedShared/InstanceOrder.cs)，不复制白名单。只重分配组内已有的合法摆位，不改形状或朝向。
 
-新增果实时先查实物注册和标签，不以字符串前后缀扩大范围。别把种子、果浆、成酒或名称相似物当成同一类品质数值。检查顺序和既有摆位的[合约](../../mono/tests/MonoContract/MonoContract.ConflictCluesSafety/FruitAndExpansionChecks.cs)已覆盖荧光莓。
+新增时核对真实注册和酿酒用途；种子、果浆、成酒和专用浓缩配方不用这套品质规则。不加载或分发第三方 DLL。[果实及兼容合约](../../mono/tests/MonoContract/MonoContract.ConflictCluesSafety/FruitAndExpansionChecks.cs)核对品质降序和其他项不变。

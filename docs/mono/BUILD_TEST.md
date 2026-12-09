@@ -1,27 +1,23 @@
 # 构建与验证
 
-Mono 构建需要 Windows x64、Python 3.10+、项目要求的 SDK（见 [global.json](../../global.json)）及匹配的本机游戏。游戏DLL不随仓库分发。首次restore需要NuGet；运行库使用游戏自带Unity/Harmony/Newtonsoft。
+Mono 构建需要 Windows x64、Python 3.10+、PowerShell 7、[mono/global.json](../../mono/global.json)指定的 SDK，以及匹配的本机游戏与测试宿主运行时。游戏 DLL 不随仓库分发；游戏路径用 `PROBABLY_STOLEN_MONO_DIR`，SDK 不在 PATH 时用 `DOTNET_EXE`。初次还原可能需要 NuGet。指纹不匹配要核对游戏 API，不能通过跳过校验更新指纹。
 
 ## 校验入口
 
-用 [check_handoff.py](../../mono/tools/check_handoff.py) 区分三种目的：
+- `python -X utf8 mono/tools/check_handoff.py dev --base <可信祖先>`：版本元数据、账本、冻结参考、文档相对链接、目标提交树和新提交身份。加 `--stage` 校验暂存的 blob，而不是未暂存的工作树。未传基线时不宣称核了新提交身份。
+- `frozen --frozen-ref <冻结提交>`：核对那个快照自己的运行时指纹与冻结参考；`--frozen-eol lf` 只用于按 LF 记录的历史指纹。源码版与线上版是不同字段，不以两者相等证明工件。
+- `candidate --base <可信祖先> --package <ZIP> --approval <同包批准回执> --source <审核源码提交> --managed <本机游戏 Managed 目录> --output <新证据目录>`：校验四成员、批准散列、普通版 IL 无自检、预热 IL 零游戏引用和两种原生 Pending。`--readback` 只复核账本中已经发布的完全相同工件。此入口不安装、也不做玩法回归。
 
-- `frozen --frozen-ref <已冻结提交>`：读取该 Git 快照，核对已发布源和版本化金标；原始哈希默认逐字节，只有归档明确按 LF 记录才用 `--frozen-eol lf`。不把开发候选与历史已发布源强制相等。
-- `dev --base <可信祖先>`：做可移植的元数据、冻结参考、链接、文件边界和新提交身份检查。`--stage` 改查暂存区路径；不提供比较基线就不宣称检查了作者。
-- `candidate`：对批准的 ZIP 做版本、成员、正式 IL、预热 IL、Local 和 Workshop 两种原生扫描，见[发布验收](RELEASE.md)。不是安装，也不代替行为回归。
+[CI](../../.github/workflows/handoff.yml)只执行便携检查和合成违规夹具，不运行原生候选扫描或 Unity。
 
-公开 CI 执行普通开发模式和可移植夹具。候选需在匹配的本机原生依赖下完成，不能把 CI 成功写成原生扫描或 Unity 实机。
+## 当前回归
+
+设置好上面的本机环境变量后，在仓库根目录运行：
 
 ~~~powershell
-$env:PROBABLY_STOLEN_MONO_DIR='C:/Games/Steam/steamapps/common/Probably Stolen'
-# 可选：$env:DOTNET_EXE='C:/path/to/dotnet.exe'
-python -X utf8 mono/tools/current.py
+python -X utf8 mono/tools/current.py --approved-zip $env:SIA_PUBLISHED_ZIP
 ~~~
 
-[current.py](../../mono/tools/current.py) 跑当前聚焦回归，[dev.py](../../mono/tools/dev.py) 也保留历史审计集合。报告用各套件的实际输出，不把替身失败写成算法已退化，也不删除安全断言来变绿。均不安装、不发布、不启动Unity场景。
+`SIA_PUBLISHED_ZIP` 指向 [VERSION.json](../../VERSION.json) 和[版本账本](../../mono/packaging/versions.json)对应的原始已发布 ZIP。工具另建开发 DLL，运行设置、物品名、范围、槽位拒绝、撤销等合约，并使用游戏自带 Mono VM 将公开布局/JSON与原批准 DLL 在同一输入下配对。旧 [frozen](../../mono/frozen/) 金标不改、不当作现版新算法的期望。已知历史合约失败不以改断言清绿，见[维护待办](MAINTENANCE_TODO.md)。
 
-指纹改变先检视API并核验补丁/原生扫描，再更新指纹；不跳过check。测试API替身不是游戏实现，Mono VM不是Unity手测。公开208是合成输入，不是私人库存。frozen金标保留，正常脚本不得重写。跨checkout重编译DLL不保证相同SHA；发布原二进制哈希以对应发布回读为准，后续不得覆盖任一版本参考。
-
-## F6 离线渲染
-
-视觉合约使用 [SettingsFontMetrics.json](../../mono/tests/ContractFixtures/SettingsFontMetrics.json)；这是测量值，不是字体。绘制记录可用 [render_settings.py](../../mono/tools/render_settings.py) 渲染，实际字体用本机字体，不提交游戏资源。字体不随仓库分发。此路径是离线渲染，不是游戏截图。
+三语离线 F6 用[字体宽度夹具](../../mono/tests/ContractFixtures/SettingsFontMetrics.json)及[渲染脚本](../../mono/tools/render_settings.py)；测试数据是测量值，不是字体，也不是 Unity 游戏截图。Unity 实际交互需要另外获得同意。见[发布流程](PROCESS.md)。
