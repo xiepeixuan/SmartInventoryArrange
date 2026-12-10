@@ -10,7 +10,9 @@ from pathlib import Path, PurePosixPath
 
 from release_guard import COMMIT, GuardError, digest, has, require
 
-IDENTITY = "SIA Experiment <sia-experiment@localhost>"
+IDENTITY_NAME = "SIA Experiment"
+IDENTITY_EMAIL = "40181896+xiepeixuan@users.noreply.github.com"
+IDENTITY = f"{IDENTITY_NAME} <{IDENTITY_EMAIL}>"
 HISTORICAL_ZIPS = {
     "release-assets/3.17.33-mono.1/SmartInventoryArrange.Mono-3.17.33-mono.1.zip":
         "0D333C01113EE03FAA31287F3A26118CD21D85A51B61DBA0322702AF65254A84",
@@ -83,8 +85,11 @@ def content_kind(path: str, data: bytes) -> str | None:
         return "decompiled-il"
     if CREDENTIAL.search(text):
         return "credential"
-    if path not in UPSTREAM_LICENSES and any(not m.casefold().endswith(NON_PRIVATE_FIXTURE_EMAIL) for m in EMAIL.findall(text)):
-        return "email"
+    if path not in UPSTREAM_LICENSES:
+        for match in EMAIL.finditer(text):
+            address = match[0].casefold()
+            if address != IDENTITY_EMAIL and not address.endswith(NON_PRIVATE_FIXTURE_EMAIL):
+                return "email"
     return None
 
 

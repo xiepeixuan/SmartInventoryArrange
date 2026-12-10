@@ -17,7 +17,7 @@ sys.path.insert(0, str(TOOLS))
 
 from check_handoff import check_links, check_native_receipt, metadata
 from release_guard import (DLL, FILES, PREFIX, GuardError, check_append_only, inspect_package)
-from repo_guard import IDENTITY
+from repo_guard import IDENTITY, IDENTITY_EMAIL, IDENTITY_NAME
 
 
 class ReleaseGuards(unittest.TestCase):
@@ -124,8 +124,8 @@ class ReleaseGuards(unittest.TestCase):
         for key in tuple(env):
             if key in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CONFIG_COUNT"):
                 del env[key]
-        env.update(dict(GIT_AUTHOR_NAME="SIA Experiment", GIT_AUTHOR_EMAIL="sia-experiment@localhost",
-                        GIT_COMMITTER_NAME="SIA Experiment", GIT_COMMITTER_EMAIL="sia-experiment@localhost"))
+        env.update(dict(GIT_AUTHOR_NAME=IDENTITY_NAME, GIT_AUTHOR_EMAIL=IDENTITY_EMAIL,
+                        GIT_COMMITTER_NAME=IDENTITY_NAME, GIT_COMMITTER_EMAIL=IDENTITY_EMAIL))
         env.update(overrides or {})
         p = subprocess.run(["git", "-C", str(self.path), *map(str, argv)], input=message, env=env,
                            encoding="utf8", capture_output=True)
@@ -151,7 +151,12 @@ class ReleaseGuards(unittest.TestCase):
                                 expected=expected, reason=reason)
         ok = self.new_object(base, "test: good")
         check(ok, reason="identityCommits=1")
+        legacy_email = "sia-experiment@localhost"
+        foreign_noreply = "99+fixture@users." + "noreply.github.com"
         cases = (
+            ("author", "test: former author email", {"GIT_AUTHOR_EMAIL": legacy_email}),
+            ("committer", "test: former committer email", {"GIT_COMMITTER_EMAIL": legacy_email}),
+            ("author", "test: foreign privacy email", {"GIT_AUTHOR_EMAIL": foreign_noreply}),
             ("author", "test: author", {"GIT_AUTHOR_NAME": "Fixture Foreign", "GIT_AUTHOR_EMAIL": "hidden@example.invalid"}),
             ("committer", "test: committer", {"GIT_COMMITTER_NAME": "Fixture Foreign", "GIT_COMMITTER_EMAIL": "hidden@example.invalid"}),
             ("attribution", "test: fake author\n\nCo-authored-by: Fixture Foreign <hidden@example.invalid>\n\nnot a terminal trailer", {}),
@@ -165,8 +170,11 @@ class ReleaseGuards(unittest.TestCase):
             self.assertIn("SIA_GIT_IDENTITY", bad)
             self.assertNotIn("Fixture Foreign", bad)
             self.assertNotIn("hidden@example.invalid", bad)
+            self.assertNotIn(legacy_email, bad)
+            self.assertNotIn(foreign_noreply, bad)
         check(ok, reason="identityCommits=1")
-        print("PROOF B05 clean=0 violation=1 restore=0 author committer co-author reviewer signer redacted=True oldBaseExempt=True")
+        print("PROOF B05 clean=0 violation=1 restore=0 author committer co-author reviewer signer "
+              "legacyAndForeignPrivacyRejected=True redacted=True oldBaseExempt=True")
 
     def test_forbidden_staged_and_final_paths(self):
         base = self.make_repo()
@@ -219,6 +227,25 @@ class ReleaseGuards(unittest.TestCase):
                 self.local_git("rm", "--cached", "--", n)
                 self.run_cli("repo_guard.py", "--repo", self.path, "--stage", reason="mode=index")
         print("PROOF REVIEW clean=0 violation=1 restore=0 indexAndTree=True syntheticCases=" + str(len(samples)))
+
+    def test_only_project_privacy_email_is_allowlisted_in_tree(self):
+        base = self.make_repo()
+        path = self.path / "synthetic.txt"
+        for email, expected in ((IDENTITY_EMAIL, 0),
+                                ("99+fixture@users." + "noreply.github.com", 1),
+                                (IDENTITY_EMAIL, 0)):
+            path.write_text(f"Approved identity: {email}", encoding="utf8")
+            self.local_git("add", "--", "synthetic.txt")
+            head = self.new_object(base, "test: privacy address in tree")
+            outputs = (self.run_cli("repo_guard.py", "--repo", self.path, "--stage", expected=expected),
+                       self.run_cli("repo_guard.py", "--repo", self.path, "--head", head, expected=expected))
+            for output in outputs:
+                if expected:
+                    self.assertIn("kind=email", output)
+                    self.assertNotIn(email, output)
+                else:
+                    self.assertIn("SIA_REPO PASS", output)
+        print("PROOF privacy email clean=0 violation=1 restore=0 indexAndTree=True exactAccountOnly=True")
 
     def test_source_version_and_published_version_are_independent(self):
         docs = {
