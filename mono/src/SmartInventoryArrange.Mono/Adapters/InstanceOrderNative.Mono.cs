@@ -215,9 +215,14 @@ internal static class InstanceOrderNative
     internal static SmartInventoryArrange.Core.ItemStateSnapshot CaptureState(GameItem item)=>CaptureRaw(item).Snapshot;
     internal static CapturedNativeState CaptureRaw(GameItem item,bool forCapture=false)
     {
-        var scratch=CaptureValueScratch.Active;
+        var tags=ReadTags(item.state,CaptureValueScratch.Active);
+        string prefix=$"{item.identifier}|{item.uniqueId}|{item.unitCount}|{item.state}";
+        return new(prefix,ReadRaw(item,"",forCapture),tags);
+    }
+    internal static SmartInventoryArrange.Core.StateTag[] ReadTags(TagSystem? system,CaptureValueScratch? scratch=null)
+    {
         using var lease=new CaptureList<SmartInventoryArrange.Core.StateTag>(scratch!=null);
-        var tags=lease.Values;var dict=item.state?.dict;
+        var tags=lease.Values;var dict=system?.dict;
         if(dict!=null)foreach(var key in dict.Keys)
         {
             var t=dict[key];
@@ -226,10 +231,8 @@ internal static class InstanceOrderNative
                     BitConverter.SingleToInt32Bits(t.valueFloat),BitConverter.DoubleToInt64Bits(t.valueDouble),t.valueBool,t.valueString);
             tags.Add(scratch==null?fields.Freeze():scratch.Tag(fields));
         }
-        string prefix=$"{item.identifier}|{item.uniqueId}|{item.unitCount}|{item.state}";
-        var order=ReadRaw(item,"",forCapture);
         tags.Sort(static(a,b)=>string.CompareOrdinal(a.Key,b.Key));
-        return new(prefix,order,scratch==null?tags.ToArray():scratch.Tags(tags));
+        return scratch==null?tags.ToArray():scratch.Tags(tags);
     }
     internal static string FingerprintSuffixFromRaw(GameItem item,NativeStateReuse reuse)
     {

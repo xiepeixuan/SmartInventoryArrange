@@ -9,6 +9,7 @@ internal static class SmartInsertStacks
     {
         var changes=new List<Change>();var expected=snapshots.SelectMany(s=>s.Entries).ToDictionary(e=>e.Item,e=>e.Count);
         int units=0;
+        var content=NativeTransferContent.Capture(snapshots);
         void Verify()
         {
             foreach(var snapshot in snapshots)
@@ -18,13 +19,17 @@ internal static class SmartInsertStacks
                     throw new InvalidOperationException("Native stacking changed unrelated membership.");
                 foreach(var entry in snapshot.Entries)
                 {
-                    snapshot.AssertContent(entry,expected[entry.Item]);
+                    int count=expected[entry.Item];
+                    if(count==0&&entry.Item.parentInventory!=null)
+                        throw new InvalidOperationException("Native stacking did not detach the consumed source.");
+                    snapshot.AssertContent(entry,count,content,count==0?new NativeTransferContent.Landing(null,request.Target.Inventory):null);
                     if(UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)throw new InvalidOperationException("Native stacking changed shape.");
                     if(expected[entry.Item]>0&&(!ReferenceEquals(entry.Item.parentInventory,snapshot.Inventory)||
                         (!ExpandedStorageHost.Is(entry.Item)&&!snapshot.Inventory.CheckInventorySlotStillValid(entry.Item,entry.Item.modifiedShape,entry.Item.modifiedState))))
                         throw new InvalidOperationException("Native stacking final source/destination slot invalid.");
                 }
             }
+            content?.AssertDependents();
         }
         try
         {
@@ -60,7 +65,8 @@ internal static class SmartInsertStacks
                         if(!before.ContainsKey(c.Receiver))
                             before.Add(c.Receiver,InsertUndo.Pose.Read(c.Receiver) with{Count=c.ReceiverBefore});
                     }
-                    foreach(var p in before)request.Undo.Note(p.Key,p.Value,InsertUndo.Pose.Read(p.Key));
+                    foreach(var p in before)request.Undo.Note(p.Key,p.Value,InsertUndo.Pose.Read(p.Key),
+                        content:content,peer:p.Key.unitCount==0?request.Target.Inventory:null);
                 }
                 catch(Exception ex){request.Undo.Invalidate();SortErrorRecord.External("smart-insert-stack-undo-record",ex);}
             }
@@ -84,6 +90,7 @@ internal static class SmartInsertStacks
                     }
                 }
                 foreach(var snapshot in snapshots)snapshot.AssertOriginal();
+                content?.AssertOriginal();
             }
             catch(Exception ex){recovery=ex;}
             if(recovery!=null)foreach(var snapshot in snapshots)ArrangeUndo.Discard(snapshot.Inventory);

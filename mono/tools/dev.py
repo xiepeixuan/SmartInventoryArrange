@@ -70,14 +70,14 @@ def suites(group):
     for project in sorted((P / 'tests' / group).glob('*/*.csproj')):
         name = project.stem
         build_project(project, 'build-' + name)
-        if name in ('MonoContract.DisabledSortMenu','MonoContract.UndoSafety','MonoContract.FirearmOrientationSafety','MonoContract.SmartInsertSafety','MonoContract.SmartInsertCancellation','MonoContract.SmartInsertFeedback','MonoContract.PostInsertArrangeSafety','MonoContract.FixedPlacementSafety','MonoContract.ArrangementSlotRetrySafety'):
+        if name in ('MonoContract.DisabledSortMenu','MonoContract.UndoSafety','MonoContract.FirearmOrientationSafety','MonoContract.SmartInsertSafety','MonoContract.SmartInsertCancellation','MonoContract.SmartInsertFeedback','MonoContract.PostInsertArrangeSafety','MonoContract.FixedPlacementSafety','MonoContract.ArrangementSlotRetrySafety','MonoContract.CounterTransferSafety'):
             # Game-shipped Harmony targets Mono's emitter, not the .NET 6 VM.
             build_project(P / 'tools/MonoEmbedHost/MonoEmbedHost.csproj', 'build-embed-host')
             host = P / 'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'
             asm = P / 'artifacts' / name / 'bin/Release/netstandard2.1' / (name + '.dll')
             run('run-' + name, [DOTNET, str(host), str(GAME / 'MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll'),
                 str(MANAGED), str(PACKAGE), str(asm), str(P / 'tests/Equivalence/public-inputs'),
-                str(E / (name+'-actual.json')), 'ArrangementSlotRetryChecks' if name.endswith('ArrangementSlotRetrySafety') else 'FixedPlacementChecks' if name.endswith('FixedPlacementSafety') else 'PostInsertArrangeChecks' if name.endswith('PostInsertArrangeSafety') else 'InsertFeedbackChecks' if name.endswith('SmartInsertFeedback') else 'InsertCancellationProbe' if name.endswith('SmartInsertCancellation') else 'SmartInsertChecks' if name.endswith('SmartInsertSafety') else 'FirearmOrientationChecks' if name.endswith('FirearmOrientationSafety') else 'UndoSafetyChecks' if name.endswith('UndoSafety') else 'DisabledSortMenuChecks'])
+                str(E / (name+'-actual.json')), 'CounterTransferChecks' if name.endswith('CounterTransferSafety') else 'ArrangementSlotRetryChecks' if name.endswith('ArrangementSlotRetrySafety') else 'FixedPlacementChecks' if name.endswith('FixedPlacementSafety') else 'PostInsertArrangeChecks' if name.endswith('PostInsertArrangeSafety') else 'InsertFeedbackChecks' if name.endswith('SmartInsertFeedback') else 'InsertCancellationProbe' if name.endswith('SmartInsertCancellation') else 'SmartInsertChecks' if name.endswith('SmartInsertSafety') else 'FirearmOrientationChecks' if name.endswith('FirearmOrientationSafety') else 'UndoSafetyChecks' if name.endswith('UndoSafety') else 'DisabledSortMenuChecks'])
             continue
         exe = P / 'artifacts' / name / 'bin/Release/net6.0' / (name + '.dll')
         output = E / name

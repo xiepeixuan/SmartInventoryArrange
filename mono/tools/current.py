@@ -51,7 +51,8 @@ def main():
     dev.build_project(P / 'tools/MonoEmbedHost/MonoEmbedHost.csproj', 'build-host')
     for suite, label, entry in (('PostInsertRangesSafety', 'ranges', 'PostInsertRangesChecks'),
                                ('ArrangementSlotRetrySafety', 'slot-retry', 'ArrangementSlotRetryChecks'),
-                               ('UndoSafety', 'undo', 'UndoSafetyChecks')):
+                               ('UndoSafety', 'undo', 'UndoSafetyChecks'),
+                               ('CounterTransferSafety', 'counter-transfer', 'CounterTransferChecks')):
         n = 'MonoContract.' + suite
         dev.build_project(P / 'tests/MonoContract' / n / (n + '.csproj'), 'build-' + label)
         dev.run(label, [dev.DOTNET, str(P / 'artifacts/MonoEmbedHost/bin/Release/net6.0/MonoEmbedHost.dll'),

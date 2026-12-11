@@ -48,12 +48,14 @@ internal sealed class AltCrossTransfer
         }
         foreach(var s in _snapshots)s.AssertOriginal("alt-before-commit");
         if(!eligible())throw new OperationCanceledException();
+        var content=NativeTransferContent.Capture(_snapshots);
         try
         {
             Apply(after,true);
-            Validate(after);
+            Validate(after,recovering:false);
+            content?.AssertDependents();
             var undo=new InsertUndo{AltPlacement=true};
-            foreach(var i in changed)undo.Note(i,InsertUndo.Pose.Original(before[i].Grid,i.unitCount,before[i].Shape),InsertUndo.Pose.Read(i));
+            foreach(var i in changed)undo.Note(i,InsertUndo.Pose.Original(before[i].Grid,i.unitCount,before[i].Shape),InsertUndo.Pose.Read(i),content:content);
             ArrangeUndo.RememberInsertion(undo,throwOnFailure:true);
         }
         catch(Exception primary)
@@ -61,8 +63,9 @@ internal sealed class AltCrossTransfer
             try
             {
                 Apply(before,false);
-                Validate(before);
+                Validate(before,recovering:true);
                 foreach(var s in _snapshots)s.AssertOriginal("alt-rollback");
+                content?.AssertOriginal();
             }
             catch(Exception recovery){throw new AggregateException("Alt placement rollback failed.",primary,recovery);}
             throw new InvalidOperationException("Alt placement failed; rollback=restored-verified.",primary);
@@ -93,7 +96,7 @@ internal sealed class AltCrossTransfer
             }
             foreach(var s in _snapshots){s.Inventory.Validate();s.Inventory.ForceRecomputeDynamicBackground();}
         }
-        void Validate(Dictionary<GameItem,Destination> poses)
+        void Validate(Dictionary<GameItem,Destination> poses,bool recovering)
         {
             foreach(var s in _snapshots)
             {
@@ -109,7 +112,8 @@ internal sealed class AltCrossTransfer
             }
             foreach(var s in _snapshots)foreach(var e in s.Entries)
             {
-                s.AssertContent(e,e.Count);
+                var landing=poses[e.Item].Grid;
+                s.AssertContent(e,e.Count,content,!recovering&&!ReferenceEquals(s.Inventory,landing)?new NativeTransferContent.Landing(landing):null);
                 if(!ReferenceEquals(e.Item.parentInventory,poses[e.Item].Grid)||
                    UndoInventory.Geometry(e.Item.modifiedShape)!=UndoInventory.Geometry(poses[e.Item].Shape))
                     throw new InvalidOperationException("Alt placement was changed by a native callback.");

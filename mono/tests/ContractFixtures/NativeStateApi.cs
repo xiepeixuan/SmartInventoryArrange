@@ -13,6 +13,10 @@ public partial class GameItem { public bool Pinned;
 public sealed class ItemCondition {public string identifier="";public string category="";public int customValue;public int compareValue;public string display="";}
 public sealed class ItemFeature {
  public string category="",identifier="";public bool isDisabled;public int featureType;public bool useCondition=true,isExposable;public ItemCondition? realCondition,fakeCondition;
+ public int valueStage,parentItemUniqueId;
+ public string publicDisplay="",actualDisplay="";
+ public bool FeatureMatch;
+ public int PreExposePrice{get;set;}
  public bool Discovered,Exposed,InitiallyShown,PublicHidden;
  public bool IsInitiallyShown()=>InitiallyShown;public bool GetPublicHidden()=>PublicHidden;
  public bool IsFeatureDiscovered()=>Discovered;public bool IsExposed()=>Exposed;
@@ -23,4 +27,30 @@ public static class WaterFeatureHelper {
  // Native method's read-only loop and factory grade boundaries reproduced for
  // headless testing. Production calls actual original GetPurityArrayIndex(int).
  public static int GetPurityArrayIndex(int n){int[] thresholds={9990,9900,9800,9600,9000,3500};for(int k=0;k<thresholds.Length;k++)if(n>=thresholds[k])return k;return 5;}
+}
+
+// Native ancestry and factory doubles used by the linked transfer contracts.
+public partial class GameItem
+{
+ public bool IsTag(string key)=>modifiedState.dict.TryGetValue(key,out var tag)&&tag.valueEnabled;
+ public bool IsRootedInBackInv()=>FindParentWithIdentifier(parentInventory,"backInv")!=null;
+ public static GameInventory? FindParentWithIdentifier(GraphNodeStorage? node,string identifier)
+ {
+  while(node is GameInventory grid)
+  {
+   if(grid.identifier==identifier)return grid;
+   node=grid.Owner?.parentInventory;
+  }
+  return null;
+ }
+}
+public static class ItemFeatureList
+{
+ public static ItemFeature ContrabandLowMarkUp()=>Markup("Low",11);
+ public static ItemFeature ContrabandMidMarkUp()=>Markup("Mid",22);
+ public static ItemFeature ContrabandHighMarkUp()=>Markup("High",33);
+ public static ItemFeature ContrabandCriticalMarkUp()=>Markup("Critical",44);
+ private static ItemFeature Markup(string level,int price)=>new()
+ { identifier="contraband"+level+"MarkUp",category="contrabandMarkUp",featureType=2,isExposable=true, useCondition=false,
+   valueStage=1,publicDisplay=level,actualDisplay=level,FeatureMatch=true,PreExposePrice=price };
 }

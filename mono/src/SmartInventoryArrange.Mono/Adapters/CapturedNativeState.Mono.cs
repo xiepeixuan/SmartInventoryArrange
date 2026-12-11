@@ -59,8 +59,24 @@ internal sealed class CapturedOrder
     // Record equality is exact for integral/string fields. Preserve signed zero
     // for every floating value as well, matching the legacy serializer's bytes.
     private static long? Bits(double? value)=>value.HasValue?BitConverter.DoubleToInt64Bits(value.Value):null;
-    internal bool SameValues(CapturedOrder other)=>_value==other._value&&Bits(_value.Purity)==Bits(other._value.Purity)&&
-        Bits(_value.ChemicalContamination)==Bits(other._value.ChemicalContamination)&&Bits(_value.PhysicalContamination)==Bits(other._value.PhysicalContamination)&&_features.SequenceEqual(other._features);
+    private bool SameOrderValues(CapturedOrder other)=>_value==other._value&&Bits(_value.Purity)==Bits(other._value.Purity)&&
+        Bits(_value.ChemicalContamination)==Bits(other._value.ChemicalContamination)&&Bits(_value.PhysicalContamination)==Bits(other._value.PhysicalContamination);
+    internal bool SameValues(CapturedOrder other)=>SameOrderValues(other)&&_features.SequenceEqual(other._features);
+    // The caller has already proved the full native feature list delta. This
+    // also requires every other value in the existing guard to remain exact.
+    internal bool SameWithoutAddedMarkup(CapturedOrder more,string identifier)
+    {
+        if(!SameOrderValues(more)||more._features.Length!=_features.Length+1)return false;
+        int next=0;
+        bool skipped=false;
+        foreach(var feature in more._features)
+        {
+            if(!skipped&&feature.Id==identifier&&feature.Category=="contrabandMarkUp"&&feature.Kind==2)
+            {skipped=true;continue;}
+            if(next==_features.Length||_features[next++]!=feature)return false;
+        }
+        return skipped&&next==_features.Length;
+    }
 }
 internal sealed class CapturedNativeState
 {
@@ -78,6 +94,8 @@ internal sealed class CapturedNativeState
     internal string? ModuleType=>_tags.FirstOrDefault(t=>t.Key=="MODULE_TYPE"&&!t.Missing&&t.Enabled)?.Text;
     internal bool IsMaterialized=>_snapshot.IsValueCreated||_order.IsMaterialized;
     internal bool SameContent(CapturedNativeState other)=>_order.SameValues(other._order)&&_tags.SequenceEqual(other._tags);
+    internal bool SameWithoutAddedMarkup(CapturedNativeState more,string identifier)
+        =>_tags.AsSpan().SequenceEqual(more._tags)&&_order.SameWithoutAddedMarkup(more._order,identifier);
     internal bool SameValues(CapturedNativeState other)
     {
         if(ReferenceEquals(this,other))return true;

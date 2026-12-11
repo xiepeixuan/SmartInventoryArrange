@@ -22,7 +22,8 @@ internal sealed class InsertUndo
             (Inventory==null||UndoInventory.Geometry(item.modifiedShape)==Geometry);
     }
 
-    private sealed record Change(GameItem Item,Pose Before,Pose After,string Identifier,int Id,bool Anchored,string Types,CapturedNativeState? AfterContent)
+    private sealed record Change(GameItem Item,Pose Before,Pose After,string Identifier,int Id,bool Anchored,string Types,CapturedNativeState? AfterContent,
+        NativeTransferContent.State? BeforeCounter,NativeTransferContent.State? AfterCounter,GameGridInventory? CounterPeer)
     {
         internal bool Identical=>Item.identifier==Identifier&&Item.uniqueId==Id&&NativeRules.IsAnchored(Item)==Anchored&&ReadTypes(Item)==Types;
         internal bool ChangesPosition=>!ReferenceEquals(Before.Inventory,After.Inventory)||Before.Geometry!=After.Geometry;
@@ -73,7 +74,8 @@ internal sealed class InsertUndo
     internal IEnumerable<GameGridInventory> Inventories=>_grids.Keys;
     internal void Invalidate()=>Invalid=true;
 
-    internal void Note(GameItem item,Pose before,Pose after,CapturedNativeState? afterState=null)
+    internal void Note(GameItem item,Pose before,Pose after,CapturedNativeState? afterState=null,
+        NativeTransferContent? content=null,GameGridInventory? peer=null)
     {
         if(before.Matches(after))return;
         if(_changes.TryGetValue(item,out var prior)&&(!prior.After.Matches(before)||!prior.Identical))
@@ -82,8 +84,11 @@ internal sealed class InsertUndo
         if(original.Matches(after)){_changes.Remove(item);return;}
         foreach(var inventory in new[]{before.Inventory,after.Inventory})
             if(inventory!=null&&!_grids.ContainsKey(inventory))_grids.Add(inventory,UndoInventory.Geometry(inventory.inventoryShape));
+        var beforeCounter=prior==null?content?.Before(item):prior.BeforeCounter;
+        var afterCounter=content!=null?new NativeTransferContent.State(item):prior?.AfterCounter;
         _changes[item]=new(item,original,after,item.identifier,item.uniqueId,NativeRules.IsAnchored(item),Change.ReadTypes(item),
-            (original.Count!=after.Count||!ReferenceEquals(original.Inventory,after.Inventory))?afterState??InstanceOrderNative.CaptureRaw(item):null);
+            (original.Count!=after.Count||!ReferenceEquals(original.Inventory,after.Inventory))?afterState??afterCounter?.Raw??InstanceOrderNative.CaptureRaw(item):null,
+            beforeCounter,afterCounter,peer??prior?.CounterPeer);
     }
 
     internal bool MatchesNativeRemainder(SmartInsertItem request)
@@ -137,6 +142,7 @@ internal sealed class InsertUndo
         var scopes=_grids.Keys.ToArray();
         var touched=changes.Select(c=>c.Item).ToHashSet();
         Dictionary<GameItem,CapturedNativeState>? states=null;
+        NativeTransferContent? content=null;
         (GameGridInventory Inventory,UndoInventory.Entry Entry)[] untouched=Array.Empty<(GameGridInventory,UndoInventory.Entry)>();
         bool staged=false;
         string rollback="not-attempted";
@@ -162,6 +168,7 @@ internal sealed class InsertUndo
             {
                 var item=c.Item;
                 if(ExpandedStorageHost.Is(item))throw Changed(c.Identifier);
+                if(c.AfterCounter!=null&&!c.AfterCounter.MatchesContent(item))throw Changed(c.Identifier);
                 if(c.AfterContent!=null)
                 {
                     var current=InstanceOrderNative.CaptureRaw(item);
@@ -195,6 +202,7 @@ internal sealed class InsertUndo
             // No yield between precheck and commit. Native callbacks can still
             // run, so preserve the exact live state and recheck afterward.
             states=changes.ToDictionary(c=>c.Item,c=>InstanceOrderNative.CaptureRaw(c.Item));
+            content=NativeTransferContent.Capture(scopes,changes.Select(c=>c.Item).Concat(untouched.Select(p=>p.Entry.Item)));
             AssertSide(false);
             if(!eligible())throw new InvalidOperationException("Insertion undo expired before commit.");
             staged=true;
@@ -298,8 +306,19 @@ internal sealed class InsertUndo
             foreach(var c in changes)
             {
                 var item=c.Item;
-                var fresh=InstanceOrderNative.CaptureRaw(item);
-                if(!states![item].SameContent(fresh))throw new InvalidOperationException("Undo callback changed item content: "+item.identifier);
+                NativeTransferContent.Assert(item,states![item],content,undo&&!ReferenceEquals(c.Before.Inventory,c.After.Inventory)?
+                    new NativeTransferContent.Landing(c.Before.Inventory,c.CounterPeer):null);
+                // Internal route rollback is a recovery claim, not a new
+                // player transfer. When journaled, require the true original.
+                if(undo&&routeRollback&&c.BeforeCounter!=null&&!c.BeforeCounter.MatchesContent(item))
+                    throw new InvalidOperationException("Route rollback did not restore original content: "+c.Identifier);
+            }
+            if(content!=null)
+            {
+                foreach(var p in untouched)
+                    NativeTransferContent.Assert(p.Entry.Item,content.Before(p.Entry.Item).Raw,content);
+                content.AssertDependents();
+                if(!undo)content.AssertOriginal();
             }
             AssertSide(undo);
         }
@@ -356,7 +375,8 @@ internal static class NativeInsertUndoCapture
             if(route!=null)
             {
                 if(SmartInsertSplitJournal.Active!=null)throw new InvalidOperationException("Nested native route transfer.");
-                observation.Move=new(incoming,observation.Source.Shape){Slot=__instance};
+                var content=NativeTransferContent.Capture(new[]{incoming.Source,target},receiver==null?new[]{item}:new[]{item,receiver});
+                observation.Move=new(incoming,observation.Source.Shape){Slot=__instance,Content=content};
                 observation.Target=target;
                 SmartInsertSplitJournal.Active=observation.Move;
             }
@@ -378,8 +398,13 @@ internal static class NativeInsertUndoCapture
         {
             if(__result<=0)
             {
-                if(obs.Move!=null&&(!obs.Source.Matches(obs.Item)||obs.Receiver!=null&&!obs.ReceiverPose.Matches(obs.Receiver)))
-                    RecoverTransfer(obs);
+                if(obs.Move is {} move)
+                {
+                    if(!obs.Source.Matches(obs.Item)||!ReferenceEquals(move.Actual,obs.Item)||
+                        obs.Receiver!=null&&!obs.ReceiverPose.Matches(obs.Receiver))
+                        RecoverTransfer(obs);
+                    else move.Content?.AssertOriginal();
+                }
                 return;
             }
             var actual=obs.Receiver??__instance.item??throw new InvalidOperationException("Native drop did not return an item.");
@@ -390,9 +415,11 @@ internal static class NativeInsertUndoCapture
                     obs.Source.Count-sourceAfter.Count!=__result||after.Count-(obs.Receiver!=null?obs.ReceiverPose.Count:0)!=__result))
                 throw new InvalidOperationException("Native drop quantity or target changed during observation.");
             if(obs.Move!=null)obs.RestoreJournal=journal.PreserveNativeReceipt(obs.Item,actual,obs.Source.Inventory,after.Inventory);
-            journal.Note(obs.Item,obs.Source,sourceAfter);
+            var content=obs.Move?.Content;
+            journal.Note(obs.Item,obs.Source,sourceAfter,content:content,peer:sourceAfter.Inventory==null?after.Inventory:null);
             if(!ReferenceEquals(actual,obs.Item))
-                journal.Note(actual,obs.Receiver!=null?obs.ReceiverPose:new InsertUndo.Pose(null,0,null,""),after);
+                journal.Note(actual,obs.Receiver!=null?obs.ReceiverPose:new InsertUndo.Pose(null,0,null,""),after,
+                    content:content,peer:obs.Receiver==null?obs.Source.Inventory:null);
             if(obs.Request.ContentRoute is {} route&&after.Inventory is {} grid)
             {
                 route.WriteJournal=journal;
@@ -427,7 +454,12 @@ internal static class NativeInsertUndoCapture
         {
             obs.RestoreJournal?.Invoke();
             if(obs.Source.Matches(obs.Item)&&obs.Source.Inventory!.childItems.Contains(obs.Item)&&
-                (obs.Receiver==null||obs.ReceiverPose.Matches(obs.Receiver)&&obs.Target!.childItems.Contains(obs.Receiver)))return;
+                (obs.Receiver==null||obs.ReceiverPose.Matches(obs.Receiver)&&obs.Target!.childItems.Contains(obs.Receiver))&&
+                ReferenceEquals(obs.Move!.Actual,obs.Item))
+            {
+                obs.Move.Content?.AssertOriginal();
+                return;
+            }
             var source=obs.Source.Inventory!;
             var target=obs.Target!;
             ClosedInsertOperation.RestoreNativeTransfer(target,obs.Receiver,obs.Move!,obs.ReceiverPose.Count);
@@ -436,6 +468,7 @@ internal static class NativeInsertUndoCapture
             if(!obs.Source.Matches(obs.Item)||!source.childItems.Contains(obs.Item)||
                 obs.Receiver!=null&&(!obs.ReceiverPose.Matches(obs.Receiver)||!target.childItems.Contains(obs.Receiver)))
                 throw new InvalidOperationException("Native route transfer restoration did not verify.");
+            obs.Move!.Content?.AssertOriginal();
         }
         catch(Exception ex)
         {

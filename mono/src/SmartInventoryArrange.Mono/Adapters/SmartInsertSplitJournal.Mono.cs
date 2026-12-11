@@ -16,6 +16,20 @@ internal static class SmartInsertSplitBegin
     private static Exception? Cleanup(Exception? __exception,System.Reflection.MethodBase? __originalMethod)
         =>StartupCompatibility.Cleanup(CompatFeature.MakeRoom,__exception,__originalMethod);
 
+    // Capture the returned native instance after its factory/quantity
+    // callbacks, but before SlotMarker attaches it to the receiving grid.
+    [HarmonyPriority(Priority.Last)]
+    private static void Postfix(GameItem __instance,GameItem __result)
+    {
+        try
+        {
+            var move=SmartInsertSplitJournal.Active;
+            if(move?.Content is {} content&&ReferenceEquals(move.Request.Item,__instance)&&ReferenceEquals(move.SplitInstance,__result))
+                content.TrackSplit(__result);
+        }
+        catch(Exception ex){InputRecovery.PatchFault("split-journal-content",ex);}
+    }
+
     private static void Prefix(GameItem __instance,int requestedAmount)
     {
         try

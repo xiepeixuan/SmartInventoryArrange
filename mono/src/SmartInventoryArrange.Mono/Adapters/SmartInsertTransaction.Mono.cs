@@ -144,14 +144,12 @@ internal sealed class InsertInventorySnapshot
         =>new($"Insert snapshot rejected: stage={stage}, inventory={NativeIdentity.Of(Inventory)}, item={entry?.Identifier??"<container>"}:{entry?.UniqueId}, field={field}, expected={expected}, actual={actual}.");
     private OperationCanceledException StateChanged(string stage,IReadOnlyDictionary<GameItem,CapturedNativeState> before,IReadOnlyDictionary<GameItem,CapturedNativeState> after)
         =>new($"Insert snapshot rejected: stage={stage}, inventory={NativeIdentity.Of(Inventory)}, field=state; "+string.Join(" || ",after.Where(p=>!before[p.Key].SameValues(p.Value)).Select(p=>"item="+p.Key.identifier+":"+p.Key.uniqueId+" "+string.Join(" | ",TemperatureDriftGuard.Differences(before[p.Key].Snapshot,p.Value.Snapshot)))));
-    internal CapturedNativeState AssertContent(UndoInventory.Entry entry,int count)
+    internal CapturedNativeState AssertContent(UndoInventory.Entry entry,int count,
+        NativeTransferContent? content=null,NativeTransferContent.Landing? landing=null)
     {
         if(entry.Item.identifier==entry.Identifier&&entry.Item.uniqueId==entry.UniqueId&&entry.Item.unitCount==count&&
             NativeRules.IsAnchored(entry.Item)==entry.Anchored&&string.Join("\u001f",(entry.Item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal))==entry.Types)
-        {
-            var current=InstanceOrderNative.CaptureRaw(entry.Item);
-            if(_states[entry.Item].SameContent(current))return current;
-        }
+            return NativeTransferContent.Assert(entry.Item,_states[entry.Item],content,landing);
         throw new InvalidOperationException("Insertion changed native identity/count/content: "+entry.Identifier);
     }
     internal void AssertGeometry()
@@ -169,6 +167,7 @@ internal sealed class SmartInsertTransaction
         internal int Accepted;
         internal GameItem? SplitInstance;
         internal int SplitAmount;
+        internal NativeTransferContent? Content;
         internal Move(SmartInsertItem request,GridShape? capturedShape=null)
         {Request=request;OriginalShape=capturedShape??request.Item.modifiedShape.Clone();OriginalCount=request.Item.unitCount;}
         internal GameItem Actual=>Slot?.item!=null&&!ReferenceEquals(Slot.item,Request.Item)?Slot.item:SplitInstance??Request.Item;
@@ -206,6 +205,7 @@ internal sealed class SmartInsertTransaction
         if(!plan.Direct&&plan.LocalMoves==0)(_target??throw new InvalidOperationException("Missing full candidate snapshot.")).ValidateOrientationPolicy(residents);
         var moves=new List<Move>();
         bool staged=false;
+        NativeTransferContent? content=null;
         try
         {
             // Precheck ALL sources before moving any resident. Actual destination
@@ -216,6 +216,7 @@ internal sealed class SmartInsertTransaction
                     throw new OperationCanceledException("Insertion native transfer rules changed.");
             if(!eligible())throw new OperationCanceledException("Insertion cancelled at commit.");
             AssertOriginal();
+            content=NativeTransferContent.Capture(_snapshots);
             if(!plan.Direct)
             {
                 staged=true;
@@ -234,7 +235,7 @@ internal sealed class SmartInsertTransaction
                 var native=InventoryTransaction.InsertTarget(i.Item,byId[i.Id],_request.Target.Inventory);
                 var slot=_request.Target.Inventory.TryInventorySlot(i.Item,i.Amount,native,i.Item.modifiedState);
                 if(slot==null||slot.numTransfer<1||slot.targetItem!=null)throw new InvalidOperationException("Native insertion slot rejected reserved destination.");
-                var move=new Move(i){Slot=slot};moves.Add(move);
+                var move=new Move(i){Slot=slot,Content=content};moves.Add(move);
                 // TryAcceptOnce may split/expel before UncheckedAccept returns.
                 // Keep the actual SlotMarker: its item changes to the split instance.
                 int accepted;
@@ -245,7 +246,7 @@ internal sealed class SmartInsertTransaction
                     !InventoryTransaction.MatchesInsertTarget(move.Actual,byId[i.Id],_request.Target.Inventory))
                     throw new InvalidOperationException("Native insertion did not produce the verified destination.");
             }
-            VerifyFinal(plan,moves);
+            VerifyFinal(plan,moves,content);
             if(!eligible())throw new OperationCanceledException("Insertion cancelled after native callbacks.");
             AcceptedItems=moves.Count;AcceptedUnits=moves.Sum(m=>m.Accepted);
             RollbackStatus="not-needed";
@@ -253,7 +254,7 @@ internal sealed class SmartInsertTransaction
         catch(Exception primary)
         {
             Exception? recovery=null;
-            try{Recover(moves,staged);RollbackStatus="restored-verified";}
+            try{Recover(moves,staged);content?.AssertOriginal();RollbackStatus="restored-verified";}
             catch(Exception error){RollbackStatus="failed";recovery=error;}
             // Exact verified recovery leaves old undo records valid. Only an
             // unverified recovery must retire histories for possibly changed data.
@@ -270,14 +271,14 @@ internal sealed class SmartInsertTransaction
             foreach(var move in moves)
             {
                 var original=move.Request.Item;var actual=move.Actual;
-                _request.Undo.Note(original,InsertUndo.Pose.Original(move.Request.Source,move.OriginalCount,move.OriginalShape),InsertUndo.Pose.Read(original));
-                if(!ReferenceEquals(original,actual))_request.Undo.Note(actual,new(null,0,null,""),InsertUndo.Pose.Read(actual));
+                _request.Undo.Note(original,InsertUndo.Pose.Original(move.Request.Source,move.OriginalCount,move.OriginalShape),InsertUndo.Pose.Read(original),content:content);
+                if(!ReferenceEquals(original,actual))_request.Undo.Note(actual,new(null,0,null,""),InsertUndo.Pose.Read(actual),content:content,peer:move.Request.Source);
             }
         }
         catch(Exception ex){_request.Undo.Invalidate();SortErrorRecord.External("smart-insert-undo-record",ex);}
         _request.Undo.Publish();
     }
-    private void VerifyFinal(InsertPlan plan,List<Move> moves)
+    private void VerifyFinal(InsertPlan plan,List<Move> moves,NativeTransferContent? content)
     {
         var target=_request.Target.Inventory;var selected=new HashSet<string>(plan.IncomingIds,StringComparer.Ordinal);
         // Validate the final refreshed state once, not a pre-refresh state that
@@ -293,7 +294,9 @@ internal sealed class SmartInsertTransaction
             foreach(var e in snapshot.Entries)
             {
                 var move=moves.SingleOrDefault(m=>ReferenceEquals(m.Request.Item,e.Item));
-                snapshot.AssertContent(e,move!=null&&!ReferenceEquals(move.Actual,e.Item)?e.Count-move.Accepted:e.Count);
+                bool whole=move!=null&&ReferenceEquals(move.Actual,e.Item);
+                snapshot.AssertContent(e,move!=null&&!whole?e.Count-move.Accepted:e.Count,content,
+                    whole?new NativeTransferContent.Landing(target):null);
                 if(move==null&&!ReferenceEquals(snapshot.Inventory,target)&&UndoInventory.Geometry(e.Item.modifiedShape)!=e.Geometry)
                     throw new InvalidOperationException("Insertion moved an unrelated source item.");
             }
@@ -312,6 +315,12 @@ internal sealed class SmartInsertTransaction
                 throw new InvalidOperationException("Insertion source/destination quantity conservation failed.");
         foreach(var m in moves)if(!InventoryTransaction.MatchesInsertTarget(m.Actual,plan.Placements.Single(p=>p.StableId==m.Request.Id),target))
             throw new InvalidOperationException("Insertion post-refresh target changed.");
+        if(content!=null)
+        {
+            foreach(var m in moves)if(!ReferenceEquals(m.Actual,m.Request.Item))
+                content.AssertSplit(m.Actual,new(target,m.Request.Source));
+            content.AssertDependents();
+        }
     }
     private void Recover(List<Move> moves,bool staged)
     {

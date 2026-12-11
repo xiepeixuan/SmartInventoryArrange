@@ -1,10 +1,10 @@
 {
-  "version": "3.17.81",
-  "assemblyVersion": "3.17.81.0",
+  "version": "3.17.82",
+  "assemblyVersion": "3.17.82.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.81 published: F6 settings redesign and bounded arrangement retry after verified native slot rejection.",
+  "userRuntimeFeedback": "3.17.82 rc.1: native contraband markup on verified negotiation-counter transfers.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,

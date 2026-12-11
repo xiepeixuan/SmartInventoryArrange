@@ -20,7 +20,7 @@ namespace UnityEngine {public enum SystemLanguage {English,Chinese,ChineseSimpli
 namespace Il2CppSystem.Collections.Generic {public class List<T>:System.Collections.Generic.List<T>{}}
 namespace Il2Cpp {
  public interface GraphNodeStorage {List<GraphNodeStorage> children{get;}}
- public class GameInventory:PixelElement {public virtual bool Expel(GameItem item)=>false;public GameItem? Owner;public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;public GameItem? GetParentItem()=>Owner;}
+ public class GameInventory:PixelElement {public string identifier="";public virtual bool Expel(GameItem item)=>false;public GameItem? Owner;public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;public GameItem? GetParentItem()=>Owner;}
  public class PixelElement:GraphNodeStorage {
  public virtual List<GraphNodeStorage> children{get;}=new();
   static long next=100;public IntPtr Pointer=new(Interlocked.Increment(ref next));public int widthPixels,heightPixels; public Handler handler=new();

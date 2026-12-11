@@ -525,6 +525,7 @@ internal sealed partial class ClosedInsertOperation
             throw new OperationCanceledException("Closed insertion source counts or permissions changed.");
         if(!eligible())throw new OperationCanceledException("Closed insertion scope changed.");
         Boundary("commit-precheck");
+        var content=NativeTransferContent.Capture(scopes);
         var moves=new List<(Landing Action,SmartInsertTransaction.Move Native,int ReceiverBefore)>();
         bool residentStaged=false,recording=false;
         var route=_request.ContentRoute;
@@ -581,7 +582,7 @@ internal sealed partial class ClosedInsertOperation
                 }
                 if(slot==null||slot.numTransfer<l.Units||!ReferenceEquals(slot.targetItem,l.Receiver))
                     throw new InvalidOperationException("Native slot rejected a closed insertion reservation.");
-                var move=new SmartInsertTransaction.Move(request){Slot=slot};
+                var move=new SmartInsertTransaction.Move(request){Slot=slot,Content=content};
                 moves.Add((l,move,receiverBefore));
                 try{SmartInsertSplitJournal.Active=move;move.Accepted=slot.TryAcceptOnce(l.Units);}
                 finally{SmartInsertSplitJournal.Active=null;}
@@ -623,7 +624,15 @@ internal sealed partial class ClosedInsertOperation
                 foreach(var entry in s.Entries)
                 {
                     var want=expected[entry.Item];
-                    var state=s.AssertContent(entry,want.Count);
+                    if(want.Grid==null&&entry.Item.parentInventory!=null)
+                        throw new InvalidOperationException("Closed transfer did not detach the consumed source.");
+                    NativeTransferContent.Landing? landing=null;
+                    if(content!=null&&!ReferenceEquals(want.Grid,s.Inventory))
+                    {
+                        var peer=want.Grid==null?moves.Last(m=>ReferenceEquals(m.Native.Request.Item,entry.Item)).Action.Page.Target.Grid:null;
+                        landing=new NativeTransferContent.Landing(want.Grid,peer);
+                    }
+                    var state=s.AssertContent(entry,want.Count,content,landing);
                     exactAfter?.Add(entry.Item,state);
                     if(!changedShape.Contains(entry.Item)&&!(arrived?.Contains(entry.Item)??moves.Any(x=>x.Action.Receiver==null&&ReferenceEquals(entry.Item,x.Native.Actual)))&&
                         UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)
@@ -638,6 +647,12 @@ internal sealed partial class ClosedInsertOperation
             foreach(var n in moves)
                 if(n.Action.Receiver==null&&!InventoryTransaction.MatchesInsertTarget(n.Native.Actual,n.Action.Pose!,n.Action.Page.Target.Grid))
                     throw new InvalidOperationException("Closed transfer pose changed during refresh.");
+            if(content!=null)
+            {
+                foreach(var n in moves)if(n.Action.Receiver==null&&!ReferenceEquals(n.Native.Actual,n.Native.Request.Item))
+                    content.AssertSplit(n.Native.Actual,new(n.Action.Page.Target.Grid,n.Native.Request.Source));
+                content.AssertDependents();
+            }
             if(choice!=null)
             {
                 var ids=choice.Page.Light!.Originals.Select(p=>p.StableId).ToHashSet(StringComparer.Ordinal);
@@ -655,7 +670,14 @@ internal sealed partial class ClosedInsertOperation
                 var item=entry.Key;
                 var old=origins.GetValueOrDefault(item,new(null,0,null,""));
                 if(routeDirect&&!arrived!.Contains(item)&&old.Count==entry.Value.Count&&ReferenceEquals(old.Inventory,entry.Value.Grid))continue;
-                _request.Undo.Note(item,old,InsertUndo.Pose.Read(item),exactAfter?.GetValueOrDefault(item));
+                GameGridInventory? peer=null;
+                if(content!=null&&(old.Inventory==null||entry.Value.Grid==null))
+                {
+                    var move=old.Inventory==null?moves.Last(m=>m.Action.Receiver==null&&ReferenceEquals(m.Native.Actual,item)):
+                        moves.Last(m=>ReferenceEquals(m.Native.Request.Item,item));
+                    peer=old.Inventory==null?move.Native.Request.Source:move.Action.Page.Target.Grid;
+                }
+                _request.Undo.Note(item,old,InsertUndo.Pose.Read(item),exactAfter?.GetValueOrDefault(item),content,peer);
             }
             if(reuseUndo)
                 _request.ContentRoute!.DirectAfter=scopes.Select(s=>s.VerifiedAfter(observedAfter![s.Inventory],undoEntries!,exactAfter!)).ToArray();
@@ -693,6 +715,7 @@ internal sealed partial class ClosedInsertOperation
                     s.AssertOriginal("closed-rollback");
                     if(crossing!=null)s.RestoreAndVerifyMemberOrder();
                 }
+                content?.AssertOriginal();
             }
             catch(Exception recovery)
             {
