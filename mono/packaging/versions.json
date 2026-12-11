@@ -878,6 +878,31 @@
         "SmartInventoryArrange.Mono-3.17.81.zip",
         "published-workshop-state.json"
       ]
+    },
+    {
+      "version": "3.17.82",
+      "state": "candidate",
+      "dllSha256": "8F372BEC658AF52B1B9C37D811F383D19B28827A62DB2F72DC06E8B21432D49A",
+      "zipSha256": "4FCD68F36E86955A997F7500C6D2E2BB26A6F8B10CD2A562C97E7835BD953E3F",
+      "commit": "8ad4d48cdea3595bea2d3575f09cbee893030a4b",
+      "workshopManifest": null,
+      "proof": [
+        "approval-3.17.82-rc.1-post-registration.json",
+        "SmartInventoryArrange.Mono-3.17.82-rc.1.zip"
+      ]
+    },
+    {
+      "version": "3.17.82",
+      "state": "published",
+      "dllSha256": "8F372BEC658AF52B1B9C37D811F383D19B28827A62DB2F72DC06E8B21432D49A",
+      "zipSha256": "4FCD68F36E86955A997F7500C6D2E2BB26A6F8B10CD2A562C97E7835BD953E3F",
+      "commit": "8ad4d48cdea3595bea2d3575f09cbee893030a4b",
+      "workshopManifest": "5884878669039948089",
+      "proof": [
+        "approval-3.17.82-rc.1-post-registration.json",
+        "SmartInventoryArrange.Mono-3.17.82-rc.1.zip",
+        "published-workshop-state.json"
+      ]
     }
   ]
 }
