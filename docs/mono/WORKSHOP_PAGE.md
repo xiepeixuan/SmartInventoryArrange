@@ -12,7 +12,7 @@
 | 正文图托管 | 3854217549 | 私有，挂着 45 张正文图（3 语 × 15）。**永久保留。删除后，正文图全部失效。** |
 | 测试页 | 3853807263 | 私有，用于彩排和回滚演练。可以经作者同意后删除，删除前确认它不再被引用。 |
 
-工作目录 `D:\smart arrange\workshop-redesign-2026-12\`（以下简称「工坊目录」，不进仓库，理由见第 8 节）：
+工作目录是作者本机 `smart arrange` 文件夹下的 `workshop-redesign-2026-12\`（以下简称「工坊目录」，不进仓库，理由见第 8 节）。本文不写本机绝对路径，`repo_guard` 会拦截。
 
 | 路径 | 内容 |
 |---|---|
@@ -118,10 +118,11 @@
 
 ## 5. 素材怎么重新生成
 
-脚本在 `v3-claude\scripts\`，原本在 Claude 的 Linux 工作区运行。脚本里的路径要这样对应：
-- `/mnt/user-data/uploads/d/` → `D:\`
-- `/home/claude/gen/` → `scripts\gen\`
-- `/home/claude/ws/` → `scripts\`
+脚本在 `v3-claude\scripts\`，原本在 Claude 的 Linux 工作区运行，开头几行写死了那个工作区的绝对路径。换环境运行前先改这几处：
+- 贴图和物品目录 → `smart arrange` 下的 `private\resources-cache\`
+- 样本数据和 `vanilla_sort.py` → `scripts\gen\`
+- SIA 计算结果（`hero-sia.json`、`round3-sia.json`）→ `v3-claude\`
+- 字体 → 本机的 Noto Sans CJK（Black 和 Regular）
 
 **流程**
 1. **出样本**：`gen\gen.py` 随机生成大容量库存，用 `gen\vanilla_sort.py`（原版「靠上排列·大件优先」的移植，已对照 IL 推导验证）算原版结果，按「多占行数 / 同类被拆 / 碎片」打分挑最丑的，写成 `hero-inputs.json`。功能演示样本由 `gen\gen2.py` 写成 `round3-inputs.json`。
