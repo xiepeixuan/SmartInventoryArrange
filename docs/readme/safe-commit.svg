@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="360" viewBox="0 0 980 360" role="img" aria-label="Five-step safe commit with whole-batch rollback" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Five-step safe commit with whole-batch rollback</title>
+<rect x="0.5" y="0.5" width="979" height="359" rx="14" fill="#ffffff" stroke="#d9dee4"/>
+<text x="30" y="44" font-size="21" font-weight="700" fill="#1f2933" text-anchor="start">Safety first: a layout is applied completely or not at all</text>
+<text x="30" y="70" font-size="14" font-weight="400" fill="#616e7c" text-anchor="start">Players keep dozens of hours of progress in these containers. A less tidy result is acceptable; a lost item is not.</text>
+<defs><marker id="ah616e7c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#616e7c"/></marker><marker id="ah2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f855a"/></marker><marker id="ahc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c05621"/></marker></defs>
+<rect x="30" y="92" width="160" height="92" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="44" y="120" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">1  Snapshot</text>
+<text x="44" y="146" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Record every item:</text>
+<text x="44" y="164" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">place, count, state</text>
+<line x1="193" y1="138.0" x2="217" y2="138.0" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="220" y="92" width="160" height="92" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="234" y="120" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">2  Plan</text>
+<text x="234" y="146" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Search a layout on a</text>
+<text x="234" y="164" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">copy of the data only</text>
+<line x1="383" y1="138.0" x2="407" y2="138.0" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="410" y="92" width="160" height="92" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="424" y="120" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">3  Check</text>
+<text x="424" y="146" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Each move must pass</text>
+<text x="424" y="164" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">the game&#x27;s own rules</text>
+<line x1="573" y1="138.0" x2="597" y2="138.0" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="600" y="92" width="160" height="92" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="614" y="120" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">4  Commit</text>
+<text x="614" y="146" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Apply all moves</text>
+<text x="614" y="164" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">as one batch</text>
+<line x1="763" y1="138.0" x2="787" y2="138.0" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="790" y="92" width="160" height="92" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="804" y="120" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">5  Verify</text>
+<text x="804" y="146" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Final state must match</text>
+<text x="804" y="164" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">the plan exactly</text>
+<line x1="870.0" y1="188" x2="870.0" y2="230" stroke="#2f855a" stroke-width="1.8" marker-end="url(#ah2f855a)"/>
+<rect x="790" y="234" width="160" height="54" rx="10" fill="#f0f8f3" stroke="#2f855a" stroke-width="1.2"/>
+<text x="804" y="257" font-size="15" font-weight="700" fill="#2f855a" text-anchor="start">Done</text>
+<text x="804" y="277" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Undo is recorded</text>
+<rect x="30" y="234" width="690" height="54" rx="10" fill="#fdf4ec" stroke="#c05621" stroke-width="1.2"/>
+<text x="44" y="257" font-size="15" font-weight="700" fill="#c05621" text-anchor="start">Any refusal or mismatch → roll back the whole batch</text>
+<text x="44" y="277" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">then prove the original layout is back: membership, position, count and state of every item.</text>
+<line x1="450" y1="187" x2="450" y2="231" stroke="#c05621" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ahc05621)"/>
+<line x1="640" y1="187" x2="640" y2="231" stroke="#c05621" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ahc05621)"/>
+<path d="M830,187 C830,224 740,261 724,261" fill="none" stroke="#c05621" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ahc05621)"/>
+<text x="30" y="312" font-size="13" font-weight="400" fill="#1f2933" text-anchor="start">Since v3.17.81: if the game refuses a single item, that item stays where it is and the rest is still arranged</text>
+<text x="30" y="332" font-size="13" font-weight="400" fill="#1f2933" text-anchor="start">(at most 3 such items per run). If the mod meets an item it does not understand, it stops before moving anything.</text>
+</svg>

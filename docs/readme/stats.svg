@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="118" viewBox="0 0 980 118" role="img" aria-label="Key numbers as of 11 December 2026" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Key numbers as of 11 December 2026</title>
+<rect x="0.5" y="0.5" width="979" height="117" rx="14" fill="#ffffff" stroke="#d9dee4"/>
+<text x="145.0" y="62" font-size="30" font-weight="700" fill="#3b6ea5" text-anchor="middle">677,000+</text>
+<text x="145.0" y="88" font-size="13" font-weight="400" fill="#616e7c" text-anchor="middle">Steam Workshop subscribers</text>
+<line x1="260.0" y1="26" x2="260.0" y2="92" stroke="#d9dee4"/>
+<text x="375.0" y="62" font-size="30" font-weight="700" fill="#3b6ea5" text-anchor="middle">5★</text>
+<text x="375.0" y="88" font-size="13" font-weight="400" fill="#616e7c" text-anchor="middle">Steam rating · 2,837 ratings</text>
+<line x1="490.0" y1="26" x2="490.0" y2="92" stroke="#d9dee4"/>
+<text x="605.0" y="62" font-size="30" font-weight="700" fill="#3b6ea5" text-anchor="middle">60+</text>
+<text x="605.0" y="88" font-size="13" font-weight="400" fill="#616e7c" text-anchor="middle">public versions in two months</text>
+<line x1="720.0" y1="26" x2="720.0" y2="92" stroke="#d9dee4"/>
+<text x="835.0" y="62" font-size="30" font-weight="700" fill="#2f855a" text-anchor="middle">8,205</text>
+<text x="835.0" y="88" font-size="13" font-weight="400" fill="#616e7c" text-anchor="middle">golden test cases per release</text>
+<text x="966" y="108" font-size="10" font-weight="400" fill="#616e7c" text-anchor="end">As of 11 Dec 2026</text>
+</svg>

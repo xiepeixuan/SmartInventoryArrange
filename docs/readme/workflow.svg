@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="430" viewBox="0 0 980 430" role="img" aria-label="Human and AI development workflow with a release gate" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Human and AI development workflow with a release gate</title>
+<rect x="0.5" y="0.5" width="979" height="429" rx="14" fill="#ffffff" stroke="#d9dee4"/>
+<text x="30" y="44" font-size="21" font-weight="700" fill="#1f2933" text-anchor="start">How AI-written code reaches 670,000+ subscribers</text>
+<text x="30" y="70" font-size="14" font-weight="400" fill="#616e7c" text-anchor="start">Code, tests and docs are written by AI coding agents. Decisions, rules and releases are mine. Nothing ships on trust alone.</text>
+<defs><marker id="ah616e7c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#616e7c"/></marker><marker id="ah3b6ea5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b6ea5"/></marker></defs>
+<rect x="30" y="100" width="200" height="112" rx="10" fill="#eef4fb" stroke="#3b6ea5" stroke-width="1.2"/>
+<text x="44" y="128" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">Me · product owner</text>
+<text x="44" y="154" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Requirements, layout goals</text>
+<text x="44" y="174" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Safety rules, red lines</text>
+<text x="44" y="194" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Release decisions</text>
+<line x1="233" y1="156" x2="267" y2="156" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="270" y="100" width="200" height="112" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="284" y="128" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">Codex · AI coding agent</text>
+<text x="284" y="154" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Writes code, tests, docs</text>
+<text x="284" y="174" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Reports with evidence</text>
+<text x="284" y="194" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Follows written rules</text>
+<line x1="473" y1="156" x2="507" y2="156" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="510" y="100" width="200" height="112" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="524" y="128" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">AI reviewer</text>
+<text x="524" y="154" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Checks every report</text>
+<text x="524" y="174" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">against the evidence</text>
+<text x="524" y="194" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Sends it back if unproven</text>
+<line x1="713" y1="156" x2="747" y2="156" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="750" y="100" width="200" height="178" rx="10" fill="#f0f8f3" stroke="#2f855a" stroke-width="1.2"/>
+<text x="764" y="128" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">Release gate</text>
+<text x="764" y="154" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">208 layout replays (public)</text>
+<text x="764" y="174" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">8,205 golden cases (public)</text>
+<text x="764" y="194" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">1,383 replays (not in repo)</text>
+<text x="764" y="214" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">~60 contract test suites</text>
+<text x="764" y="234" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">SHA-256-verified package</text>
+<text x="764" y="254" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Rehearsed rollback</text>
+<rect x="750" y="318" width="200" height="70" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="764" y="346" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">Steam · Nexus Mods</text>
+<text x="764" y="368" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">60+ public versions</text>
+<line x1="850" y1="282" x2="850" y2="314" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<rect x="270" y="318" width="440" height="70" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="284" y="346" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">Player feedback</text>
+<text x="284" y="368" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">590+ comments · fixes usually shipped within two days</text>
+<line x1="746" y1="353" x2="714" y2="353" stroke="#616e7c" stroke-width="1.8" marker-end="url(#ah616e7c)"/>
+<path d="M266,353 L130,353 L130,216" fill="none" stroke="#3b6ea5" stroke-width="1.8" marker-end="url(#ah3b6ea5)"/>
+<text x="30" y="358" font-size="13" font-weight="600" fill="#3b6ea5" text-anchor="start">I decide</text>
+<text x="30" y="416" font-size="12" font-weight="400" fill="#616e7c" text-anchor="start">Public test cases are synthetic. Written rules live in AGENTS.md; every release is recorded in an append-only version ledger.</text>
+</svg>

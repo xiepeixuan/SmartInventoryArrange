@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="420" viewBox="0 0 980 420" role="img" aria-label="Architecture with a main-thread adapter and a pure-data solver" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Architecture with a main-thread adapter and a pure-data solver</title>
+<rect x="0.5" y="0.5" width="979" height="419" rx="14" fill="#ffffff" stroke="#d9dee4"/>
+<text x="30" y="44" font-size="21" font-weight="700" fill="#1f2933" text-anchor="start">Architecture: the solver never touches the game</text>
+<text x="30" y="70" font-size="14" font-weight="400" fill="#616e7c" text-anchor="start">A thin adapter talks to the live game; all search runs on a detached copy of the data.</text>
+<defs><marker id="ah616e7c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#616e7c"/></marker><marker id="ah3b6ea5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b6ea5"/></marker><marker id="ahc05621" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c05621"/></marker><marker id="ah2f855a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f855a"/></marker></defs>
+<rect x="30" y="100" width="190" height="230" rx="10" fill="#f5f7fa" stroke="#d9dee4" stroke-width="1.2"/>
+<text x="46" y="128" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">The game</text>
+<text x="46" y="154" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Unity, closed source</text>
+<text x="46" y="174" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Inventory rules and UI</text>
+<text x="46" y="194" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Other mods patch the</text>
+<text x="46" y="214" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">same code paths</text>
+<rect x="260" y="100" width="300" height="230" rx="10" fill="#eef4fb" stroke="#3b6ea5" stroke-width="1.2"/>
+<text x="276" y="128" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">Adapter (main thread)</text>
+<text x="276" y="154" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Harmony patches on game entry points</text>
+<text x="276" y="176" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Capture: snapshot items and states</text>
+<text x="276" y="198" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Re-check each move with game rules</text>
+<text x="276" y="220" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Commit as one batch, verify, roll back</text>
+<text x="276" y="242" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Undo, diagnostics, settings (F6)</text>
+<text x="276" y="264" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Work spread over frames, 1–3 ms each</text>
+<rect x="610" y="100" width="340" height="230" rx="10" fill="#f0f8f3" stroke="#2f855a" stroke-width="1.2"/>
+<text x="626" y="128" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">Solver (pure data, no game objects)</text>
+<text x="626" y="154" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Constrained 2D irregular packing</text>
+<text x="626" y="176" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Ranked goals; mode chosen by occupancy</text>
+<text x="626" y="198" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Beam search, free-rectangle and skyline</text>
+<text x="626" y="220" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Deterministic work budget: same input,</text>
+<text x="626" y="242" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">same output; no result → keep layout</text>
+<text x="626" y="264" font-size="13" font-weight="400" fill="#616e7c" text-anchor="start">Testable offline in the game’s Mono runtime</text>
+<line x1="224" y1="165" x2="256" y2="165" stroke="#3b6ea5" stroke-width="1.8" marker-end="url(#ah3b6ea5)"/>
+<line x1="256" y1="265" x2="224" y2="265" stroke="#3b6ea5" stroke-width="1.8" marker-end="url(#ah3b6ea5)"/>
+<text x="226" y="157" font-size="11" font-weight="400" fill="#3b6ea5" text-anchor="start">read</text>
+<text x="226" y="284" font-size="11" font-weight="400" fill="#3b6ea5" text-anchor="start">write</text>
+<line x1="564" y1="165" x2="606" y2="165" stroke="#2f855a" stroke-width="1.8" marker-end="url(#ah2f855a)"/>
+<line x1="606" y1="265" x2="564" y2="265" stroke="#2f855a" stroke-width="1.8" marker-end="url(#ah2f855a)"/>
+<text x="570" y="157" font-size="11" font-weight="400" fill="#2f855a" text-anchor="start">data</text>
+<text x="570" y="284" font-size="11" font-weight="400" fill="#2f855a" text-anchor="start">plan</text>
+<rect x="30" y="346" width="920" height="50" rx="10" fill="#fdf4ec" stroke="#c05621" stroke-width="1.2"/>
+<text x="46" y="377" font-size="14" font-weight="700" fill="#c05621" text-anchor="start">Release guards:</text>
+<text x="166" y="377" font-size="13" font-weight="400" fill="#1f2933" text-anchor="start">golden cases and replays · contract tests · package checks · audit: background code never references game code</text>
+</svg>
