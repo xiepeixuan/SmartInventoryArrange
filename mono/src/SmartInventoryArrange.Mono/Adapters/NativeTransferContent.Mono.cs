@@ -20,6 +20,56 @@ internal sealed class NativeTransferContent
 
     private static bool InCounter(GameGridInventory grid)=>GameItem.FindParentWithIdentifier(grid,"backInv")!=null;
 
+    // Handoff is all-or-nothing, before hiding native feedback or staging residents.
+    // Do not instantiate the store, sort its event list, probe customer delegates or
+    // run any appraisal. Unknown trade effects belong to the game.
+    internal static bool CanStage(GameItem item,GameGridInventory source,GameGridInventory destination)
+    {
+        if(ReferenceEquals(source,destination))return true;
+        try
+        {
+            if(!InCounter(source)&&!InCounter(destination))return true;
+            return KnownTransition(item,source,destination);
+        }
+        catch(Exception){return false;}
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool KnownTransition(GameItem item,GameGridInventory source,GameGridInventory destination)
+    {
+        if(item.uniqueId==0||!GeneralHelper.IsItemOwned(item)||item.itemFeatures==null||
+            item.itemTypes==null||item.itemTypes.Any(t=>t is "RESTRICTED_1" or "RESTRICTED_2" or "RESTRICTED_3"))return false;
+        bool surface=source.identifier=="backInv"||destination.identifier=="backInv";
+        foreach(var f in item.itemFeatures)
+        {
+            if(f==null||(int)f.featureType is 1 or 3 or 4 or 6||f.category=="restritedMarkUp")return false;
+            if(source.identifier=="backInv"&&(int)f.featureType==5&&
+                (f.parentItemUniqueId!=item.uniqueId||!SaleMatches(f.identifier,Freeze(f))))return false;
+        }
+        // A nested container can reprice its descendants. They are not credited
+        // as the moved item and must continue to pass the strict dependent check.
+        if(Trade.Store?.GetValue(null) is not PlayerStore store)return false;
+        var client=store.currentClientInstance?.GetClientBlueprint();
+        if(store.currentClientInstance!=null&&client==null)return false;
+        if((client!=null||InCounter(source))&&ChildrenOf(item).Length!=0)return false;
+        if(!surface)return true;
+        if(Trade.Station?.GetValue(null) is not StoreStation station||station.storeEventManager==null||
+            Trade.Events?.GetValue(station.storeEventManager) is not List<StoreEvent> events||
+            events.Any(e=>e.IsItemAffectedByThisEvent(item)))return false;
+        if(client==null)return true;
+        return (int)client.clientIntent is 1 or 3&&client.clientItemFeatureBuying is {Count:0}&&
+            client.onItemAddedToWeighted==null&&client.onItemRemovedToWeighted==null&&
+            client.onItemAddedToCounters==null&&client.onItemRemovedToCounters==null&&
+            !item.itemFeatures.Any(f=>f.useCondition&&f.isExposable&&!f.IsExposed());
+    }
+
+    private static class Trade
+    {
+        internal static readonly FieldInfo? Store=typeof(PlayerStore).GetField("instance",BindingFlags.Static|BindingFlags.NonPublic);
+        internal static readonly FieldInfo? Station=typeof(StoreStation).GetField("instance",BindingFlags.Static|BindingFlags.NonPublic);
+        internal static readonly FieldInfo? Events=typeof(StoreEventManager).GetField("activeEvents",BindingFlags.Instance|BindingFlags.NonPublic);
+    }
+
     internal static NativeTransferContent? Capture(InsertInventorySnapshot[] snapshots)
     {
         foreach(var scope in snapshots)
@@ -75,7 +125,7 @@ internal sealed class NativeTransferContent
     {
         var after=InstanceOrderNative.CaptureRaw(item);
         bool valid=guard==null?before.SameContent(after):guard.Matches(item,before,after,landing);
-        if(!valid)throw new InvalidOperationException("Transfer changed native item content: "+item.identifier);
+        if(!valid)throw new InvalidOperationException("Transfer changed native item content: "+item.identifier+Diagnose(item,before,after,guard));
         return after;
     }
 
@@ -94,46 +144,54 @@ internal sealed class NativeTransferContent
         var source=prior.Parent as GameGridInventory??move.Peer;
         var destination=move.Parent??move.Peer;
         if(source==null||destination==null||!_counters.TryGetValue(source,out bool from)||
-            !_counters.TryGetValue(destination,out bool to)||from==to||InCounter(source)!=from||InCounter(destination)!=to||
+            !_counters.TryGetValue(destination,out bool to)||InCounter(source)!=from||InCounter(destination)!=to||
             item.IsRootedInBackInv()!=(move.Parent!=null&&to))return false;
         if(move.Parent==null&&item.unitCount!=0)return false; // only a fully consumed source
 
-        var less=to?prior.Features:features;
-        var more=to?features:prior.Features;
-        if(less==null||more==null||more.Length!=less.Length+1||
-            !prior.Contraband||!item.IsTag("CONTRABAND_ITEM_TAG")||
-            item.modifiedState?.dict is not {} tags||!tags.TryGetValue("CONTRABAND_LEVEL",out var level)||
-            level==null||level.valueString!=prior.Level)return false;
-
-        string? identifier=level.valueString switch
-        {
-            "CONTRABAND_LEVEL_LOW"=>"contrabandLowMarkUp",
-            "CONTRABAND_LEVEL_MID"=>"contrabandMidMarkUp",
-            "CONTRABAND_LEVEL_HIGH"=>"contrabandHighMarkUp",
-            "CONTRABAND_LEVEL_CRITICAL"=>"contrabandCriticalMarkUp",
-            _=>null
-        };
-        if(identifier==null||less.Any(f=>f?.IsMarkup==true))return false;
+        // The original owns price calculation. Permit only direction-correct,
+        // factory-identical deltas on the actual crossing instance. A sale can
+        // add both a temporary price and one contraband premium in the same call.
+        bool surfaceIn=destination.identifier=="backInv"&&move.Parent!=null;
+        bool surfaceOut=source.identifier=="backInv"&&prior.Parent!=null;
+        bool entering=from!=to?to:surfaceIn;
+        var less=entering?prior.Features:features;
+        var more=entering?features:prior.Features;
+        if(less==null||more==null||more.Length<=less.Length||item.uniqueId==0)return false;
         int index=0;
-        Feature? delta=null;
+        string? markup=null;
+        var seen=new HashSet<string>(StringComparer.Ordinal);
         foreach(var f in more)
         {
-            if(f?.IsMarkup==true)
+            if(index<less.Length&&SameFeature(f,less[index])){index++;continue;}
+            if(f?.Identifier is not {} id||!seen.Add(id)||f.ParentId!=item.uniqueId||
+                less.Any(p=>p?.Identifier==id))return false;
+            if(f.IsMarkup)
             {
-                if(delta!=null||f.Identifier!=identifier||f.Category!="contrabandMarkUp"||f.Kind!=2||
-                    item.uniqueId==0||f.ParentId!=item.uniqueId)return false;
-                delta=f;
+                if(from==to||markup!=null||less.Any(p=>p?.IsMarkup==true)||
+                    !prior.Contraband||!item.IsTag("CONTRABAND_ITEM_TAG")||
+                    item.modifiedState?.dict is not {} tags||!tags.TryGetValue("CONTRABAND_LEVEL",out var level)||
+                    level==null||level.valueString!=prior.Level||
+                    id!=MarkupId(prior.Level)||f.Category!="contrabandMarkUp"||f.Kind!=2)return false;
+                markup=id;
             }
-            else if(index==less.Length||!SameFeature(f,less[index++]))return false;
+            else if(surfaceIn==surfaceOut||entering!=surfaceIn||f.Kind!=5||
+                    f.Category!=id||!GeneralHelper.IsItemOwned(item))return false;
+            try { if(!(f.IsMarkup?FactoryMatches(id,f):SaleMatches(id,f)))return false; }
+            catch(Exception ex) when(MissingPrototype(ex)){return false;}
         }
-        if(delta==null||index!=less.Length)return false;
-
-        // A missing factory can fail at JIT time, before the first instruction of its caller.
-        // The strict content comparison above is the only remaining path in that case.
-        try { if(!FactoryMatches(identifier,delta))return false; }
-        catch(Exception ex) when(MissingPrototype(ex)){return SameFeatures(prior.Features,features)&&before.SameContent(after);}
-        return to?before.SameWithoutAddedMarkup(after,identifier):after.SameWithoutAddedMarkup(before,identifier);
+        if(index!=less.Length)return false;
+        if(markup==null)return before.SameContent(after);
+        return to?before.SameWithoutAddedMarkup(after,markup):after.SameWithoutAddedMarkup(before,markup);
     }
+
+    private static string? MarkupId(string? level)=>level switch
+    {
+        "CONTRABAND_LEVEL_LOW"=>"contrabandLowMarkUp",
+        "CONTRABAND_LEVEL_MID"=>"contrabandMidMarkUp",
+        "CONTRABAND_LEVEL_HIGH"=>"contrabandHighMarkUp",
+        "CONTRABAND_LEVEL_CRITICAL"=>"contrabandCriticalMarkUp",
+        _=>null
+    };
 
     private static bool MissingPrototype(Exception e)
     {
@@ -157,6 +215,22 @@ internal sealed class NativeTransferContent
         return true;
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool SaleMatches(string identifier,Feature delta)
+    {
+        var prototype=identifier switch
+        {
+            "retailMarkUp"=>ItemFeatureList.RetailMarkUp(),
+            "neuroActivePerfumeSelling"=>ItemFeatureList.NeuroActivePerfumeSelling(),
+            "pheromonePerfumeSelling"=>ItemFeatureList.PheromonePerfumeSelling(),
+            "addictionSellPenalty"=>ItemFeatureList.AddictionSellPenalty(),
+            "awfulNegotiatorSellPenalty"=>ItemFeatureList.AwfulNegotiatorSellPenalty(),
+            "tips"=>ItemFeatureList.Pourboire(),
+            _=>null
+        };
+        return prototype!=null&&SameFields(delta.Fields,ReadFields(prototype),excludeFactoryParent:true);
+    }
+
     internal void AssertDependents()
     {
         foreach(var scope in _counters)
@@ -167,7 +241,8 @@ internal sealed class NativeTransferContent
             var item=pair.Key;var old=pair.Value;
             if(!old.Children.Where(i=>!_roots.Contains(i)).ToHashSet().SetEquals(ChildrenOf(item).Where(i=>!_roots.Contains(i)))||
                 (!_roots.Contains(item)&&!old.IsOriginal(item)))
-                throw new InvalidOperationException("Transfer changed nested item content or membership: "+item.identifier);
+                throw new InvalidOperationException("Transfer changed nested item content or membership: "+item.identifier+
+                    " field="+(_roots.Contains(item)?"children":old.Difference(item,true)));
         }
     }
 
@@ -175,7 +250,8 @@ internal sealed class NativeTransferContent
     {
         foreach(var pair in _items)
             if(_created.Contains(pair.Key)?pair.Key.parentInventory!=null||pair.Key.unitCount!=0:!pair.Value.IsOriginal(pair.Key))
-                throw new InvalidOperationException("Transfer did not restore native item state: "+pair.Key.identifier);
+                throw new InvalidOperationException("Transfer did not restore native item state: "+pair.Key.identifier+
+                    " field="+(_created.Contains(pair.Key)?"split-parent/count":pair.Value.Difference(pair.Key,true)));
         AssertDependents();
     }
 
@@ -198,16 +274,51 @@ internal sealed class NativeTransferContent
             Parent=item.parentInventory;Raw=InstanceOrderNative.CaptureRaw(item);
             _identifier=item.identifier;_id=item.uniqueId;_count=item.unitCount;_pose=UndoInventory.Geometry(item.modifiedShape);
             _types=item.itemTypes?.ToArray();_owned=GeneralHelper.IsItemOwned(item);_anchored=NativeRules.IsAnchored(item);
-            _effectiveTags=InstanceOrderNative.ReadTags(item.modifiedState);
+            _effectiveTags=Effective(item);
             Contraband=item.IsTag("CONTRABAND_ITEM_TAG");
             Level=item.modifiedState?.dict?.GetValueOrDefault("CONTRABAND_LEVEL")?.valueString;
             Features=ReadFeatures(item);Children=ChildrenOf(item);
         }
 
+        // TagSystem.GetTag creates a disabled TYPE-STRING_ record, even for
+        // GetTagReadonly. ValidateShapeState rebuilds just the effective map.
+        // Never normalize base tags, nulls, enabled tags, values or modifiers.
+        private static StateTag[] Effective(GameItem item)
+        {
+            var effective=item.modifiedState;
+            var tags=InstanceOrderNative.ReadTags(effective);
+            if(effective?.dict==null||item.state?.dict is not {} raw)return tags;
+            int count=0;
+            foreach(var tag in tags)
+            {
+                if(!tag.Missing&&!tag.Enabled&&tag.Identifier==tag.Key&&tag.Text==""&&
+                    tag.Int==0&&tag.Long==0&&tag.FloatBits==0&&tag.DoubleBits==0&&!tag.Bool&&
+                    !raw.ContainsKey(tag.Key)&&effective.dict[tag.Key]?.identifierName=="TYPE-STRING_"+tag.Key)continue;
+                tags[count++]=tag;
+            }
+            if(count!=tags.Length)Array.Resize(ref tags,count);
+            return tags;
+        }
+
+        internal string Difference(GameItem item,bool original=false)
+        {
+            if(original&&!ReferenceEquals(Parent,item.parentInventory))return "parentInventory";
+            if(original&&item.unitCount!=_count)return "unitCount";
+            if(original&&UndoInventory.Geometry(item.modifiedShape)!=_pose)return "pose";
+            if(item.identifier!=_identifier)return "identifier";
+            if(item.uniqueId!=_id)return "uniqueId";
+            if(NativeRules.IsAnchored(item)!=_anchored)return "anchored";
+            if(GeneralHelper.IsItemOwned(item)!=_owned)return "ownership";
+            if(!(_types==null?item.itemTypes==null:item.itemTypes!=null&&_types.SequenceEqual(item.itemTypes)))return "itemTypes";
+            var raw=InstanceOrderNative.CaptureRaw(item);
+            return TagDifference("state",Raw.Tags,raw.Tags)??TagDifference("modifiedState",_effectiveTags,Effective(item))??
+                FeatureDifference(Features,ReadFeatures(item))??"ordering/landing";
+        }
+
         internal bool SameIdentityAndTags(GameItem item)=>item.identifier==_identifier&&item.uniqueId==_id&&
             NativeRules.IsAnchored(item)==_anchored&&GeneralHelper.IsItemOwned(item)==_owned&&
             (_types==null?item.itemTypes==null:item.itemTypes!=null&&_types.SequenceEqual(item.itemTypes))&&
-            _effectiveTags.AsSpan().SequenceEqual(InstanceOrderNative.ReadTags(item.modifiedState));
+            _effectiveTags.AsSpan().SequenceEqual(Effective(item));
 
         internal bool IsOriginal(GameItem item)=>ReferenceEquals(Parent,item.parentInventory)&&item.unitCount==_count&&
             UndoInventory.Geometry(item.modifiedShape)==_pose&&MatchesContent(item);
@@ -248,8 +359,9 @@ internal sealed class NativeTransferContent
             "contrabandLowMarkUp" or "contrabandMidMarkUp" or "contrabandHighMarkUp" or "contrabandCriticalMarkUp";
     }
 
+    private static Feature Freeze(ItemFeature f)=>new(f.identifier,f.category,(int)f.featureType,f.parentItemUniqueId,ReadFields(f));
     private static Feature?[]? ReadFeatures(GameItem item)=>item.itemFeatures?.Select(f=>f==null?null:
-        new Feature(f.identifier,f.category,(int)f.featureType,f.parentItemUniqueId,ReadFields(f))).ToArray();
+        Freeze(f)).ToArray();
 
     private static object?[]? ReadFields(object instance)
     {
@@ -270,6 +382,56 @@ internal sealed class NativeTransferContent
             values[i]=value switch{double d=>BitConverter.DoubleToInt64Bits(d),float f=>BitConverter.SingleToInt32Bits(f),_=>value};
         }
         return values;
+    }
+
+    private static string? TagDifference(string name,ReadOnlySpan<StateTag> original,ReadOnlySpan<StateTag> current)
+    {
+        for(int n=0;n<Math.Max(original.Length,current.Length);n++)
+        {
+            if(n==original.Length)return name+"."+current[n].Key+" added";
+            if(n==current.Length)return name+"."+original[n].Key+" removed";
+            var a=original[n];var b=current[n];
+            if(a==b)continue;
+            int c=string.CompareOrdinal(a.Key,b.Key);
+            if(c!=0)return name+"."+(c<0?a.Key+" removed":b.Key+" added");
+            return name+"."+a.Key+"."+(a.Missing!=b.Missing?"missing":a.Identifier!=b.Identifier?"identifier":
+                a.Enabled!=b.Enabled?"valueEnabled":a.Int!=b.Int?"valueInt":a.Long!=b.Long?"valueLong":
+                a.FloatBits!=b.FloatBits?"valueFloat":a.DoubleBits!=b.DoubleBits?"valueDouble":
+                a.Bool!=b.Bool?"valueBool":"valueString");
+        }
+        return null;
+    }
+
+    private static string? FeatureDifference(Feature?[]? original,Feature?[]? current)
+    {
+        if(original==null||current==null)return original==current?null:"itemFeatures";
+        for(int n=0;n<Math.Max(original.Length,current.Length);n++)
+        {
+            var a=n<original.Length?original[n]:null;
+            var b=n<current.Length?current[n]:null;
+            if(SameFeature(a,b))continue;
+            string name=$"itemFeatures[{n}] "+(b?.Identifier??a?.Identifier);
+            if(a?.Fields is not {} left||b?.Fields is not {} right)return name+(a==null?" added":b==null?" removed":" layout");
+            for(int k=0;k<left.Length;k++)
+            {
+                if(left[k] is object?[] x&&right[k] is object?[] y)
+                {
+                    for(int j=0;j<x.Length;j++)if(!Equals(x[j],y[j]))return name+"."+FeatureFields[k].Name+"."+ConditionFields[j].Name;
+                }
+                else if(!Equals(left[k],right[k]))return name+"."+FeatureFields[k].Name;
+            }
+        }
+        return null;
+    }
+
+    private static string Diagnose(GameItem item,CapturedNativeState before,CapturedNativeState after,NativeTransferContent? guard)
+    {
+        // Diagnostics must not interrupt a rollback, and never print tag values.
+        try
+        {
+            return " field="+(guard?.Before(item).Difference(item)??TagDifference("state",before.Tags,after.Tags)??"ordering/features");
+        }
+        catch(Exception e){return " field=unavailable:"+e.GetType().Name;}
     }
 
     private static bool SameFeatures(Feature?[]? left,Feature?[]? right)

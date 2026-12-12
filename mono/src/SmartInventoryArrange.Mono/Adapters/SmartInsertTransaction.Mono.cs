@@ -213,7 +213,8 @@ internal sealed class SmartInsertTransaction
             // Precheck ALL sources before moving any resident. Actual destination
             // slots are freshly queried after resident staging, never fabricated.
             foreach(var i in incoming)
-                if(!ReferenceEquals(i.Item.parentInventory,i.Source)||!i.Item.MayRemove()||i.Item.MaxNumRemove()<i.Amount||
+                if(!NativeTransferContent.CanStage(i.Item,i.Source,_request.Target.Inventory)||
+                    !ReferenceEquals(i.Item.parentInventory,i.Source)||!i.Item.MayRemove()||i.Item.MaxNumRemove()<i.Amount||
                     !GeneralHelper.MayPlayerInsertInto(_request.Target.Inventory)||!_request.Target.Inventory.MayHaveValidInventorySlot(i.Item))
                     throw new OperationCanceledException("Insertion native transfer rules changed.");
             if(!eligible())throw new OperationCanceledException("Insertion cancelled at commit.");

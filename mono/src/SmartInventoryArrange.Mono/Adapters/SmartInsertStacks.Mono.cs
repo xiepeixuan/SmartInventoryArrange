@@ -9,6 +9,8 @@ internal static class SmartInsertStacks
     {
         var changes=new List<Change>();var expected=snapshots.SelectMany(s=>s.Entries).ToDictionary(e=>e.Item,e=>e.Count);
         int units=0;
+        foreach(var i in request.Items)
+            if(!NativeTransferContent.CanStage(i.Item,i.Source,request.Target.Inventory))return 0;
         var content=NativeTransferContent.Capture(snapshots);
         void Verify()
         {

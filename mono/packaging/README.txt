@@ -1,4 +1,4 @@
-智能仓库排列 / Smart Inventory Arrange — 3.17.83
+智能仓库排列 / Smart Inventory Arrange — 3.17.84
 修复：手动整理或放入后自动整理时，若游戏拒绝某件物品的新位置，可将它留在原位再整理其余物品。每次最多保留三件，原生校验和撤销保持有效。
 Fix: If the game rejects an item's new slot during manual or post-insert sorting, the mod can keep it in its original slot and sort the remaining items. Up to three items per sort; native validation and undo still apply.
 

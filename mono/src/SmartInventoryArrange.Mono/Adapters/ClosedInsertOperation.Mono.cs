@@ -608,6 +608,7 @@ internal sealed partial class ClosedInsertOperation
         }
         foreach(var l in actions)
             if(!expected.TryGetValue(l.Incoming.Item.Item,out var before)||!ReferenceEquals(before.Grid,l.Incoming.Item.Source)||
+                !NativeTransferContent.CanStage(l.Incoming.Item.Item,l.Incoming.Item.Source,l.Page.Target.Grid)||
                 !GeneralHelper.MayPlayerInsertInto(l.Page.Target.Grid)||!l.Page.Target.Grid.MayHaveValidInventorySlot(l.Incoming.Item.Item))
                 throw new OperationCanceledException("Closed insertion native rules changed before commit.");
         if(actions.GroupBy(l=>l.Incoming.Item.Item).Any(g=>g.Sum(l=>l.Units)>expected[g.Key].Count||

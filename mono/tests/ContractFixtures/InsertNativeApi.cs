@@ -28,7 +28,20 @@ namespace Il2Cpp
 {
     public partial class GameItem
     {
-        public TagSystem modifiedState=>state;
+        private TagSystem? _effective;
+        public TagSystem modifiedState=>_effective??=new TagSystem{dict=new(state.dict)};
+        public void RecomputeFixture()=>_effective=new TagSystem{dict=new(state.dict)};
+
+        // Simulate a native tooltip read only. Keep the trap on production GetTagReadonly.
+        public void InspectFixtureTag(string key)
+            =>modifiedState.dict.TryAdd(key,new TagState{identifier=key,identifierName="TYPE-STRING_"+key,valueEnabled=false});
+        public void FixtureRetail(bool entering)
+        {
+            if(!entering){itemFeatures.RemoveAll(f=>f.identifier=="retailMarkUp");return;}
+            var feature=ItemFeatureList.RetailMarkUp();
+            feature.parentItemUniqueId=uniqueId;
+            itemFeatures.Add(feature);
+        }
         public PixelWindow? examineWindow;
         public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;
         public bool TargetsItems,FixtureOwned=true;
@@ -88,7 +101,7 @@ namespace Il2Cpp
         {
             if(item.parentInventory!=null||childItems.Contains(item))return false;
             BeforeAccept?.Invoke(item);if(RejectAccept)return false;
-            childItems.Add(item);item.parentInventory=this;AfterAccept?.Invoke(item);
+            childItems.Add(item);item.parentInventory=this;AfterAccept?.Invoke(item);item.RecomputeFixture();
             if(RejectAcceptAfterAttach)return false;return true;
         }
     }

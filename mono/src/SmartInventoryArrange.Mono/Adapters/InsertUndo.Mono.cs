@@ -183,7 +183,13 @@ internal sealed class InsertUndo
             {
                 var item=c.Item;
                 if(ExpandedStorageHost.Is(item))throw Changed(c.Identifier);
-                if(c.AfterCounter!=null&&!c.AfterCounter.MatchesContent(item))throw Changed(c.Identifier);
+                if(c.AfterCounter!=null&&!c.AfterCounter.MatchesContent(item))
+                {
+                    MonoLog.Msg("SIA_UNDO_REFUSED item="+c.Identifier+" field="+c.AfterCounter.Difference(item));
+                    throw Changed(c.Identifier);
+                }
+                if(!routeRollback&&c.After.Inventory is {} from&&c.Before.Inventory is {} to&&
+                    !NativeTransferContent.CanStage(item,from,to))throw Changed(c.Identifier);
                 if(c.AfterContent!=null)
                 {
                     var current=InstanceOrderNative.CaptureRaw(item);
@@ -326,7 +332,7 @@ internal sealed class InsertUndo
                 // Internal route rollback is a recovery claim, not a new
                 // player transfer. When journaled, require the true original.
                 if(undo&&routeRollback&&c.BeforeCounter!=null&&!c.BeforeCounter.MatchesContent(item))
-                    throw new InvalidOperationException("Route rollback did not restore original content: "+c.Identifier);
+                    throw new InvalidOperationException("Route rollback did not restore original content: "+c.Identifier+" field="+c.BeforeCounter.Difference(item));
             }
             if(content!=null)
             {
@@ -385,7 +391,8 @@ internal static class NativeInsertUndoCapture
                 // unclaimed fallback; there is no routed receipt for this page.
                 route.NativeTransferFailed=true;__result=0;return false;
             }
-            if(route?.NativeTransferFailed==true){__result=0;return false;}
+            if(route!=null&&(route.NativeTransferFailed||!NativeTransferContent.CanStage(item,incoming.Source,target)))
+            {route.NativeTransferFailed=true;__result=0;return false;}
             var observation=new Observation(request,item,InsertUndo.Pose.Read(item),receiver,receiver!=null?InsertUndo.Pose.Read(receiver):default);
             if(route!=null)
             {

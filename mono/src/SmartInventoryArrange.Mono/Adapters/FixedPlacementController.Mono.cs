@@ -184,6 +184,8 @@ internal static class FixedPlacementDrop
             if(pressed.Count==0)return;
             if(hit!=null&&pressed.Contains(hit)&&hit.identifier==dragged.identifier&&hit.MayStack(dragged)&&
                 hit.GetStackSlot(dragged) is {numTransfer:>0} stack&&ReferenceEquals(stack.targetItem,hit))return;
+            if(dragged.parentInventory is not GameGridInventory source||!NativeTransferContent.CanStage(dragged,source,grid)||
+                pressed.Any(i=>!NativeTransferContent.CanStage(i,grid,source)))return;
             var request=FixedPlacementController.Capture(grid,dragged,shape,___currentRemove,pressed);
             __state=new(request,___lastInventory,___lastItem,___lastSlot);
             // Harmony also snapshots arguments for observers of the legacy

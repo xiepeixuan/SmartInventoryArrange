@@ -111,6 +111,8 @@ internal static class SmartInsertController
             if(!item.MayRemove()){reject?.Invoke("source-removal-denied");continue;}
             if(!(closed==null?target.MayHaveValidInventorySlot(item):closed.NativeOrder.Any(p=>p.Grid.MayHaveValidInventorySlot(item))))
             {reject?.Invoke("page-admission");continue;}
+            if(!NativeTransferContent.CanStage(item,source,target))
+            {reject?.Invoke("counter-callback-unverified");return null;}
             bool output=selectPage&&BatchInventoryPolicy.IsOutputArea(source);
             var sourceId=NativeIdentity.Of(source);
             if(!sourceWindows.TryGetValue(sourceId,out var sourceWindow))

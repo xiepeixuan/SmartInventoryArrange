@@ -46,6 +46,14 @@ public partial class GameItem
 }
 public static class ItemFeatureList
 {
+ public static ItemFeature RetailMarkUp()=>Sale("retailMarkUp");
+ public static ItemFeature NeuroActivePerfumeSelling()=>Sale("neuroActivePerfumeSelling");
+ public static ItemFeature PheromonePerfumeSelling()=>Sale("pheromonePerfumeSelling");
+ public static ItemFeature AddictionSellPenalty()=>Sale("addictionSellPenalty");
+ public static ItemFeature AwfulNegotiatorSellPenalty()=>Sale("awfulNegotiatorSellPenalty");
+ public static ItemFeature Pourboire()=>Sale("tips");
+ private static ItemFeature Sale(string id)=>new()
+ {identifier=id,category=id,featureType=5,valueStage=1,FeatureMatch=true,PreExposePrice=12,useCondition=false};
  public static ItemFeature ContrabandLowMarkUp()=>Markup("Low",11);
  public static ItemFeature ContrabandMidMarkUp()=>Markup("Mid",22);
  public static ItemFeature ContrabandHighMarkUp()=>Markup("High",33);
@@ -53,4 +61,38 @@ public static class ItemFeatureList
  private static ItemFeature Markup(string level,int price)=>new()
  { identifier="contraband"+level+"MarkUp",category="contrabandMarkUp",featureType=2,isExposable=true, useCondition=false,
    valueStage=1,publicDisplay=level,actualDisplay=level,FeatureMatch=true,PreExposePrice=price };
+}
+
+// Already-loaded scene state. The real getters would allocate a store or sort events.
+public sealed class PlayerStore
+{
+ private static readonly PlayerStore instance=new();
+ public static PlayerStore Fixture=>instance;
+ public StoreClientInstance? currentClientInstance;
+}
+public sealed class StoreClientInstance
+{
+ public readonly StoreClient Blueprint=new();
+ public StoreClient GetClientBlueprint()=>Blueprint;
+}
+public sealed class StoreClient
+{
+ public int clientIntent=1;
+ public List<string> clientItemFeatureBuying=new();
+ public Action<GameItem>? onItemAddedToWeighted,onItemRemovedToWeighted,onItemAddedToCounters,onItemRemovedToCounters;
+}
+public sealed class StoreStation
+{
+ private static readonly StoreStation instance=new();
+ public static StoreStation Fixture=>instance;
+ public readonly StoreEventManager storeEventManager=new();
+}
+public sealed class StoreEventManager
+{
+ private readonly List<StoreEvent> activeEvents=new();
+ public List<StoreEvent> FixtureEvents=>activeEvents;
+}
+public sealed class StoreEvent
+{
+ public bool IsItemAffectedByThisEvent(GameItem item)=>true;
 }

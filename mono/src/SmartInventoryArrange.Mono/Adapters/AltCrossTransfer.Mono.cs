@@ -36,7 +36,9 @@ internal sealed class AltCrossTransfer
         var moving=changed.Where(i=>before[i].Grid!=after[i].Grid).ToArray();
         var destinations=moving.ToDictionary(i=>i,i=>after[i].Grid);
         foreach(var i in moving)
-            if(FixedPlacementController.WouldNest(i,after[i].Grid)||FixedPlacementController.WouldNest(i,after[i].Grid,destinations))
+            if(!NativeTransferContent.CanStage(i,before[i].Grid,after[i].Grid))
+                throw new OperationCanceledException("Alt counter context changed.");
+            else if(FixedPlacementController.WouldNest(i,after[i].Grid)||FixedPlacementController.WouldNest(i,after[i].Grid,destinations))
                 throw new InvalidOperationException("Alt placement would create a container ownership cycle.");
         foreach(var i in changed)
         {
