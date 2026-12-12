@@ -13,6 +13,8 @@ public static class ContentRoutingChecks
 {
     private sealed record Board(GameItem Owner,GameGridInventory Source,GameGridInventory[] Pages,MachineryTabs Tabs,MachineryPanelRow Row);
     private static readonly List<(GameItem Item,GameGridInventory Grid,bool Native)> Receipts=new();
+    private static Action<IEnumerable>? InspectCommit;
+    private static void BeforeRouteWrite(object __0)=>InspectCommit?.Invoke((IEnumerable)__0);
     private static Func<bool>? RejectBatchAcceptance;
     private static bool BeforeBatchAccept(ref int __result)
     {
@@ -1437,6 +1439,10 @@ public static class ContentRoutingChecks
                     return string.Join("\n",Enumerable.Range(0,height).Select(y=>new string(draw,y*width,width)));
                 }).ToArray();
             }
+            // Observe the real commit boundary rather than whether a particular
+            // layer used a separate native call. The fixture includes mixed S/C/N.
+            harmony.Patch(AccessTools.Method(typeof(ClosedInsertOperation),"Commit"),
+                prefix:new HarmonyMethod(typeof(ContentRoutingChecks),nameof(BeforeRouteWrite)));
             for(int k=0;k<125;k++)
             {
                 int pages=2+k%5;
@@ -1486,6 +1492,26 @@ public static class ContentRoutingChecks
                     string beforeSnap=Snapshot(inv);var beforeGrid=Grid(inv,batch);
                     double[] density=inv.Pages.Select(g=>g.childItems.Count/96d).ToArray();
                     SettingsRuntime.SetRouteByContents(enabled);
+                    int commits=0;
+                    bool pristine=true,earlyWrite=false;
+                    var planned=new Dictionary<GameItem,GameGridInventory>();
+                    if(enabled)
+                    {
+                        inv.Source.BeforeExpel=_=>earlyWrite|=commits==0;
+                        InspectCommit=actions=>
+                        {
+                            pristine&=Receipts.Count==0&&Snapshot(inv)==beforeSnap;
+                            commits++;
+                            foreach(object action in actions)
+                            {
+                                static object Read(object instance,string key)=>AccessTools.Property(instance.GetType(),key).GetValue(instance)!;
+                                var request=(SmartInsertItem)Read(Read(action,"Incoming"),"Item");
+                                var page=Read(action,"Page");
+                                var target=(ClosedInsertScope.Page)AccessTools.Field(page.GetType(),"Target").GetValue(page)!;
+                                pristine&=Read(action,"Pose") is Placement&&planned.TryAdd(request.Item,target.Grid);
+                            }
+                        };
+                    }
                     long at=Stopwatch.GetTimestamp();
                     Group(inv,batch.Reverse().ToArray());
                     double inputSlice=(Stopwatch.GetTimestamp()-at)*1000d/Stopwatch.Frequency;
@@ -1495,8 +1521,16 @@ public static class ContentRoutingChecks
                     var actual=batch.Select(i=>Landed(inv,i)).ToArray();
                     if(enabled)
                     {
-                        for(int i=0;i<actual.Length;i++)if(actual[i]>0)
-                            Need(Saw(batch[i],inv.Pages[actual[i]-1],expectedLayers[i%kinds]=='N'),"matrix native boundary versus direct route");
+                        InspectCommit=null;
+                        inv.Source.BeforeExpel=null;
+                        bool any=actual.Any(tab=>tab>0);
+                        Need(pristine&&!earlyWrite&&commits==(any?1:0)&&planned.Count==(any?batch.Length:0),
+                            "matrix: no writes before complete reservation, one commit or no changes: "+k);
+                        Need(Receipts.Count==planned.Count&&batch.Select((item,index)=>actual[index]==0
+                                ? !planned.ContainsKey(item)
+                                : planned.TryGetValue(item,out var target)&&ReferenceEquals(target,inv.Pages[actual[index]-1])&&
+                                  Receipts.Count(r=>ReferenceEquals(r.Item,item)&&ReferenceEquals(r.Grid,target))==1).All(ok=>ok),
+                            "matrix: each planned instance has exactly one receipt on its actual page: "+k);
                         Need(ModHelper.Data.Where(entry=>entry.Key.Contains("/Timing/route-",StringComparison.Ordinal))
                             .All(entry=>entry.Value.Contains("retryReason,reason\n",StringComparison.Ordinal)),"test route timing stays in instrumented route files");
                     }
