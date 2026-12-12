@@ -67,7 +67,7 @@ namespace Il2Cpp
         public bool InsertAllowed=true,RejectAccept,RejectAcceptAfterAttach;
         public int InsertLimit=int.MaxValue;public Predicate<GameItem>? Admit;
         public Action<GameItem>? BeforeAccept,AfterAccept,BeforeExpel,AfterExpel;
-        public Action<GameItem,GameInventory,SlotMarker>? onSlotChangeAmountItemFunc;
+
         public bool MayHaveValidInventorySlot(GameItem item)=>InsertAllowed&&item!=Owner&&(Admit?.Invoke(item)??true);
         public SlotMarker TryInventorySlot(GameItem item,int requested,GridShape shape,TagSystem? state=null)
         {
@@ -78,7 +78,7 @@ namespace Il2Cpp
         }
         public SlotMarker TryInventorySlot(GameItem item,int requested,UnityEngine.Vector2 center,GridShapeBuilder shape,TagSystem state)
             =>TryInventorySlot(item,requested,shape.Build(),state);
-        public SlotMarker GetIncompleteItemInventorySlot(GameItem item)=>new(){item=item,inventory=this,itemGridShape=item.modifiedShape};
+
         public override bool Expel(GameItem item)
         {
             if(item.parentInventory!=this||!childItems.Contains(item))return false;
@@ -149,6 +149,9 @@ namespace Il2Cpp
     {
         public static ItemMultiSelectHandler? current;
         public bool IsGroupDragging,Precise;
+        public int formationTurns;
+        public static bool IsFormationPlacement(GameInventory? target,GameInventory? home)
+            =>home!=null&&(home==target||IsPreciseModifierHeld()||current?.formationTurns!=0);
         public readonly List<GameItem> selectedItems=new();
         public Action? NativeDropAction;
         public static bool IsPreciseModifierHeld()=>current?.Precise??false;

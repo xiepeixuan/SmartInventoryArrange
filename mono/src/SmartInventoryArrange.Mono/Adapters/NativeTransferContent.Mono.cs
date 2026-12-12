@@ -128,6 +128,22 @@ internal sealed class NativeTransferContent
         }
         if(delta==null||index!=less.Length)return false;
 
+        // A missing factory can fail at JIT time, before the first instruction of its caller.
+        // The strict content comparison above is the only remaining path in that case.
+        try { if(!FactoryMatches(identifier,delta))return false; }
+        catch(Exception ex) when(MissingPrototype(ex)){return SameFeatures(prior.Features,features)&&before.SameContent(after);}
+        return to?before.SameWithoutAddedMarkup(after,identifier):after.SameWithoutAddedMarkup(before,identifier);
+    }
+
+    private static bool MissingPrototype(Exception e)
+    {
+        while((e is TypeInitializationException or System.Reflection.TargetInvocationException)&&e.InnerException is {} cause)e=cause;
+        return e is MissingMemberException or TypeLoadException or System.IO.FileLoadException or System.IO.FileNotFoundException;
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool FactoryMatches(string identifier,Feature delta)
+    {
         // Compare every factory field (including private price/visibility flags).
         // AddItemFeature alone assigns the parent ID; this check never calls it.
         var prototype=identifier switch
@@ -138,7 +154,7 @@ internal sealed class NativeTransferContent
             _=>ItemFeatureList.ContrabandCriticalMarkUp()
         };
         if(prototype==null||!SameFields(delta.Fields,ReadFields(prototype),excludeFactoryParent:true))return false;
-        return to?before.SameWithoutAddedMarkup(after,identifier):after.SameWithoutAddedMarkup(before,identifier);
+        return true;
     }
 
     internal void AssertDependents()

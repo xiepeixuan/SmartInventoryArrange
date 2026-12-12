@@ -101,6 +101,7 @@ internal sealed partial class ClosedInsertOperation
             if(reserved.Count==_request.Items.Length)work=trial;
             else
             {
+                if(_request.IsGroup)route.PlanningSpent+=trial.Used;
                 captions=null;direct.Clear();reserved.Clear();routedTags.Clear();
                 foreach(var step in collect(ReadIndexes(reset:true)))yield return step;
             }
@@ -111,10 +112,26 @@ internal sealed partial class ClosedInsertOperation
         route.Timing.Phase("content-direct",phase);
         route.DirectWorkNs=work.Used;
 
+        if(_request.IsGroup)
+        {
+            route.PlanningSpent+=Math.Max(0,work.Used-route.LastPaid);
+            route.LastPaid=work.Used;
+            if(route.PlanningSpent>GroupPlanLimit){SmartInsertController.AbortRoute(_request,"group-planning-budget");yield break;}
+        }
+
         // Reuse the unchanged 3.17.72 dry run as the comparison receipt.
         // This is not a second legacy transfer and does not touch any inventory.
+        List<(Landing Landing,char Layer)>? prepared=null;
         if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady&&!AlreadyRouted()&&ExperimentalHeadroom())
         {
+            // The optional experiment may exhaust its search allowance. Keep the
+            // native suffix witness first, charging the same gesture exactly once.
+            if(_request.IsGroup&&direct.Count<_request.Items.Length)
+            {
+                prepared=new(_request.Items.Length);
+                foreach(var step in PlanGroup(collect,check,eligible,track,tabs,direct,work,prepared,reserveOnly:true))
+                    yield return step;
+            }
             var scratch=SmartInventoryArrange.Core.BatchRouting.ExperimentalRoutingScratch.Rent();
             try
             {
@@ -126,6 +143,32 @@ internal sealed partial class ClosedInsertOperation
                 if(accepted){Success=true;yield break;}
             }
             finally{scratch.Return();}
+        }
+
+        if(_request.IsGroup&&direct.Count<_request.Items.Length)
+        {
+            // No S/C write is allowed to precede a native-layer search. Reuse
+            // the first witness, including its exact poses and stack quotas.
+            foreach(var step in PlanGroup(collect,check,eligible,track,tabs,direct,work,prepared))yield return step;
+            if(Success)
+            {
+                CompleteRouting(route,_request,true);
+                yield break;
+            }
+            if(direct.Count!=_request.Items.Length)
+            {
+                // Discard *all* provisional S/C/N landings. ReceiveNative below
+                // now sees the original order. Its verified receipts and the
+                // single remainder transaction share one undo journal.
+                direct.Clear();
+                reserved.Clear();
+            }
+            foreach(var pair in direct)
+            {
+                var item=pair.Landing.Incoming.Item.Item;
+                reserved.Add(item);
+                if(!routedTags.ContainsKey(item))routedTags.Add(item,InstanceOrderNative.ReadTypeArray(item));
+            }
         }
 
         if(direct.Count!=0)
@@ -177,7 +220,7 @@ internal sealed partial class ClosedInsertOperation
                 route.Timing.Selected.Add($"{group.Key.Layer}:{group.Key.Target.Tab}:direct");
 
                 route.AcceptedUnits+=group.Sum(x=>(long)x.Landing.Units);
-                if(group.Any(x=>original[x.Landing.Incoming.Item.Item]!=group.Key.Target.Tab))
+                if(group.Key.Layer!='N'&&group.Any(x=>original[x.Landing.Incoming.Item.Item]!=group.Key.Target.Tab))
                     route.ChangedPages.Add((group.Key.Target.Tab,group.Key.Layer));
             }
 
@@ -186,7 +229,7 @@ internal sealed partial class ClosedInsertOperation
                 foreach(var (landing,_) in direct)
                 {
                     var item=landing.Incoming.Item.Item;
-                    var slot=_scope.Owner.TryFindOneValidInventorySlot(item);
+                    var slot=GroupPlacementGuard.Predict(_scope.Owner,item);
                     var grid=slot?.numTransfer>0?slot.targetItem?.parentInventory??slot.inventory:null;
                     int? tab=_scope.Pages.FirstOrDefault(p=>ReferenceEquals(p.Grid,grid))?.Tab;
                     original.Add(item,tab);
@@ -216,7 +259,7 @@ internal sealed partial class ClosedInsertOperation
         activate(fallback);
         if(route.MakeRoom&&remaining.Count!=0)
         {
-            var legacy=new ClosedInsertOperation(fallback);
+            var legacy=new ClosedInsertOperation(fallback){_paidRemainder=_paidRemainder};
 
             phase=PageRouteTiming.Start();
             foreach(var step in legacy.Run(collect,check,eligible,track))yield return step;
@@ -263,7 +306,7 @@ internal sealed partial class ClosedInsertOperation
         {
             var rankedTabs=tabs.Select(t=>(t.Target.Tab,t.Index)).ToArray();
             var geometry=new Dictionary<int,Page>();
-            var reservedStacks=names==null?null:new Dictionary<GameItem,int>();
+            var reservedStacks=names==null&&!_request.IsGroup?null:new Dictionary<GameItem,int>();
             foreach(var group in groups)
             {
                 check();
@@ -311,8 +354,19 @@ internal sealed partial class ClosedInsertOperation
                 var source=pending[k];
                 int left;long priorUnits=route.AcceptedUnits;
                 NativeInsertUndoCapture.Active=nativeRequest;
-                try{left=GraphUtils.TryAcceptAll(_scope.Owner,source.Item,source.Amount);}
-                finally{NativeInsertUndoCapture.Active=null;}
+                using(var probe=new GroupPlacementGuard.Probe(_scope.Owner,source.Item))
+                {
+                    try{left=GraphUtils.TryAcceptAll(_scope.Owner,source.Item,source.Amount);}
+                    finally
+                    {
+                        NativeInsertUndoCapture.Active=null;
+                        if(probe.Skipped)
+                        {
+                            probe.Late("native");route.Posted=true;SmartInsertFeedback.Cancel(_request.Feedback);
+                        }
+                    }
+                    if(probe.Skipped)yield break;
+                }
                 if(route.NativeTransferFailed)throw new InvalidOperationException("Native page transfer failed after selection.");
                 if(source.Amount-left!=route.AcceptedUnits-priorUnits)
                 {

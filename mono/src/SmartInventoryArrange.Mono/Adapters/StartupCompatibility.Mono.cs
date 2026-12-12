@@ -18,7 +18,7 @@ internal static partial class StartupCompatibility
     private static readonly CompatFeature[] Features=(CompatFeature[])Enum.GetValues(typeof(CompatFeature));
     private static bool _started;
     internal static IReadOnlyCollection<CompatDiagnostic> Diagnostics=>Issues.Values;
-    internal static bool HasDiagnostics=>Issues.Count!=0||RuntimeConflictEvidence.Snapshot.Length!=0;
+    internal static bool HasDiagnostics=>GroupPlacementGuard.Revision!=0||Issues.Count!=0||RuntimeConflictEvidence.Snapshot.Length!=0;
     private static int Bit(CompatFeature feature)=>1<<(int)feature;
     private static int Prerequisites(CompatFeature feature)=>feature switch
     {

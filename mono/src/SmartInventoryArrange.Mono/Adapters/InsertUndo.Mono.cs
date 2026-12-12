@@ -30,6 +30,21 @@ internal sealed class InsertUndo
         internal static string ReadTypes(GameItem item)=>string.Join("\u001f",(item.itemTypes??new()).OrderBy(t=>t,StringComparer.Ordinal));
     }
     private readonly Dictionary<GameItem,Change> _changes=new();
+    internal bool Forwarded(IEnumerable<SmartInsertItem> original)
+    {
+        bool forwarded=false;
+        foreach(var source in original)
+        {
+            var item=source.Item;
+            if(!_changes.TryGetValue(item,out var receipt)||receipt.Id!=item.uniqueId||receipt.Identifier!=item.identifier)return false;
+            if(ReferenceEquals(receipt.After.Inventory,item.parentInventory))continue;
+            if(receipt.After.Inventory==null||receipt.After.Inventory.childItems.Contains(item)||
+                item.parentInventory is not GameGridInventory next||!next.childItems.Contains(item)||
+                ReferenceEquals(next,source.Source)||receipt.After.Count!=item.unitCount)return false;
+            forwarded=true;
+        }
+        return forwarded;
+    }
     private readonly Dictionary<GameGridInventory,string> _grids=new();
     private ClosedInsertScope? _closedScope;
     private InsertInventorySnapshot[] _closedAfter=Array.Empty<InsertInventorySnapshot>();
@@ -354,7 +369,7 @@ internal static class NativeInsertUndoCapture
     private static bool Prefix(SlotMarker __instance,ref int __result,out AcceptState __state)
     {
         __state=new(true,null);var request=Active;
-        if(request==null||!GameWork.Running)return true;
+        if(request==null||!GameWork.Running||GroupPlacementGuard.Intervened)return true;
         var route=request.ContentRoute;
         try
         {
@@ -392,6 +407,7 @@ internal static class NativeInsertUndoCapture
     }
     private static void Postfix(SlotMarker __instance,ref int __result,AcceptState __state)
     {
+        GroupPlacementGuard.Receipt(__instance,__result);
         if(__state.Receipt is not {} obs||!GameWork.Running)return;
         var journal=obs.Request.Undo;
         try

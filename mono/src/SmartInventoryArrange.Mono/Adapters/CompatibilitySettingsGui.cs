@@ -8,14 +8,18 @@ internal sealed partial class UnifiedSettingsGui
     private bool _diagnosticsCopied;
     private static ConflictClue[]? _measuredClues;
     private static string[][] _clueLines=Array.Empty<string[]>();
+    private static int _revision;
     private static float _clueTop,_clueScale;
     private static bool _clueChinese,_clueRussian;
 
     private void MeasureClues(float scale)
     {
         var clues=RuntimeConflictEvidence.Snapshot;
-        if(ReferenceEquals(clues,_measuredClues)&&scale==_clueScale&&Chinese==_clueChinese&&GameLanguage.Russian==_clueRussian)return;
-        var wrapped=new string[clues.Length][];
+        if(_revision==GroupPlacementGuard.Revision&&ReferenceEquals(clues,_measuredClues)&&scale==_clueScale&&Chinese==_clueChinese&&GameLanguage.Russian==_clueRussian)return;
+        _revision=GroupPlacementGuard.Revision;
+        var additional=GroupPlacementGuard.Lines().ToArray();
+        var wrapped=new string[clues.Length+additional.Length][];
+        for(int i=0;i<additional.Length;i++)wrapped[clues.Length+i]=UiLines(additional[i],ChildWidth).ToArray();
         for(int i=0;i<clues.Length;i++)wrapped[i]=UiLines(clues[i].Summary.Current,ChildWidth).ToArray();
         _clueLines=wrapped;_measuredClues=clues;_clueScale=scale;_clueChinese=Chinese;_clueRussian=GameLanguage.Russian;
     }

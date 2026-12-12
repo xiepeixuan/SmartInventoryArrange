@@ -304,7 +304,7 @@ def candidate(args, records: list[dict]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("frozen", "dev", "candidate"), nargs="?", default="dev")
+    parser.add_argument("mode", choices=("frozen", "dev", "candidate", "pre-upload"), nargs="?", default="dev")
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--frozen-ref")
     parser.add_argument("--frozen-eol", choices=("exact", "lf"), help="match the recorded file hashing mode of the archived release")
@@ -316,7 +316,19 @@ def main() -> None:
     parser.add_argument("--managed", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--readback", action="store_true", help="allow exact verification of a published ledger entry only")
+    parser.add_argument("--content", type=Path)
+    parser.add_argument("--notice", type=Path)
+    parser.add_argument("--target")
     args = parser.parse_args()
+    if args.mode == "pre-upload":
+        from workshop_upload import preflight
+        require(all((args.package, args.approval, args.source, args.content, args.notice, args.target)) and
+                not any((args.stage, args.readback, args.frozen_ref, args.frozen_eol, args.base, args.output, args.managed)),
+                "SIA_HANDOFF_USAGE", "pre-upload requires package approval source content notice target")
+        result = preflight(args.repo.resolve(), args.package, args.approval, args.source, args.content, args.notice, args.target)
+        print("HANDOFF_CHECK PASS mode=pre-upload head=%s source=%s build=%s zip=%s" % result[:4])
+        return
+    require(not any((args.content, args.notice, args.target)), "SIA_HANDOFF_USAGE", "upload inputs require pre-upload")
     candidate_inputs = (args.package, args.approval, args.source, args.managed, args.output)
     if args.mode == "frozen":
         require(bool(args.frozen_ref) and not (args.base or args.stage or any(candidate_inputs) or args.readback),

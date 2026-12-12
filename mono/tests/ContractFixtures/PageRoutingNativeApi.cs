@@ -10,7 +10,12 @@ public static class GraphUtils
         int left=amount<0?item.unitCount:amount;
         for(int retry=0;retry<40&&left>0;retry++)
         {
+#if GROUP_FIXTURE
+            var slot=owner is GameGridInventory grid?GroupMatrix.Find(grid,item):(owner as GameItem)?.TryFindOneValidInventorySlot(item);
+            if(slot==null||slot.numTransfer<=0)break;
+#else
             if(owner is not GameItem target||target.TryFindOneValidInventorySlot(item) is not {numTransfer:>0} slot)break;
+#endif
             int took=slot.TryAcceptOnce(left);if(took==0)break;left-=took;
         }
         return left;
@@ -30,6 +35,9 @@ namespace Il2Cpp
             var child=contentWindow?.childElement;
             if(child is GameGridInventory grid)return Slot(grid,item);
             if(child is not MachineryPanelRow row||row.GetPanel("storage")?.content is not MachineryTabs tabs)return null;
+#if GROUP_FIXTURE
+            return GroupMatrix.Choose(tabs.Tabs.OfType<GameGridInventory>().ToArray(),tabs.selected,row.searchUsingPriority,item);
+#else
             var ordered=Enumerable.Range(0,tabs.Tabs.Count).Reverse().OrderByDescending(i=>i==tabs.selected);
             SlotMarker? first=null;
             foreach(int i in ordered)
@@ -39,6 +47,7 @@ namespace Il2Cpp
                 first??=slot;
             }
             return first;
+#endif
         }
         private static SlotMarker? Slot(GameGridInventory grid,GameItem item)
         {

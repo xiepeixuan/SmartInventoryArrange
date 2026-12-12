@@ -20,7 +20,10 @@ namespace UnityEngine {public enum SystemLanguage {English,Chinese,ChineseSimpli
 namespace Il2CppSystem.Collections.Generic {public class List<T>:System.Collections.Generic.List<T>{}}
 namespace Il2Cpp {
  public interface GraphNodeStorage {List<GraphNodeStorage> children{get;}}
- public class GameInventory:PixelElement {public string identifier="";public virtual bool Expel(GameItem item)=>false;public GameItem? Owner;public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;public GameItem? GetParentItem()=>Owner;}
+ public class GameInventory:PixelElement {
+ public Action<GameItem,GameInventory,SlotMarker>? onSlotChangeAmountItemFunc;
+ public SlotMarker GetIncompleteItemInventorySlot(GameItem item)=>new(){item=item,inventory=this,itemGridShape=item.modifiedShape};
+ public string identifier="";public virtual bool Expel(GameItem item)=>false;public GameItem? Owner;public Func<GameItem,GameInventory,SlotMarker,int>? slotPriorityFunc;public GameItem? GetParentItem()=>Owner;}
  public class PixelElement:GraphNodeStorage {
  public virtual List<GraphNodeStorage> children{get;}=new();
   static long next=100;public IntPtr Pointer=new(Interlocked.Increment(ref next));public int widthPixels,heightPixels; public Handler handler=new();
@@ -91,7 +94,13 @@ namespace Il2Cpp {
  public partial class GameItem:GraphNodeStorage {
  public GameGridInventory? ModuleGrid;public bool ModuleLookupThrows;
  public List<GraphNodeStorage> children{get;}=new();
-  static long next=10000;public IntPtr Pointer=new(Interlocked.Increment(ref next));public int uniqueId;public int unitCount=1;public GameGridInventory? parentInventory;public GridShape modifiedShape=GridShape.Rect(1,1);public bool Removable=true;
+  static long next=10000;public IntPtr Pointer=new(Interlocked.Increment(ref next));public int uniqueId;public int unitCount=1;
+#if GROUP_FIXTURE
+  public GameInventory? parentInventory;
+#else
+  public GameGridInventory? parentInventory;
+#endif
+public GridShape modifiedShape=GridShape.Rect(1,1);public bool Removable=true;
   PixelWindow? window;public static int NativeThread=Environment.CurrentManagedThreadId;public static int WindowReads;
   public PixelWindow? contentWindow {get{if(Environment.CurrentManagedThreadId!=NativeThread)throw new Exception("Native window read from worker");WindowReads++;return window;}set{window=value;}}
   public Action? MayRemoveCallback;

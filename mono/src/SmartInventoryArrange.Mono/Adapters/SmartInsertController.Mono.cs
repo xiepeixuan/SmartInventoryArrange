@@ -140,6 +140,8 @@ internal static class SmartInsertController
         var items=request.Items.Where(i=>ReferenceEquals(i.Item.parentInventory,i.Source)&&i.Item.unitCount>0)
             .Select(i=>i with{Amount=Math.Min(i.Item.unitCount,Math.Max(0,i.Amount-Math.Max(0,i.ObservedCount-i.Item.unitCount)))}).Where(i=>i.Amount>0).Select(i=>i with{ObservedCount=i.Item.unitCount,QueuedGeometry=UndoInventory.Geometry(i.Item.modifiedShape)}).ToArray();
         if(items.Length==0)return;
+        // Match every member, including the native receipts already obtained.
+        // Plan against the entire verified remainder, not a filtered source subset.
         if(request.Undo.Invalid||request.Items.Any(i=>!request.Undo.MatchesNativeRemainder(i)))
         {request.FacilityNotice?.ShowFailure();LogQueuedCancellation(request,"native-drop-undo-untracked");return;}
         var facility=request.FacilityNotice;
@@ -394,7 +396,7 @@ internal static class SmartInsertController
             MonoLog.Msg("Smart insert transfer snapshots captured.");
             var receivers=target.childItems;
             bool stack=request.Items.Any(i=>receivers.Any(o=>o.identifier==i.Item.identifier&&o.MayStack(i.Item)&&o.GetStackSlot(i.Item) is {numTransfer:>0}));
-            if(stack)
+            if(stack&&!request.IsGroup)
             {
                 stage="native-stack";SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Commit);
 
@@ -466,7 +468,7 @@ internal static class SmartInsertController
                     tx=null;
                 }
             }
-            if(!result.Complete)
+            if(!result.Complete||request.RequireFormationBatch&&result.IncomingIds.Length!=request.Items.Length)
             {
                 // Only stable, read-only failures enter the cache. Store
                 // the same light-input key regardless of a reflow attempt.
@@ -613,7 +615,7 @@ internal static class SmartInsertSingleDrop
         if(__state==null||!__runOriginal)return;
         var request=__state.Request;
         if(ReferenceEquals(NativeInsertUndoCapture.Active,request))NativeInsertUndoCapture.Active=null;
-        if(!GameWork.Running)return;
+        if(!GameWork.Running||GroupPlacementGuard.Intervened)return;
         try
         {
             if(request!=null)SmartInsertController.Queue(request);
@@ -639,6 +641,7 @@ internal static class SmartInsertGroupDrop
 
     private static readonly System.Reflection.FieldInfo Selected=AccessTools.Field(typeof(ItemMultiSelectHandler),"selectedItems");
     private static readonly System.Reflection.MethodInfo Precise=AccessTools.Method(typeof(ItemMultiSelectHandler),"IsPreciseModifierHeld");
+    private static readonly System.Reflection.FieldInfo? Turns=AccessTools.Field(typeof(ItemMultiSelectHandler),"formationTurns");
     private static void Prefix(ItemMultiSelectHandler __instance,bool __runOriginal,out SmartInsertRequest? __state)
     {
         __state=null;
@@ -650,10 +653,17 @@ internal static class SmartInsertGroupDrop
             if(items.Length==0||(bool)Precise.Invoke(null,null)!)return;
             var hit=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
             if(items.Contains(hit))hit=null;
+            if(GroupPlacementGuard.Unsupported(items)||GroupPlacementGuard.Defer(hit,items))return;
             var current=hit==null?RenderHandler.RaycastFindParentElement<GameInventory>(Input.mousePosition):null;
             var incoming=items.Select(i=>(i,i.unitCount)).ToArray();
             if(current is GameGridInventory target)__state=SmartInsertController.Capture(target,incoming);
             else if(SettingsRuntime.IncludeHiddenPages&&current==null)__state=ClosedInsertDrop.Resolve(hit,null,incoming);
+            if(__state==null||__state.Items.Length!=items.Length||
+                __state.Items.Where((x,k)=>!ReferenceEquals(x.Item,items[k])||x.Amount!=items[k].unitCount).Any())
+            {__state=null;return;}
+            // On a grid, a rejected Q/E formation must remain all-or-none.
+            // Icon and facility drops have no formation, even after rotation.
+            __state=__state with{IsGroup=true,RequireFormationBatch=current is GameGridInventory&&Turns?.GetValue(__instance) is not 0};
             NativeInsertUndoCapture.Active=__state;
         }
         catch(Exception ex){InputRecovery.PatchFault("smart-insert-group-observe",ex);}

@@ -14,7 +14,7 @@ internal sealed record ConflictClue(ConflictEvidenceKind Kind,string Operation,s
 
 // Only observed skips and actual exception frames enter this process-local log.
 // Never store a game object, change a patch, or schedule a repeating inspection.
-internal static class RuntimeConflictEvidence
+internal static partial class RuntimeConflictEvidence
 {
     private const int MaxClues=64;
     private static readonly Assembly Ours=typeof(RuntimeConflictEvidence).Assembly;

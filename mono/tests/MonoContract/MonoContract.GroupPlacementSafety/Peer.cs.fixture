@@ -1,0 +1,23 @@
+using System;
+using Il2Cpp;
+public static class ThirdParty
+{
+    public static bool First(GameItem __instance,GameItem __0,ref SlotMarker? __result)
+    {
+        var mode=Environment.GetEnvironmentVariable("SIA_MATRIX_CASE");
+        if(mode is "peer-pass" or "peer-group")return true;
+        if(mode=="peer-error")throw new Exception("peer failure");
+        if(mode=="peer-late"&&ItemMouseDragHandler.current!=null)return true;
+        if(mode=="peer-ok"||mode=="peer-refused"||mode=="peer-part"&&__0.unitCount==2)
+        {
+            var tabs=(MachineryTabs)((MachineryPanelRow)__instance.contentWindow!.childElement!).GetPanel("storage")!.content!;
+            var page=(GameGridInventory)tabs.Tabs[0];
+            __result=GroupMatrix.Find(page,__0);
+            if(mode=="peer-refused")page.RejectAccept=true;
+            return false;
+        }
+        __result=null;
+        return false;
+    }
+    public static bool Second()=>true;
+}

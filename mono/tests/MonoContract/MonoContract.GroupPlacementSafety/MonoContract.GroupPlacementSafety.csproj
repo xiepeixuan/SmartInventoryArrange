@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<DefineConstants Condition="'$(ArmNative)'=='true'">$(DefineConstants);GROUP_VANILLA</DefineConstants>
+<DefineConstants>$(DefineConstants);GROUP_FIXTURE</DefineConstants>
+<DefineConstants Condition="'$(StageB)'=='true'">$(DefineConstants);GROUP_CANDIDATE</DefineConstants>
+    <GroupSource Condition="'$(GroupSource)'==''">../../../src</GroupSource>
+    <OutputType>Library</OutputType>
+<TargetFramework>netstandard2.1</TargetFramework>
+<ImplicitUsings>enable</ImplicitUsings>
+<LangVersion>latest</LangVersion>
+<Nullable>enable</Nullable>
+<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+</PropertyGroup>
+<ItemGroup>
+<EmbeddedResource Include="$(GroupSource)/SmartInventoryArrange.Mono/Adapters/NamedTabVocabulary.tsv" LogicalName="SmartInventoryArrange.NamedTabVocabulary.tsv"/>
+<Compile Include="../../ContractFixtures/*.cs"/>
+<EmbeddedResource Include="../../ContractFixtures/NativeGameItemNames.json" LogicalName="NativeGameItemNames"/>
+<Compile Include="$(GroupSource)/PortedShared/**/*.cs"/>
+<Compile Include="$(GroupSource)/Compatibility/*.cs"/>
+<Compile Include="$(GroupSource)/Runtime/*.cs"/>
+<Compile Include="$(GroupSource)/Serialization/*.cs"/>
+<Compile Include="$(GroupSource)/SmartInventoryArrange.Mono/Adapters/*.cs"/>
+<EmbeddedResource Include="$(GroupSource)/SmartInventoryArrange.Mono/Adapters/FixedRuleCatalog.json" LogicalName="SmartInventoryArrange.FixedRuleCatalog.json"/>
+<EmbeddedResource Include="$(GroupSource)/SmartInventoryArrange.Mono/Adapters/ItemNameSources.json" LogicalName="SmartInventoryArrange.ItemNameSources.json"/>
+<EmbeddedResource Include="$(GroupSource)/PortedShared/Models/directional21.json" LogicalName="SmartInventoryArrange.directional21.json"/>
+<Reference Include="0Harmony">
+<HintPath>$(PROBABLY_STOLEN_MONO_DIR)/Probably Stolen_Data/Managed/0Harmony.dll</HintPath>
+<Private>false</Private>
+</Reference>
+<PackageReference Include="System.Text.Json" Version="10.0.3"/>
+</ItemGroup>
+<ItemGroup>
+<Reference Include="Newtonsoft.Json">
+<HintPath>$(PROBABLY_STOLEN_MONO_DIR)/Probably Stolen_Data/Managed/Newtonsoft.Json.dll</HintPath>
+<Private>false</Private>
+</Reference>
+</ItemGroup>
+</Project>

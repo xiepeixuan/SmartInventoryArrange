@@ -177,6 +177,15 @@ def compare_approved(package: Package, receipt: dict, commit: str) -> None:
     require(package.zip_sha256 == zip_sha, "SIA_PACKAGE_HASH_MISMATCH", "file=ZIP")
 
 
+def require_candidate(records: list[dict], package: Package, approval: dict, source: str) -> None:
+    require(has(COMMIT, source), "SIA_UPLOAD_CANDIDATE_MISMATCH", "use the full approval source")
+    compare_approved(package, approval, source)
+    events = [r for r in records if r["version"] == package.version]
+    require(any(r["state"] == "candidate" for r in events), "SIA_UPLOAD_CANDIDATE_MISSING")
+    require(len(events) == 1 and matching_payload(events[0], package.hashes[DLL], package.zip_sha256, source),
+            "SIA_UPLOAD_CANDIDATE_MISMATCH", "already published or a different payload")
+
+
 def run_cli() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)

@@ -179,7 +179,8 @@ internal sealed partial class ClosedInsertOperation
         // Reserve the same 3.17.67 discovery window after the throttled S/C
         // direct phase. The eventual total cap is still the published row.
         int paidDirect=(int)(((_request.ContentRoute?.DirectWorkNs??0)+999_999L)/1_000_000L);
-        _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs+paidDirect);
+        if(_request.Work.Limit<(InsertBudgetTable.MinimumEquivalentMs+paidDirect)*1_000_000L)
+            _request.Work.ExtendTo(InsertBudgetTable.MinimumEquivalentMs+paidDirect);
         var profile=_request.ContentRoute?.Timing;
         long phase=profile==null?0:PageRouteTiming.Start();
         var incoming=_request.Items.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToList();
@@ -192,9 +193,36 @@ internal sealed partial class ClosedInsertOperation
         }
         var pages=pageList.ToArray();
         var remaining=new List<Incoming>(incoming);
+        if(_reservedFirst!=null)
+            foreach(var first in _reservedFirst)
+            {
+                var page=pages.FirstOrDefault(p=>p.Target.Tab==first.Page.Target.Tab);
+                if(page==null)yield break;
+                if(first.Pose is {} pose)
+                    foreach(var c in pose.Mask.Cells)
+                    {
+                        if(!page.Free[pose.X+c.X,pose.Y+c.Y])yield break;
+                        page.Free[pose.X+c.X,pose.Y+c.Y]=false;
+                    }
+                var native=first.Incoming.Item.Item;
+                var key=first.Incoming.Item.Id;
+                // Match the stable resident order used by 81 after native N.
+                // Keep a disambiguated arrival ID for zero/duplicate identities.
+                if(first.Pose!=null&&native.uniqueId!=0&&
+                    !page.Residents.Any(x=>x.uniqueId==native.uniqueId&&x.identifier==native.identifier)&&
+                    _reservedFirst.Count(x=>x.Incoming.Item.Item.uniqueId==native.uniqueId&&x.Incoming.Item.Item.identifier==native.identifier)==1)
+                    key=InstanceIdentity.From(native.identifier,native.uniqueId,0,1);
+                var source=first.Incoming.Item with{Id=key};
+                var shadow=first.Incoming with{Item=source,Model=InventoryTransaction.CaptureInsertGeometryModel(native,key,_request.DefaultOrientation)};
+                page.Direct.Add(first with{Page=page,Incoming=shadow,Pose=first.Pose==null?null:first.Pose with{StableId=key}});
+                remaining.RemoveAll(i=>ReferenceEquals(i.Item.Item,first.Incoming.Item.Item));
+            }
         if(!_scope.Specified)
         {
             var reservedStack=new Dictionary<GameItem,int>();
+            if(_reservedFirst!=null)
+                foreach(var first in _reservedFirst)
+                    if(first.Receiver is {} rec)reservedStack[rec]=reservedStack.GetValueOrDefault(rec)+first.Units;
             foreach(var page in pages)
             {
                 check();
@@ -222,6 +250,13 @@ internal sealed partial class ClosedInsertOperation
                     else if(left!=i.Units)remaining[atIndex]=i with{Units=left};
                 }
             }
+        }
+        // This dry run is useful only if one page can take the entire suffix.
+        // Do not spend the remainder's search budget proving an area deficit.
+        if(_reservedFirst!=null&&remaining.Count>0)
+        {
+            long need=remaining.Sum(i=>(long)i.Model.Orientations.Min(o=>o.Mask.Area));
+            if(!pages.Any(p=>p.Free.Cast<bool>().LongCount(free=>free)>=need))yield break;
         }
         var rankable=new List<(Page Page,Incoming[] Items,int Same)>();
         if(remaining.Count>0)foreach(var page in pages)
@@ -316,6 +351,35 @@ internal sealed partial class ClosedInsertOperation
             best=best with{Full=tx};
         }
 
+        Choice? supplement=null;
+        if(_request.IsGroup&&_reservedFirst==null&&_request.ContentRoute!=null&&remaining.Count!=0)
+        {
+            if(_paidRemainder is {} hint&&(best==null||hint.Accepted.Length>best.Accepted.Length))
+                foreach(var step in RebindRemainder(hint,pages,remaining,collect,check,value=>best=value))yield return step;
+            if(best?.Accepted.Length!=remaining.Count&&_request.Work.Remaining>0)
+            {
+                foreach(var (page,items) in ranked.Take(rule.LocalPages))
+                {
+                    if(page.Light==null||page.Direct.Count!=0||page==best?.Page)continue;
+                    check();
+                    var tail=items.Where(i=>best==null||!best.Accepted.Any(done=>done.Item.Id==i.Item.Id))
+                        .OrderBy(i=>i.Model.Area).ThenByDescending(i=>i.Units).FirstOrDefault();
+                    if(tail==null)continue;
+                    var board=page.Light.Problem;
+                    var original=page.Light.Originals;
+                    var model=tail.Model;
+                    var credit=_request.Work.For(board,1);
+                    var task=GameWork.Run(token=>PackRemainder(board,original,model,credit,token));
+                    track(task);
+                    while(!task.IsCompleted){check();yield return 0;}
+                    var result=task.GetAwaiter().GetResult();track(null);check();
+                    if(!result.Complete)continue;
+                    var extra=new Choice(page,result,new[]{tail},0,null);
+                    if(best==null)best=extra;else supplement=extra;
+                    break;
+                }
+            }
+        }
         var actions=pages.SelectMany(p=>p.Direct).ToList();
         if(best is {} choice)
         {
@@ -333,6 +397,25 @@ internal sealed partial class ClosedInsertOperation
                 if(ReferenceEquals(actions[j].Page,choice.Page)&&actions[j].Pose!=null)
                     actions[j]=actions[j] with{Pose=poses[actions[j].Incoming.Item.Id]};
             foreach(var i in choice.Accepted)actions.Add(new(choice.Page,i,i.Units,poses[i.Item.Id],null));
+        }
+        if(supplement!=null)
+        {
+            var extra=supplement.Accepted.Single();
+            var pose=supplement.Plan.Placements.Single(p=>p.StableId==extra.Item.Id);
+            actions.Add(new(supplement.Page,extra,extra.Units,pose,null));
+        }
+        // A speculative content route must cover the original group. Once the
+        // game has had its turn, commit the best verified remainder in one go.
+        if(_reservedFirst!=null)
+        {
+            var totals=actions.GroupBy(l=>l.Incoming.Item.Item).ToDictionary(g=>g.Key,g=>g.Sum(x=>x.Units));
+            if(_request.Items.Any(i=>totals.GetValueOrDefault(i.Item)!=i.Amount))
+            {
+                // Keep only a geometry hint. No snapshot or permission from this
+                // dry run authorizes even a single write after native receipt.
+                _paidRemainder=best;
+                yield break;
+            }
         }
         if(actions.Count==0)
         {
@@ -360,7 +443,7 @@ internal sealed partial class ClosedInsertOperation
 
         SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Commit);
         phase=profile==null?0:PageRouteTiming.Start();
-        try{Commit(actions,best,scopes,eligible);}
+        try{Commit(actions,best,scopes,eligible,supplement:supplement);}
         finally{FinishPhase("fallback-commit",phase,main:true);}
         int units=actions.Sum(l=>l.Units);
         if(_request.ContentRoute is {} route)
@@ -369,7 +452,7 @@ internal sealed partial class ClosedInsertOperation
             {
                 bool reflow=ReferenceEquals(best?.Page,page)&&best?.Full!=null;
                 route.Received(page.Target.Grid,reflow);
-                route.Timing.Selected.Add("N:"+page.Target.Tab+(reflow?":full":best?.Page==page?":local":":direct"));
+                route.Timing.Selected.Add("N:"+page.Target.Tab+(reflow?":full":best?.Page==page||supplement?.Page==page?":local":":direct"));
             }
             route.AcceptedUnits+=units;Success=true;yield break;
         }
@@ -461,6 +544,13 @@ internal sealed partial class ClosedInsertOperation
             var item=full?InventoryTransaction.CaptureInsertModel(landing.Incoming.Item.Item,landing.Incoming.Item.Id,_request.DefaultOrientation):
                 landing.Incoming.Model;
             var p=landing.Pose! with{Category=item.PrimaryCategory};
+            // A native-layer reservation can be rotated differently from
+            // the solver's preferred orientation. Represent the exact occupied
+            // pose, never a fictitious orientation or a new resident freedom.
+            if(_reservedFirst!=null)
+                item=new LayoutItem{StableId=item.StableId,ItemId=item.ItemId,PrimaryCategory=item.PrimaryCategory,
+                    VisualPriority=item.VisualPriority,Categories=item.Categories,OriginalMask=p.Mask,OriginalOrientation=p.GameOrientation,
+                    OriginalX=p.X,OriginalY=p.Y,Orientations=item.Orientations};
             docs.Add(item);q.Add(p);
             if(!order.ContainsKey(p.Category))order[p.Category]=order.Count;
         }
@@ -494,7 +584,7 @@ internal sealed partial class ClosedInsertOperation
     }
     private void Commit(IReadOnlyList<Landing> actions,Choice? choice,InsertInventorySnapshot[] scopes,Func<bool> eligible,
         bool routeDirect=false,bool reuseUndo=false,long experimentalBytes=0,
-        HashSet<GameItem>? crossing=null)
+        HashSet<GameItem>? crossing=null,Choice? supplement=null)
     {
         NativeIdentity.AssertMainThread();
         bool experimental=experimentalBytes>0;
@@ -532,14 +622,16 @@ internal sealed partial class ClosedInsertOperation
         Action? restoreJournal=null;
         try
         {
-            if(choice!=null)
+            if(choice!=null)StageResidents(choice,Plan!);
+            if(supplement!=null)StageResidents(supplement,supplement.Plan);
+            void StageResidents(Choice selected,InsertPlan plan)
             {
-                var page=choice.Page;
-                var full=choice.Full;
+                var page=selected.Page;
+                var full=selected.Full;
                 var light=page.Light!;
                 var originals=light.Originals.ToDictionary(p=>p.StableId,StringComparer.Ordinal);
-                var residents=Plan!.Placements.Where(p=>originals.ContainsKey(p.StableId)).ToArray();
-                if(!Native34Solver.ValidateLayout(Plan.Problem,Plan.Placements))throw new InvalidOperationException("Invalid closed union.");
+                var residents=plan.Placements.Where(p=>originals.ContainsKey(p.StableId)).ToArray();
+                if(!Native34Solver.ValidateLayout(plan.Problem,plan.Placements))throw new InvalidOperationException("Invalid closed union.");
                 int translations=residents.Count(p=>p.X!=originals[p.StableId].X||p.Y!=originals[p.StableId].Y);
                 bool moving=full!=null||translations>0;
                 if(moving)
@@ -653,12 +745,14 @@ internal sealed partial class ClosedInsertOperation
                     content.AssertSplit(n.Native.Actual,new(n.Action.Page.Target.Grid,n.Native.Request.Source));
                 content.AssertDependents();
             }
-            if(choice!=null)
+            if(choice!=null)CheckResidents(choice,Plan!);
+            if(supplement!=null)CheckResidents(supplement,supplement.Plan);
+            static void CheckResidents(Choice selected,InsertPlan plan)
             {
-                var ids=choice.Page.Light!.Originals.Select(p=>p.StableId).ToHashSet(StringComparer.Ordinal);
-                var residents=Plan!.Placements.Where(p=>ids.Contains(p.StableId)).ToArray();
-                if(choice.Full!=null)choice.Full.AssertInsertResidents(residents);
-                else choice.Page.Light.AssertResidents(residents);
+                var ids=selected.Page.Light!.Originals.Select(p=>p.StableId).ToHashSet(StringComparer.Ordinal);
+                var residents=plan.Placements.Where(p=>ids.Contains(p.StableId)).ToArray();
+                if(selected.Full!=null)selected.Full.AssertInsertResidents(residents);
+                else selected.Page.Light.AssertResidents(residents);
             }
             if(!eligible())throw new OperationCanceledException("Closed insertion expired after native validation.");
 
@@ -703,9 +797,10 @@ internal sealed partial class ClosedInsertOperation
             try
             {
                 foreach(var entry in moves.AsEnumerable().Reverse())RestoreNativeTransfer(entry.Action.Page.Target.Grid,entry.Action.Receiver,entry.Native,entry.ReceiverBefore);
-                if(residentStaged&&choice!=null)
+                if(residentStaged&&supplement!=null)RestoreResidents(supplement.Page.Target.Grid);
+                if(residentStaged&&choice!=null)RestoreResidents(choice.Page.Target.Grid);
+                void RestoreResidents(GameGridInventory grid)
                 {
-                    var grid=choice.Page.Target.Grid;
                     foreach(var entry in scopes.Single(s=>ReferenceEquals(s.Inventory,grid)).Entries)
                         if(UndoInventory.Geometry(entry.Item.modifiedShape)!=entry.Geometry)entry.Item.modifiedShape=entry.Shape.Clone();
                 }

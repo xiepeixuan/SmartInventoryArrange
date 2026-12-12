@@ -12,6 +12,7 @@ internal static class SmartInsertStatusGui
     internal static string SelectText(double now)
     {
         if(!SmartArrangeMod.Lifecycle.Enabled||!Application.isFocused||SettingsRuntime.Gui?.Model.IsOpen==true)return "";
+        string notice=GroupPlacementGuard.Notice(now);if(notice.Length!=0)return notice;
         var inputHint=InputRecovery.Hint(now);if(inputHint.Length!=0)return inputHint;
         var insert=SmartInsertFeedback.Current??SmartInsertFeedback.Completed;
         bool hasInsert=SettingsRuntime.ShowSmartInsertStatus&&insert!=null&&SmartInsertFeedback.Visible(insert);

@@ -26,6 +26,8 @@ internal sealed partial class ClosedInsertOperation
         // Planning has its own ledger. The old path sees the original budget and
         // original request if this path cannot certify the whole batch.
         long workerAllocation=0;
+        bool initialized=false;
+        long carried=_request.IsGroup?route.PlanningSpent:0;
         IEnumerable<int> Prepare()
         {
             var incoming=new Incoming[_request.Items.Length];
@@ -35,7 +37,7 @@ internal sealed partial class ClosedInsertOperation
                 incoming[i]=capture.Arrivals[i]??=new(item,
                     InventoryTransaction.CaptureInsertGeometryModel(item.Item,item.Id,_request.DefaultOrientation),item.Amount);
             }
-            var geometry=new InsertWork(50);
+            var geometry=new InsertWork(Math.Max(0,GroupPlanLimit-carried),true,true);
             var tabs=new List<ContentTab>();
             var pages=new List<Page>();
             var receivers=capture.Receivers;
@@ -60,6 +62,8 @@ internal sealed partial class ClosedInsertOperation
                 }
             var planner=scratch.Batch;
             if(!planner.Reset(incoming.Select(i=>i.Units).ToArray(),cells))yield break;
+            initialized=true;
+            if(carried>0&&!planner.Work.Try(Work.Stage.Input,carried)){route.PlanningSpent=GroupPlanLimit;yield break;}
             var groups=capture.Groups;
             planner.SetGroups(incoming.Select(i=>
             {
@@ -245,7 +249,7 @@ internal sealed partial class ClosedInsertOperation
             for(int i=0;i<original.Length;i++)
             {
                 if(!planner.Work.Try(Work.Stage.Verify,5_000,1_000_000))yield break;
-                var slot=_scope.Owner.TryFindOneValidInventorySlot(incoming[i].Item.Item);
+                var slot=GroupPlacementGuard.Predict(_scope.Owner,incoming[i].Item.Item);
                 var grid=slot?.numTransfer>0?slot.targetItem?.parentInventory??slot.inventory:null;
                 original[i]=_scope.Pages.FirstOrDefault(p=>ReferenceEquals(p.Grid,grid))?.Tab;
                 yield return 0;
@@ -264,6 +268,10 @@ internal sealed partial class ClosedInsertOperation
                 try{more=steps.MoveNext();}
                 catch(OperationCanceledException){throw;}
                 catch(Exception ex){MonoLog.Warning("Experimental batch preparation skipped: "+ex.GetType().Name);yield break;}
+                finally
+                {
+                    if(_request.IsGroup&&initialized)route.PlanningSpent=Math.Max(route.PlanningSpent,scratch.Batch.Work.Used);
+                }
                 allocated+=GC.GetAllocatedBytesForCurrentThread()-before;
                 if(route.CrossAllocated+allocated+workerAllocation>ExperimentalAllocationLimit-500_000)yield break;
                 if(!more)break;

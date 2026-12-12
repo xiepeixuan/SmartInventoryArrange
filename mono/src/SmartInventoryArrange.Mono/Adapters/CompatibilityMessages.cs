@@ -116,6 +116,8 @@ internal static class CompatibilityMessages
             line=AffectedLine(d.Feature);if(line.Length>0)text.AppendLine(line);
             line=OwnersLine(d);if(line.Length>0)text.AppendLine(line);
         }
+        foreach(var line in GroupPlacementGuard.Lines())text.AppendLine(line);
+        if(GroupPlacementGuard.Detail.Length>0)text.AppendLine(GroupPlacementGuard.Detail);
         foreach(var clue in RuntimeConflictEvidence.Snapshot)
         {
             text.AppendLine(clue.Summary.Current)

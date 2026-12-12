@@ -29,6 +29,9 @@ internal sealed partial class PageRouteGesture
         try
         {
             if(!WorldCurrent||!GameWork.Running)return;
+            if(reason=="external-lookup-mutated-source"){result="external";return;}
+            if(!RollbackUnsafe&&AcceptedUnits>0&&Request.Undo.Forwarded(Request.Items))
+            {result="forwarded";return;}
             if(RollbackUnsafe||WriteJournal is {} journal&&!journal.RevertUnfinishedRoute())
             {result="rollback-not-verified";return;}
 
@@ -49,20 +52,25 @@ internal sealed partial class PageRouteGesture
                     !GeneralHelper.IsItemOwned(item)||!item.MayRemove()||!owner.MayHaveValidInventorySlot(item))continue;
                 int amount=Math.Min(i.Amount,item.unitCount);
                 if(amount<1||item.MaxNumRemove()<1)continue;
-                AcceptLikeNative(i,owner,amount,ref accepted);
+                using var probe=new GroupPlacementGuard.Probe(owner,item);
+                try{AcceptLikeNative(i,owner,amount,ref accepted);}
+                finally{if(probe.Skipped){probe.Late("recovery");result="external";}}
+                if(probe.Skipped)return;
             }
             if(accepted>0)result="native-inserted";
         }
         catch(Exception ex)
         {
-            result="native-error";
+            if(result!="external")result="native-error";
             SortErrorRecord.External("storage-routing-native-recovery",ex,true);
         }
         finally
         {
             if(result!="abandoned")
             {
-                SmartInsertFeedback.RouteFallback(accepted>0);
+                if(result=="rollback-not-verified")GroupPlacementGuard.Caution(AcceptedUnits>0?"RECEIPT":"UNVERIFIED");
+                else if(result=="native-error")GroupPlacementGuard.Caution("RECEIPT");
+                else if(result is not ("forwarded" or "external"))SmartInsertFeedback.RouteFallback(accepted>0);
                 MonoLog.Msg($"SIA_ROUTE_FALLBACK reason={SmartInsertController.OneLine(reason)} result={result} units={accepted}");
             }
             Timing.CancelReason=reason;

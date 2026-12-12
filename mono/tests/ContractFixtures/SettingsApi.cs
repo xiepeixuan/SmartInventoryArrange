@@ -54,7 +54,17 @@ namespace Il2Cpp
     public partial class TreeNodeRender {public UnityEngine.GameObject gameObject=new();public TreeNodeRender(){gameObject.Register(this);}public PixelWindow? window;public object? element;public TreeNodeRender? parent;public void OnPointerDown(){}public void OnPointerUp(){}public void OnPointerClick(){}public void OnBeginDrag(){}public void OnDrag(){}public void OnEndDrag(){}public void OnDrop(){}public void OnScroll(){}public void OnPointerDoubleClick(){}public void OnInitializePotentialDrag(){}}
     public sealed class WindowsHandler
     {public static WindowsHandler? current=new();public List<PixelWindow> visibleWindows=new();public bool Cancel()=>true;}
-    public sealed class GameSlotInventory:GameInventory { }
+    public sealed class GameSlotInventory:GameInventory
+    {
+#if GROUP_FIXTURE
+        public GameItem? currentItem;
+        public override bool Expel(GameItem item)
+        {
+            if(currentItem!=item)return false;
+            item.parentInventory=null; currentItem=null;return true;
+        }
+#endif
+    }
 }
 namespace UnityEngine
 {
