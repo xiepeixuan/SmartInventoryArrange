@@ -4,7 +4,7 @@
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.83 rc.1: grouped placement, native transfer receipts and counter compatibility.",
+  "userRuntimeFeedback": "3.17.83 rc.2: grouped placement, native transfer receipts and counter compatibility.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
