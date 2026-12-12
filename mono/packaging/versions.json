@@ -903,6 +903,18 @@
         "SmartInventoryArrange.Mono-3.17.82-rc.1.zip",
         "published-workshop-state.json"
       ]
+    },
+    {
+      "version": "3.17.83",
+      "state": "candidate",
+      "dllSha256": "9D7CD1B89EC848F5CDAE1790BB07E41636EC7F0254E2B42EC7F0239790217EBD",
+      "zipSha256": "2058CBEB755DA68252F15AF39DF7AF8994A51F53630549FEBEE4E7EFAED3913D",
+      "commit": "338c2d7217bf5d93bca5b03e665da79e71802998",
+      "workshopManifest": null,
+      "proof": [
+        "approval-3.17.83-rc.2.json",
+        "SmartInventoryArrange.Mono-3.17.83-rc.2.zip"
+      ]
     }
   ]
 }
