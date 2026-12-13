@@ -1,10 +1,10 @@
 {
-  "version": "3.17.85",
-  "assemblyVersion": "3.17.85.0",
+  "version": "3.17.86",
+  "assemblyVersion": "3.17.86.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.85 rc.1: repackager neighbours, observed group handoff and ground stash feedback.",
+  "userRuntimeFeedback": "3.17.86 rc.1: restore content routing from take-only machine outputs; keep output transactions out of player undo.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,

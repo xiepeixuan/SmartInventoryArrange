@@ -96,7 +96,7 @@ internal sealed partial class ClosedInsertOperation
         if(before.Length!=needed.Count||before.Any(x=>!needed.Remove(x.Inventory)))return null;
         foreach(var snapshot in before)snapshot.AssertOriginal("cross-page-witness");
         if(!eligible()||fixedRevision!=FixedRules.Revision)return null;
-        var journal=new InsertUndo();
+        var journal=new InsertUndo{SuppressPublication=_request.Undo.SuppressPublication};
         journal.RequireMemberOrder(before);
         var op=new ClosedInsertOperation(_request with{Undo=journal});
         try

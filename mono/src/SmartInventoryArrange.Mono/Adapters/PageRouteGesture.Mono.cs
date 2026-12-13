@@ -208,7 +208,7 @@ internal static class PageRouteGroupDrop
             var owner=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
             if(owner==null)return;
             var items=((IEnumerable)Selected.GetValue(__instance)!).Cast<GameItem>().ToArray();
-            if(items.Contains(owner)||GroupPlacementGuard.Unsupported(items))return;
+            if(items.Contains(owner)||GroupPlacementGuard.Unsupported(items,forContentRoute:true))return;
             __state=PageRouteGesture.Begin(owner,items.Select(i=>(i,i.unitCount)).ToArray(),group:true);
         }
         catch(Exception ex){InputRecovery.PatchFault("storage-routing-group",ex);}

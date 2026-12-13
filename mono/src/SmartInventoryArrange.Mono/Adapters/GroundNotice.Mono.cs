@@ -18,6 +18,6 @@ internal static class GroundNotice
 
     internal static string Message=>FixedRules.L(
         "地面有不可移动的暗格，游戏也不能整理这页。若能用游戏的固定功能钉住暗格，请固定后再试。",
-        "The game cannot sort this ground page with an immovable stash. If you can pin the stash in the game, pin it and try again.",
+        "The game cannot sort this ground page because it has an immovable Hidden Stash. If the game lets you pin the stash, pin it and try again.",
         "Игра не может отсортировать эту страницу: на земле есть неподвижный тайник. Если игра позволяет, закрепите его и попробуйте снова.");
 }

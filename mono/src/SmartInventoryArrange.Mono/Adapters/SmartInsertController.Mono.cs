@@ -657,7 +657,7 @@ internal static class SmartInsertGroupDrop
             if(items.Length==0||(bool)Precise.Invoke(null,null)!)return;
             var hit=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
             if(items.Contains(hit))hit=null;
-            if(GroupPlacementGuard.Unsupported(items)||GroupPlacementGuard.GroupHandedOff)return;
+            if(GroupPlacementGuard.Unsupported(items,forContentRoute:false)||GroupPlacementGuard.GroupHandedOff)return;
             var current=hit==null?RenderHandler.RaycastFindParentElement<GameInventory>(Input.mousePosition):null;
             var incoming=items.Select(i=>(i,i.unitCount)).ToArray();
             if(current is GameGridInventory target)__state=SmartInsertController.Capture(target,incoming);

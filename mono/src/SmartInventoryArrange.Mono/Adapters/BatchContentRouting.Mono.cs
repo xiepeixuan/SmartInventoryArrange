@@ -289,7 +289,7 @@ internal sealed partial class ClosedInsertOperation
         t.Room?.Page.Light?.AssertCurrent();
         for(int i=0;i<t.Actions.Length;i++)
             if(!t.Tags[i].SequenceEqual(t.Actions[i].Incoming.Item.Item.itemTypes as IReadOnlyList<string>??Array.Empty<string>()))yield break;
-        var experiment=_request with{Undo=new InsertUndo()};
+        var experiment=_request with{Undo=new InsertUndo{SuppressPublication=_request.Undo.SuppressPublication}};
         var operation=new ClosedInsertOperation(experiment){Plan=t.Room?.Plan};
         long remainingBytes=ExperimentalAllocationLimit-route.CrossAllocated-allocated-workerAllocation-
             (GC.GetAllocatedBytesForCurrentThread()-confirmStart);

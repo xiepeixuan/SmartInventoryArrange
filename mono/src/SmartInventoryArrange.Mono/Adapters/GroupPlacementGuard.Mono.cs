@@ -35,8 +35,10 @@ internal static class GroupPlacementGuard
     }
     internal static bool Nested=>_depth>1;
     internal static void Leave(){if(_depth>0)_depth--;}
-    internal static bool Unsupported(GameItem[] items)=>items.Length is 0 or >256||
-        items.Any(i=>i.parentInventory is not GameGridInventory source||BatchInventoryPolicy.IsOutputArea(source)||
+    // Routing validates the open output panel and the complete selection in Capture.
+    // Standalone make-room cannot publish an undo for a running machine.
+    internal static bool Unsupported(GameItem[] items,bool forContentRoute)=>items.Length is 0 or >256||
+        items.Any(i=>i.parentInventory is not GameGridInventory source||(!forContentRoute&&BatchInventoryPolicy.IsOutputArea(source))||
             !GeneralHelper.IsItemOwned(i)||ReferenceEquals(source,EmporiumEntry.Instance?.bazarLeftinvElement)||
             i.unitCount<1||i.MaxNumRemove()<i.unitCount);
     internal static int Revision {get;private set;}
