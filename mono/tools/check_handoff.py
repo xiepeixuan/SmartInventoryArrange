@@ -304,7 +304,7 @@ def candidate(args, records: list[dict]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("frozen", "dev", "candidate", "pre-upload"), nargs="?", default="dev")
+    parser.add_argument("mode", choices=("frozen", "dev", "candidate", "pre-upload", "authorize", "verify-readback", "verify-published"), nargs="?", default="dev")
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--frozen-ref")
     parser.add_argument("--frozen-eol", choices=("exact", "lf"), help="match the recorded file hashing mode of the archived release")
@@ -320,11 +320,33 @@ def main() -> None:
     parser.add_argument("--notice", type=Path)
     parser.add_argument("--target")
     args = parser.parse_args()
-    if args.mode == "pre-upload":
-        from workshop_upload import preflight
+    if args.mode == "verify-published":
+        from workshop_upload import verify_published
+        require(args.approval and args.package and not any((args.content, args.notice, args.output, args.stage,
+                args.readback, args.source, args.target, args.base, args.frozen_ref, args.frozen_eol, args.managed)),
+                "SIA_HANDOFF_USAGE")
+        print("HANDOFF_CHECK PASS mode=verify-published head=" +
+              verify_published(args.repo.resolve(), args.approval, args.package))
+        return
+    if args.mode == "verify-readback":
+        from workshop_upload import verify_readback
+        require(all((args.package, args.approval, args.content, args.notice, args.output)) and
+                not any((args.stage, args.readback, args.source, args.target, args.base,
+                         args.frozen_ref, args.frozen_eol, args.managed)), "SIA_HANDOFF_USAGE")
+        manifest = verify_readback(repo=args.repo.resolve(), approval=args.approval, package=args.package,
+                                   readback=args.output, download=args.content, public_note=args.notice)
+        print("HANDOFF_CHECK PASS mode=verify-readback manifest=" + manifest)
+        return
+    if args.mode in ("pre-upload", "authorize"):
+        from workshop_upload import authorize, preflight
         require(all((args.package, args.approval, args.source, args.content, args.notice, args.target)) and
                 not any((args.stage, args.readback, args.frozen_ref, args.frozen_eol, args.base, args.output, args.managed)),
                 "SIA_HANDOFF_USAGE", "pre-upload requires package approval source content notice target")
+        if args.mode == "authorize":
+            u = authorize(args.repo.resolve(), args.package, args.approval, args.source, args.content,
+                          args.notice, args.target)
+            print("HANDOFF_CHECK PASS mode=authorize candidate=" + u["candidateCommit"])
+            return
         result = preflight(args.repo.resolve(), args.package, args.approval, args.source, args.content, args.notice, args.target)
         print("HANDOFF_CHECK PASS mode=pre-upload head=%s source=%s build=%s zip=%s" % result[:4])
         return

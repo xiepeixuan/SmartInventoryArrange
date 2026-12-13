@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 from xml.etree import ElementTree
 from zipfile import BadZipFile
 
-from release_guard import (COMMIT, DLL, FILES, ITEM_ID, SHA, VERSION, GuardError,
+from release_guard import (COMMIT, DLL, FILES, ITEM_ID, LEDGER, SHA, VERSION, GuardError,
                            check_append_only, compare_approved, file_sha, has, inspect_package,
                            read_json, require, validate_history)
 
@@ -239,6 +239,16 @@ def append_event(ledger: Path, approval_path: Path, archive: Path, readback_path
                 "SIA_VERSION_READBACK_UNPROVEN", f"version={package.version}")
         proof.append(readback_path.name)
         manifest = readback["workshopManifest"]
+    # Standalone import ledgers are not dispatch credentials. Only a signed
+    # event may enter the project ledger; exact retries are read-only.
+    actual = ledger.resolve()
+    if actual.as_posix().casefold().endswith("/" + LEDGER.casefold()):
+        from workshop_upload import guard_append
+        previous = validate_history(read_json(actual))
+        if not any(x["version"] == package.version and x["workshopManifest"] == manifest and
+                   x["commit"] == source and x["zipSha256"] == package.zip_sha256 and
+                   x["dllSha256"] == package.hashes[DLL] for x in previous):
+            guard_append(actual.parents[2], approval_path, package, readback_path)
     lock = ledger.with_suffix(ledger.suffix + ".lock")
     with lock.open("x"):
         pass

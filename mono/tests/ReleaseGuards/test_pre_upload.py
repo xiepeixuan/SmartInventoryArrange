@@ -3,7 +3,7 @@ import json
 import unittest
 import test_portable
 from release_guard import GuardError, DLL, ITEM_ID, LEDGER, file_sha, inspect_package
-from workshop_upload import dispatch_once
+from workshop_upload import authorize, dispatch_once, store_digest
 
 
 class UploadTests(test_portable.ReleaseGuards):
@@ -31,6 +31,13 @@ class UploadTests(test_portable.ReleaseGuards):
         receipt = dict(approved=True, sourceCommit=source, buildCommit=source,
                        announcementSha256=file_sha(notice), workshopItemId=ITEM_ID, version=archive.version,
                        files=archive.hashes, archiveSha256=archive.zip_sha256)
+        shared = scratch / "dispatch"
+        shared.mkdir()
+        (shared / "store.id").write_bytes(b"synthetic release store")
+        self.local_git("config", "--local", "sia.dispatchRoot", shared.as_posix())
+        receipt.update(receiptVersion=2, channel="steam-workshop", reviewEvidence="offline",
+                       reviewHead=source, reviewLedgerBlob=self.local_git("rev-parse", source + ":" + LEDGER),
+                       approvedTests=[], dispatchStoreSha256=store_digest(shared))
         approval = self.json(".git/approval.json", receipt)
         record = dict(version=archive.version, state="candidate", dllSha256=archive.hashes[DLL],
                       zipSha256=archive.zip_sha256, commit=source, workshopManifest=None, proof=["mock"])
@@ -74,6 +81,7 @@ class UploadTests(test_portable.ReleaseGuards):
             blocked(key, "NOT_APPROVED")
         self.json(".git/approval.json", receipt)
         blocked("substituted", "PACKAGE_HASH_MISMATCH", package=self.zip(".git/wrong.zip", suffix=b"x"))
+        authorize(self.path, package, approval, source, directory, notice, ITEM_ID)
         blocked("changed-before-dispatch", "MISMATCH", prepare=lambda: (directory / DLL).write_bytes(b"changed"))
         (directory / DLL).write_bytes(archive.members[DLL])
         dispatch_once(**inputs)
