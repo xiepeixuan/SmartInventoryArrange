@@ -215,9 +215,30 @@ public static class ClosedInsertChecks
             var gui=SettingsRuntime.Gui!;SettingsRuntime.SetAutoInsert(false);
             foreach(var language in new[]{"zh-Hans","en","ru"})
             {
-                LocHelper.Code=language;GameLanguage.Refresh();gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();
-                Check(GUI.Texts.Contains(language=="zh-Hans"?"关着的容器也腾位":language=="ru"?
-                    "Также закрытые контейнеры и другие вкладки":"Also closed containers and other tabs"),"F6 child rendered in "+language);
+                LocHelper.Code=language;GameLanguage.Refresh();gui.Model.IsOpen=true;
+                string caption=language=="zh-Hans"?"关着的容器也腾位":language=="ru"?
+                    "Также закрытые контейнеры и другие вкладки":"Also closed containers and other tabs";
+                const SettingsAction child=SettingsAction.AutoInsertHidden;
+                void DrawChild(){Time.frameCount++;GUI.Texts.Clear();gui.Draw();}
+                foreach(bool saved in new[]{false,true})
+                {
+                    SettingsRuntime.SetAutoInsert(true);SettingsRuntime.SetIncludeHiddenPages(!saved);
+                    DrawChild();
+                    var hit=UnifiedSettingsGui.HitBounds(child);var panel=UnifiedSettingsGui.Panel();
+                    Check(GUI.Texts.Count(t=>t==caption)==1&&hit.width>0&&hit.height>0&&hit.x>=panel.x&&hit.y>=panel.y&&
+                        hit.x+hit.width<=panel.x+panel.width&&hit.y+hit.height<=panel.y+panel.height,"F6 child visible and clickable "+language);
+                    gui.Activate(child);
+                    var store=ModHelper.GetConfig(MonoDiagnostics.ModId).Saved;
+                    Check(SettingsRuntime.IncludeHiddenPages==saved&&store["SmartInsertHiddenPagesOptIn"]==saved.ToString(),"child saved "+language);
+                    gui.Activate(SettingsAction.AutoInsert);DrawChild();
+                    Check(!SettingsRuntime.AutoInsert&&!GUI.Texts.Contains(caption)&&UnifiedSettingsGui.Bounds(child).width==0&&
+                        UnifiedSettingsGui.HitBounds(child).width==0&&!UnifiedSettingsGui.ActionEnabled(child),"hidden child has no hit "+language);
+                    gui.Activate(child);
+                    Check(SettingsRuntime.IncludeHiddenPages==saved&&store["SmartInsertHiddenPagesOptIn"]==saved.ToString(),"hidden value retained "+language);
+                    gui.Activate(SettingsAction.AutoInsert);DrawChild();
+                    Check(SettingsRuntime.IncludeHiddenPages==saved&&GUI.Texts.Contains(caption),"child restored "+language);
+                }
+                SettingsRuntime.SetAutoInsert(false);
             }
             gui.Activate(SettingsAction.AutoInsertHidden);
             Check(SettingsRuntime.IncludeHiddenPages,"disabled parent prevents toggling hidden child");

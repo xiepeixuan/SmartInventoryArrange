@@ -50,8 +50,21 @@ public static class SmartInsertChecks
             Check(Pose(off.Source)==offSource&&Pose(off.Target)==offTarget&&SmartInsertController.PendingCount==0,"OFF native-only drag no reflow/transfer");
             Check(GameItem.DisplayNameReads==reads,"OFF no new capture/name reads");
             gui.Activate(SettingsAction.AutoInsert);Check(SettingsRuntime.AutoInsert&&ModHelper.GetConfig(MonoDiagnostics.ModId).Saved["ExperimentalSmartInsert"]=="True","F6 checkbox saves independent option");
-            var settingsPanel=UnifiedSettingsGui.Panel();
-            Check(settingsPanel.width<=570&&settingsPanel.height<=Math.Min(UnifiedSettingsGui.LayoutHeight,Screen.height-20)&&settingsPanel.y>=10&&settingsPanel.y+settingsPanel.height<=Screen.height-10,"settings panel remains responsive with contextual help");
+            var initialViewport=(Screen.width,Screen.height,RenderHandler.current);
+            foreach(var (sw,sh,native,factor) in new[]{(1280,720,0f,1f),(1920,1080,0f,1f),(2560,1440,0f,4f/3),(3840,2160,0f,2f),
+                (1920,1080,3f,1.5f),(1920,1080,float.NaN,1f),(1280,720,1f,1f),(500,720,0f,480f/584)})
+            {
+                Screen.width=sw;Screen.height=sh;Time.frameCount++;
+                RenderHandler.current=native==0?null:new(){windowUICanvas=new(){scaleFactor=native}};
+                gui.Model.IsOpen=true;gui.Draw();
+                var rect=UnifiedSettingsGui.Panel();var close=UnifiedSettingsGui.HitBounds(SettingsAction.TopClose);
+                Check(Math.Abs(rect.width-584*factor)<=.5f&&Math.Abs(rect.height-Math.Min(UnifiedSettingsGui.LayoutHeight*factor,sh-20))<=.5f&&
+                    Math.Abs(rect.x*2+rect.width-sw)<=.5f&&rect.x>=9.5f&&rect.y>=9.5f&&rect.y+rect.height<=sh-9.5f&&
+                    close.width>0&&close.height>0&&close.x>=rect.x&&close.x+close.width<=rect.x+rect.width+.5f&&
+                    close.y>=rect.y&&close.y+close.height<=rect.y+rect.height+.5f,"F6 scaled panel and close "+sw+" "+native);
+                gui.Close();
+            }
+            (Screen.width,Screen.height,RenderHandler.current)=initialViewport;Time.frameCount++;
             foreach(var code in new[]{"zh-Hans","en","ru"})
             {
                 LocHelper.Code=code;GameLanguage.Refresh();gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();
@@ -325,7 +338,7 @@ public static class SmartInsertChecks
             Check(splitTarget.childItems.Count==0&&stack.unitCount==10&&ReferenceEquals(stack.parentInventory,splitSource),"split undo rejoins exact original source");
 
             Reset();var stackSource=new GameGridInventory(4,4);var stackTarget=new GameGridInventory(1,1);
-            var outside=Item("same",1,1,count:10);var inside=Item("same",1,1,count:4);inside.StackLimit=9;
+            var outside=Item("same",1,1,count:10);var inside=Item("same",1,1,count:4);inside.StackLimit=9;outside.StackLimit=inside.StackLimit;
             stackSource.Add(outside);stackTarget.Add(inside);Windows(stackSource,stackTarget);Drop(stackSource,stackTarget,outside);
             Check(outside.unitCount==5&&inside.unitCount==9,"native stack first fills available quantity even with no free grid cells");
             Check(stackTarget.childItems.Count==1&&ReferenceEquals(outside.parentInventory,stackSource),"stack overflow remains in original source");
@@ -337,7 +350,7 @@ public static class SmartInsertChecks
 
 
             Reset();var mergedSource=new GameGridInventory(4,4);var mergedTarget=new GameGridInventory(2,2);
-            var donor=Item("merge",1,1,3,2,count:3);var receiver=Item("merge",1,1,count:4);receiver.StackLimit=12;
+            var donor=Item("merge",1,1,3,2,count:3);var receiver=Item("merge",1,1,count:4);receiver.StackLimit=12;donor.StackLimit=receiver.StackLimit;
             mergedSource.Add(donor);mergedTarget.Add(receiver);Windows(mergedSource,mergedTarget);
             string mergeBefore=Pose(mergedSource)+Pose(mergedTarget);
             Drop(mergedSource,mergedTarget,donor);
@@ -360,7 +373,7 @@ public static class SmartInsertChecks
             Check(InventorySortHelper.Undo(groupMixTarget),"existing native undo endpoint dispatches insertion");MelonCoroutines.Drain();
             Check(Pose(groupMixSource)+Pose(groupMixTarget)==beforeGroupMix,"group undo includes already accepted native instance");
             Reset();var stackFaultSource=new GameGridInventory(4,4);var stackFaultTarget=new GameGridInventory(1,1);
-            var stackFaultItem=Item("same",1,1,count:10);var stackFaultReceiver=Item("same",1,1,count:4);stackFaultReceiver.StackLimit=20;
+            var stackFaultItem=Item("same",1,1,count:10);var stackFaultReceiver=Item("same",1,1,count:4);stackFaultReceiver.StackLimit=20;stackFaultItem.StackLimit=stackFaultReceiver.StackLimit;
             stackFaultSource.Add(stackFaultItem);stackFaultTarget.Add(stackFaultReceiver);Windows(stackFaultSource,stackFaultTarget);
             stackFaultItem.onChangeAmountItemFunc=i=>{i.onChangeAmountItemFunc=null;throw new InvalidOperationException("stack callback");};
             string stackFaultBefore=Pose(stackFaultSource)+Pose(stackFaultTarget);Drop(stackFaultSource,stackFaultTarget,stackFaultItem);

@@ -23,15 +23,54 @@ public static class InsertFeedbackChecks
             gui.Activate(SettingsAction.Defaults);Check(SettingsRuntime.ShowSmartInsertStatus&&config.Saved["ShowSmartInsertStatus"]=="True","reset restores status ON");
             gui=new UnifiedSettingsGui(config);Check(SettingsRuntime.ShowSmartInsertStatus,"reopening preserves status setting");
             Check(UnifiedSettingsGui.Panel().height<=Screen.height-20,"585px height accommodates two explanatory text blocks");
-            Check(UnifiedSettingsGui.Bounds(SettingsAction.AutoInsertStatus).x==UnifiedSettingsGui.Bounds(SettingsAction.Notifications).x,"status aligns with the independent Prompts group");
+            var viewport85=(Screen.width,Screen.height);Screen.width=1920;Screen.height=1080;Time.frameCount++;
+            // Measure the three prompt columns after layout in each locale.
             foreach(string locale in new[]{"zh-Hans","en","ru"})
             {
                 LocHelper.Code=locale;GameLanguage.Refresh();gui.Model.IsOpen=true;GUI.Texts.Clear();gui.Draw();
-                Check(GUI.Texts.Count(t=>t==GameLanguage.Text("实验","Experimental"))==4,"same orange experimental badge for all four features "+locale);
-                Check(GUI.Texts.Contains(locale=="zh-Hans"?"自动腾位时显示提示":locale=="ru"?"Подсказки при освобождении места":"Show make-room prompts"),"localized prompt checkbox "+locale);
+                string badge=locale=="zh-Hans"?"实验":locale=="ru"?"Эксперимент":"Experimental";
+                string cross=locale=="zh-Hans"?"跨页归类":locale=="ru"?"Распределение между вкладками":"Sort across tabs";
+                string prompt=locale=="zh-Hans"?"自动腾位时":locale=="ru"?"При тесноте":"Making room";
+                object? Field(object entry,string name)=>entry.GetType().GetProperty(name)?.GetValue(entry);
+                object TextOp(string text)=>GUI.Operations.Single(op=>Field(op,"text") as string==text);
+                Rect Area(object op)=>(Rect)Field(op,"r")!;
+                Color Ink(object op)=>(Color)Field(op,"color")!;
+                void Paint(){Time.frameCount++;GUI.Operations.Clear();GUI.Texts.Clear();gui.Draw();}
+                Paint();var panel=UnifiedSettingsGui.Panel();
+                var row=new[]{SettingsAction.Notifications,SettingsAction.AutoInsertStatus,SettingsAction.ReleaseNotices}
+                    .Select(a=>UnifiedSettingsGui.Bounds(a)).ToArray();
+                Check(row.All(v=>v.width>0&&v.height>0&&v.y==row[0].y&&v.x>=panel.x&&v.y>=panel.y&&
+                    v.x+v.width<=panel.x+panel.width&&v.y+v.height<=panel.y+panel.height)&&
+                    row[0].x+row[0].width<=row[1].x&&row[1].x+row[1].width<=row[2].x,"prompt row order and bounds "+locale);
+                var label=TextOp(prompt);var rect=Area(label);
+                Check(GUI.Texts.Count(t=>t==prompt)==1&&rect.x>=row[1].x&&rect.x+rect.width<=row[1].x+row[1].width+.5f&&
+                    Math.Abs(rect.y+rect.height/2-row[1].y-row[1].height/2)<1&&SettingsRuntime.ShowSmartInsertStatus&&
+                    UnifiedSettingsGui.HitBounds(SettingsAction.AutoInsertStatus).width==0,"localized disabled prompt "+locale);
+                SettingsRuntime.SetAutoInsert(true);Paint();
+                Check(Ink(label)!=Ink(TextOp(prompt))&&UnifiedSettingsGui.HitBounds(SettingsAction.AutoInsertStatus).width>0,"active prompt "+locale);
+                bool notices=SettingsRuntime.ShowArrangeNotifications,updates=SettingsRuntime.ShowReleaseNotices;
+                gui.Activate(SettingsAction.AutoInsertStatus);
+                Check(!SettingsRuntime.ShowSmartInsertStatus&&config.Saved["ShowSmartInsertStatus"]=="False"&&
+                    notices==SettingsRuntime.ShowArrangeNotifications&&updates==SettingsRuntime.ShowReleaseNotices,"isolated prompt "+locale);
+                gui.Activate(SettingsAction.AutoInsertStatus);SettingsRuntime.SetAutoInsert(false);
+                Check(!GUI.Texts.Contains(badge)&&!GUI.Texts.Contains(cross),"parent off no badge "+locale);
+                SettingsRuntime.SetRouteByContents(true);
+                foreach(bool selected in new[]{true,false})
+                {
+                    SettingsRuntime.SetBatchPageRoom(selected);Paint();
+                    var tag=TextOp(badge);var amber=Ink(tag);var tagRect=Area(tag);var title=Area(TextOp(cross));
+                    Check(GUI.Texts.Count(t=>t==badge)==1&&Math.Abs(tagRect.y+tagRect.height/2-title.y-title.height/2)<1&&
+                        tagRect.x>=title.x+title.width&&Math.Abs(amber.r*255-227)<1&&Math.Abs(amber.g*255-166)<1&&Math.Abs(amber.b*255-74)<1&&
+                        GUI.Operations.Any(op=>Field(op,"kind") as string=="fill"&&Ink(op)==amber&&
+                            Area(op).x<=tagRect.x&&Area(op).x+Area(op).width>=tagRect.x+tagRect.width&&Math.Abs(Area(op).y-tagRect.y)<6),
+                        "only cross-tab amber badge "+locale+" "+selected);
+                }
+                SettingsRuntime.SetRouteByContents(false);Paint();
+                Check(!GUI.Texts.Contains(badge)&&!GUI.Texts.Contains(cross),"hide cross-tab on close "+locale);
                 Check(!GUI.Texts.Any(t=>t.StartsWith("实验性：",StringComparison.Ordinal)||t.StartsWith("Experimental:",StringComparison.Ordinal)),"no old plain experimental prefix "+locale);
                 gui.Close();
             }
+            (Screen.width,Screen.height)=viewport85;Time.frameCount++;
             SettingsRuntime.Gui!.Close();SettingsRuntime.SetAutoInsert(true);LocHelper.Code="zh-Hans";GameLanguage.Refresh();
             GameItem Item(string name,int w,int h,int x=0,int y=0,int count=1)=>new(){identifier=name,Name=name,uniqueId=++serial,unitCount=count,modifiedShape=GridShape.Rect(w,h,x,y),itemTypes=new(){"MATERIAL"}};
             DirectoryMaster.Factory=id=>Item(id,1,1);
@@ -99,7 +138,7 @@ public static class InsertFeedbackChecks
             Check(SmartInsertController.LastOutcome=="failed"&&SmartInsertFeedback.Current==null&&ReferenceEquals(failed.parentInventory,source),"actual failure clears marker and recovers item");Check(Feedback().Contains("已恢复该步骤"),"actual verified rollback notification");
             var blocked=new GameGridInventory(3,3);var divider=Item("divider",1,3,1,0);divider.Pinned=true;blocked.Add(divider);var square=Item("square",2,2,4,4);source.Add(square);Windows(Window(source,850),Window(blocked));
             Drop(source,blocked,square);SmartInsertController.Tick();MelonCoroutines.Drain();Check(SmartInsertController.LastOutcome=="no-layout"&&SmartInsertFeedback.Current==null&&Feedback().StartsWith("本次未找到"),"actual no-layout completes with distinct notification");
-            var stackSource=new GameGridInventory(4,4);var stackTarget=new GameGridInventory(1,1);var stack=Item("same",1,1,count:10);var receiver=Item("same",1,1,count:18);receiver.StackLimit=20;stackSource.Add(stack);stackTarget.Add(receiver);Windows(Window(stackSource,850),Window(stackTarget));
+            var stackSource=new GameGridInventory(4,4);var stackTarget=new GameGridInventory(1,1);var stack=Item("same",1,1,count:10);var receiver=Item("same",1,1,count:18);receiver.StackLimit=20;stack.StackLimit=receiver.StackLimit;stackSource.Add(stack);stackTarget.Add(receiver);Windows(Window(stackSource,850),Window(stackTarget));
             Drop(stackSource,stackTarget,stack);var stackToken=SmartInsertFeedback.Current;SmartInsertController.Tick();MelonCoroutines.Drain();
             Check(ReferenceEquals(stackToken,SmartInsertFeedback.Current)&&SmartInsertController.PendingCount==1&&stackToken?.AcceptedUnits==2,"native stack leftovers retain ONE attempt token");
             SmartInsertController.Tick();MelonCoroutines.Drain();Check(SmartInsertFeedback.Current==null&&Feedback().Contains("剩余 8")&&stack.unitCount==8,"partial stack plus no space reports partial once");
