@@ -1,0 +1,181 @@
+using System.Collections;
+using System.Reflection;
+using HarmonyLib;
+using Il2Cpp;
+using MelonLoader;
+using SmartInventoryArrange;
+using SmartInventoryArrange.Core;
+using UnityEngine;
+
+// The report did not identify the incoming ID, source, selected page or prior version.
+// Use synthetic non-stackable rectangles; vary one cause at a time. Never infer the
+// expected destination from this trace: the separate oracle owns both page labels.
+public static class FeedbackPages
+{
+    public static int Run() => GroupMatrix.RunPageFeedback();
+}
+
+public static partial class GroupMatrix
+{
+    static readonly string[] IncomingIds = { "combat_knife", "handmade_pistol", "heavy_pistol_ammo", "salve" };
+
+    static GameItemElement FeedbackItem(int kind, int x, int y, bool resident = false)
+    {
+        var id = resident ? new[] { "combat_machete", "heavy_handmade_pistol", "small_pistol_ammo" }[kind]
+                          : IncomingIds[kind];
+        var it = Make(id, x, y, kind >= 2 ? 1 : 2, 1);
+        it.itemTypes = kind switch
+        {
+            0 => new() { "MELEE_WEAPON", "WEAPON" },
+            1 => new() { "CONTRABAND", "FIREARM", "LOWTECH", "MODDABLE", "WEAPON" },
+            2 => new() { "AMMUNITION", "CONTRABAND" },
+            _ => new() { "MEDICAL" }
+        };
+        return it;
+    }
+
+    public static int RunPageFeedback()
+    {
+        var mod = new SmartArrangeMonoMod();
+        var h = new Harmony("sia.offline.feedback.tab");
+        try
+        {
+            mod.Init(new()); mod.OnEnable();
+            Application.version = "1.0.1.5";
+            Application.systemLanguage = SystemLanguage.ChineseSimplified;
+            ModHelper.InterceptBackground = action => { action(default); return true; };
+            typeof(SmartArrangeMonoMod).GetMethod("StartPrewarm", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(mod, null);
+            if (!SmartArrangeMonoMod.BatchRoutingReady) throw new Exception("prewarm incomplete");
+            foreach (var type in new[] { typeof(PageRouteSingleDrop), typeof(PageRouteGroupDrop), typeof(PageRouteNativeSlot),
+                typeof(SmartInsertSingleDrop), typeof(SmartInsertGroupDrop), typeof(FacilityDropPreview),
+                typeof(SmartInsertSplitBegin), typeof(SmartInsertSplitCreated), typeof(NativeInsertUndoCapture),
+                typeof(SmartInsertDragStart), typeof(PostInsertNativeAccept), typeof(PostInsertGroupGesture) })
+                h.CreateClassProcessor(type).Patch();
+#if FEEDBACK_RECEIPTS
+            CoverageObserver.Bind(h);
+#endif
+            int cases = 0;
+            bool[] both = { false, true };
+            foreach (var (lang, left, right) in new[]
+            {
+                ("zh", "近战武器", "枪械弹药"),
+                ("en", "Melee Weapons", "Firearms & Ammunition"),
+                ("ru", "Оружие ближнего боя", "Огнестрельное оружие / Боеприпасы")
+            })
+            foreach (string stock in new[] { "empty", "both", "left", "right", "rightGun", "stray", "same" })
+            foreach (bool output in both)
+            foreach (bool names in both)
+            foreach (bool experimental in both)
+            foreach (int selected in new[] { 0, 1 })
+            foreach (string batch in new[] { "0", "1", "2", "012", "210", "03", "30" })
+            {
+                SmartInsertController.Cancel(); ArrangeUndo.Clear(); FacilityDropPreview.Clear();
+                SmartInsertFeedback.Cancel(); SmartInsertFeedback.ClearFacilityFailure();
+                PostInsertArrange.Clear(); InsertFailureMemo.Cache.Clear();
+                SettingsRuntime.SetRouteByContents(true); SettingsRuntime.SetReferenceTabNames(names);
+                SettingsRuntime.SetBatchPageRoom(experimental);
+                SettingsRuntime.SetAutoInsert(true); SettingsRuntime.SetIncludeHiddenPages(true);
+                SettingsRuntime.SetArrangeAfterInsert(false); SettingsRuntime.SetDefaultOrientation(true);
+                RenderHandler.RaycastInventory = null; MachineryTabs.DropTarget = null;
+                ItemMouseDragHandler.current = null; ItemMultiSelectHandler.current = null;
+                OverlayHandler.current = new(); MelonLogger.Lines.Clear(); Application.isFocused = true;
+                Time.frameCount++; Time.unscaledDeltaTime = 1f / 60;
+                var src = new GameGridInventory(12, 8);
+                if (output)
+                {
+                    src.CanSort = false;
+                    src.Owner = Make("auto_butcher", 0, 0, cat: "MACHINE");
+                    src.handler.parent = new MachineryPanel("output", src).handler;
+                }
+                var owner = Make("storage_bay_large", 10, 6, cat: "STORAGE");
+                var outside = new GameGridInventory(12, 8);
+                outside.Add(owner);
+                var pages = new[] { new GameGridInventory(10, 6) { Owner = owner }, new GameGridInventory(10, 6) { Owner = owner } };
+                var tabs = new MachineryTabs { selected = selected };
+                tabs.Tabs.AddRange(pages);
+                tabs.SetCaption(0, left).SetCaption(1, right);
+                var row = new MachineryPanelRow { searchUsingPriority = false };
+                row.Panels["storage"] = new MachineryPanel("storage", tabs);
+                owner.contentWindow = new PixelWindow { Visible = false, childElement = row };
+                owner.children.Add(owner.contentWindow);
+                WindowsHandler.current = new();
+                foreach (var grid in new[] { outside, src })
+                    WindowsHandler.current.visibleWindows.Add(new PixelWindow { Visible = true, childElement = grid });
+                if (stock is "both" or "left" or "same")
+                    pages[0].Add(FeedbackItem(0, 0, 0, stock != "same"));
+                if (stock is "both" or "right" or "same")
+                {
+                    pages[1].Add(FeedbackItem(1, 0, 0, stock != "same"));
+                    pages[1].Add(FeedbackItem(2, 3, 0, stock != "same"));
+                }
+                if (stock == "rightGun") pages[1].Add(FeedbackItem(1, 0, 0, true));
+                if (stock == "stray") pages[1].Add(FeedbackItem(0, 0, 0));
+                var index = pages.Select(grid =>
+                {
+                    var profile = new PageContentIndex();
+                    foreach (var x in grid.childItems) profile.Add(x.identifier, x.unitCount, x.GetModifiedItemSize(), x.itemTypes);
+                    return profile;
+                }).ToArray();
+                var parsed = new[] { left, right }.Select(x => NamedTabCatalog.Default.Parse(x)).ToArray();
+                var input = batch.Select((id, i) => FeedbackItem(id - '0', i * 3, 1)).ToArray();
+                foreach (var x in input) src.Add(x);
+                var before = pages.Append(src).SelectMany(x => x.childItems).ToArray();
+#if FEEDBACK_RECEIPTS
+                CoverageObserver.Reset();
+#endif
+                int captured = 0;
+                void Drop()
+                {
+                    captured = PageRouteGesture.Active?.Request.Items.Length ?? 0;
+                    foreach (var it in input) GraphUtils.TryAcceptAll(owner, it, -1);
+                }
+                RenderHandler.RaycastItem = owner;
+                if (input.Length > 1)
+                {
+                    var group = ItemMultiSelectHandler.current = new();
+                    group.selectedItems.AddRange(input); group.StartGroupDrag();
+                    group.NativeDropAction = Drop; group.EndGroupDrag(); ItemMultiSelectHandler.current = null;
+                }
+                else
+                {
+                    var single = ItemMouseDragHandler.current = new() { lastItem = owner, currentItem = input[0],
+                        currentRemove = 1, IsDraggingItem = true, NativeDropAction = Drop };
+                    single.EndDrag(); ItemMouseDragHandler.current = null;
+                }
+                RenderHandler.RaycastItem = null;
+                SmartInsertController.Tick();
+                foreach (IEnumerator job in MelonCoroutines.Jobs.ToArray())
+                {
+                    int frames = 0;
+                    while (job.MoveNext())
+                    {
+                        Time.frameCount++;
+                        if (++frames > 10000) throw new TimeoutException();
+                        if (frames % 3 == 0) Thread.Sleep(1);
+                    }
+                }
+                MelonCoroutines.Jobs.Clear(); SmartInsertController.DrainRouteFallbacks();
+                var after = pages.Append(src).SelectMany(x => x.childItems).ToArray();
+                if (before.Length != after.Length || before.Any(x => after.Count(y => ReferenceEquals(x, y)) != 1 || x.unitCount != 1))
+                    throw new Exception("instance/count drift " + batch);
+                foreach (var it in input)
+                {
+                    string Tags(int n) => string.Join(",", parsed[n].Tags);
+                    int Match(int n) => parsed[n].Match(it.identifier, it.itemTypes);
+                    string Score(int n) => index[n].Similarity(it.itemTypes).Ratio.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
+                    int dest = Array.FindIndex(pages, x => ReferenceEquals(it.parentInventory, x)) + 1;
+                    Console.WriteLine(string.Join("\t", "PAGES", lang, stock, output ? "output" : "grid", names ? 1 : 0,
+                        experimental ? 1 : 0, selected + 1, batch, it.identifier, Tags(0), Tags(1),
+                        Match(0), Match(1), Score(0), Score(1), captured, dest));
+                }
+                cases++;
+#if FEEDBACK_RECEIPTS
+                CoverageObserver.Report(cases);
+#endif
+            }
+            Console.WriteLine("FEEDBACK_PAGES " + cases);
+            return 0;
+        }
+        finally { h.UnpatchAll(h.Id); mod.OnDisable(); }
+    }
+}

@@ -1,0 +1,327 @@
+"""Run together with check_coverage.py; no historical arm defines an expected page."""
+
+from collections import Counter
+import csv
+import itertools
+import json
+from pathlib import Path
+import sys
+
+import check_coverage as coverage
+from check_coverage import require
+from destination_oracle import CAPTIONS, read_frozen, target
+
+# No reviewed destination losses. A coverage exception is not a page exception.
+APPROVED = {}
+TYPES = ("combat_knife", "handmade_pistol", "heavy_pistol_ammo", "salve")
+STOCK = ("empty", "both", "left", "right", "rightGun", "stray", "same")
+BATCH = ("0", "1", "2", "012", "210", "03", "30")
+WEAPON_DRAGS = 3 * len(STOCK) * 2 ** 4 * len(BATCH)
+WEAPON_TICKETS = 3 * len(STOCK) * 2 ** 4 * sum(map(len, BATCH))
+
+
+def records(root, name):
+    for ver in coverage.VERSIONS:
+        lines = (root / ver / name).read_text("utf-8-sig").splitlines()
+        if name.endswith(".jsonl"):
+            yield list(map(json.loads, lines))
+        else:
+            yield lines
+
+
+def weapons(root):
+    arms = []
+    for lines in records(root, "pages.txt"):
+        require(f"FEEDBACK_PAGES {WEAPON_DRAGS}" in lines and lines[-1].startswith("EMBEDDED_MONO exit=0"), "weapon host")
+        values = [s.split("\t") for s in lines if s.startswith("PAGES\t")]
+        arm = {tuple(x[1:9]): x[9:] for x in values}
+        require(len(arm) == len(values) == WEAPON_TICKETS, "weapon fixture count or duplicate")
+        arms.append(arm)
+    both = ("0", "1")
+    for fields in itertools.product(("zh", "en", "ru"), STOCK, ("grid", "output"), both, both, "12", BATCH):
+        lang, stock, source, names, exp, active, batch = fields
+        # Off: content/active page, not the user's unobserved intention.
+        unseen = {"empty": active * 3, "both": "122", "same": "122", "left": "11"+active,
+                  "right": active+"22", "rightGun": "222", "stray": "22"+active}
+        for idx in map(int, batch):
+            key = fields + (TYPES[idx],)
+            data = [arm[key] for arm in arms]
+            require(all(len(d) == 8 and d[-1] in ("0", "1", "2") for d in data), str(key))
+            matches = (["1", "0"], ["0", "1"], ["0", "1"], ["0", "0"])
+            require(all(d[2:4] == matches[idx] for d in data),
+                    "weapon name categories: " + str(key))
+            # Salve has no matching page: fall back for that ticket, not its named sibling.
+            wanted = (("122" if names == "1" else unseen[stock]) + active)[idx]
+            note = " | ".join(",".join(d[:7]) for d in data)
+            yield "weapon-name"+names, "/".join(fields), TYPES[idx], wanted, [d[-1] for d in data], note
+
+
+def frozen(root, fixtures):
+    for names in (0, 1):
+        plans = [target(row, names) for row in fixtures]
+        for exp in (0, 1):
+            arm = f"name{names}-exp{exp}"
+            data = list(records(root, arm+".jsonl"))
+            for case, (plan, titles), *results in zip(fixtures, plans, *data, strict=True):
+                key = case["key"]
+                ids = [it["id"] for it in case["incoming"]]
+                require(all(result["key"] == key and ids == [it["id"] for it in result["applied"]]
+                            for result in results), "ticket order: " + key)
+                for i, (tab, reason) in enumerate(plan):
+                    actual = [res["applied"][i]["tab"] for res in results]
+                    require(all(0 <= n <= len(case["pages"]) for n in actual), key)
+                    # A reflow can still succeed; keep it visible but never score a lack of page as a hit.
+                    yield arm, key, f"{i}:{ids[i]}", str(tab) if tab else "-", list(map(str, actual)), reason+" "+titles
+
+
+def complex_cases(root):
+    for n, batch in enumerate(zip(*records(root, "complex.jsonl"), strict=True)):
+        x = batch[0]
+        require(n+1 == x["caseId"] and all(len(r["actual"]) == r["items"] == x["items"] for r in batch),
+                f"complex:{n}")
+        for i in range(x["items"]):
+            g = i % x["kinds"]
+            expected = 0 if n % 17 == 0 else 1 if g % 5 == 0 else 2 + g % (x["pages"]-1)
+            require(all(r["expected"][i]["Item2"] == expected for r in batch), "changed complex fixture")
+            yield "complex", str(n+1), str(i), str(expected), [str(r["actual"][i]) for r in batch], x["expected"][i]["Item3"]
+
+
+def outputs(root):
+    arms = []
+    for lines in records(root, "output.tsv"):
+        rows = [line.split("\t") for line in lines if line.count("\t") == 12][1:]
+        failures = sum(row[-1] == "False" for row in rows)
+        require(len(rows) == 137 and f"OUTPUT cases=137 failures={failures}" in lines
+                and lines[-1].startswith(f"EMBEDDED_MONO exit={int(failures > 0)} "), "machine host")
+        arms.append(rows)
+    for batch in zip(*arms, strict=True):
+        first = batch[0][:6]
+        require(all(x[:6] == first for x in batch), "changed machine fixture")
+        case, machine, group, names, exp, facility = first
+        # Injection and scope controls remain in the machine contract, not this quality denominator.
+        if case not in {"base", "growth", "no-room", "mixed"}:
+            continue
+        want = [1, 1] if names == "False" else [3, 2] if machine == "auto_butcher" else [2, 2]
+        for i in range(2 if group == "True" else 1):
+            yield "output", "/".join(first), str(i), str(want[i]), [
+                str(1 + int(r[9].split(",")[i])) for r in batch], "active/food/luxury"
+
+
+def balances(row):
+    # For merged units the trace exposes page × ID deltas, not individual identities.
+    stock = int(row[2][5:]) if row[2].startswith("stock") else 0
+    values = Counter()
+    for page, board in enumerate(row[24].split("/"), 1):
+        for cell in filter(None, board.split(";")):
+            kind, count = cell.split("@")[0].split(":")
+            if kind != "stone":
+                require(kind in ("medical", "supply"), cell)
+                values[page, kind] += int(count)
+    if row[3] == "merge":
+        values[2, "medical"] -= 5
+    if row[3] == "corner":
+        values[2, "medical"] -= max(1, stock)
+    require(values.total() == int(row[19]), row[1])
+    # Timing deliberately diverts the first stack; count its verified receipt separately.
+    return values[1,"medical"], values[1,"supply"], values[2,"medical"], values[2,"supply"], int(row[23])
+
+
+def groups(root):
+    native = (root / "group-native.tsv").read_text("utf-8-sig").splitlines()
+    require(native[-1].startswith("EMBEDDED_MONO exit=0"), "native arm")
+    traces = [[s.split("\t") for s in lines if s.startswith("ROW\t")]
+              for lines in [native, *records(root, "groups.txt")]]
+    for vanilla, *batch in zip(*traces, strict=True):
+        require(all(row[1:13] == vanilla[1:13] for row in batch), "group pairing")
+        no, suite, profile, kind, source, n, mixed, key, room, route = vanilla[1:11]
+        if kind == "grid" or route == "0":
+            continue
+        supply = int(n)//2 if mixed == "1" else 0
+        med = int(vanilla[17]) - supply
+        control = source.startswith("slot") or key == "shift" or suite == "timing"
+        if control:
+            expected = balances(vanilla)
+        elif profile == "empty":
+            expected = (med, supply, 0, 0, 0)
+        elif profile == "merge":
+            expected = (0, supply, med, 0, 0)
+        else:
+            require(profile == "corner", profile)
+            # Medical residents on 2; the two-by-two supply cannot fit over the obstacle on 1.
+            expected = (0, 0, med, supply, 0)
+        yield ("native-control" if control else "group"), no, "M1,S1,M2,S2,diverted", str(expected), [
+            str(balances(x)) for x in batch], "/".join(vanilla[2:11])
+
+
+def named(root):
+    # The original named scenarios author their logical page before Drop(). Use the fixture
+    # expectation, never the observed page of the first arm. All arms must supply that same input.
+    for name, marker in (("rank", "NAME_RANK_MATRIX PASS"), ("named", "NAMED_ROUTE PASS")):
+        for output in records(root, name + ".txt"):
+            require(output[-1].startswith("EMBEDDED_MONO exit=0")
+                    and any(line.startswith(marker) for line in output), name + " incomplete")
+    for data in records(root, "rank-captions.jsonl"):
+        for (label, tags), entry in zip(CAPTIONS, data, strict=True):
+            require(entry["caption"] == label and set(tags.split()) == set(entry["Tags"])
+                    and entry["Fallback"] == (label == "Misc7") and not entry["Items"], label)
+    for batch in zip(*records(root, "named-route-results.jsonl"), strict=True):
+        key = batch[0]["id"]
+        for x in batch:
+            require(x["id"] == key and x["expected"] == batch[0]["expected"]
+                    and len(x["actual"]) == len(x["expected"]), key)
+        for i, page in enumerate(batch[0]["expected"]):
+            yield "named", key, str(i), str(page), [str(r["actual"][i]) for r in batch], batch[0]["expectedLayer"]
+    first = {"neutral-default", "neutral-unknown", "category-existing", "compatible-vs-native"}
+    second = {"fallback-existing", "conflicting-existing", "foreign-specific",
+              "specific-over-neutral", "specific-over-compatible"}
+    for batch in zip(*records(root, "rank.jsonl"), strict=True):
+        row = batch[0]
+        fields = ("key", "stockTitle", "blankTitle", "exp", "names", "facility", "id")
+        key = "/".join(str(row[f]) for f in fields)
+        require(all(all(x[f] == row[f] for f in fields) for x in batch) and row["key"] in first | second, key)
+        expected = "2" if row["names"] and row["key"] in second else "1"
+        yield "rank", key, row["id"], expected, [str(x["landed"]) for x in batch], row["tier"]
+
+
+PEERS = {"peer-first": 124, "sia-first": 124, "two-providers": 8, "late": 8}
+
+
+def peer_rows(path, count):
+    lines = path.read_text("utf-8-sig").splitlines()
+    rows = [s.split("\t") for s in lines if s.startswith("ROW\t")]
+    obs = [s.split("\t") for s in lines if s.startswith("OBS\t")]
+    receipts = [s.split("\t") for s in lines if s.startswith("SIA_RECEIPT\t")]
+    require(len(rows) == len(obs) == len(receipts) == count
+            and lines[-1].startswith("EMBEDDED_MONO exit=0"), str(path))
+    for case, observation, receipt in zip(rows, obs, receipts):
+        require(case[1] == receipt[1], "unpaired peer observer")
+        yield observation[2:9], case, int(case[22]) > 0 and sum(map(int, receipt[2:])) > 0
+
+
+def peer_pages(root):
+    for order, count in PEERS.items():
+        for batch in zip(*(peer_rows(root / v / (order+".tsv"), count) for v in coverage.VERSIONS), strict=True):
+            key = batch[0][0]
+            require(all(x[0] == key for x in batch), "peer pairing")
+            size, _, profile, mode, _, route, _ = key
+            if route != "True":
+                continue
+            supply = int(size == "group")
+            if mode in ("null", "late"):
+                want = (0, 0, 0, 0, 0)
+            elif mode == "mixed":
+                want = (0, 1, 0, 0, 0)
+            elif mode == "pass" and profile == "merge":
+                want = (0, supply, 2, 0, 0)
+            else:
+                require(mode in ("pass", "slot"), str(key))
+                want = (2, supply, 0, 0, 0)
+            yield ("peer-pass" if mode == "pass" else "peer-control"), "/".join([order]+key), \
+                "M1,S1,M2,S2,diverted", str(want), [str(balances(r)) for _, r, _ in batch], mode
+
+
+def quality(root, rows, versions):
+    """One vote per drop; merged stacks are compared as page balances, never fake IDs."""
+    summary = []
+    for label in ("all-addressable", "direct-only", "frozen", "frozen-direct", "weapon"):
+        cases = {}
+        for arm, key, _, target_page, *rest in rows:
+            if arm.endswith("-control") or target_page in ("0", "-"):
+                continue
+            if label.startswith("frozen") and arm not in coverage.ON:
+                continue
+            if label == "weapon" and not arm.startswith("weapon-"):
+                continue
+            if "direct" in label and rest[-1].startswith("room-goal "):
+                continue
+            cases.setdefault((arm, key), []).append([x == target_page for x in rest[:-1]])
+        for i, ver in enumerate(versions):
+            totals = [all(slot[i] for slot in batch) for batch in cases.values()]
+            slots = [slot[i] for batch in cases.values() for slot in batch]
+            if not slots:
+                continue
+            summary.append(dict(scope=label, version=ver, dragHit=sum(totals), dragN=len(totals),
+                                dragRate=f"{sum(totals)/len(totals):.5%}", ticketHit=sum(slots),
+                                ticketN=len(slots), ticketRate=f"{sum(slots)/len(slots):.5%}"))
+    if summary:
+        coverage.write(root/"quality.tsv", summary)
+
+
+def compare(root, inputs, expected_sizes):
+    versions = coverage.VERSIONS
+    all_rows, wrong, losses, unlisted = [], [], [], []
+    unresolved = []
+    totals, drags, seen = {}, {}, set()
+    for arm, key, ticket, expected, actual, evidence in inputs:
+        uid = (arm, key, ticket)
+        require(uid not in seen and len(actual) == len(versions), str(uid))
+        seen.add(uid)
+        entry = [*uid, expected, *actual, evidence]
+        all_rows.append(entry)
+        stat = totals.setdefault(arm, Counter())
+        stat["rows"] += 1
+        if evidence.startswith("room-goal "):
+            stat["room"] += 1
+        if expected == "-":
+            stat["noDirect"] += 1
+            # Absence of a feasible target under our packing model is not permission to lose
+            # a delivered item. A receipt is not evidence of its ideal destination, either.
+            if actual[0] != "0" and actual[-1] == "0":
+                unresolved.append(entry)
+            continue
+        for ver, page in zip(versions, actual):
+            k = (arm, key, ver)
+            drags[k] = drags.get(k, True) and page == expected
+            if page == expected:
+                stat[ver] += 1
+            else:
+                wrong.append([ver, *entry])
+                if actual[0] == expected:
+                    reason = APPROVED.get((*uid, expected, page), "")
+                    losses.append([ver, reason or "UNLISTED", *entry])
+                    if not reason and ver == versions[-1]:
+                        unlisted.append(uid)
+    columns = ["arm", "case", "ticket", "expected", *versions, "basis"]
+    for name, header, rows in [
+        ("pages", columns, all_rows), ("wrong", ["version", *columns], wrong),
+        ("losses", ["version", "reason", *columns], losses),
+        ("unresolved-receipts", columns, unresolved)
+    ]:
+        with (root / (name+".tsv")).open("w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.writer(f, delimiter="\t")
+            writer.writerow(header)
+            writer.writerows(rows)
+    summary = []
+    for arm, stat in totals.items():
+        den = stat["rows"] - stat["noDirect"]
+        summary.append(dict(arm=arm, rows=stat["rows"], noTarget=stat["noDirect"], roomGoal=stat["room"], scored=den,
+                            **{"ok"+v: stat[v] for v in versions},
+                            drags=sum(a == arm and v == versions[0] for a, _, v in drags),
+                            **{"all"+v: sum(ok for (a, _, ver), ok in drags.items()
+                                            if a == arm and v == ver) for v in versions}))
+    coverage.write(root/"accuracy.tsv", summary)
+    require({k: t["rows"] for k,t in totals.items()} == expected_sizes, f"fixture sizes: {summary}")
+    quality(root, all_rows, versions)
+    require(not unlisted and not unresolved,
+            f"UNLISTED destination losses: {len(unlisted)}, no-target receipt losses: {len(unresolved)}; "
+            "see losses.tsv and unresolved-receipts.tsv")
+    print(f"SIA_DESTINATION PASS rows={len(all_rows)} newLosses=0; see accuracy.tsv and wrong.tsv")
+
+
+def main(root, path, candidate="86"):
+    require(candidate.isdigit() and int(candidate) >= 86, "candidate suffix")
+    coverage.VERSIONS = ("81", "84", "85", candidate)
+    coverage.check(root)
+    fixtures = read_frozen(path)
+    inputs = itertools.chain(weapons(root), outputs(root), complex_cases(root), groups(root),
+                             named(root), peer_pages(root), frozen(root, fixtures))
+    compare(root, inputs, {
+        "weapon-name0": WEAPON_TICKETS // 2, "weapon-name1": WEAPON_TICKETS // 2,
+        "output": 146, "complex": 1942,
+        "named": 324, "rank": 72, "peer-pass": 40, "peer-control": 112,
+        "group": 440, "native-control": 708, **dict.fromkeys(coverage.ON, 3681)
+    })
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]), *sys.argv[3:])
