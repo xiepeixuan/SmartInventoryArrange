@@ -23,8 +23,19 @@ def check(base):
             units = (3 if group else 2) if mode in ("slot", "pass") else int(mode == "mixed")
             assert int(row[13]) == units and int(case[22]) == units, (key, case[22], row[13])
             if group:
-                assert all(case[i] == "0" for i in (13, 14, 15, 16)), (key, case[13:17])
-                assert row[11] == "0", key
+                routed, room, hidden = row[7] == "True", row[6] == "True", row[8] == "True"
+                skipped = mode in ("null", "slot", "mixed")
+                # Registration is not evidence. A real skip retires this group before
+                # submission. Late prediction has its own safety path, never a second drop.
+                held = 2 if routed and not skipped else 0
+                expected = [2 if routed else 0, 2 if room and not routed else 0,
+                            held, int(held > 0 and not hidden)]
+                assert list(map(int, case[13:17])) == expected and int(row[11]) == held, (key, case[13:17])
+                assert int(row[12]) == {"mixed": 1, "slot": 2, "null": 0, "pass": 2, "late": 0}[mode], key
+                if skipped:
+                    assert "medical=" in row[17] and (not (room or routed) or row[14] == "0"), (key, row[17])
+                if mode == "late":
+                    assert "later:medical=null" in row[17] and "请核对放入结果" in row[16], key
             elif mode in ("null", "slot"):
                 assert row[11] == "0" and case[16] == "0", key
             assert "放不下" not in row[16], key

@@ -169,7 +169,10 @@ public static partial class GroupMatrix
                 g.selectedItems.AddRange(new[]{x,y});g.StartGroupDrag();
                 g.NativeDropAction=()=>{foreach(var item in new[]{x,y})GraphUtils.TryAcceptAll(owner,item,-1);};
                 g.EndGroupDrag();ItemMultiSelectHandler.current=null;
-                Confirm(SmartInsertController.PendingCount==0&&GroupPlacementGuard.Lines().Any(),"group pass-through");
+                Confirm(SmartInsertController.PendingCount==1&&!GroupPlacementGuard.Lines().Any(),"allowing peer retains group routing");
+                Drain();
+                Confirm(x.parentInventory==pages[1]&&pages.Contains(y.parentInventory)&&
+                    !GroupPlacementGuard.Lines().Any(),"allowing peer preserves same-item destination and no handoff");
             }
             else
             {
