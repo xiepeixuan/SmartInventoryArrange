@@ -43,7 +43,7 @@ internal sealed class AltCrossTransfer
         foreach(var i in changed)
         {
             var dest=after[i];
-            if(NativeRules.IsAnchored(i)||!i.MayRemove()||i.MaxNumRemove()<i.unitCount||
+            if(RepackProtection.Holds(i)||NativeRules.IsAnchored(i)||!i.MayRemove()||i.MaxNumRemove()<i.unitCount||
                !GeneralHelper.MayPlayerInsertInto(dest.Grid)||!dest.Grid.MayHaveValidInventorySlot(i)||
                !dest.Grid.CheckShapePlacement(i,dest.Shape,changed))
                 throw new InvalidOperationException("Native exact placement precheck rejected.");

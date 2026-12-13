@@ -155,10 +155,11 @@ internal static class OpenInventoryBatch
         _preserve=SettingsRuntime.ShortcutPreserve;
         _underMouse=SettingsRuntime.ShortcutScope==ArrangeShortcutScope.UnderMouse;
         IReadOnlyList<OpenInventories.Target> targets;
+        bool stash=false;
         if(_underMouse)
         {
             OpenInventories.Target? hovered;
-            try{hovered=HoveredInventory.Capture();}
+            try{hovered=HoveredInventory.Capture(out stash);}
             catch(Exception ex){SortErrorRecord.External("mouse-target-selection",ex,true);hovered=null;}
             targets=hovered==null?Array.Empty<OpenInventories.Target>():new[]{hovered};
         }
@@ -168,7 +169,15 @@ internal static class OpenInventoryBatch
         _generation++;_index=0;_total=targets.Count;
         string cn=targets.Count==0?(_underMouse?"鼠标下没有可整理的容器，本次未执行。":"当前没有打开且可整理的网格容器。"):$"已加入 {targets.Count} 个容器，依次整理。";
         string en=targets.Count==0?(_underMouse?"No sortable container under the mouse; nothing arranged.":"No open sortable grid inventories."):$"Queued {targets.Count} containers.";
-        ArrangeFeedback.Notice(cn,en);SettingsRuntime.Status(GameLanguage.Text(cn,en));
+        if(!_underMouse&&targets.Count==0&&EmporiumEntry.Instance?.afterhourInventory is GameGridInventory ground&&
+            OpenInventories.Contains(ground,requireSortable:false))stash=GroundNotice.Blocked(ground);
+        if(stash)
+        {
+            string message=GroundNotice.Message;
+            ArrangeFeedback.NoticeRestricted(message,message,message,0);
+            SettingsRuntime.Status(message);
+        }
+        else {ArrangeFeedback.Notice(cn,en);SettingsRuntime.Status(GameLanguage.Text(cn,en));}
         MonoLog.Msg($"Open-container batch: queued={targets.Count}, scope={(_underMouse?"under-mouse":"all-open")}, mode={(_preserve?"preserve":"smart")}, includesEmpty=True, skipsShowcase={!_underMouse}, skipsMachineModules={!_underMouse}, noHiddenTraversal=True.");
     }
     internal static void Tick()

@@ -206,7 +206,7 @@ internal sealed partial class InventoryTransaction
             if(!host)
             {
                 anchors++;
-                if(!NativeRules.IsAnchored(item))
+                if(!NativeRules.IsAnchored(item)&&!RepackProtection.Holds(item))
                 {
                     removables++;
                     movable=item.MayRemove();

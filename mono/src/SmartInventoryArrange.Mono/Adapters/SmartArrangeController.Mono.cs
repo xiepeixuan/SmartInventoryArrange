@@ -112,6 +112,12 @@ internal static class SmartArrangeMod
                         failure.Message.StartsWith("Game reports this inventory cannot be sorted.",StringComparison.Ordinal)?ArrangeOutcome.NotSortable:
                         failure is InvalidOperationException&&failure.Message.StartsWith("Snapshot guard",StringComparison.Ordinal)?ArrangeOutcome.InventoryChanged:ArrangeOutcome.Failed;
                     ArrangeFeedback.Finish(notice,outcome);
+                    if(outcome==ArrangeOutcome.NotSortable&&automatic==null&&GroundNotice.Blocked(inventory))
+                    {
+                        string message=GroundNotice.Message;
+                        ArrangeFeedback.NoticeRestricted(message,message,message,0);
+                        SettingsRuntime.Status(message);
+                    }
                     if(outcome==ArrangeOutcome.Failed||outcome==ArrangeOutcome.InventoryChanged)error.Write(failure,tx,null,outcome==ArrangeOutcome.InventoryChanged,outcome==ArrangeOutcome.InventoryChanged?"guard-rejection":"failure");
                     else MonoLog.Warning("Smart arrange capture stopped: "+failure.Message);
                     yield break;

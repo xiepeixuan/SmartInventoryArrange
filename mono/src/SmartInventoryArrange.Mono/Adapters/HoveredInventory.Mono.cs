@@ -8,8 +8,10 @@ internal static class HoveredInventory
 {
     // Trigger-time only. The FIRST sorted UI hit is authoritative: do not scan
     // lower hits for an inventory behind a modal, window header or unrelated UI.
-    internal static OpenInventories.Target? Capture()
+    internal static OpenInventories.Target? Capture()=>Capture(out _);
+    internal static OpenInventories.Target? Capture(out bool stash)
     {
+        stash=false;
         NativeIdentity.AssertMainThread();
         if(EventSystem.current==null||(ItemMouseDragHandler.current?.IsDraggingItem??false))return null;
         var hits=new List<RaycastResult>();
@@ -32,6 +34,10 @@ internal static class HoveredInventory
         }
         if(window==null||inventory==null)return null;
         // Prove membership in this exact visible window, not just in any window.
-        return OpenInventories.Snapshot(window).FirstOrDefault(t=>ReferenceEquals(t.Inventory,inventory));
+        var target=OpenInventories.Snapshot(window).FirstOrDefault(t=>ReferenceEquals(t.Inventory,inventory));
+        if(target==null&&ReferenceEquals(inventory,EmporiumEntry.Instance?.afterhourInventory)&&
+            OpenInventories.Snapshot(window,requireSortable:false).Any(t=>ReferenceEquals(t.Inventory,inventory)))
+            stash=GroundNotice.Blocked(inventory);
+        return target;
     }
 }

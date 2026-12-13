@@ -87,7 +87,7 @@ internal static class InsertFailureMemo
         {
             var content=new InsertFailureFingerprint();
             content.Add(NativeIdentity.Of(item).ToInt64());content.Add(item.identifier);content.Add(item.uniqueId);
-            content.Add(item.unitCount);content.Add(NativeRules.IsAnchored(item));
+            content.Add(item.unitCount);content.Add(NativeRules.IsAnchored(item));content.Add(RepackProtection.Holds(item));
             content.AddStrings(InstanceOrderNative.ReadTypeArray(item).OrderBy(x=>x,StringComparer.Ordinal));
             content.Add(UndoInventory.Geometry(item.modifiedShape));
             content.Add(InstanceOrderNative.CaptureRaw(item).Snapshot.Fingerprint);

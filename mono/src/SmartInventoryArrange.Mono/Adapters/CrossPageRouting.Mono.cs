@@ -147,7 +147,7 @@ internal sealed partial class ClosedInsertOperation
                     var tags=InstanceOrderNative.ReadTypeArray(item);
                     if(caption is {Fallback:false}&&caption.Match(item.identifier,tags)>0)matching++;
                     bool locked=item.contentWindow!=null||item.examineWindow!=null||NativeRules.IsAnchored(item)||
-                        FixedRules.PreserveGeometry(item)||!admission.AllowsItemMove(item,g,g,()=>board.Charge(12_000));
+                        RepackProtection.Holds(item)||FixedRules.PreserveGeometry(item)||!admission.AllowsItemMove(item,g,g,()=>board.Charge(12_000));
                     if(!ids.TryAdd(item,actors.Count)||!board.AddItem(actors.Count,p,item.unitCount,mask,x,y))yield break;
                     actors.Add(new(item,tags,Primary(tags),p,x,y,new[]{new Orientation(pose.orientation,mask,false)},
                         item.unitCount,locked,tags.Contains("FIREARM")?3:1));

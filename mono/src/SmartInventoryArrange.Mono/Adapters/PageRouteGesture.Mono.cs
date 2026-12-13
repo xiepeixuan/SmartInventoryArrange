@@ -106,6 +106,7 @@ internal sealed partial class PageRouteGesture
             }
             return null;
         }
+        if(group&&GroupPlacementGuard.Defer(owner,request.Items.Select(x=>x.Item).ToArray()))return null;
         var gesture=new PageRouteGesture(SmartInsertController.PrepareContent(request),timingStart,group);
         gesture._preview=FacilityDropPreview.Take(incoming[0].Item,owner);
         Active=gesture;
@@ -117,6 +118,12 @@ internal sealed partial class PageRouteGesture
         gesture._ended=true;
         bool owned=ReferenceEquals(gesture,Active);
         if(owned)Active=null;
+        if(gesture._group&&GroupPlacementGuard.GroupHandedOff)
+        {
+            if(gesture.Intercepted.Count!=0&&owned&&originalSucceeded)
+                SmartInsertController.AbortRoute(gesture.Request,"external-group");
+            return;
+        }
         if(GroupPlacementGuard.Intervened&&gesture.Intercepted.Count==0)return;
         if(gesture.Intercepted.Count==0)
         {
@@ -201,7 +208,7 @@ internal static class PageRouteGroupDrop
             var owner=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
             if(owner==null)return;
             var items=((IEnumerable)Selected.GetValue(__instance)!).Cast<GameItem>().ToArray();
-            if(items.Contains(owner)||GroupPlacementGuard.Unsupported(items)||GroupPlacementGuard.Defer(owner,items))return;
+            if(items.Contains(owner)||GroupPlacementGuard.Unsupported(items))return;
             __state=PageRouteGesture.Begin(owner,items.Select(i=>(i,i.unitCount)).ToArray(),group:true);
         }
         catch(Exception ex){InputRecovery.PatchFault("storage-routing-group",ex);}
@@ -210,6 +217,7 @@ internal static class PageRouteGroupDrop
     {
         try{PageRouteGesture.End(__state,__runOriginal&&__exception==null);}
         catch(Exception ex){InputRecovery.PatchFault("storage-routing-finish",ex);}
+        finally{GroupPlacementGuard.ResetDrop();}
         return __exception;
     }
 }
@@ -224,11 +232,11 @@ internal static class PageRouteNativeSlot
         =>StartupCompatibility.Cleanup(CompatFeature.ContentRouting,__exception,__originalMethod);
 
     [HarmonyPrefix, HarmonyPriority(Priority.First+1)]
-    private static void EnterLookup()=>GroupPlacementGuard.Enter();
+    private static void EnterLookup()=>GroupPlacementGuard.BeginLookup();
     [HarmonyPrefix, HarmonyPriority(Priority.Last)]
     private static void ObserveSkip(System.Reflection.MethodBase __originalMethod,bool __runOriginal,bool __state)
     {
-        if(!GroupPlacementGuard.InGroup&&!__runOriginal&&!__state)RuntimeConflictEvidence.Skipped(__originalMethod,typeof(PageRouteNativeSlot));
+        if(!GroupPlacementGuard.InGroup&&!GroupPlacementGuard.Nested&&!__runOriginal&&!__state)RuntimeConflictEvidence.Skipped(__originalMethod,typeof(PageRouteNativeSlot));
     }
     [HarmonyFinalizer]
     private static Exception? ObserveResult(GameItem __instance,GameItem __0,bool __runOriginal,bool __state,SlotMarker? __result,Exception? __exception)
@@ -245,14 +253,35 @@ internal static class PageRouteNativeSlot
     private static bool Prefix(GameItem __instance,GameItem __0,ref SlotMarker? __result,out bool __state)
     {
         __state=false;
+        if(GroupPlacementGuard.Nested)return true;
+        GroupPlacementGuard.ReachedClaim=true;
+        // A later bool prefix must get its actual turn; an installed prefix
+        // alone is never evidence. Hold its result only if the game ran.
+        if(GroupPlacementGuard.WatchLate)return true;
+        return !Hold(__instance,__0,ref __result,out __state);
+    }
+    [HarmonyPostfix,HarmonyPriority(Priority.Last)]
+    private static void AfterLookup(GameItem __instance,GameItem __0,bool __runOriginal,ref SlotMarker? __result)
+    {
+        if(__runOriginal&&GroupPlacementGuard.WatchLate)
+            Hold(__instance,__0,ref __result,out _);
+    }
+    private static bool Hold(GameItem __instance,GameItem __0,ref SlotMarker? __result,out bool __state)
+    {
+        __state=false;
         try
         {
             if(GroupPlacementGuard.Nested||GroupPlacementGuard.Intervened||!GameWork.AutomaticAllowed||PageRouteGesture.Active is not {} g||g.Frame!=Time.frameCount||!Application.isFocused||
                 !SmartArrangeMod.Lifecycle.IsCurrent(g.Request.Lifecycle)||!SmartInsertController.RequestCurrent(g.Request.Epoch)||
                 !SettingsRuntime.RouteByContents||!SmartInsertController.CanQueueRoute||
-                !ReferenceEquals(__instance,g.Request.ClosedScope?.Owner)||!g.Request.Items.Any(i=>ReferenceEquals(i.Item,__0)))return true;
-            __state=true;g.Intercepted.Add(__0);__result=null;return false;
+                !ReferenceEquals(__instance,g.Request.ClosedScope?.Owner)||!g.Request.Items.Any(i=>ReferenceEquals(i.Item,__0)))return false;
+            if(GroupPlacementGuard.WatchLate)
+            {
+                var i=g.Request.Items.First(x=>ReferenceEquals(x.Item,__0));
+                if(!g.Untouched(i))return false;
+            }
+            g.Intercepted.Add(__0);__state=true;__result=null;return true;
         }
-        catch(Exception ex){InputRecovery.PatchFault("storage-routing-native-slot",ex);return true;}
+        catch(Exception ex){InputRecovery.PatchFault("storage-routing-native-slot",ex);return false;}
     }
 }

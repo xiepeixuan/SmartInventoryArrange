@@ -411,7 +411,7 @@ internal sealed partial class ClosedInsertOperation
                 foreach(var receiver in page.ByType.GetValueOrDefault(item.Item.Item.identifier)??Array.Empty<GameItem>())
                 {
                     if(!charge.Try(InsertWork.Stage.LandingProbe))yield break;
-                    if(receiver.MayStack(item.Item.Item)&&receiver.GetStackSlot(item.Item.Item) is {} slot&&
+                    if(!RepackProtection.Holds(receiver)&&receiver.MayStack(item.Item.Item)&&receiver.GetStackSlot(item.Item.Item) is {} slot&&
                         ReferenceEquals(slot.targetItem,receiver)&&slot.numTransfer-(priorStackReservations?.GetValueOrDefault(receiver)??0)-stackReservations.GetValueOrDefault(receiver)>=item.Units)
                     {
                         stackReservations[receiver]=stackReservations.GetValueOrDefault(receiver)+item.Units;

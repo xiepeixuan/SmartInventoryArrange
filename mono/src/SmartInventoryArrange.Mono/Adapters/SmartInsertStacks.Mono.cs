@@ -41,7 +41,7 @@ internal static class SmartInsertStacks
                 foreach(var receiver in request.Target.Inventory.childItems.ToArray())
                 {
                     if(remaining<=0||i.Item.unitCount<=0)break;
-                    if(receiver.identifier!=i.Item.identifier||!receiver.MayStack(i.Item))continue;
+                    if(receiver.identifier!=i.Item.identifier||RepackProtection.Holds(i.Item)||RepackProtection.Holds(receiver)||!receiver.MayStack(i.Item))continue;
                     var slot=receiver.GetStackSlot(i.Item);
                     if(slot==null||!ReferenceEquals(slot.targetItem,receiver)||slot.numTransfer<1)continue;
                     if(!eligible())throw new OperationCanceledException("Stacking request expired.");

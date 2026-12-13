@@ -116,7 +116,7 @@ internal sealed partial class ClosedInsertOperation
                             if(placed.Landing.Page!=page||placed.Landing.Pose==null)continue;
                             var receiver=placed.Landing.Incoming.Item.Item;
                             if(!charge.Try(InsertWork.Stage.LandingProbe))yield break;
-                            if(receiver.identifier!=item.identifier||!receiver.MayStack(item))continue;
+                            if(receiver.identifier!=item.identifier||RepackProtection.Holds(receiver)||!receiver.MayStack(item))continue;
                             var slot=receiver.GetStackSlot(item);
                             if(slot==null||!ReferenceEquals(slot.targetItem,receiver)||slot.numTransfer-stacks.GetValueOrDefault(receiver)<source.Amount)continue;
                             stacks[receiver]=stacks.GetValueOrDefault(receiver)+source.Amount;
@@ -127,7 +127,7 @@ internal sealed partial class ClosedInsertOperation
                             foreach(var stock in page.ByType.GetValueOrDefault(item.identifier)??Array.Empty<GameItem>())
                             {
                                 if(!charge.Try(InsertWork.Stage.LandingProbe))yield break;
-                                if(!stock.MayStack(item)||stock.GetStackSlot(item) is not {} stack||
+                                if(RepackProtection.Holds(stock)||!stock.MayStack(item)||stock.GetStackSlot(item) is not {} stack||
                                     !ReferenceEquals(stack.targetItem,stock)||stack.numTransfer-stacks.GetValueOrDefault(stock)<source.Amount)continue;
                                 stacks[stock]=stacks.GetValueOrDefault(stock)+source.Amount;
                                 chosen=new(page,incoming,source.Amount,null,stock);break;

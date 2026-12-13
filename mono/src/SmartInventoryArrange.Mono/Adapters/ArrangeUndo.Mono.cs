@@ -100,7 +100,7 @@ internal sealed class UndoInventory
         var ignored=moving.Select(x=>x.Item).ToList();
         foreach(var e in moving)
         {
-            if(ExpandedStorageHost.Is(e.Item)||NativeRules.IsAnchored(e.Item)||!e.Item.MayRemove()||e.Item.MaxNumRemove()<e.Item.unitCount||
+            if(RepackProtection.Holds(e.Item)||ExpandedStorageHost.Is(e.Item)||NativeRules.IsAnchored(e.Item)||!e.Item.MayRemove()||e.Item.MaxNumRemove()<e.Item.unitCount||
                 !Inventory.CheckShapePlacement(e.Item,e.Shape,ignored))
                 throw new InvalidOperationException("Undo rejected by native target/movement validation: "+e.Identifier);
             yield return 0;

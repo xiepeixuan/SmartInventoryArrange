@@ -81,8 +81,9 @@ internal sealed partial class InventoryTransaction
 
     // Synchronous adapter retained for callers/tests; the game uses the same steps
     // through the frame scheduler. No worker may enumerate these native reads.
-    // Exact native category, not display name, charge state or generic energy-source tags.
-    // Shared by initial capture and every fresh membership/movement validation.
+    // Keep the pre-move set for final validation: a new neighbour created by
+    // this layout is protected on the next operation, not retroactively.
+    private HashSet<GameItem>? _repack;
     private static bool PreserveItem(GameItem item,bool hasContentWindow)
         =>FixedRules.Preserve(item,hasContentWindow);
 
@@ -111,6 +112,7 @@ internal sealed partial class InventoryTransaction
         int count=children.Length;
         var windowPresence=new Dictionary<IntPtr,bool>(keepContainers&&altPressed==null?count:0);
         int preservedContainerCount=0;
+        HashSet<GameItem>? repack=null;
         var capturedModels=new List<(LayoutItem Model,bool Movable,GameItem Item)>(count);
         var observedItems=new List<SnapshotItem>(count);
         var states=new Dictionary<IntPtr,CapturedNativeState>(count);var inputs=new Dictionary<IntPtr,CapturedInputContext>(count);
@@ -143,6 +145,7 @@ internal sealed partial class InventoryTransaction
                     (!keepContainers||altPressed.Contains(item)||!FixedPlacementController.ProtectedResident(item));
                 bool host=ExpandedStorageHost.Is(item);
                 if(host)canMove=false;
+                if(RepackProtection.Holds(item)){(repack??=new()).Add(item);canMove=false;}
                 var state=InstanceOrderNative.CaptureRaw(item,forCapture:true);states.Add(NativeIdentity.Of(item),state);
                 if(canMove&&cats.Contains("MODULE"))
                 {
@@ -212,7 +215,7 @@ internal sealed partial class InventoryTransaction
         NativeIdentity.AssertMainThread();
         if(defaultOrientation!=SettingsRuntime.DefaultOrientation)
             throw new OperationCanceledException("Orientation setting changed during capture.");
-        var transaction=new InventoryTransaction(inventory, movable, allOriginal, problem, originals, originX, originY, capturedModels,observation,keepContainers,windowPresence,preservedContainerCount,states,inputs,orderValues.ToArray(),moduleSeries,export){_altPressed=altPressed};
+        var transaction=new InventoryTransaction(inventory, movable, allOriginal, problem, originals, originX, originY, capturedModels,observation,keepContainers,windowPresence,preservedContainerCount,states,inputs,orderValues.ToArray(),moduleSeries,export){_altPressed=altPressed,_repack=repack};
         using(captureValues.Enter())transaction.AssertSnapshotCurrent("capture-complete");
         complete(transaction);
     }
@@ -444,7 +447,7 @@ internal sealed partial class InventoryTransaction
         var orientations=BuildOrientations(shapeOverride??item.modifiedShape,forCapture).Select(o=>(o.GameOrientation,o.Mask.Signature));
         return new(categories,mayRemove,orientations);
     }
-    private (InventoryObservation Observation,Dictionary<IntPtr,CapturedNativeState> States) ReadCurrent(string stage,FixedPlacementTarget? exact=null)
+    private (InventoryObservation Observation,Dictionary<IntPtr,CapturedNativeState> States) ReadCurrent(string stage,FixedPlacementTarget? exact=null,bool moved=false)
     {
         if(_altPressed==null&&(!InventorySortHelper.MaySort(_inventory)||!InventorySortHelper.CanSort(_inventory)))
             throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; inventory sorting eligibility changed.");
@@ -472,7 +475,10 @@ internal sealed partial class InventoryTransaction
             bool movable=!NativeRules.IsAnchored(item)&&item.MayRemove()&&SnapshotConsistency.SameNativeObject(NativeIdentity.Of(parent),NativeIdentity.Of(_inventory))&&!(_altPressed==null&&_keepContainers&&PreserveItem(item,hasWindow));
             if(_altPressed!=null)movable=movable&&FixedPlacementController.EligibleItem(item)&&
                 (!_keepContainers||_altPressed.Contains(item)||!FixedPlacementController.ProtectedResident(item));
-            if(ExpandedStorageHost.Is(item))movable=false;
+            bool held=_repack?.Contains(item)==true;
+            if(!moved&&held!=RepackProtection.Holds(item))
+                throw new OperationCanceledException("Repackager protection changed.");
+            if(held||ExpandedStorageHost.Is(item))movable=false;
             var state=_stateReuse.Reuse(NativeIdentity.Of(item),InstanceOrderNative.CaptureRaw(item));
             if(!states.TryAdd(NativeIdentity.Of(item),state))throw new InvalidOperationException($"Snapshot guard rejected stage={stage}; duplicate native member {NativeIdentity.Of(item)}.");
             items.Add(Observe(item,old?.StableId??item.identifier,movable,state));
@@ -532,7 +538,7 @@ internal sealed partial class InventoryTransaction
     }
     private void AssertStrictCurrent(string stage,bool allowMovedPoses=false,FixedPlacementTarget? exact=null)
     {
-        var actual=ReadCurrent(stage,exact);
+        var actual=ReadCurrent(stage,exact,allowMovedPoses);
         LogStateDifferences(actual.States,stage,"reject-during-commit");
         var observed=actual.Observation;
         if(exact!=null)

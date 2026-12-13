@@ -13,9 +13,27 @@ internal static class GroupPlacementGuard
     private static int _count;
     private static bool? _defer;
     [ThreadStatic] private static int _depth;
-    internal static bool InGroup=>_defer==true;
+    private static GameItem? _groupOwner;
+    private static GameItem[]? _members;
+    private static int _midDrop,_anonymous;
+    private static string? _lastReturn;
+    internal static void PartialReturn(int sent,int left,int unknown)
+    {
+        _lastReturn=new CompatText($"停止选页，已交还 {sent} 件，{left} 件仍在来源，{unknown} 件未核实。",
+            $"Routing stopped: {sent} returned to the game, {left} still at source, {unknown} unconfirmed.",
+            $"Выбор вкладки остановлен: передано игре — {sent}, осталось в источнике — {left}, не подтверждено — {unknown}.").Current;
+        Revision++;
+    }
+    private static readonly Dictionary<(bool Facility,string Target,string Item),Dictionary<string,string>> Seen=new();
+    internal static bool GroupHandedOff=>_defer==true;
+    internal static bool InGroup=>_members!=null;
+    internal static bool WatchLate {get;private set;}
+    [ThreadStatic] internal static bool ReachedClaim;
+    internal static void BeginLookup()
+    {
+        if(++_depth==1)ReachedClaim=false;
+    }
     internal static bool Nested=>_depth>1;
-    internal static void Enter()=>_depth++;
     internal static void Leave(){if(_depth>0)_depth--;}
     internal static bool Unsupported(GameItem[] items)=>items.Length is 0 or >256||
         items.Any(i=>i.parentInventory is not GameGridInventory source||BatchInventoryPolicy.IsOutputArea(source)||
@@ -72,11 +90,21 @@ internal static class GroupPlacementGuard
         Evidence[key]=state;
         Revision++;
     }
+    internal static void NativeAttempt(GameItem? item)
+    {
+        // A replacement slot or side effect can cause an acceptance even
+        // after our prefix withheld the lookup. Never replay that request.
+        if(item!=null&&InGroup&&PageRouteGesture.Active is {} g&&g.Intercepted.Remove(item))
+        {
+            _defer=true;
+            PostInsertArrange.RoomMakingClaimed();
+        }
+    }
     internal static void Receipt(SlotMarker slot,int units)
     {
         if(_probe==null&&Intervened&&ReferenceEquals(slot.item,_item)&&units>0)_accepted+=units;
     }
-    internal static bool Intervened=>_actor!=null||_error;
+    internal static bool Intervened=>GroupHandedOff||_actor!=null||_error;
     internal static CompatText Copy(string key)=>key switch
     {
         "EXT-OK"=>new("本次放入由「{mod}」接管了找位，智能排列未参与。如该模组提供相关开关，可关闭后再由智能排列处理。","This placement was handled by \"{mod}\", which took over slot finding. Smart Arrange did not take part. If that mod has a setting for this, turn it off to let Smart Arrange handle placement.","Размещение выполнил мод «{mod}», он взял на себя поиск места. Умная сортировка не участвовала. Если в моде есть такая настройка, отключите её, чтобы размещением занималась умная сортировка."),
@@ -85,35 +113,73 @@ internal static class GroupPlacementGuard
         "EXT-UNKNOWN"=>new("本次放入由其他模组接管了找位，智能排列未参与。","Another mod handled slot finding for this placement. Smart Arrange did not take part.","Поиск места взял на себя другой мод. Умная сортировка не участвовала."),
         "RECEIPT"=>new("请核对放入结果：来源和目标的物品变化未能确认。","Please check the placement. Changes in the source and destination could not be confirmed.","Проверьте размещение: не удалось подтвердить изменения в исходном и целевом контейнерах."),
         "UNVERIFIED"=>new("未能确认物品已恢复，请核对来源和目标，先不要重复放入。","Restoration could not be verified. Check both inventories before trying again.","Не удалось подтвердить восстановление. Проверьте оба инвентаря, прежде чем повторять перенос."),
-        "F6"=>new("检测到其他模组也修改了游戏找位（{mods}）。为避免同一组物品被两个模组分开处理，整组拖放暂时交给游戏。单件拖放不受影响。","Other mods also modify how the game finds space ({mods}). To keep two mods from splitting a group between them, the game handles group drops for now. Single items are unaffected.","Поиск места в игре также изменяют другие моды ({mods}). Чтобы два мода не обрабатывали одну группу по частям, перетаскиванием группы пока занимается игра. Перенос отдельных предметов не меняется."),
+        "F6"=>new("本次启动中，观察到「{mods}」曾接手找位。为避免分开处理，相关的整组拖放交给游戏。单件拖放不受影响。已交给游戏：{n} 次。","During this session, {mods} took over slot finding. The game handles related group drops to keep each group together. Single-item drops are unaffected. Group drops handed over: {n}.","В этом сеансе поиск места брал на себя мод: {mods}. Чтобы не разделять группу, такие переносы обрабатывает игра. Перенос отдельных предметов не меняется. Групп передано игре: {n}."),
+        "F6-UNKNOWN"=>new("本次整组拖放由游戏处理，未能确定由哪个模组接手找位。","The game handled this group drop. The mod that took over slot finding could not be identified.","Группу обработала игра. Не удалось определить, какой мод взял на себя поиск места."),
         _=>throw new ArgumentOutOfRangeException(nameof(key))
     };
     internal static string Detail=>string.Join(Environment.NewLine,Evidence.Select(e=>"GameItem.TryFindOneValidInventorySlot · "+e.Key+" · "+e.Value));
     internal static IEnumerable<string> Lines()
     {
-        if(_count>0)yield return Copy("F6").Current.Replace("{mods}",string.Join(", ",Participants))+
-            new CompatText($" 本次启动：{_count} 次。",$" This session: {_count}.",$" За сеанс: {_count}.").Current;
+        if(Participants.Count>0)yield return Copy("F6").Current.Replace("{n}",(_count-_anonymous).ToString()).Replace("{mods}",string.Join(", ",Participants));
+        if(_anonymous>0)yield return Copy("F6-UNKNOWN").Current+" × "+_anonymous;
+        if(_count>0)yield return new CompatText($"共 {_count} 组：中途 {_midDrop}，提前 {_count-_midDrop}。",
+            $"Groups: {_count} (during drop: {_midDrop}, before drop: {_count-_midDrop}).",
+            $"Групп: {_count} (в процессе: {_midDrop}, заранее: {_count-_midDrop}).").Current;
+        if(_lastReturn!=null)yield return _lastReturn;
         if(_uncertain)yield return Copy("RECEIPT").Current;
     }
     internal static void ResetDrop()
     {
+        _members=null;_groupOwner=null;WatchLate=false;
         _defer=null;_owner=null;_item=null;_origin=null;_actor=null;_error=false;_validSlot=false;_accepted=0;
     }
-    // EndGroupDrag has two observers. Count a veto once, not once per
-    // observer or per lookup. Merely observing a call is not a veto.
+    // No game object survives the gesture. A provider must still be installed
+    // on the exact overload before a previous observation can apply.
+    private static (bool,string,string) Scope(GameItem owner,GameItem item)
+        =>(ClosedInsertScope.IsFacilityCandidate(owner),owner.identifier,item.identifier);
+    private static void Learn(GameItem owner,GameItem item,(string Key,string Name) peer)
+    {
+        if(string.IsNullOrEmpty(owner.identifier)||string.IsNullOrEmpty(item.identifier))return;
+        var key=Scope(owner,item);
+        if(!Seen.TryGetValue(key,out var peers))Seen[key]=peers=new(StringComparer.Ordinal);
+        peers[peer.Key]=peer.Name;
+    }
     internal static bool Defer(GameItem? owner,GameItem[] items)
     {
         if(owner==null)return false;
         if(_defer.HasValue)return _defer.Value;
-        if(items.Any(i=>i.parentInventory is not GameGridInventory)){_defer=true;return true;}
-        var peers=RuntimeConflictEvidence.Writers(Lookup,false);
-        _defer=peers.Length!=0;
-        if(_defer.Value)
+        _members=items;_groupOwner=owner;
+        var peers=RuntimeConflictEvidence.Writers(Lookup,true);
+        WatchLate=peers.Length!=0;
+        _defer=false;
+        foreach(var item in items)
         {
-            foreach(var peer in peers)Participants.Add(peer.Name);
-            _count++;Revision++;
+            if(!Seen.TryGetValue(Scope(owner,item),out var prior))continue;
+            foreach(var peer in peers)
+                if(prior.ContainsKey(peer.Key)){_defer=true;Participants.Add(peer.Name);}
         }
-        return _defer.Value;
+        if(_defer==true){_count++;Revision++;}
+        return GroupHandedOff;
+    }
+    private static void ObserveGroup(GameItem owner,GameItem item,Exception? ex)
+    {
+        if(!ReferenceEquals(owner,_groupOwner)||!_members!.Contains(item)||GroupHandedOff)return;
+        _defer=true;
+        PostInsertArrange.RoomMakingClaimed();
+        if(ex!=null)
+        {
+            RuntimeConflictEvidence.ScanError("group-slot-search",ex,null,null);
+            _uncertain=true;Revision++;
+            return;
+        }
+        _count++;_midDrop++;Revision++;
+        if(RuntimeConflictEvidence.SingleSkipper(Lookup,ReachedClaim) is {} peer)
+        {
+            Learn(owner,item,peer);
+            Participants.Add(peer.Name);
+            Remember(peer.Key,"group · skipped · "+peer.Name);
+        }
+        else _anonymous++;
     }
     internal static void Watch(GameItem owner,GameItem item,int amount)
     {
@@ -130,6 +196,7 @@ internal static class GroupPlacementGuard
             if(ex!=null)RuntimeConflictEvidence.ScanError("slot-search",ex,null,null);
             return;
         }
+        if(InGroup){ObserveGroup(owner,item,ex);return;}
         if(!ReferenceEquals(owner,_owner)||!ReferenceEquals(item,_item))return;
         _validSlot|=slot?.numTransfer>0;
         if(ex!=null)
@@ -142,7 +209,9 @@ internal static class GroupPlacementGuard
         else
         {
             var peers=RuntimeConflictEvidence.Writers(Lookup,true);
-            _actor=peers.Length==1?peers[0]:("unknown:"+string.Join("|",peers.Select(x=>x.Key).OrderBy(x=>x,StringComparer.Ordinal)),"");
+            var known=RuntimeConflictEvidence.SingleSkipper(Lookup,ReachedClaim);
+            if(known is {} hit)Learn(owner,item,hit);
+            _actor=known??("unknown:"+string.Join("|",peers.Select(x=>x.Key).OrderBy(x=>x,StringComparer.Ordinal)),"");
             RuntimeConflictEvidence.Skipped(Lookup,typeof(PageRouteNativeSlot));
         }
         PostInsertArrange.RoomMakingClaimed();
@@ -192,6 +261,40 @@ internal static partial class RuntimeConflictEvidence
             }
         return null;
     }
+    // Harmony reports the aggregate flag, not who returned false. Our
+    // side-effecting Prefix separates two intervals in the actual order.
+    internal static (string Key,string Name)? SingleSkipper(MethodBase method,bool reached)
+    {
+        try
+        {
+            if(Harmony.GetPatchInfo(method) is not {} info)return null;
+            var prefixes=info.Prefixes.ToArray();
+            var byMethod=new Dictionary<MethodInfo,Patch>();
+            foreach(var p in prefixes)
+            {
+                var m=p.PatchMethod;
+                if(m.ReturnType==typeof(MethodInfo)||m.ReturnType.FullName=="System.Reflection.Emit.DynamicMethod"||
+                   !byMethod.TryAdd(m,p))return null;
+            }
+            var order=PatchProcessor.GetSortedPatchMethods(method,prefixes);
+            int cut=order.FindIndex(m=>m.DeclaringType==typeof(PageRouteNativeSlot)&&m.Name=="Prefix");
+            if(cut<0)return null;
+            (string Key,string Name)? found=null;
+            for(int i=0;i<order.Count;i++)
+            {
+                var m=order[i];
+                if(i==cut||(i>cut)!=reached||m.ReturnType!=typeof(bool))continue;
+                var asm=m.Module.Assembly;
+                if(!External(asm,out var name))return null;
+                var mod=Provider(asm,name);
+                string key=(mod.Id.Length>0?mod.Id:byMethod[m].owner)+"|"+(asm.FullName??name);
+                if(found is {} prior&&prior.Key!=key)return null;
+                found=(key,mod.Name);
+            }
+            return found;
+        }
+        catch{return null;}
+    }
     internal static (string Key,string Name)[] Writers(MethodBase method,bool skipping)
     {
         var info=Harmony.GetPatchInfo(method);
@@ -210,7 +313,7 @@ internal static partial class RuntimeConflictEvidence
                 !m.GetParameters().Any(t=>t.Name=="__args"||t.ParameterType.IsByRef&&t.Name!="__state"))continue;
             if(!External(asm,out var name))name=Clean(p.owner);
             var mod=Provider(asm,name);
-            string key=mod.Id.Length>0?mod.Id:p.owner+"|"+(asm.FullName??name);
+            string key=(mod.Id.Length>0?mod.Id:p.owner)+"|"+(asm.FullName??name);
             result[key]=mod.Name;
         }
         return result.Select(pair=>(pair.Key,pair.Value)).ToArray();

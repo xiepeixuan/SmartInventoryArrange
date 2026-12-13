@@ -111,6 +111,7 @@ internal static class SmartInsertController
             if(!item.MayRemove()){reject?.Invoke("source-removal-denied");continue;}
             if(!(closed==null?target.MayHaveValidInventorySlot(item):closed.NativeOrder.Any(p=>p.Grid.MayHaveValidInventorySlot(item))))
             {reject?.Invoke("page-admission");continue;}
+            if(RepackProtection.Holds(item))return null;
             if(!NativeTransferContent.CanStage(item,source,target))
             {reject?.Invoke("counter-callback-unverified");return null;}
             bool output=selectPage&&BatchInventoryPolicy.IsOutputArea(source);
@@ -257,6 +258,7 @@ internal static class SmartInsertController
                 i.Item.uniqueId!=i.QueuedUniqueId?$"source-uniqueId expected={i.QueuedUniqueId} actual={i.Item.uniqueId}":
                 i.Item.identifier!=i.QueuedIdentifier?$"source-identifier expected={i.QueuedIdentifier} actual={i.Item.identifier}":
                 !ReferenceEquals(i.Item.parentInventory,i.Source)?$"source-parent expected={NativeIdentity.Of(i.Source)} actual={NativeIdentity.Of(i.Item.parentInventory)}":i.Item.unitCount!=i.ObservedCount?$"source-count expected={i.ObservedCount} actual={i.Item.unitCount}":
+                RepackProtection.Holds(i.Item)?"repackager-protected":
                 !i.Item.MayRemove()?"source-removal-denied field=may-remove":
                 queued&&i.Item.MaxNumRemove()<i.Amount?$"partial-drag requested={i.Amount} permitted={i.Item.MaxNumRemove()}":
                 !i.OutputSource&&!BatchInventoryPolicy.IsShowcase(i.Source)&&(!InventorySortHelper.MaySort(i.Source)||!InventorySortHelper.CanSort(i.Source))?"source-sortability-changed field=may-sort":
@@ -397,7 +399,7 @@ internal static class SmartInsertController
 
             MonoLog.Msg("Smart insert transfer snapshots captured.");
             var receivers=target.childItems;
-            bool stack=request.Items.Any(i=>receivers.Any(o=>o.identifier==i.Item.identifier&&o.MayStack(i.Item)&&o.GetStackSlot(i.Item) is {numTransfer:>0}));
+            bool stack=request.Items.Any(i=>receivers.Any(o=>o.identifier==i.Item.identifier&&!RepackProtection.Holds(o)&&o.MayStack(i.Item)&&o.GetStackSlot(i.Item) is {numTransfer:>0}));
             if(stack&&!request.IsGroup)
             {
                 stage="native-stack";SmartInsertFeedback.Advance(request.Feedback,InsertPhase.Commit);
@@ -655,7 +657,7 @@ internal static class SmartInsertGroupDrop
             if(items.Length==0||(bool)Precise.Invoke(null,null)!)return;
             var hit=RenderHandler.RaycastElement<GameItem>(Input.mousePosition);
             if(items.Contains(hit))hit=null;
-            if(GroupPlacementGuard.Unsupported(items)||GroupPlacementGuard.Defer(hit,items))return;
+            if(GroupPlacementGuard.Unsupported(items)||GroupPlacementGuard.GroupHandedOff)return;
             var current=hit==null?RenderHandler.RaycastFindParentElement<GameInventory>(Input.mousePosition):null;
             var incoming=items.Select(i=>(i,i.unitCount)).ToArray();
             if(current is GameGridInventory target)__state=SmartInsertController.Capture(target,incoming);
@@ -663,6 +665,7 @@ internal static class SmartInsertGroupDrop
             if(__state==null||__state.Items.Length!=items.Length||
                 __state.Items.Where((x,k)=>!ReferenceEquals(x.Item,items[k])||x.Amount!=items[k].unitCount).Any())
             {__state=null;return;}
+            if(GroupPlacementGuard.Defer(hit,items)){__state=null;return;}
             // On a grid, a rejected Q/E formation must remain all-or-none.
             // Icon and facility drops have no formation, even after rotation.
             __state=__state with{IsGroup=true,RequireFormationBatch=current is GameGridInventory&&Turns?.GetValue(__instance) is not 0};
@@ -674,11 +677,13 @@ internal static class SmartInsertGroupDrop
     {
         if(__state==null||!__runOriginal)return;
         if(ReferenceEquals(NativeInsertUndoCapture.Active,__state))NativeInsertUndoCapture.Active=null;
+        if(GroupPlacementGuard.GroupHandedOff)return;
         try{SmartInsertController.Queue(__state);}catch(Exception ex){InputRecovery.PatchFault("smart-insert-group-complete",ex);}
     }
     private static Exception? Finalizer(SmartInsertRequest? __state,Exception? __exception)
     {
         if(ReferenceEquals(NativeInsertUndoCapture.Active,__state))NativeInsertUndoCapture.Active=null;
+        if(__state!=null&&PageRouteGesture.Active==null)GroupPlacementGuard.ResetDrop();
         return __exception;
     }
 }

@@ -1,10 +1,10 @@
 {
-  "version": "3.17.84",
-  "assemblyVersion": "3.17.84.0",
+  "version": "3.17.85",
+  "assemblyVersion": "3.17.85.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.84 rc.1: counter transfer verification and native receipt diagnostics.",
+  "userRuntimeFeedback": "3.17.85 rc.1: repackager neighbours, observed group handoff and ground stash feedback.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,

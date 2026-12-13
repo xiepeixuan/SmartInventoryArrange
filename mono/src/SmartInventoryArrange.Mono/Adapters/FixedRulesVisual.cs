@@ -406,6 +406,10 @@ internal sealed partial class UnifiedSettingsGui
                 "When using Keep-in-Place Arrange, these items stay in place while other items are arranged around them.",
                 "При сортировке с сохранением мест эти предметы остаются на месте, а остальные размещаются вокруг них."),
             RuleF6IntroColor,_ruleSearchLabel!,RuleF6IntroLine);
+        y=RuleParagraph(x,y,w,R("钉住再包装机，或在保留原位模式中将它设为保留，紧贴它的赃物就不会被挪开。",
+            "Pin the repackager or keep it in Keep-in-Place mode to protect stolen goods touching it.",
+            "Закрепите переупаковщик или сохраните его место в режиме сохранения мест — краденые вещи вплотную к нему не сдвинутся."),
+            F6Muted,_heading!,F6HelpRow);
         DrawRuleBanner(ref y);
         float chipTop=DrawRuleSection(y+gap,R("整类保留","Categories kept in place","Оставлять категории"),
             R("勾选的类别整类不动","Checked categories stay in place","Отмеченные категории остаются на месте"),null);

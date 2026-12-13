@@ -116,7 +116,7 @@ internal sealed partial class ClosedInsertOperation
             return UndoInventory.Geometry(grid.inventoryShape)+"|"+string.Join("|",grid.childItems.Select(i=>
                 $"{NativeIdentity.Of(i)}:{i.unitCount}:{UndoInventory.Geometry(i.modifiedShape)}"));
         }
-        private static bool Stays(GameItem item,bool keep)=>NativeRules.IsAnchored(item)||!item.MayRemove()||keep&&FixedRules.PreserveGeometry(item);
+        private static bool Stays(GameItem item,bool keep)=>NativeRules.IsAnchored(item)||RepackProtection.Holds(item)||!item.MayRemove()||keep&&FixedRules.PreserveGeometry(item);
         private static void AddFailureInput(InsertFailureFingerprint content,GameItem item,bool stays)
         {
             content.Add(NativeIdentity.Of(item).ToInt64());content.Add(stays);
@@ -235,7 +235,7 @@ internal sealed partial class ClosedInsertOperation
                     foreach(var receiver in page.ByType.GetValueOrDefault(i.Item.Item.identifier)??Array.Empty<GameItem>())
                     {
                         if(left==0||!page.Prelude.Try(InsertWork.Stage.LandingProbe))break;
-                        if(!receiver.MayStack(i.Item.Item))continue;
+                        if(RepackProtection.Holds(receiver)||!receiver.MayStack(i.Item.Item))continue;
                         var slot=receiver.GetStackSlot(i.Item.Item);
                         if(slot==null||!ReferenceEquals(slot.targetItem,receiver))continue;
                         int bound=Math.Min(left,Math.Max(0,slot.numTransfer-reservedStack.GetValueOrDefault(receiver)));
@@ -607,7 +607,8 @@ internal sealed partial class ClosedInsertOperation
             }
         }
         foreach(var l in actions)
-            if(!expected.TryGetValue(l.Incoming.Item.Item,out var before)||!ReferenceEquals(before.Grid,l.Incoming.Item.Source)||
+            if(RepackProtection.Holds(l.Incoming.Item.Item)||l.Receiver!=null&&RepackProtection.Holds(l.Receiver)||
+                !expected.TryGetValue(l.Incoming.Item.Item,out var before)||!ReferenceEquals(before.Grid,l.Incoming.Item.Source)||
                 !NativeTransferContent.CanStage(l.Incoming.Item.Item,l.Incoming.Item.Source,l.Page.Target.Grid)||
                 !GeneralHelper.MayPlayerInsertInto(l.Page.Target.Grid)||!l.Page.Target.Grid.MayHaveValidInventorySlot(l.Incoming.Item.Item))
                 throw new OperationCanceledException("Closed insertion native rules changed before commit.");
@@ -654,7 +655,7 @@ internal sealed partial class ClosedInsertOperation
             {
                 if(!routeDirect&&!eligible())throw new OperationCanceledException("Closed insertion expired during commit.");
                 var request=l.Incoming.Item;var item=request.Item;var grid=l.Page.Target.Grid;
-                if(!ReferenceEquals(item.parentInventory,request.Source)||!item.MayRemove()||item.MaxNumRemove()<l.Units||
+                if(RepackProtection.Holds(item)||!ReferenceEquals(item.parentInventory,request.Source)||!item.MayRemove()||item.MaxNumRemove()<l.Units||
                     !grid.MayHaveValidInventorySlot(item))throw new InvalidOperationException("Closed insertion source or target changed.");
                 SlotMarker? slot;
                 int receiverBefore=l.Receiver?.unitCount??0;
@@ -665,7 +666,7 @@ internal sealed partial class ClosedInsertOperation
                 }
                 else if(l.Receiver is {} receiver)
                 {
-                    if(!ReferenceEquals(receiver.parentInventory,grid)||!receiver.MayStack(item))throw new InvalidOperationException("Closed insertion stack target changed.");
+                    if(RepackProtection.Holds(receiver)||!ReferenceEquals(receiver.parentInventory,grid)||!receiver.MayStack(item))throw new InvalidOperationException("Closed insertion stack target changed.");
                     receiverBefore=receiver.unitCount;slot=receiver.GetStackSlot(item);
                 }
                 else

@@ -20,11 +20,17 @@ internal sealed partial class PageRouteGesture
             if(Intercepted.Contains(replacement.Item))(_superseded??=new()).Add(replacement.Item);
     }
 
+    internal bool Untouched(SmartInsertItem i)=>ReferenceEquals(i.Item.parentInventory,i.Source)&&
+        i.Item.identifier==i.QueuedIdentifier&&i.Item.uniqueId==i.QueuedUniqueId&&i.Item.unitCount==i.ObservedCount&&
+        i.Source.childItems.Contains(i.Item)&&UndoInventory.Geometry(i.Item.modifiedShape)==i.QueuedGeometry;
+
     internal void Recover(SmartInsertRequest attempt,string reason)
     {
         if(Posted)return;
         Posted=true;
         if(attempt.Feedback!=null)SmartInsertFeedback.Cancel(attempt.Feedback);
+        bool handback=reason=="external-group";
+        int sent=0,remainingAtSource=0,unknown=handback?Intercepted.Count:0;
         string result="abandoned";long accepted=0;
         try
         {
@@ -46,12 +52,25 @@ internal sealed partial class PageRouteGesture
             {
                 if(!WorldCurrent||!GameWork.Running)break;
                 if(!Intercepted.Contains(i.Item)||_superseded?.Contains(i.Item)==true)continue;
+                if(handback&&(!Untouched(i)||i.Item.MaxNumRemove()<i.Amount))continue;
                 var item=i.Item;
                 if(!ReferenceEquals(item.parentInventory,i.Source)||!i.Source.childItems.Contains(item)||item.uniqueId!=i.QueuedUniqueId||
                     item.identifier!=i.QueuedIdentifier||item is GameItemElement element&&element.IsDestroyed()||
                     !GeneralHelper.IsItemOwned(item)||!item.MayRemove()||!owner.MayHaveValidInventorySlot(item))continue;
                 int amount=Math.Min(i.Amount,item.unitCount);
                 if(amount<1||item.MaxNumRemove()<1)continue;
+                if(handback)
+                {
+                    // Posted was claimed before entering the native loop. Only
+                    // withheld, still intact requests may be offered once.
+                    if(!Intercepted.Remove(item))continue;
+                    using var held=new GroupPlacementGuard.Probe(owner,item);
+                    int remaining=GraphUtils.TryAcceptAll(owner,item,amount);
+                    if(remaining<0||remaining>amount){GroupPlacementGuard.Caution("RECEIPT");break;}
+                    sent++;unknown--;accepted+=amount-remaining;
+                    if(remaining>0)remainingAtSource++;
+                    continue;
+                }
                 using var probe=new GroupPlacementGuard.Probe(owner,item);
                 try{AcceptLikeNative(i,owner,amount,ref accepted);}
                 finally{if(probe.Skipped){probe.Late("recovery");result="external";}}
@@ -66,11 +85,13 @@ internal sealed partial class PageRouteGesture
         }
         finally
         {
+            if(handback&&(unknown!=0||remainingAtSource!=0))
+                GroupPlacementGuard.PartialReturn(sent,remainingAtSource,unknown);
             if(result!="abandoned")
             {
                 if(result=="rollback-not-verified")GroupPlacementGuard.Caution(AcceptedUnits>0?"RECEIPT":"UNVERIFIED");
                 else if(result=="native-error")GroupPlacementGuard.Caution("RECEIPT");
-                else if(result is not ("forwarded" or "external"))SmartInsertFeedback.RouteFallback(accepted>0);
+                else if(!handback&&result is not ("forwarded" or "external"))SmartInsertFeedback.RouteFallback(accepted>0);
                 MonoLog.Msg($"SIA_ROUTE_FALLBACK reason={SmartInsertController.OneLine(reason)} result={result} units={accepted}");
             }
             Timing.CancelReason=reason;

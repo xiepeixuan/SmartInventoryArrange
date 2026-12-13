@@ -182,7 +182,7 @@ internal sealed class InsertUndo
             foreach(var c in changes)
             {
                 var item=c.Item;
-                if(ExpandedStorageHost.Is(item))throw Changed(c.Identifier);
+                if(ExpandedStorageHost.Is(item)||!routeRollback&&RepackProtection.Holds(item))throw Changed(c.Identifier);
                 if(c.AfterCounter!=null&&!c.AfterCounter.MatchesContent(item))
                 {
                     MonoLog.Msg("SIA_UNDO_REFUSED item="+c.Identifier+" field="+c.AfterCounter.Difference(item));
@@ -374,7 +374,7 @@ internal static class NativeInsertUndoCapture
     }
     private static bool Prefix(SlotMarker __instance,ref int __result,out AcceptState __state)
     {
-        __state=new(true,null);var request=Active;
+        __state=new(true,null);GroupPlacementGuard.NativeAttempt(__instance.item);var request=Active;
         if(request==null||!GameWork.Running||GroupPlacementGuard.Intervened)return true;
         var route=request.ContentRoute;
         try
@@ -391,7 +391,7 @@ internal static class NativeInsertUndoCapture
                 // unclaimed fallback; there is no routed receipt for this page.
                 route.NativeTransferFailed=true;__result=0;return false;
             }
-            if(route!=null&&(route.NativeTransferFailed||!NativeTransferContent.CanStage(item,incoming.Source,target)))
+            if(route!=null&&(route.NativeTransferFailed||RepackProtection.Holds(item)||receiver!=null&&RepackProtection.Holds(receiver)||!NativeTransferContent.CanStage(item,incoming.Source,target)))
             {route.NativeTransferFailed=true;__result=0;return false;}
             var observation=new Observation(request,item,InsertUndo.Pose.Read(item),receiver,receiver!=null?InsertUndo.Pose.Read(receiver):default);
             if(route!=null)

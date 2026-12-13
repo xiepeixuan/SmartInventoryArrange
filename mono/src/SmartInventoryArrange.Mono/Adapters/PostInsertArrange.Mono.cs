@@ -304,7 +304,11 @@ internal static class PostInsertGroupGesture
     private static void Prefix(IEnumerable ___selectedItems,bool __runOriginal,out PostInsertArrange.Gesture? __state)
     {
         __state=null;
-        try{if(__runOriginal)__state=PostInsertArrange.BeginGroup(___selectedItems);}
+        try
+        {
+            if(__runOriginal)__state=PostInsertArrange.BeginGroup(___selectedItems);
+            if(GroupPlacementGuard.GroupHandedOff)PostInsertArrange.RoomMakingClaimed();
+        }
         catch(Exception ex){InputRecovery.PatchFault("post-insert-group",ex);}
     }
     private static void Finalizer(PostInsertArrange.Gesture? __state,Exception? __exception)

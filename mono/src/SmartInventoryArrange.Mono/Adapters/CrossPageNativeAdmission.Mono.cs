@@ -94,7 +94,7 @@ internal sealed class CrossPageNativeAdmission
     {
         NativeIdentity.AssertMainThread();
         return !ReferenceEquals(from,to)&&ReferenceEquals(item.parentInventory,from)&&item.unitCount>0&&
-            item.contentWindow==null&&item.examineWindow==null&&!NativeRules.IsAnchored(item)&&!FixedRules.PreserveGeometry(item)&&
+            item.contentWindow==null&&item.examineWindow==null&&!RepackProtection.Holds(item)&&!NativeRules.IsAnchored(item)&&!FixedRules.PreserveGeometry(item)&&
             item.MayRemove()&&item.MaxNumRemove()>=item.unitCount&&GeneralHelper.MayPlayerInsertInto(to)&&
             to.MayHaveValidInventorySlot(item);
     }
@@ -109,7 +109,7 @@ internal sealed class CrossPageNativeAdmission
         if(stack!=null)
         {
             if(!ReferenceEquals(stack.parentInventory,target)||stack.contentWindow!=null||stack.examineWindow!=null||NativeRules.IsAnchored(stack)||
-                FixedRules.PreserveGeometry(stack)||!stack.MayStack(item))return null;
+                RepackProtection.Holds(stack)||FixedRules.PreserveGeometry(stack)||!stack.MayStack(item))return null;
             slot=stack.GetStackSlot(item);
         }
         else slot=shape==null?null:target.TryInventorySlot(item,amount,shape,item.modifiedState);

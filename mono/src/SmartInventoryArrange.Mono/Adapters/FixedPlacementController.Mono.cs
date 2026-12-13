@@ -19,7 +19,7 @@ internal static partial class FixedPlacementController
     internal static bool CanSchedule=>!OpenInventoryBatch.AlreadyRunning;
     internal static void Cancel(){Interlocked.Increment(ref _epoch);_requestCancellation?.Cancel();}
 
-    internal static bool EligibleItem(GameItem item)=>!ExpandedStorageHost.Is(item)&&item.unitCount>0&&item.MayRemove()&&item.MaxNumRemove()>=item.unitCount&&!NativeRules.IsAnchored(item);
+    internal static bool EligibleItem(GameItem item)=>!ExpandedStorageHost.Is(item)&&item.unitCount>0&&item.MayRemove()&&item.MaxNumRemove()>=item.unitCount&&!NativeRules.IsAnchored(item)&&!RepackProtection.Holds(item);
 
     internal static Request Capture(GameGridInventory inventory,GameItem item,GridShape target,int amount,HashSet<GameItem> pressed)
         =>new((item.parentInventory as GameGridInventory??throw new OperationCanceledException()),inventory,item,target.Clone(),UndoInventory.Geometry(item.modifiedShape),SmartArrangeMod.Lifecycle.Generation,

@@ -1,0 +1,17 @@
+using Il2Cpp;
+public static class ObserverFixture
+{
+    public static string Skip="";
+    public static bool Pass()=>true;
+    public static bool Decide(GameItem __instance,GameItem __0,ref SlotMarker? __result)
+    {
+        if(__0.identifier!=Skip)return true;
+        var variant=System.Environment.GetEnvironmentVariable("SIA_MATRIX_CASE");
+        if(variant=="edge-empty"){__result=null;return false;}
+        if(variant=="edge-error")throw new System.Exception("observer fixture");
+        var row=(MachineryPanelRow)__instance.contentWindow!.childElement!;
+        var tabs=(MachineryTabs)row.GetPanel("storage")!.content!;
+        __result=GroupMatrix.Find((GameGridInventory)tabs.Tabs[0],__0);
+        return false;
+    }
+}
