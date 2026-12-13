@@ -55,6 +55,16 @@ public static partial class GroupMatrix
             CoverageObserver.Bind(h);
 #endif
             int cases = 0;
+            string? labels = Environment.GetEnvironmentVariable("SIA_LABEL_TABLE");
+            if (!string.IsNullOrEmpty(labels))
+            {
+                VocabularyChecks(labels!);
+                foreach (var probe in Labels())
+                    Exercise("zh",probe.Page1,probe.Page2,probe.Resident,probe.Role!="grid",probe.ByName,
+                        probe.Experiment,probe.Selected-1,probe.Batch,probe);
+                Console.WriteLine("LABEL_CASES " + cases);
+                return 0;
+            }
             bool[] both = { false, true };
             foreach (var (lang, left, right) in new[]
             {
@@ -68,6 +78,9 @@ public static partial class GroupMatrix
             foreach (bool experimental in both)
             foreach (int selected in new[] { 0, 1 })
             foreach (string batch in new[] { "0", "1", "2", "012", "210", "03", "30" })
+                Exercise(lang,left,right,stock,output,names,experimental,selected,batch,null);
+            void Exercise(string lang, string left, string right, string stock, bool output, bool names,
+                bool experimental, int selected, string batch, LabelCase? probe)
             {
                 SmartInsertController.Cancel(); ArrangeUndo.Clear(); FacilityDropPreview.Clear();
                 SmartInsertFeedback.Cancel(); SmartInsertFeedback.ClearFacilityFailure();
@@ -84,13 +97,22 @@ public static partial class GroupMatrix
                 if (output)
                 {
                     src.CanSort = false;
-                    src.Owner = Make("auto_butcher", 0, 0, cat: "MACHINE");
-                    src.handler.parent = new MachineryPanel("output", src).handler;
+                    var role = probe?.Role ?? "output";
+                    src.Owner = Make(role is "output" or "other-machine" ? "auto_butcher" : "ammo_press", 0, 0, cat: "MACHINE");
+                    var panel = new MachineryPanel(role is "output" or "module" or "fake_output" ? role : "clean_output",
+                        role == "mismatch" ? new GameGridInventory(1,1) : src);
+                    src.handler.parent = panel.handler;
                 }
                 var owner = Make("storage_bay_large", 10, 6, cat: "STORAGE");
                 var outside = new GameGridInventory(12, 8);
                 outside.Add(owner);
-                var pages = new[] { new GameGridInventory(10, 6) { Owner = owner }, new GameGridInventory(10, 6) { Owner = owner } };
+                var narrow = stock is "tight" or "spare";
+                int width = stock=="tight" ? 2 : 3;
+                var pages = new[] {
+                    new GameGridInventory(narrow ? width : 10, narrow ? 1 : 6) { Owner = owner },
+                    new GameGridInventory(narrow ? 2 : 10, narrow ? 1 : 6) { Owner = owner }
+                };
+                if (probe?.Role=="denied") foreach(var page in pages) page.InsertAllowed=false;
                 var tabs = new MachineryTabs { selected = selected };
                 tabs.Tabs.AddRange(pages);
                 tabs.SetCaption(0, left).SetCaption(1, right);
@@ -110,6 +132,12 @@ public static partial class GroupMatrix
                 }
                 if (stock == "rightGun") pages[1].Add(FeedbackItem(1, 0, 0, true));
                 if (stock == "stray") pages[1].Add(FeedbackItem(0, 0, 0));
+                if (probe!=null && stock!="empty" && !narrow)
+                {
+                    var existing = probe.Incoming('0',0);
+                    if (stock=="relativeLeft") existing.identifier="other_same_categories";
+                    pages[stock=="sameRight"?1:0].Add(existing);
+                }
                 var index = pages.Select(grid =>
                 {
                     var profile = new PageContentIndex();
@@ -117,8 +145,10 @@ public static partial class GroupMatrix
                     return profile;
                 }).ToArray();
                 var parsed = new[] { left, right }.Select(x => NamedTabCatalog.Default.Parse(x)).ToArray();
-                var input = batch.Select((id, i) => FeedbackItem(id - '0', i * 3, 1)).ToArray();
+                var input = batch.Select((id, i) => probe?.Incoming(id, i * 3) ?? FeedbackItem(id - '0', i * 3, 1)).ToArray();
                 foreach (var x in input) src.Add(x);
+                if (probe?.Role=="blocked") input[0].Removable=false;
+                if (probe?.Role=="partial") input[0].MaxRemovable=0;
                 var before = pages.Append(src).SelectMany(x => x.childItems).ToArray();
 #if FEEDBACK_RECEIPTS
                 CoverageObserver.Reset();
@@ -164,6 +194,14 @@ public static partial class GroupMatrix
                     int Match(int n) => parsed[n].Match(it.identifier, it.itemTypes);
                     string Score(int n) => index[n].Similarity(it.itemTypes).Ratio.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
                     int dest = Array.FindIndex(pages, x => ReferenceEquals(it.parentInventory, x)) + 1;
+                    if (probe!=null)
+                    {
+                        Console.WriteLine(string.Join("\t","LABEL",probe.Name,probe.Page1,probe.Page2,probe.Role,
+                            names?1:0,experimental?1:0,selected+1,batch,stock,Array.IndexOf(input,it),it.identifier,
+                            Match(0),Match(1),Score(0),Score(1),captured,dest,ArrangeUndo.RetainedItems,
+                            it.modifiedShape.minX,it.modifiedShape.minY));
+                        continue;
+                    }
                     Console.WriteLine(string.Join("\t", "PAGES", lang, stock, output ? "output" : "grid", names ? 1 : 0,
                         experimental ? 1 : 0, selected + 1, batch, it.identifier, Tags(0), Tags(1),
                         Match(0), Match(1), Score(0), Score(1), captured, dest));

@@ -16,7 +16,7 @@ def run(source, package, host, scratch):
     game = Path(os.environ["PROBABLY_STOLEN_MONO_DIR"])
     exe = os.environ.get("DOTNET_EXE", "dotnet")
     # Only copy fixture sources. Both game references in the contract project are Private=false.
-    for name in ("FeedbackPages.cs", "GroupMatrix.cs"):
+    for name in ("FeedbackPages.cs", "FeedbackLabels.cs", "GroupMatrix.cs"):
         shutil.copyfile(here / name, scratch / name)
     shutil.copyfile(here / "CoverageObserver.cs.fixture", scratch / "CoverageObserver.cs")
     project = here.name + ".csproj"
