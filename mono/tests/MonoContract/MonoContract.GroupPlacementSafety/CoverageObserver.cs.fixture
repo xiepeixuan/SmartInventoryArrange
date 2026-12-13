@@ -1,0 +1,26 @@
+using HarmonyLib;
+using SmartInventoryArrange;
+
+// Only for the independent coverage host. Postfixes run after successful returns:
+// queued work, vanilla acceptance and failed commits are not SIA placements.
+internal static class CoverageObserver
+{
+    private static int direct,room;
+    internal static void Bind(Harmony h)
+    {
+        void Watch(System.Type type,string method,string postfix)=>
+            h.Patch(AccessTools.Method(type,method),postfix:new HarmonyMethod(typeof(CoverageObserver),postfix));
+        Watch(typeof(ClosedInsertOperation),"Commit",nameof(Closed));
+        Watch(typeof(SmartInsertTransaction),"Commit",nameof(Open));
+        Watch(typeof(SmartInsertStacks),"Try",nameof(Stack));
+    }
+    private static void Closed(bool routeDirect){if(routeDirect)direct++;else room++;}
+    private static void Open()=>room++;
+    private static void Stack(int __result){if(__result>0)room++;}
+    internal static void Reset(){direct=room=0;}
+    internal static void Report(object key)
+    {
+        System.Console.WriteLine($"SIA_RECEIPT\t{key}\t{direct}\t{room}");
+        Reset();
+    }
+}
