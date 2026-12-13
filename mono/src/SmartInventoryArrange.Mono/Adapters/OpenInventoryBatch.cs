@@ -123,7 +123,14 @@ internal static class BatchInventoryPolicy
         // text, or inability to sort; both a rendered source and role are required.
         for(int depth=0;node!=null&&depth<32;depth++,node=node.parent)
         {
-            if(node.element is MachineryPanel panel)return panel.role=="output";
+            if(node.element is MachineryPanel panel)
+            {
+                if(panel.role=="output")return true;
+                // The ammo press has a second, direct output grid. The role
+                // does not grant removal: Capture must still admit the whole stack.
+                return panel.role=="clean_output"&&ReferenceEquals(panel.content,inventory)&&
+                    inventory.GetParentItem()?.identifier=="ammo_press";
+            }
             if(node.window!=null)return false;
         }
         return false;

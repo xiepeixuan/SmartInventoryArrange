@@ -86,10 +86,9 @@ internal sealed partial class ClosedInsertOperation
         var reserved=new HashSet<GameItem>();
         var routedTags=new Dictionary<GameItem,string[]>();
         InsertWork work=_request.Work;
-        // An altered page choice may consume space that the untouched replay
-        // needs for the rest of this drop. Only adopt a different name-aware
-        // plan if all requested items already have complete direct landings.
-        // The trial never mutates a grid or spends the fallback's work ledger.
+        // A group may contain an unmatched item as well as a confirmed
+        // preference. Keep the latter tentative until its native suffix fits.
+        bool mixedNames=false;
         if(captions!=null&&!captions.Names.Values.Any(n=>n.Fallback||n.Items.Any(id=>groups.Any(g=>g.Id==id))||
             n.Tags.Any(tag=>_request.Items.Any(i=>i.Item.itemTypes?.Contains(tag)==true))))captions=null;
         if(captions!=null)
@@ -99,6 +98,11 @@ internal sealed partial class ClosedInsertOperation
             foreach(var step in PlanDirect(trial,captions.Names))yield return step;
             route.Timing.Phase("named-direct",namesStart);
             if(reserved.Count==_request.Items.Length)work=trial;
+            else if(_request.IsGroup&&direct.Any(x=>x.Layer is 'T' or 'S'))
+            {
+                mixedNames=true;
+                work=trial;
+            }
             else
             {
                 if(_request.IsGroup)route.PlanningSpent+=trial.Used;
@@ -122,7 +126,9 @@ internal sealed partial class ClosedInsertOperation
         // Reuse the unchanged 3.17.72 dry run as the comparison receipt.
         // This is not a second legacy transfer and does not touch any inventory.
         List<(Landing Landing,char Layer)>? prepared=null;
-        if(route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady&&!AlreadyRouted()&&ExperimentalHeadroom())
+        // A whole-batch alternative must not invalidate a name witness to
+        // improve one unrelated item. Use the same S/C/N reservation ledger.
+        if(!mixedNames&&route.BatchRoom&&SmartArrangeMonoMod.BatchRoutingReady&&!AlreadyRouted()&&ExperimentalHeadroom())
         {
             // The optional experiment may exhaust its search allowance. Keep the
             // native suffix witness first, charging the same gesture exactly once.
@@ -149,7 +155,7 @@ internal sealed partial class ClosedInsertOperation
         {
             // No S/C write is allowed to precede a native-layer search. Reuse
             // the first witness, including its exact poses and stack quotas.
-            foreach(var step in PlanGroup(collect,check,eligible,track,tabs,direct,work,prepared))yield return step;
+            foreach(var step in PlanGroup(collect,check,eligible,track,tabs,direct,work,prepared,names:mixedNames?captions!.Names:null))yield return step;
             if(Success)
             {
                 CompleteRouting(route,_request,true);

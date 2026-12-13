@@ -721,7 +721,7 @@ category	WATER	game-category	ru	Вода
 category	WATER_PURIFICATION_SUPPLY	game-category	ru	Припасы для очистки воды
 category	WATER_RATION	game-category	ru	Порция воды
 category	WEAPON	game-category	ru	Оружие
-category	ACCESS_CARD	game-category	zh	识别卡
+category	ACCESS_CARD	legacy	zh	识别卡
 category	ALARM_MODULE	game-category	zh	警报模组
 category	ALCOHOL	game-category	zh	酒精
 category	AMMUNITION	game-category	zh	弹药
@@ -2409,3 +2409,362 @@ item	wrench_orange	game-item	zh	Wrench
 item	xray_scanner	game-item	zh	便携式X射线扫描仪
 item	zerochew	game-item	zh	一板零嚼
 item	zyanide_pill	game-item	zh	山奈德片
+item	kotton_fabric	colloquial	zh	棉花织物
+category	ACCESS_CARD	game-category	zh	钥匙卡
+category	ALL_TYPE	game-category	zh	所有类型
+category	ALL_TYPE	game-category	en	All Types
+category	ALL_TYPE	game-category	ru	Все типы
+category	ALL_TYPE_EXCEPT_CONTRABAND	game-category	zh	除违禁品外的所有类型
+category	ALL_TYPE_EXCEPT_CONTRABAND	game-category	en	All Types Except Contraband
+category	ALL_TYPE_EXCEPT_CONTRABAND	game-category	ru	Все типы, кроме контрабанды
+category	MEDICAL_SUPPLIES	game-category	zh	医疗用品
+category	MEDICAL_SUPPLIES	game-category	en	Medical Supply
+category	MEDICAL_SUPPLIES	game-category	ru	Медицинские припасы
+category	MODDABLE	game-category	zh	可改装
+category	MODDABLE	game-category	en	Moddable
+category	MODDABLE	game-category	ru	Можно модифицировать
+category	MODULE	game-category	zh	模组
+category	MODULE	game-category	en	Modules
+category	MODULE	game-category	ru	Модули
+category	NODE	game-category	zh	节点
+category	NODE	game-category	en	Node
+category	NODE	game-category	ru	Узел
+category	RESTRICTED_1	game-category	zh	一级管制
+category	RESTRICTED_1	game-category	en	Restricted I
+category	RESTRICTED_1	game-category	ru	С ограниченным доступом I
+category	RESTRICTED_2	game-category	zh	二级管制
+category	RESTRICTED_2	game-category	en	Restricted II
+category	RESTRICTED_2	game-category	ru	С ограниченным доступом II
+category	RESTRICTED_3	game-category	zh	三级管制
+category	RESTRICTED_3	game-category	en	Restricted III
+category	RESTRICTED_3	game-category	ru	С ограниченным доступом III
+category	SECURITY_SUPPLY	game-category	zh	安保用品
+category	SECURITY_SUPPLY	game-category	en	Security Supply
+category	SECURITY_SUPPLY	game-category	ru	Запасы Службы безопасности
+category	STORAGE	game-category	zh	储藏
+category	STORAGE	game-category	en	Storage
+category	STORAGE	game-category	ru	Хранилище
+item	ammo_press	game-item	zh	弹药复装机
+item	ammo_press	game-item	en	Ammo Reloading Press
+item	ammo_press	game-item	ru	Пресс для снаряжения патронов
+item	casing_box_10	game-item	zh	10毫米黄铜弹壳
+item	casing_box_10	game-item	en	10mm Brass Casings
+item	casing_box_10	game-item	ru	Гильзы латунные 10 мм
+item	casing_box_12	game-item	zh	12号霰弹壳
+item	casing_box_12	game-item	en	12 Gauge Hulls
+item	casing_box_12	game-item	ru	Гильзы 12-го калибра
+item	casing_box_22	game-item	zh	.22SR黄铜弹壳
+item	casing_box_22	game-item	en	.22 SR Brass Casings
+item	casing_box_22	game-item	ru	Латунные гильзы для патронов .22 SR
+item	casing_box_25	game-item	zh	25毫米弹壳
+item	casing_box_25	game-item	en	25mm Cartridge Case
+item	casing_box_25	game-item	ru	Гильза для гранаты калибра 25 мм
+item	chemistry_guide_adv	game-item	zh	进阶化学手册
+item	chemistry_guide_adv	game-item	en	Advanced Chemistry Manual
+item	chemistry_guide_adv	game-item	ru	Расширенное руководство по химии
+item	common_electronic_tray	game-item	zh	电子元件托盘（普通）
+item	common_electronic_tray	game-item	en	Electronic Parts Tray (Common)
+item	common_electronic_tray	game-item	ru	Лоток с обычными электронными компонентами
+item	compacted_junk	game-item	zh	垃圾压块
+item	compacted_junk	game-item	en	Compacted Junk
+item	compacted_junk	game-item	ru	Спрессованный хлам
+item	compacted_scrap_metal	game-item	zh	废金属压块
+item	compacted_scrap_metal	game-item	en	Compacted Scrap Metal
+item	compacted_scrap_metal	game-item	ru	Спрессованный металлолом
+item	decker_smg	game-item	zh	Decker重型冲锋枪
+item	decker_smg	game-item	en	Decker Heavy SMG
+item	decker_smg	game-item	ru	Тяжёлый пистолет-пулемёт Decker
+item	decker_smg_frame	game-item	zh	Decker重型冲锋枪框架
+item	decker_smg_frame	game-item	en	Decker Heavy SMG Frame
+item	decker_smg_frame	game-item	ru	Рама тяжёлого пистолета-пулемёта Decker
+item	deconstructor	game-item	zh	拆解机
+item	deconstructor	game-item	en	Deconstructor
+item	deconstructor	game-item	ru	Разборщик
+item	double_barrel_pistol_grip	game-item	zh	双管霰弹枪手枪式握把
+item	double_barrel_pistol_grip	game-item	en	Double Barrel Pistol Grip
+item	double_barrel_pistol_grip	game-item	ru	Рукоятка пистолетного типа для двуствольного дробовика
+item	double_barrel_shotgun	game-item	zh	双管霰弹枪
+item	double_barrel_shotgun	game-item	en	Double Barrel Shotgun
+item	double_barrel_shotgun	game-item	ru	Двуствольный дробовик
+item	double_barrel_stock	game-item	zh	双管霰弹枪枪托
+item	double_barrel_stock	game-item	en	Double Barrel Stock
+item	double_barrel_stock	game-item	ru	Ложа двуствольного дробовика
+item	dumping_ground_stash	game-item	zh	隐蔽储物格
+item	dumping_ground_stash	game-item	en	Hidden Stash
+item	dumping_ground_stash	game-item	ru	Спрятанный тайник
+item	filament_spool	game-item	zh	打印耗材卷轴
+item	filament_spool	game-item	en	Filament Spool
+item	filament_spool	game-item	ru	Катушка нити для 3D-принтера
+item	glass_cullet	game-item	zh	碎玻璃料
+item	glass_cullet	game-item	en	Glass Cullet
+item	glass_cullet	game-item	ru	Стеклобой
+item	grenade_ammo	game-item	zh	25毫米榴弹
+item	grenade_ammo	game-item	en	25mm Grenade
+item	grenade_ammo	game-item	ru	Граната калибра 25 мм
+item	grenade_ammo_nl	game-item	zh	25毫米榴弹（低致命）
+item	grenade_ammo_nl	game-item	en	25mm Grenade (Less-Than-Lethal)
+item	grenade_ammo_nl	game-item	ru	Граната калибра 25 мм (пониженной летальности)
+item	grenade_ammo_p	game-item	zh	25毫米榴弹（穿甲）
+item	grenade_ammo_p	game-item	en	25mm Grenade (AP)
+item	grenade_ammo_p	game-item	ru	Бронебойная граната калибра 25 мм
+item	grenade_ammo_s	game-item	zh	25毫米榴弹（高爆空炸）
+item	grenade_ammo_s	game-item	en	25mm Grenade (High Explosive Airburst)
+item	grenade_ammo_s	game-item	ru	Граната воздушного подрыва калибра 25 мм
+item	grip_express	game-item	zh	Express前握把
+item	grip_express	game-item	en	Express Foregrip
+item	grip_express	game-item	ru	Рукоятка Express
+item	gun_powder	game-item	zh	火药
+item	gun_powder	game-item	en	Gunpowder
+item	gun_powder	game-item	ru	Порох
+item	gutterflow_press	game-item	zh	污泥压粒机
+item	gutterflow_press	game-item	en	Gutterflow Press
+item	gutterflow_press	game-item	ru	Гранулятор отходов
+item	hacked_blank_keycard	game-item	zh	空白钥匙卡（已破解）
+item	hacked_blank_keycard	game-item	en	Hacked Blank Keycard
+item	hacked_blank_keycard	game-item	ru	Взломанная пустая ключ-карта
+item	med_bottle_catalytic_culture	game-item	zh	催化菌种瓶
+item	med_bottle_catalytic_culture	game-item	en	Bottle of Catalytic Culture
+item	med_bottle_catalytic_culture	game-item	ru	Бутылка каталитической культуры
+item	med_bottle_saltpeter	game-item	zh	硝石瓶
+item	med_bottle_saltpeter	game-item	en	Bottle of Saltpeter
+item	med_bottle_saltpeter	game-item	ru	Бутылка селитры
+item	med_bottle_sulfur	game-item	zh	硫磺瓶
+item	med_bottle_sulfur	game-item	en	Bottle of Sulfur
+item	med_bottle_sulfur	game-item	ru	Бутылка серы
+item	module_programmer	game-item	zh	模组编程器
+item	module_programmer	game-item	en	Module Programmer
+item	module_programmer	game-item	ru	Программатор модулей
+item	module_programmer_hypertech	game-item	zh	超科技模组编程器
+item	module_programmer_hypertech	game-item	en	Hypertech Module Programmer
+item	module_programmer_hypertech	game-item	ru	Программатор модулей (гипертехника)
+item	parts_organizer	game-item	zh	零件整理器
+item	parts_organizer	game-item	en	Parts Organizer
+item	parts_organizer	game-item	ru	Органайзер для запчастей
+item	pipette	game-item	zh	移液器
+item	pipette	game-item	en	Pipette
+item	pipette	game-item	ru	Пипетка
+item	precision_tool	game-item	zh	精密工具
+item	precision_tool	game-item	en	Precision Tools
+item	precision_tool	game-item	ru	Высокоточные инструменты
+item	precision_tool_adv	game-item	zh	高级精密工具
+item	precision_tool_adv	game-item	en	Advanced Precision Tools
+item	precision_tool_adv	game-item	ru	Улучшенные высокоточные инструменты
+item	primer	game-item	zh	底火
+item	primer	game-item	en	Primers
+item	primer	game-item	ru	Капсюли
+item	printer_chip_barrel	game-item	zh	3D打印机芯片（x2 外接式加长枪管）
+item	printer_chip_barrel	game-item	en	3D Printer Chip (x2 Attachable Extended Barrel)
+item	printer_chip_barrel	game-item	ru	Чип для 3D-принтера (2 съёмных удлинённых ствола)
+item	printer_chip_casing_10	game-item	zh	3D打印机芯片（x14 10毫米黄铜弹壳）
+item	printer_chip_casing_10	game-item	en	3D Printer Chip (x14 10mm Brass Casings)
+item	printer_chip_casing_10	game-item	ru	Чип для 3D-принтера (латунные гильзы для патронов 10 мм, 14 штук)
+item	printer_chip_casing_12	game-item	zh	3D打印机芯片（x16 12号霰弹壳）
+item	printer_chip_casing_12	game-item	en	3D Printer Chip (x16 12 Gauge Hulls)
+item	printer_chip_casing_12	game-item	ru	Чип для 3D-принтера (гильзы для патронов 12-го калибра, 16 штук)
+item	printer_chip_casing_22	game-item	zh	3D打印机芯片（x15 .22SR黄铜弹壳）
+item	printer_chip_casing_22	game-item	en	3D Printer Chip (x15 .22 SR Brass Casings)
+item	printer_chip_casing_22	game-item	ru	Чип для 3D-принтера (латунные гильзы для патронов .22 SR, 15 штук)
+item	printer_chip_casing_25	game-item	zh	3D打印机芯片（25毫米弹壳）
+item	printer_chip_casing_25	game-item	en	3D Printer Chip (25mm Cartridge Cases)
+item	printer_chip_casing_25	game-item	ru	Чип для 3D-принтера (гильзы 25 мм)
+item	printer_chip_decker_smg_frame	game-item	zh	Decker重型冲锋枪框架3D打印机芯片
+item	printer_chip_decker_smg_frame	game-item	en	Decker Heavy SMG Frame 3D Printer Chip
+item	printer_chip_decker_smg_frame	game-item	ru	Чип для 3D-принтера (рама тяжёлого пистолета-пулемёта Decker)
+item	printer_chip_double_barrel_pistol_grip	game-item	zh	3D打印机芯片（x3 双管霰弹枪手枪式握把）
+item	printer_chip_double_barrel_pistol_grip	game-item	en	3D Printer Chip (x3 Double Barrel Pistol Grip)
+item	printer_chip_double_barrel_pistol_grip	game-item	ru	Чип для 3D-принтера (3 рукоятки пистолетного типа для двуствольного дробовика)
+item	printer_chip_double_barrel_shotgun	game-item	zh	双管霰弹枪3D打印机芯片
+item	printer_chip_double_barrel_shotgun	game-item	en	Double Barrel Shotgun 3D Printer Chip
+item	printer_chip_double_barrel_shotgun	game-item	ru	Чип для 3D-принтера (двуствольный дробовик)
+item	printer_chip_double_barrel_stock	game-item	zh	3D打印机芯片（x3 双管霰弹枪枪托）
+item	printer_chip_double_barrel_stock	game-item	en	3D Printer Chip (x3 Double Barrel Stock)
+item	printer_chip_double_barrel_stock	game-item	ru	Чип для 3D-принтера (3 ложи двуствольного дробовика)
+item	printer_chip_empty_beer_bottle	game-item	zh	3D打印机芯片（x7 空啤酒瓶）
+item	printer_chip_empty_beer_bottle	game-item	en	3D Printer Chip (x7 Empty Beer Bottle)
+item	printer_chip_empty_beer_bottle	game-item	ru	Чип для 3D-принтера (7 пустых бутылок для пива)
+item	printer_chip_grip_express	game-item	zh	3D打印机芯片（x2个Express前握把）
+item	printer_chip_grip_express	game-item	en	3D Printer Chip (x2 Express Foregrip)
+item	printer_chip_grip_express	game-item	ru	Чип для 3D-принтера (2 рукоятки Express)
+item	printer_chip_primer	game-item	zh	3D打印机芯片（x100 底火）
+item	printer_chip_primer	game-item	en	3D Printer Chip (x100 Primers)
+item	printer_chip_primer	game-item	ru	Чип для 3D-принтера (100 капсюлей)
+item	printer_chip_projectile_10	game-item	zh	3D打印机芯片（x18 10毫米弹头）
+item	printer_chip_projectile_10	game-item	en	3D Printer Chip (x18 10mm Projectiles)
+item	printer_chip_projectile_10	game-item	ru	Чип для 3D-принтера (пули 10 мм, 18 штук)
+item	printer_chip_projectile_10_ap	game-item	zh	3D打印机芯片（10毫米穿甲弹头）
+item	printer_chip_projectile_10_ap	game-item	en	3D Printer Chip (10mm AP Projectiles)
+item	printer_chip_projectile_10_ap	game-item	ru	Чип для 3D-принтера (пули 10 мм (бронебойные))
+item	printer_chip_projectile_10_nl	game-item	zh	3D打印机芯片（x40 10毫米非致命弹头）
+item	printer_chip_projectile_10_nl	game-item	en	3D Printer Chip (x40 10mm Non-Lethal Projectiles)
+item	printer_chip_projectile_10_nl	game-item	ru	Чип для 3D-принтера (пули 10 мм (нелетальные), 40 штук)
+item	printer_chip_projectile_12	game-item	zh	3D打印机芯片（x16 12号弹丸）
+item	printer_chip_projectile_12	game-item	en	3D Printer Chip (x16 12 Gauge Projectiles)
+item	printer_chip_projectile_12	game-item	ru	Чип для 3D-принтера (картечь для патронов 12-го калибра, 16 штук)
+item	printer_chip_projectile_12_ap	game-item	zh	3D打印机芯片（12号箭形弹丸）
+item	printer_chip_projectile_12_ap	game-item	en	3D Printer Chip (12 Gauge Flechettes)
+item	printer_chip_projectile_12_ap	game-item	ru	Чип для 3D-принтера (бронебойные дротики для патронов 12-го калибра)
+item	printer_chip_projectile_12_nl	game-item	zh	3D打印机芯片（x28 12号非致命弹丸）
+item	printer_chip_projectile_12_nl	game-item	en	3D Printer Chip (x28 12 Gauge Non-Lethal Projectiles)
+item	printer_chip_projectile_12_nl	game-item	ru	Чип для 3D-принтера (нелетальные резиновые пули для патронов 12-го калибра, 28 штук)
+item	printer_chip_projectile_22	game-item	zh	3D打印机芯片（x30 .22SR弹头）
+item	printer_chip_projectile_22	game-item	en	3D Printer Chip (x30 .22 SR Projectiles)
+item	printer_chip_projectile_22	game-item	ru	Чип для 3D-принтера (пули .22 SR, 30 штук)
+item	printer_chip_projectile_22_ap	game-item	zh	3D打印机芯片（.22SR穿甲弹头）
+item	printer_chip_projectile_22_ap	game-item	en	3D Printer Chip (.22 SR AP Projectiles)
+item	printer_chip_projectile_22_ap	game-item	ru	Чип для 3D-принтера (пули .22 SR (бронебойные))
+item	printer_chip_projectile_22_nl	game-item	zh	3D打印机芯片（x80 .22SR非致命弹头）
+item	printer_chip_projectile_22_nl	game-item	en	3D Printer Chip (x80 .22 SR Non-Lethal Projectiles)
+item	printer_chip_projectile_22_nl	game-item	ru	Чип для 3D-принтера (пули .22 SR (нелетальные), 80 штук)
+item	printer_chip_projectile_25	game-item	zh	3D打印机芯片（25毫米高爆弹头）
+item	printer_chip_projectile_25	game-item	en	3D Printer Chip (25mm High Explosive Projectiles)
+item	printer_chip_projectile_25	game-item	ru	Чип для 3D-принтера (снаряды повышенной мощности калибра 25 мм)
+item	printer_chip_projectile_25_ab	game-item	zh	3D打印机芯片（25毫米高爆空炸弹头）
+item	printer_chip_projectile_25_ab	game-item	en	3D Printer Chip (25mm High Explosive Airburst Projectiles)
+item	printer_chip_projectile_25_ab	game-item	ru	Чип для 3D-принтера (снаряды воздушного подрыва калибра 25 мм)
+item	printer_chip_projectile_25_ap	game-item	zh	3D打印机芯片（25毫米穿甲弹头）
+item	printer_chip_projectile_25_ap	game-item	en	3D Printer Chip (25mm AP Projectiles)
+item	printer_chip_projectile_25_ap	game-item	ru	Чип для 3D-принтера (бронебойные снаряды калибра 25 мм)
+item	printer_chip_projectile_25_nl	game-item	zh	3D打印机芯片（25毫米低致命弹头）
+item	printer_chip_projectile_25_nl	game-item	en	3D Printer Chip (25mm Less-Than-Lethal Projectiles)
+item	printer_chip_projectile_25_nl	game-item	ru	Чип для 3D-принтера (снаряды пониженной летальности калибра 25 мм)
+item	printer_chip_scope_compact	game-item	zh	3D打印机芯片（x2 紧凑型瞄准镜）
+item	printer_chip_scope_compact	game-item	en	3D Printer Chip (x2 Compact Scope)
+item	printer_chip_scope_compact	game-item	ru	Чип для 3D-принтера (2 компактных прицела)
+item	printer_chip_scope_variable	game-item	zh	3D打印机芯片（x2 1-8x变倍瞄准镜）
+item	printer_chip_scope_variable	game-item	en	3D Printer Chip (x2 1-8x Variable Scope)
+item	printer_chip_scope_variable	game-item	ru	Чип для 3D-принтера (2 прицела с увеличением х1-8)
+item	printer_chip_sight_ar_reflex	game-item	zh	3D打印机芯片（x2个HIVEMIND牌AR反射式瞄准镜）
+item	printer_chip_sight_ar_reflex	game-item	en	3D Printer Chip (x2 HIVEMIND AR Reflex Sight)
+item	printer_chip_sight_ar_reflex	game-item	ru	Чип для 3D-принтера (2 зеркальных прицела дополненной реальности HIVEMIND)
+item	printer_chip_stinger_smg_frame	game-item	zh	Stinger冲锋枪框架3D打印机芯片
+item	printer_chip_stinger_smg_frame	game-item	en	Stinger SMG Frame 3D Printer Chip
+item	printer_chip_stinger_smg_frame	game-item	ru	Чип для 3D-принтера (рама пистолета-пулемёта Stinger)
+item	printer_chip_wine_bottle	game-item	zh	3D打印机芯片（x3 果酿瓶）
+item	printer_chip_wine_bottle	game-item	en	3D Printer Chip (x3 Wine Bottle)
+item	printer_chip_wine_bottle	game-item	ru	Чип для 3D-принтера (3 бутылки для вина)
+item	programmable_printer_chip	game-item	zh	可编程3D打印机芯片
+item	programmable_printer_chip	game-item	en	Programmable 3D Printer Chip
+item	programmable_printer_chip	game-item	ru	Программируемый чип для 3D-принтера
+item	projectile_10	game-item	zh	10毫米弹头
+item	projectile_10	game-item	en	10mm Projectiles
+item	projectile_10	game-item	ru	Пули 10 мм
+item	projectile_10_ap	game-item	zh	10毫米弹头（穿甲）
+item	projectile_10_ap	game-item	en	10mm Projectiles (AP)
+item	projectile_10_ap	game-item	ru	Пули 10 мм (бронебойные)
+item	projectile_10_nl	game-item	zh	10毫米弹头（非致命）
+item	projectile_10_nl	game-item	en	10mm Projectiles (Non-Lethal)
+item	projectile_10_nl	game-item	ru	Пули 10 мм (нелетальные)
+item	projectile_12	game-item	zh	12号弹丸
+item	projectile_12	game-item	en	12 Gauge Projectiles
+item	projectile_12	game-item	ru	Картечь для патронов 12-го калибра
+item	projectile_12_ap	game-item	zh	12号弹丸（箭形）
+item	projectile_12_ap	game-item	en	12 Gauge Projectiles (Flechettes)
+item	projectile_12_ap	game-item	ru	Дротики для патронов 12-го калибра
+item	projectile_12_nl	game-item	zh	12号弹丸（非致命）
+item	projectile_12_nl	game-item	en	12 Gauge Projectiles (Non-Lethal)
+item	projectile_12_nl	game-item	ru	Резиновые пули для патронов 12-го калибра
+item	projectile_22	game-item	zh	.22SR弹头
+item	projectile_22	game-item	en	.22 SR Projectiles
+item	projectile_22	game-item	ru	Пули .22 SR
+item	projectile_22_ap	game-item	zh	.22SR弹头（穿甲）
+item	projectile_22_ap	game-item	en	.22 SR Projectiles (AP)
+item	projectile_22_ap	game-item	ru	Пули .22 SR (бронебойные)
+item	projectile_22_nl	game-item	zh	.22SR弹头（非致命）
+item	projectile_22_nl	game-item	en	.22 SR Projectiles (Non-Lethal)
+item	projectile_22_nl	game-item	ru	Пули .22 SR (нелетальные)
+item	projectile_25	game-item	zh	25毫米弹头（高爆）
+item	projectile_25	game-item	en	25mm Projectile (High Explosive)
+item	projectile_25	game-item	ru	Снаряд для гранаты повышенной мощности калибра 25 мм
+item	projectile_25_ab	game-item	zh	25毫米弹头（高爆空炸）
+item	projectile_25_ab	game-item	en	25mm Projectile (High Explosive Airburst)
+item	projectile_25_ab	game-item	ru	Снаряд для гранаты воздушного подрыва калибра 25 мм
+item	projectile_25_ap	game-item	zh	25毫米弹头（穿甲）
+item	projectile_25_ap	game-item	en	25mm Projectile (AP)
+item	projectile_25_ap	game-item	ru	Снаряд для бронебойной гранаты калибра 25 мм
+item	projectile_25_nl	game-item	zh	25毫米弹头（低致命）
+item	projectile_25_nl	game-item	en	25mm Projectile (Less-Than-Lethal)
+item	projectile_25_nl	game-item	ru	Снаряд для гранаты пониженной летальности калибра 25 мм
+item	recycler	game-item	zh	回收机
+item	recycler	game-item	en	Recycler
+item	recycler	game-item	ru	Переработчик
+item	repackager	game-item	zh	再包装机
+item	repackager	game-item	en	Repackager
+item	repackager	game-item	ru	Переупаковщик
+item	rm_access_panel	game-item	zh	检修盖板
+item	rm_access_panel	game-item	en	Access Panel
+item	rm_access_panel	game-item	ru	Панель доступа
+item	rm_access_panel_small	game-item	zh	检修盖板
+item	rm_access_panel_small	game-item	en	Access Panel
+item	rm_access_panel_small	game-item	ru	Панель доступа
+item	rm_anti_tamper_powered	game-item	zh	防拆装置
+item	rm_anti_tamper_powered	game-item	en	Anti-Tamper Device
+item	rm_anti_tamper_powered	game-item	ru	Система защиты
+item	rm_card_swiper	game-item	zh	刷卡锁
+item	rm_card_swiper	game-item	en	Card Swiper
+item	rm_card_swiper	game-item	ru	Считыватель ключ-карт
+item	rm_reinforced_panel	game-item	zh	加固金属板
+item	rm_reinforced_panel	game-item	en	Reinforced Panel
+item	rm_reinforced_panel	game-item	ru	Усиленная панель
+item	rm_screw_set	game-item	zh	螺丝组
+item	rm_screw_set	game-item	en	Screw (Set)
+item	rm_screw_set	game-item	ru	Комплект винтов
+item	rm_structural_panel	game-item	zh	金属板
+item	rm_structural_panel	game-item	en	Structural Panel
+item	rm_structural_panel	game-item	ru	Структурная панель
+item	rm_wire_set	game-item	zh	线缆组
+item	rm_wire_set	game-item	en	Wire (Set)
+item	rm_wire_set	game-item	ru	Комплект проводов
+item	ruined_machine_large	game-item	zh	报废机器（大型）
+item	ruined_machine_large	game-item	en	Ruined Machine (Large)
+item	ruined_machine_large	game-item	ru	Сломанный прибор (большой)
+item	ruined_machine_medium	game-item	zh	报废机器（中型）
+item	ruined_machine_medium	game-item	en	Ruined Machine (Medium)
+item	ruined_machine_medium	game-item	ru	Сломанный прибор (средний)
+item	ruined_machine_small	game-item	zh	报废机器（小型）
+item	ruined_machine_small	game-item	en	Ruined Machine (Small)
+item	ruined_machine_small	game-item	ru	Сломанный прибор (маленький)
+item	scope_compact	game-item	zh	紧凑型瞄准镜
+item	scope_compact	game-item	en	Compact Scope
+item	scope_compact	game-item	ru	Компактный прицел
+item	scope_variable	game-item	zh	1-8x变倍瞄准镜
+item	scope_variable	game-item	en	1-8x Variable Scope
+item	scope_variable	game-item	ru	Прицел с увеличением от х1-8
+item	scrap_compactor	game-item	zh	废料压块机
+item	scrap_compactor	game-item	en	Scrap Compactor
+item	scrap_compactor	game-item	ru	Пресс для металлолома
+item	screw_box	game-item	zh	螺丝盒
+item	screw_box	game-item	en	Screw Box
+item	screw_box	game-item	ru	Коробка с винтами
+item	shotgun_ammo	game-item	zh	12号霰弹
+item	shotgun_ammo	game-item	en	12 Gauge Ammunition
+item	shotgun_ammo	game-item	ru	Патроны 12-го калибра
+item	shotgun_ammo_nl	game-item	zh	12号霰弹（非致命）
+item	shotgun_ammo_nl	game-item	en	12 Gauge Ammunition (Non-Lethal)
+item	shotgun_ammo_nl	game-item	ru	Патроны 12-го калибра (нелетальные)
+item	shotgun_ammo_p	game-item	zh	12号霰弹（穿甲）
+item	shotgun_ammo_p	game-item	en	12 Gauge Ammunition (AP)
+item	shotgun_ammo_p	game-item	ru	Патроны 12-го калибра (бронебойные)
+item	sight_ar_reflex	game-item	zh	HIVEMIND牌AR反射式瞄准镜
+item	sight_ar_reflex	game-item	en	HIVEMIND AR Reflex Sight
+item	sight_ar_reflex	game-item	ru	Зеркальный прицел дополненной реальности HIVEMIND
+item	sign_out_of_stock	game-item	zh	缺货霓虹灯牌
+item	sign_out_of_stock	game-item	en	Out of Stock Neon Sign
+item	sign_out_of_stock	game-item	ru	Неоновая вывеска «Запасы закончились»
+item	stinger_smg	game-item	zh	Stinger冲锋枪
+item	stinger_smg	game-item	en	Stinger SMG
+item	stinger_smg	game-item	ru	Пистолет-пулемёт Stinger
+item	stinger_smg_frame	game-item	zh	Stinger冲锋枪框架
+item	stinger_smg_frame	game-item	en	Stinger SMG Frame
+item	stinger_smg_frame	game-item	ru	Рама пистолета-пулемёта Stinger
+item	used_casing_10	game-item	zh	10毫米旧弹壳
+item	used_casing_10	game-item	en	Used 10mm Casings
+item	used_casing_10	game-item	ru	Использованные гильзы от патронов 10 мм
+item	used_casing_22	game-item	zh	.22SR旧弹壳
+item	used_casing_22	game-item	en	Used .22 SR Casings
+item	used_casing_22	game-item	ru	Использованные гильзы от патронов .22 SR
+item	wire_spool	game-item	zh	线缆卷轴
+item	wire_spool	game-item	en	Wire Spool
+item	wire_spool	game-item	ru	Катушка проводов
+item	wire_spooler	game-item	zh	绕线器
+item	wire_spooler	game-item	en	Wire Spooler
+item	wire_spooler	game-item	ru	Намотчик катушек

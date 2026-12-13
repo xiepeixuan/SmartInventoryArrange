@@ -11,6 +11,9 @@ internal sealed class NamedTabCatalog
     internal sealed record Name(string[] Items,string[] Tags,bool Fallback)
     {
         internal static readonly Name Empty=new(Array.Empty<string>(),Array.Empty<string>(),false);
+        // Exact label identity is distinct from whether the name is suitable
+        // for routing. Generic UI filters must not attract unrelated items.
+        internal string? DisplayCategory { get; init; }
         internal bool Useful=>Fallback||Items.Length!=0||Tags.Length!=0;
         internal int Match(string id,IReadOnlyList<string> tags)
         {
@@ -32,6 +35,7 @@ internal sealed class NamedTabCatalog
     private static readonly string[] CategoryModifiers=
         {"备用","備用","备份","備份","储备","儲備","存放","库存","庫存","专用","專用"};
     private readonly Dictionary<char,(string Text,Word Entry)[]> _words;
+    private readonly Dictionary<string,string> _labels=new(StringComparer.Ordinal);
     internal static NamedTabCatalog Default=>Embedded.Value;
     private static readonly Lazy<NamedTabCatalog> Embedded=new(()=>
     {
@@ -59,6 +63,11 @@ internal sealed class NamedTabCatalog
             if(cells.Length!=5||cells[0] is not ("item" or "category" or "fallback"))
                 throw new FormatException("Invalid named tab vocabulary row.");
             string text=Normalize(cells[4]);
+            if(cells[2]=="game-category")
+            {
+                _labels[text]=cells[1];
+                if(IsFilter(cells[1]))continue;
+            }
             Add(text,cells[0],cells[1]);
             if(cells[3]=="en"&&EnglishPlural(text) is {} plural)Add(plural,cells[0],cells[1]);
         }
@@ -113,10 +122,15 @@ internal sealed class NamedTabCatalog
         return false;
     }
 
+    private static bool IsFilter(string tag)=>tag is "STORAGE" or "MODULE" or "NODE" or "MODDABLE"
+        or "RESTRICTED_1" or "RESTRICTED_2" or "RESTRICTED_3" or "ALL_TYPE" or "ALL_TYPE_EXCEPT_CONTRABAND";
+
     internal Name Parse(string? caption)
     {
         string text=Normalize(caption??"");
         if(IsDefault(text))return Name.Empty;
+        if(_labels.TryGetValue(text,out var label)&&IsFilter(label))
+            return Name.Empty with{DisplayCategory=label};
         var ids=new HashSet<string>(StringComparer.Ordinal);
         var tags=new HashSet<string>(StringComparer.Ordinal);
         bool fallback=false,unknown=false;
@@ -159,7 +173,7 @@ internal sealed class NamedTabCatalog
             i++;
         }
         return new(ids.OrderBy(s=>s,StringComparer.Ordinal).ToArray(),tags.OrderBy(s=>s,StringComparer.Ordinal).ToArray(),
-            fallback&&!unknown&&ids.Count==0&&tags.Count==0);
+            fallback&&!unknown&&ids.Count==0&&tags.Count==0){DisplayCategory=label};
     }
 
     private static bool IsCategorySuffix(string text,int start,int end)

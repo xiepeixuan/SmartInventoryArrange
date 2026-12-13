@@ -11,7 +11,8 @@ internal sealed partial class ClosedInsertOperation
     // transfers or receipts to the next pass or to the game.
     private IEnumerable<int> PlanGroup(Func<IEnumerable<int>,IEnumerable<int>> collect,Action check,Func<bool> eligible,
         Action<Task<InsertPlan>?> track,ContentTab[] tabs,List<(Landing Landing,char Layer)> direct,InsertWork paid,
-        List<(Landing Landing,char Layer)>? prepared=null,bool reserveOnly=false)
+        List<(Landing Landing,char Layer)>? prepared=null,bool reserveOnly=false,
+        IReadOnlyDictionary<int,NamedTabCatalog.Name>? names=null)
     {
         var route=_request.ContentRoute!;
         // Above the repair limit, with no preferred landing and no room
@@ -21,6 +22,7 @@ internal sealed partial class ClosedInsertOperation
         var prior=direct.ToDictionary(x=>x.Landing.Incoming.Item.Item);
         var trial=new InsertWork(GroupPlanLimit-route.PlanningSpent,paid.Proof,paid.FastShelf);
         var order=_request.Items;
+        var conflicts=names==null?null:new HashSet<GameItem>();
         var proposed=prepared??new List<(Landing Landing,char Layer)>(order.Length);
         try
         {
@@ -28,6 +30,17 @@ internal sealed partial class ClosedInsertOperation
                 foreach(var step in Attempt(false))yield return step;
             if(reserveOnly)yield break;
             if(proposed.Count==order.Length){direct.Clear();direct.AddRange(proposed);yield break;}
+            if(conflicts!=null)
+            {
+                // Only the occupants of an actual colliding native footprint
+                // may change their reservation. Never move a resident for a title.
+                if(conflicts.Count!=0&&order.Length<=32&&trial.Remaining>0)
+                {
+                    foreach(var step in Attempt(true))yield return step;
+                    if(proposed.Count==order.Length){direct.Clear();direct.AddRange(proposed);}
+                }
+                yield break;
+            }
             // Preserve successful legacy make-room layouts. The original
             // reservations now participate in the very same commit/rollback.
             if(route.MakeRoom)
@@ -64,6 +77,9 @@ internal sealed partial class ClosedInsertOperation
             var known=tabs.Select(t=>(t.Target.Tab,t.Index)).ToArray();
             var sequence=repair?order.OrderByDescending(i=>Area(i.Item)).ThenBy(i=>i.Item.uniqueId).AsEnumerable():
                 direct.Select(x=>x.Landing.Incoming.Item).Concat(order.Where(i=>!prior.ContainsKey(i.Item)));
+            if(repair&&conflicts!=null)
+                sequence=direct.Where(x=>!conflicts.Contains(x.Landing.Incoming.Item.Item))
+                    .Select(x=>x.Landing.Incoming.Item).Concat(sequence.Where(i=>!prior.ContainsKey(i.Item)||conflicts.Contains(i.Item)));
             foreach(var source in sequence)
             {
                 check();
@@ -77,8 +93,9 @@ internal sealed partial class ClosedInsertOperation
                 var preferredGrid=suggested?.targetItem?.parentInventory??suggested?.inventory;
                 var targets=new List<(int Tab,char Layer)>();
                 if(preferred)targets.Add((original.Landing.Page.Target.Tab,original.Layer));
-                if(repair&&preferred)
-                    foreach(var (match,layer) in NamedTabPreference.Rank(item.identifier,InstanceOrderNative.ReadTypeArray(item),known,null))
+                bool pinned=preferred&&(!repair||conflicts!=null&&!conflicts.Contains(item));
+                if(repair&&preferred&&!pinned)
+                    foreach(var (match,layer) in NamedTabPreference.Rank(item.identifier,InstanceOrderNative.ReadTypeArray(item),known,names))
                         if(!targets.Any(t=>t.Tab==match.Tab))targets.Add((match.Tab,layer));
                 if(repair||!preferred)
                     foreach(var tab in _scope.NativeOrder.OrderByDescending(t=>ReferenceEquals(t.Grid,preferredGrid)))
@@ -96,7 +113,7 @@ internal sealed partial class ClosedInsertOperation
                     var charge=trial.For((long)page.W*page.H,page.Residents.Length+order.Length);
                     if(!charge.Try(InsertWork.Stage.PagePrelude,1))yield break;
                     Landing? chosen=null;
-                    if(!repair&&preferred)
+                    if(pinned)
                     {
                         chosen=original.Landing with{Page=page};
                         if(chosen.Pose is {} pose)
@@ -145,6 +162,21 @@ internal sealed partial class ClosedInsertOperation
                     proposed.Add((chosen,layer));found=true;break;
                 }
                 if(!found&&repair)yield break;
+                if(!found&&conflicts!=null&&order.Length<=32&&suggested?.itemGridShape is {} blocked)
+                    foreach(var (land,_) in direct)
+                    {
+                        if(!ReferenceEquals(land.Page.Target.Grid,preferredGrid)||land.Pose is not {} p)continue;
+                        if(!trial.For((long)land.Page.W*land.Page.H,order.Length+land.Page.Residents.Length)
+                            .Try(InsertWork.Stage.LandingProbe,p.Mask.Area))yield break;
+                        foreach(var cell in p.Mask.Cells)
+                        {
+                            int x=land.Page.X+p.X+cell.X,y=land.Page.Y+p.Y+cell.Y;
+                            if(x<blocked.minX||x>=blocked.minX+blocked.globalWidth||
+                               y<blocked.minY||y>=blocked.minY+blocked.globalHeight||blocked.Get(x,y)==0)continue;
+                            conflicts.Add(land.Incoming.Item.Item);
+                            break;
+                        }
+                    }
             }
         }
     }
