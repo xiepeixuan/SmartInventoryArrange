@@ -866,10 +866,10 @@ public static class ContentRoutingChecks
                 var scenarios=new[]{
                     ("neutral-default",needle,med,"标签页1","医疗",1,"S+ > T2"),
                     ("neutral-unknown",needle,med,"随意命名x","医疗",1,"S+ > T2"),
-                    ("fallback-existing",fruit,foodTag,"杂物","食物",2,"T2 > S− (fallback)"),
+                    ("fallback-existing",fruit,foodTag,"杂物","食物",1,"S > T2 (fallback)"),
                     ("category-existing",fruit,foodTag,"食物2","食物",1,"S+ > T2"),
-                    ("conflicting-existing",needle,med,"食物","医疗",2,"T2 > S− (other category)"),
-                    ("foreign-specific",needle,med,"免疫宁注射器","医疗",2,"T2 > S− (other item)"),
+                    ("conflicting-existing",needle,med,"食物","医疗",1,"S > T2 (other category)"),
+                    ("foreign-specific",needle,med,"免疫宁注射器","医疗",1,"S > T2 (other item)"),
                     ("specific-over-neutral",needle,med,"标签页1","赛纳普斯注射器",2,"T1 > S+"),
                     ("specific-over-compatible",needle,med,"医疗","赛纳普斯注射器",2,"T1 > S+"),
                     ("compatible-vs-native",fruit,foodTag,"食物2","随意命名x",1,"S+ ties use native order")
@@ -1040,14 +1040,15 @@ public static class ContentRoutingChecks
                     {
                         0 or 1 or 2 or 3 or 5 or 7 or 17=>new[]{1},
                         12 or 18=>new[]{Environment.GetEnvironmentVariable("SIA_NAME_RANK_BASELINE")=="1"?1:2},
-                        4 or 9 or 14 or 15 or 19 or 21 or 22=>new[]{2},
+                        4 or 9 or 14 or 15 or 19 or 21=>new[]{2},
+                        22=>new[]{1},
                         8=>new[]{PageNo(1)>PageNo(2)?1:2},
                         10 or 20=>new[]{1,2},11=>new[]{1,1},13=>new[]{-1},16=>new[]{1,1},
                         _=>new[]{0}
                     };
                     char expectedLayer=kind switch
                     {
-                        19 or 21=>'S',4 or 9=>'C',5=>'F',6 or 13=>'N',17=>'-',_=>'T'
+                        19 or 21 or 22=>'S',4 or 9=>'C',5=>'F',6 or 13=>'N',17=>'-',_=>'T'
                     };
                     var paired=new List<(bool Names,object Data,int Units,int Moves,bool Undo,int[] Destinations,string Reason)>();
                     bool pairUndo=true;

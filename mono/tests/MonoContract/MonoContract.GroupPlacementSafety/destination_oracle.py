@@ -56,16 +56,14 @@ def preference(item, profile, caption, order):
     title, meaning = caption
     same = owners[item["id"]]
     tags = set(item["categories"])
-    if same and (not title or tags.intersection(meaning.split())):
-        return 0, -same, order, "S+"
+    if same:
+        return 0, -same, order, "S"
     near = set().union(*(pair for pair in NEAR if pair & tags))
     score = (sum(n * (1 if f in tags else 0.5 if f in near else 0)
                  for f, n in area.items()) / total) if total else 0
     # None of the cohort titles are specific product names (T1).
     if tags.intersection(meaning.split()):
         return 1, -score, order, "T2"
-    if same:
-        return 2, -same, order, "S-"
     if score >= 0.25:
         return 3, -score, order, "C"
     if title == "Misc7":

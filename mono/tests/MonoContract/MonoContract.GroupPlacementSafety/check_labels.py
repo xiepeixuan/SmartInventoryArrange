@@ -65,6 +65,8 @@ def expected(row):
         return "2" if key == "2" else "1"
     if key == "3":
         return active
+    if key == "0" and stock == "sameRight":
+        return "2"  # Resident takes precedence over the left category, even on a fabric page.
     if names == "1":
         return "2" if key == "2" else "1"
     if stock == "empty":

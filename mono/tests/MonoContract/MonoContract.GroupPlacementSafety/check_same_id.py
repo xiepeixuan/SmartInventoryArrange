@@ -53,7 +53,6 @@ def check(root, live, candidate):
     versions = ("81", "86", "87rc1", candidate)
     results = [load(folder / (ver + ".txt"), count) for ver in versions]
     totals = Counter()
-    exceptions = 0
     misses = 0
     columns = ["case", "sameTitle", "alternate", "source", "names", "exp", "batch", "space", "index", "item"]
     with (folder / "tickets.tsv").open("w", encoding="utf-8-sig", newline="") as all_file, (
@@ -78,23 +77,15 @@ def check(root, live, candidate):
                     left, right, products, tags, _, _ = records[-1]
                     assessment = ""
                     if pages[0] == "1" and pages[-1] != "1":
-                        # The author accepted S- only for an actual foreign item title,
-                        # never for an inferred substring or a foreign category alone.
-                        exact = family.startswith(("specific|", "new|")) or title in ("棉花织物", "韧棉织物", "工具箱")
-                        if (names == "1" and exact and products and item not in products.split(",")
-                                and left == "0" and right == "1"):
-                            assessment = "S- exact other item"
-                            exceptions += 1
-                        else:
-                            assessment = "UNLISTED"
-                            misses += 1
+                        assessment = "UNLISTED"
+                        misses += 1
                     record = [*key, *pages, products, tags, assessment]
                     outputs[0].writerow(record)
                     if len(set(pages)) > 1:
                         outputs[1].writerow(record)
     require(not any(results) and totals["samples"] == count * 5 // 4, "missing or excess tickets")
-    print("SAME_ID", count, dict(totals), "S- exceptions", exceptions, "unlisted", misses)
-    require(not misses and totals[candidate] + exceptions >= totals["81"], "same-ID losses")
+    print("SAME_ID", count, dict(totals), "unlisted", misses)
+    require(not misses and totals[candidate] >= totals["81"], "same-ID losses")
 
 
 if __name__ == "__main__":

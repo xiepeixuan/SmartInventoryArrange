@@ -62,7 +62,8 @@ def weapons(root):
             require(all(d[2:4] == matches[idx] for d in data),
                     "weapon name categories: " + str(key))
             # Salve has no matching page: fall back for that ticket, not its named sibling.
-            wanted = (("122" if names == "1" else unseen[stock]) + active)[idx]
+            named = "222" if stock == "stray" else "122"
+            wanted = ((named if names == "1" else unseen[stock]) + active)[idx]
             note = " | ".join(",".join(d[:7]) for d in data)
             yield "weapon-name"+names, "/".join(fields), TYPES[idx], wanted, [d[-1] for d in data], note
 
@@ -177,14 +178,23 @@ def named(root):
                     and entry["Fallback"] == (label == "Misc7") and not entry["Items"], label)
     for batch in zip(*records(root, "named-route-results.jsonl"), strict=True):
         key = batch[0]["id"]
+        target = batch[0]["expected"]
+        tier = batch[0]["expectedLayer"]
+        if key.startswith("magazine-russian-name-before-same-"):
+            # This fixture stocks logical page 1. Historical files still describe
+            # the old category target (logical page 2); never rewrite their receipts.
+            variant, facility = map(int, key.split("-")[-2:])
+            offset = variant + facility
+            require(target == [(2+offset) % 3+1], key)
+            target, tier = [(1+offset) % 3+1], "S"
         for x in batch:
-            require(x["id"] == key and x["expected"] == batch[0]["expected"]
-                    and len(x["actual"]) == len(x["expected"]), key)
-        for i, page in enumerate(batch[0]["expected"]):
-            yield "named", key, str(i), str(page), [str(r["actual"][i]) for r in batch], batch[0]["expectedLayer"]
-    first = {"neutral-default", "neutral-unknown", "category-existing", "compatible-vs-native"}
-    second = {"fallback-existing", "conflicting-existing", "foreign-specific",
-              "specific-over-neutral", "specific-over-compatible"}
+            require(x["id"] == key and x["expected"] in (batch[0]["expected"], target)
+                    and len(x["actual"]) == len(target), key)
+        for i, page in enumerate(target):
+            yield "named", key, str(i), str(page), [str(r["actual"][i]) for r in batch], tier
+    first = {"neutral-default", "neutral-unknown", "category-existing", "compatible-vs-native",
+             "fallback-existing", "conflicting-existing", "foreign-specific"}
+    second = {"specific-over-neutral", "specific-over-compatible"}
     for batch in zip(*records(root, "rank.jsonl"), strict=True):
         row = batch[0]
         fields = ("key", "stockTitle", "blankTitle", "exp", "names", "facility", "id")

@@ -108,7 +108,9 @@ def main(root, fixtures, exceptions, candidate="86"):
         mixed = [(key, expected, values) for arm, key, _, expected, values, _ in pages.weapons(root)
                  if arm == "weapon-name1" and key.split("/")[-1] in ("03", "30")]
         previous = {key for key, expected, values in mixed if values[0] != expected}
-        require(len(previous) == 96 and all(values[-1] == expected for _, expected, values in mixed),
+        resident = {key for key, _, _ in mixed if key.split("/")[1] == "stray"}
+        require(len(previous) == 48 and len(resident) == 48 and not (previous & resident)
+                and all(values[-1] == expected for _, expected, values in mixed),
                 "name-on mixed reservations: check both items, including the native suffix")
         print(f"MIXED_NAMES PASS repaired={len(previous)} allTickets={len(mixed)}")
         import check_labels
