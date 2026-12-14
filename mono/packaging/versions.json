@@ -1015,6 +1015,19 @@
         "approval-3.17.87-rc.3.json",
         "SmartInventoryArrange.Mono-3.17.87-rc.3-cb72e77.zip"
       ]
+    },
+    {
+      "version": "3.17.87",
+      "state": "published",
+      "dllSha256": "DBAAB633882EBFDA45F77342669308780775B29D894241338DCF9ACCC6E2B936",
+      "zipSha256": "6942FEB98C750416EA3240946E007D9D8671E6CFE2F82FE0A85FF29E75383DAE",
+      "commit": "fd9afb471e62a73f8c162970e5334287ea4c4b92",
+      "workshopManifest": "7573429261891638694",
+      "proof": [
+        "approval-3.17.87-rc.3.json",
+        "SmartInventoryArrange.Mono-3.17.87-rc.3-cb72e77.zip",
+        "published-workshop-state.json"
+      ]
     }
   ]
 }
