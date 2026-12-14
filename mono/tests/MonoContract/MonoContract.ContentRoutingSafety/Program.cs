@@ -1034,12 +1034,12 @@ public static class ContentRoutingChecks
                         12 or 18=>new[]{Environment.GetEnvironmentVariable("SIA_NAME_RANK_BASELINE")=="1"?1:2},
                         4 or 9 or 14 or 15 or 19 or 21 or 22=>new[]{2},
                         8=>new[]{PageNo(1)>PageNo(2)?1:2},
-                        10 or 20=>new[]{1,2},11=>new[]{1,1},13=>new[]{-1},16=>new[]{0,1},
+                        10 or 20=>new[]{1,2},11=>new[]{1,1},13=>new[]{-1},16=>new[]{1,1},
                         _=>new[]{0}
                     };
                     char expectedLayer=kind switch
                     {
-                        19 or 21=>'S',4 or 9=>'C',5=>'F',6 or 13 or 16=>'N',17=>'-',_=>'T'
+                        19 or 21=>'S',4 or 9=>'C',5=>'F',6 or 13=>'N',17=>'-',_=>'T'
                     };
                     var paired=new List<(bool Names,object Data,int Units,int Moves,bool Undo,int[] Destinations,string Reason)>();
                     bool pairUndo=true;
@@ -1156,11 +1156,18 @@ public static class ContentRoutingChecks
                         paired.Add((withNames,new{before=redraw,after=afterCells,units,at,moves,across,unchangedOnFailure,elapsed,prompt,undo,csv=rowText},units,moves,undo,at,reason));
                         int[] expected=logicalExpected.Select(n=>n<0?0:PageNo(n)+1).ToArray();
                         if(withNames&&kind==15)expected=new[]{PageNo(2)+1};
+                        // D09: the named fruit and the unmatched item both fit the named tab.
+                        // Historical arms must still prove their own N-only behaviour, but
+                        // all four arms are scored against the same new, independent target.
+                        string layer=kind==16?"T|N":expectedLayer.ToString();
+#if SIA_HISTORICAL_BEFORE_87
+                        if(kind==16){expected=new[]{PageNo(0)+1,PageNo(1)+1};layer="N";}
+#endif
                         if(withNames)
                         {
                             Need(at.SequenceEqual(expected),scenario[kind]+" "+language+"/"+variant+"/"+facility+": expected "+string.Join("/",expected)+", actual "+string.Join("/",at));
                             if(kind==13||kind==17)Need(reason.Length==0,"failure or exact-tag has no accepted routed layer");
-                            else Need(reason==(kind==11&&Environment.GetEnvironmentVariable("SIA_NAME_RANK_BASELINE")!="1"?"S|T":expectedLayer.ToString()),"timing actual decision layer for "+scenario[kind]+" was "+reason);
+                            else Need(reason==(kind==11&&Environment.GetEnvironmentVariable("SIA_NAME_RANK_BASELINE")!="1"?"S|T":layer),"timing actual decision layer for "+scenario[kind]+" was "+reason);
                             if(kind==5)Need(prompt.Contains(language==0?"兜底页":language==1?"fallback tab":"запасная вкладка",StringComparison.Ordinal),"fallback toast shows reason");
                             if(kind==4)Need(prompt.Contains(language==0?"品类相近":language==1?"similar categories":"похожие категории",StringComparison.Ordinal),"similarity toast shows reason");
                             if(kind==2)Need(prompt.Contains(exact[language],StringComparison.Ordinal),"T toast shows actual name");
@@ -1177,7 +1184,7 @@ public static class ContentRoutingChecks
                     if(old.Units==0)offMiss++;if(now.Units==0)onMiss++;
                     if(pairUndo)undoPassed++;
                     cases.Add(new{id=$"{scenario[kind]}-{language}-{variant}-{facility}",language,facility=facility!=0,
-                        expected=goldPages,actual=now.Destinations,expectedLayer,old.Reason,reason=now.Reason,old=old.Data,candidate=now.Data,less=now.Units<old.Units});
+                        expected=goldPages,actual=now.Destinations,expectedLayer=kind==16?"T|N":expectedLayer.ToString(),old.Reason,reason=now.Reason,old=old.Data,candidate=now.Data,less=now.Units<old.Units});
                 }
                 using(var file=new StreamWriter(Path.Combine(directory,"named-route-results.jsonl")))
                     foreach(var row in cases)file.WriteLine(JsonConvert.SerializeObject(row,serializer));
