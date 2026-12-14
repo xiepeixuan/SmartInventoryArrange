@@ -23,6 +23,23 @@ public static partial class GroupMatrix
         }
     }
 
+    // Receipt inputs are independent of the linked dictionary: every arm gets
+    // exactly the same captions, item types, source and initial landing capacity.
+    private static IEnumerable<LabelCase> SameIdCases(string sheet)
+    {
+        bool[] both = {false, true};
+        foreach (string line in System.IO.File.ReadAllLines(sheet))
+        {
+            var cells = line.Split('\t');
+            foreach (string role in new[] {"grid","output"})
+            foreach (bool names in both)
+            foreach (bool exp in both)
+            foreach (string stock in new[]{"openSame","closeSame"})
+            foreach (string batch in new[]{"0","00","03","30"})
+                yield return new(cells[0],cells[1],cells[2],cells[3],cells[4],role,names,exp,2,batch,stock);
+        }
+    }
+
     private static IEnumerable<LabelCase> Labels()
     {
         var cases = new[]

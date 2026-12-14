@@ -7,6 +7,31 @@ using SmartInventoryArrange;
 using SmartInventoryArrange.Core;
 using UnityEngine;
 
+// A full config save persists untouched defaults too. Do not infer whether the
+// user selected "AllOpen" from the mere presence of the key.
+public static class ScopeProfiles
+{
+    public static int Run()
+    {
+        const string key = "ArrangeShortcutScope";
+        if (ModHelper.ConfigRoot != null) throw new Exception("In-memory profiles required");
+        foreach (string? saved in new string?[] { null, "AllOpen", "UnderMouse" })
+        {
+            var config = new ModConfig("scope-probe");
+            if (saved != null) config.Saved[key] = saved;
+            SettingsRuntime.Initialize(config);
+            string expected = saved ?? "AllOpen";
+            if (SettingsRuntime.ShortcutScope.ToString() != expected) throw new Exception("Scope changed on load");
+            var unrelated = (ConfigEntry<bool>)config.Entries["ShowReleaseNotices"];
+            unrelated.Set(!unrelated.Value);
+            if (config.Saved[key] != expected) throw new Exception("Scope changed on unrelated save");
+            Console.WriteLine($"SCOPE {saved ?? "absent"} -> {SettingsRuntime.ShortcutScope} -> {config.Saved[key]}");
+        }
+        Console.WriteLine("SCOPE_PROFILES PASS 3");
+        return 0;
+    }
+}
+
 // The report did not identify the incoming ID, source, selected page or prior version.
 // Use synthetic non-stackable rectangles; vary one cause at a time. Never infer the
 // expected destination from this trace: the separate oracle owns both page labels.
@@ -55,6 +80,15 @@ public static partial class GroupMatrix
             CoverageObserver.Bind(h);
 #endif
             int cases = 0;
+            string? paired = Environment.GetEnvironmentVariable("SIA_SAME_ID_INPUT");
+            if (!string.IsNullOrEmpty(paired))
+            {
+                foreach (var probe in SameIdCases(paired!))
+                    Exercise(probe.Name.Split('|')[1],probe.Page1,probe.Page2,probe.Resident,probe.Role!="grid",
+                        probe.ByName,probe.Experiment,probe.Selected-1,probe.Batch,probe);
+                Console.WriteLine("SAME_CASES " + cases);
+                return 0;
+            }
             string? labels = Environment.GetEnvironmentVariable("SIA_LABEL_TABLE");
             if (!string.IsNullOrEmpty(labels))
             {
@@ -137,6 +171,13 @@ public static partial class GroupMatrix
                     var existing = probe.Incoming('0',0);
                     if (stock=="relativeLeft") existing.identifier="other_same_categories";
                     pages[stock=="sameRight"?1:0].Add(existing);
+                    if (stock=="closeSame")
+                    {
+                        // Leave exactly two one-cell destinations in the same-ID tab.
+                        pages[0].Add(Make("wall_base",0,2,10,4,cat:"UNKNOWN"));
+                        pages[0].Add(Make("wall_side",1,1,9,1,cat:"UNKNOWN"));
+                        pages[0].Add(Make("wall_top",2,0,8,1,cat:"UNKNOWN"));
+                    }
                 }
                 var index = pages.Select(grid =>
                 {
@@ -194,6 +235,13 @@ public static partial class GroupMatrix
                     int Match(int n) => parsed[n].Match(it.identifier, it.itemTypes);
                     string Score(int n) => index[n].Similarity(it.itemTypes).Ratio.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
                     int dest = Array.FindIndex(pages, x => ReferenceEquals(it.parentInventory, x)) + 1;
+                    if (!string.IsNullOrEmpty(paired))
+                    {
+                        Console.WriteLine(string.Join("\t","SAME",probe!.Name,left,right,probe.Role,
+                            names?1:0,experimental?1:0,batch,stock,Array.IndexOf(input,it),it.identifier,
+                            Match(0),Match(1),string.Join(",",parsed[0].Items),Tags(0),captured,dest));
+                        continue;
+                    }
                     if (probe!=null)
                     {
                         Console.WriteLine(string.Join("\t","LABEL",probe.Name,probe.Page1,probe.Page2,probe.Role,

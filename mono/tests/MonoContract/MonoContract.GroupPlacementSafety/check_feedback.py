@@ -113,6 +113,12 @@ def main(root, fixtures, exceptions, candidate="86"):
         print(f"MIXED_NAMES PASS repaired={len(previous)} allTickets={len(mixed)}")
         import check_labels
         check_labels.check(root, candidate)
+        import os
+        completed(root, "scope.txt", "SCOPE_PROFILES PASS 3")
+        import check_same_id
+        import live_labels
+        live = live_labels.extract(Path(os.environ["PROBABLY_STOLEN_MONO_DIR"]))
+        check_same_id.check(root, list(live_labels.words(live)), candidate)
     pages.main(root, fixtures, candidate)
 
 

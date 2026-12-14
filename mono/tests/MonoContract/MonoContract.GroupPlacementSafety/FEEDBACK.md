@@ -43,3 +43,11 @@
 - 编号 0 为目标类别，2 为织物，3 无对应标签。空页、同种、另一同类、停留页、混选顺序、机器来源分开记录。空页且不开页名时看游戏页序；开页名时不让无关物品破坏已证明的预留。
 - tight 和 spare 只差一格。必须在同一次提交中分别让出冲突格、保留无关落点。产出只允许明确角色和原生准入，不产生玩家撤销。拒绝用例只检验不接管，不计入目标页分母。
 - localized.tsv 保留官方词条与解析结果；label-pages.tsv 逐物品列出预期、实际和真实提交证据。标签集要求全部命中且不丢失历史处理；它单独计分，不能抵消原有落页门槛的退步。
+
+### 3.17.87 rc.2 起：同种回页
+用 live_labels.py 的独立正式词表执行 check_same_id.py prepare WORDS RECEIPTS/same-id，
+把产生的 cases.tsv 绝对路径传给 SIA_SAME_ID_INPUT，分别用 run_feedback.py 链接
+81、86、87rc1 和待验源码，保存 pages.txt 为 same-id/版本.txt。另用同一待验宿主运行
+ScopeProfiles，将输出保存为 scope.txt。check_feedback.py 逐实例对照已有同种的那页，
+不以总数抵消旧命中丢失；只有完整的其他物品标题且竞争页确实匹配本品类时才单列 S−。
+同种命中、不同版本页面和逐条退步见 same-id/tickets.tsv、changes.tsv。
