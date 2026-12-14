@@ -13,6 +13,26 @@ from destination_oracle import CAPTIONS, read_frozen, target
 
 # Only reviewed ticket transitions, never the rest of a drag or a coverage exception.
 APPROVED = {
+    # 3.17.87 rc.3: D09 — exact ticket and page transitions, not entire groups.
+    ("name0-exp0", "hidden:219:2", "1:mag_10mm_smg", "3", "5"): "安全交还：整组 5 件不能证明全收，原序交还，实收两件；这票没有走第 3 页的 C 优先。86 也在第 5 页。",
+    ("name0-exp0", "hidden:222:2", "6:heavy_pistol_ammo", "4", "3"): "安全交还：页名关；8 件未全收。原序放入加余件腾位，7 件保持不变；不是获批多收的两个页名开配置。",
+    ("name0-exp0", "hidden:223:2", "1:laser", "2", "4"): "安全交还：9 件中仅 5 件收下。未先提交局部 C 方案，原序交还；与 86 相同。",
+    ("name0-exp1", "hidden:219:2", "1:mag_10mm_smg", "3", "5"): "安全交还：整组 5 件不能证明全收，原序交还，实收两件；这票没有走第 3 页的 C 优先。86 也在第 5 页。",
+    ("name0-exp1", "hidden:222:2", "6:heavy_pistol_ammo", "4", "3"): "安全交还：页名关；8 件未全收。原序放入加余件腾位，7 件保持不变；不是获批多收的两个页名开配置。",
+    ("name0-exp1", "hidden:223:2", "1:laser", "2", "4"): "安全交还：9 件中仅 5 件收下。未先提交局部 C 方案，原序交还；与 86 相同。",
+    ("name1-exp0", "hidden:96:2", "1:common_ore", "1", "2"): "数量不变、只是落页不同：吃喝页保留 processed_meat；mag_10mm 仍回第 1 页，common_ore 的 N 补位改用第 2 页。已批准的是另一票 processed_meat。",
+    ("name1-exp0", "hidden:106:2", "8:gl", "1", "4"): "数量不变、只是落页不同：配件名命中后 mag_10mm、laser2 由 3 到 4，gl 也到 4，不再取独立预期的 Misc7 兜底。",
+    ("name1-exp0", "hidden:160:2", "3:heavy_pistol_ammo", "1", "2"): "数量不变、只是落页不同：优先给食品等保留位置，processed_cheese 从 2 回 1。余格改变，这票 N 补位到 2。",
+    ("name1-exp0", "hidden:196:2", "3:silencer2", "1", "2"): "数量不变、只是落页不同：页 1 留给 small_pistol_ammo 等，nudka 原尺寸缺直放位置，腾位后的 silencer2 在第 2 页。",
+    ("name1-exp0", "hidden:219:2", "1:mag_10mm_smg", "3", "5"): "安全交还：整组 5 件不能证明全收，原序交还，实收两件；这票没有走第 3 页的 C 优先。86 也在第 5 页。",
+    ("name1-exp0", "hidden:223:2", "1:laser", "2", "4"): "安全交还：9 件中仅 5 件收下。未先提交局部 C 方案，原序交还；与 86 相同。",
+    ("name1-exp1", "hidden:96:2", "1:common_ore", "1", "2"): "数量不变、只是落页不同：吃喝页保留 processed_meat；mag_10mm 仍回第 1 页，common_ore 的 N 补位改用第 2 页。已批准的是另一票 processed_meat。",
+    ("name1-exp1", "hidden:106:2", "8:gl", "1", "4"): "数量不变、只是落页不同：配件名命中后 mag_10mm、laser2 由 3 到 4，gl 也到 4，不再取独立预期的 Misc7 兜底。",
+    ("name1-exp1", "hidden:160:2", "3:heavy_pistol_ammo", "1", "2"): "数量不变、只是落页不同：优先给食品等保留位置，processed_cheese 从 2 回 1。余格改变，这票 N 补位到 2。",
+    ("name1-exp1", "hidden:196:2", "3:silencer2", "1", "2"): "数量不变、只是落页不同：页 1 留给 small_pistol_ammo 等，nudka 原尺寸缺直放位置，腾位后的 silencer2 在第 2 页。",
+    ("name1-exp1", "hidden:219:2", "1:mag_10mm_smg", "3", "5"): "安全交还：整组 5 件不能证明全收，原序交还，实收两件；这票没有走第 3 页的 C 优先。86 也在第 5 页。",
+    ("name1-exp1", "hidden:223:2", "1:laser", "2", "4"): "安全交还：9 件中仅 5 件收下。未先提交局部 C 方案，原序交还；与 86 相同。",
+    ("name1-exp1", "hidden:430:2", "0:scrap_metal", "3", "2"): "数量不变、只是落页不同：仅实验开。plate 回同种页 3，原同类页位竞争改变，scrap_metal 用第 2 页。",
     ("name1-exp0", "hidden:264:2", "2:cat_bar", "1", "0"): "原序交还，4 件 4 单位不变；实收 salve 替代 cat_bar（页名开、实验关）",
     ("name1-exp1", "hidden:264:2", "2:cat_bar", "1", "0"): "原序交还，4 件 4 单位不变；实收 salve 替代 cat_bar（页名开、实验开）",
     ("name0-exp0", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",

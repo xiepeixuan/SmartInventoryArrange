@@ -2,7 +2,7 @@
 
 Prepare input from the installed tables, then run the normal run_feedback.py with
 SIA_ITEM_CASES=<directory>/item-cases.tsv. Check reads the resulting pages.txt.
-The missing source list is a failure, not authorization to invent translations.
+A missing source fails except for the reviewed raw-key fallback below.
 """
 from collections import Counter
 from itertools import product
@@ -47,6 +47,18 @@ def resolve(strings):
     require(len(names) + len(missing) == 675 * 3, "registered ID matrix")
     require(len({i for i, _ in names} | {i for i, _, _ in missing}) == 675, "ID set")
     return names, missing
+
+
+def catalog_inputs(names, missing):
+    items = [("item", i, lang, text) for (i, lang), text in sorted(names.items())]
+    for item, lang, key in missing:
+        # D09: LocHelper returns this literal key when the translation is absent.
+        # A newly supplied translation always goes through the normal item check.
+        require((item, key) == ("sign_berry", "item_sign_berry_name") and lang in LANGS,
+                f"missing official localization: {(item, lang, key)}")
+        items.append(("raw-key", item, lang, key))
+    require(len({(item, lang) for _, item, lang, _ in items}) == 675 * 3, "incomplete catalog")
+    return items
 
 
 def cases(names, strings):
@@ -95,12 +107,18 @@ def check(folder, items, inputs, missing, receipt):
     require(lines[-2] == f"ITEM_CASES {len(inputs)}" and lines[-1].startswith("EMBEDDED_MONO exit=0"), "incomplete run")
     words = [line.split("\t") for line in lines if line.startswith("WORD\t")]
     failures = []
+    fallback = []
     for word, source in zip(words, items, strict=True):
         require(tuple(word[1:5]) == source, "name source mismatch")
-        if source[1] not in word[6].split(","):
+        if source[0] == "raw-key":
+            require(word[5:9] == ["", "", "False", ""], f"raw key routed as a name: {word}")
+            fallback.append(source[1:])
+        elif source[1] not in word[6].split(","):
             failures.append(source)
     tsv(folder/"unrecognized.tsv", failures)
-    print(f"NAMES resolved={len(items)-len(failures)} available={len(items)} missing={len(missing)} expected=2025")
+    require(fallback == missing, f"unexpected raw-key receipts: {fallback}")
+    available = len(items) - len(fallback)
+    print(f"NAMES resolved={available-len(failures)} available={available} fallback={len(fallback)} expected=2025")
     receipts = [line.split("\t") for line in lines if line.startswith("LABEL\t")]
     postings = [line.split("\t") for line in lines if line.startswith("SIA_RECEIPT\t")]
     checks = Counter()
@@ -129,7 +147,6 @@ def check(folder, items, inputs, missing, receipt):
     print("ITEM_PAGES", len(result), dict(checks))
     require(all(x[-1] for x in result), "routing differences: see item-pages.tsv")
     require(not failures, "official names: see unrecognized.tsv")
-    require(not missing, f"missing official localization: {missing}")
     print("CATALOG PASS")
 
 
@@ -139,7 +156,7 @@ if __name__ == "__main__":
     require(not folder.is_relative_to(HERE.parents[3]), "external evidence only")
     raw = live_labels.extract(Path(os.environ["PROBABLY_STOLEN_MONO_DIR"]))
     names, missing = resolve(raw)
-    items = [("item", i, lang, text) for (i, lang), text in sorted(names.items())]
+    items = catalog_inputs(names, missing)
     inputs = list(cases(names, raw))
     if mode == "prepare":
         folder.mkdir(parents=True, exist_ok=True)
