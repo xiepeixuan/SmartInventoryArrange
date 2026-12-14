@@ -51,7 +51,13 @@ internal sealed class NativeTransferContent
         if(Trade.Store?.GetValue(null) is not PlayerStore store)return false;
         var client=store.currentClientInstance?.GetClientBlueprint();
         if(store.currentClientInstance!=null&&client==null)return false;
-        if((client!=null||InCounter(source))&&ChildrenOf(item).Length!=0)return false;
+        if((client!=null||InCounter(source))&&ChildrenOf(item) is {Length:>0} children)
+        {
+            // Only an idle exit. Recheck the whole tree at commit; children never
+            // inherit the root's permission to gain or lose a price feature.
+            return client==null&&!store.isClientArrived&&item.unitCount==1&&!InCounter(destination)&&
+                ReferenceEquals(item.parentInventory,source)&&IdleExit(item,children);
+        }
         if(!surface)return true;
         if(Trade.Station?.GetValue(null) is not StoreStation station||station.storeEventManager==null||
             Trade.Events?.GetValue(station.storeEventManager) is not List<StoreEvent> events||
@@ -61,6 +67,37 @@ internal sealed class NativeTransferContent
             client.onItemAddedToWeighted==null&&client.onItemRemovedToWeighted==null&&
             client.onItemAddedToCounters==null&&client.onItemRemovedToCounters==null&&
             !item.itemFeatures.Any(f=>f.useCondition&&f.isExposable&&!f.IsExposed());
+    }
+
+    private static bool IdleExit(GameItem root,GameItem[] children)
+    {
+        if(Trade.Station?.GetValue(null) is not StoreStation station||station.storeEventManager==null||
+            Trade.Events?.GetValue(station.storeEventManager) is not List<StoreEvent> events)return false;
+
+        var seen=new HashSet<int>();
+        var pending=new Stack<GameItem>();
+        pending.Push(root);
+        while(pending.Count>0)
+        {
+            var node=pending.Pop();
+            if(node.uniqueId==0||!seen.Add(node.uniqueId)||node.unitCount<1||!GeneralHelper.IsItemOwned(node)||
+                node.itemTypes==null||node.itemTypes.Any(t=>t is "RESTRICTED_1" or "RESTRICTED_2" or "RESTRICTED_3")||
+                node.state?.dict==null||node.modifiedState?.dict==null||node.IsTag("CONTRABAND_ITEM_TAG")||
+                node.itemFeatures==null||events.Any(e=>e.IsItemAffectedByThisEvent(node)))return false;
+            // OnRemovedFromWeightedArea and the generic placement callback
+            // remove some features by type, others by category or identifier.
+            foreach(var feature in node.itemFeatures)
+                if(feature==null||feature.category==null||(int)feature.featureType is not (0 or 2)||
+                    feature.category is "contrabandMarkUp" or "restritedMarkUp"||
+                    feature.identifier is "retailMarkUp" or "discountedBuy" or "discountedBuy20" or "merchantDiscountBuy"||
+                    feature.useCondition&&feature.isExposable&&!feature.IsExposed())return false;
+            foreach(var child in ReferenceEquals(node,root)?children:ChildrenOf(node))
+            {
+                if(child.parentInventory==null||!ReferenceEquals(child.parentInventory.GetParentItem(),node))return false;
+                pending.Push(child);
+            }
+        }
+        return true;
     }
 
     private static class Trade

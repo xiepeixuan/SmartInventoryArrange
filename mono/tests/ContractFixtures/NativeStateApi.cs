@@ -69,6 +69,7 @@ public sealed class PlayerStore
  private static readonly PlayerStore instance=new();
  public static PlayerStore Fixture=>instance;
  public StoreClientInstance? currentClientInstance;
+ public bool isClientArrived;
 }
 public sealed class StoreClientInstance
 {

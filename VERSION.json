@@ -1,10 +1,10 @@
 {
-  "version": "3.17.87",
-  "assemblyVersion": "3.17.87.0",
+  "version": "3.17.88",
+  "assemblyVersion": "3.17.88.0",
   "runtime": "native Mono IMod",
   "activeRoot": "mono",
   "workshopItemId": "3829206666",
-  "userRuntimeFeedback": "3.17.87 rc.3: specific names, then all same-item tabs, then categories; recognize sized Nutrifruit and current item names.",
+  "userRuntimeFeedback": "3.17.88 rc.1: make room for loaded containers leaving an idle counter; defer uncertain trade state.",
   "publicReplayCorpus": "208 synthetic public inputs; no player inventories",
   "validation": {
     "visual": 670,
