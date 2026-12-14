@@ -24,6 +24,9 @@ internal sealed partial class ClosedInsertOperation
         var trial=new InsertWork(GroupPlanLimit-route.PlanningSpent,paid.Proof,paid.FastShelf);
         var order=_request.Items;
         var conflicts=names==null?null:new HashSet<GameItem>();
+        // A collision retry only needs a tab-order hint, never a cached
+        // slot or permission. Actual acceptance and the final lookup stay live.
+        var suggestedTabs=names==null?null:new Dictionary<GameItem,int>();
         var proposed=prepared??new List<(Landing Landing,char Layer)>(order.Length);
         try
         {
@@ -101,11 +104,15 @@ internal sealed partial class ClosedInsertOperation
                 var incoming=new Incoming(source,InventoryTransaction.CaptureInsertGeometryModel(item,source.Id,_request.DefaultOrientation),source.Amount);
                 // Preserve the game's preferred page and orientation for N. The lookup
                 // sees the untouched inventories; earlier reservations only remove cells.
-                var suggested=preferred?null:GroupPlacementGuard.Predict(_scope.Owner,item);
+                int hint=0;
+                bool reuseOrder=repair&&suggestedTabs!=null&&suggestedTabs.TryGetValue(item,out hint);
+                var suggested=preferred||reuseOrder?null:GroupPlacementGuard.Predict(_scope.Owner,item);
                 // No recommendation is neither a veto nor a slot witness. In the
                 // mixed pass, probe real stacks and cells on every eligible page.
                 if(!preferred&&suggested==null&&!repair&&!mixed)continue;
                 var preferredGrid=suggested?.targetItem?.parentInventory??suggested?.inventory;
+                if(!preferred&&!reuseOrder&&suggestedTabs!=null)
+                    suggestedTabs[item]=_scope.NativeOrder.FirstOrDefault(t=>ReferenceEquals(t.Grid,preferredGrid))?.Tab??0;
                 var targets=new List<(int Tab,char Layer)>();
                 // Historically a mixed, unmatched batch went back to same-item
                 // priority. Keep that preference against a broad category, but
@@ -115,7 +122,9 @@ internal sealed partial class ClosedInsertOperation
                     original.Landing.Page.Target.Grid.childItems.All(r=>r.identifier!=item.identifier))
                 {
                     var tags=InstanceOrderNative.ReadTypeArray(item);
-                    if(names![original.Landing.Page.Target.Tab].Match(item.identifier,tags)==1)
+                    var title=names![original.Landing.Page.Target.Tab];
+                    if(title.Match(item.identifier,tags)==1&&
+                        !title.Tags.Any(tag=>tags.Contains(tag)&&PageContentIndex.Weight(tag)==PageContentIndex.SpecificWeight))
                         foreach(var tab in PageContentIndex.Rank(item.identifier,tags,known).Same)
                         {
                             var label=names[tab.Tab];
@@ -129,7 +138,7 @@ internal sealed partial class ClosedInsertOperation
                     foreach(var (match,layer) in NamedTabPreference.Rank(item.identifier,InstanceOrderNative.ReadTypeArray(item),known,names))
                         if(!targets.Any(t=>t.Tab==match.Tab))targets.Add((match.Tab,layer));
                 if(repair||!preferred)
-                    foreach(var tab in _scope.NativeOrder.OrderByDescending(t=>ReferenceEquals(t.Grid,preferredGrid)))
+                    foreach(var tab in _scope.NativeOrder.OrderByDescending(t=>reuseOrder?t.Tab==hint:ReferenceEquals(t.Grid,preferredGrid)))
                         if(!targets.Any(t=>t.Tab==tab.Tab))targets.Add((tab.Tab,'N'));
                 bool found=false;
                 foreach(var (tab,layer) in targets)

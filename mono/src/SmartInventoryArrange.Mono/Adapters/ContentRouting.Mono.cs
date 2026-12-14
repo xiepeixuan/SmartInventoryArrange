@@ -30,6 +30,17 @@ internal sealed partial class ClosedInsertOperation
                 yield return 0;
             }
         }
+        // Drop tentative arrivals without reading every page's game items a
+        // second time. AssertCurrent still compares the original snapshot at commit.
+        internal IEnumerable<int> RestoreProfile()
+        {
+            Index.Clear();
+            foreach(var row in _items.Values)
+            {
+                Index.Add(row.Id,row.Units,row.Area,row.Tags);
+                yield return 0;
+            }
+        }
         internal void AssertCurrent()
         {
             var grid=Target.Grid;
@@ -102,7 +113,8 @@ internal sealed partial class ClosedInsertOperation
             {
                 mixedNames=true;
                 work=trial;
-                foreach(var step in collect(ReadIndexes(reset:true)))yield return step;
+                foreach(var key in direct.Where(x=>x.Landing.Pose!=null).Select(x=>x.Landing.Page.Target.Tab).Distinct())
+                    foreach(var step in collect(byTab[key].RestoreProfile()))yield return step;
             }
             else
             {
