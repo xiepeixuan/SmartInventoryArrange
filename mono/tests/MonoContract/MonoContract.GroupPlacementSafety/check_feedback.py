@@ -121,6 +121,9 @@ def main(root, fixtures, exceptions, candidate="86"):
         import live_labels
         live = live_labels.extract(Path(os.environ["PROBABLY_STOLEN_MONO_DIR"]))
         check_same_id.check(root, list(live_labels.words(live)), candidate)
+    if int(candidate) >= 88:
+        import check_counter_tree
+        check_counter_tree.check(root, candidate)
     pages.main(root, fixtures, candidate)
 
 
