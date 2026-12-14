@@ -6,12 +6,14 @@ using SmartInventoryArrange;
 public static partial class GroupMatrix
 {
     private sealed record LabelCase(string Name, string Id, string Tags, string Page1, string Page2,
-        string Role, bool ByName, bool Experiment, int Selected, string Batch, string Resident)
+        string Role, bool ByName, bool Experiment, int Selected, string Batch, string Resident,
+        string Other = "", string OtherTags = "", string FirstSprite = "", string SecondSprite = "")
     {
         internal GameItemElement Incoming(char key, int x)
         {
             var value = key switch
             {
+                '1' => (Other, OtherTags),
                 '2' => ("kotton_fabric", "MATERIAL,FILTER"),
                 '3' => ("probe_unclassified", "UNKNOWN"),
                 _ => (Id, Tags)
@@ -19,6 +21,7 @@ public static partial class GroupMatrix
             var large = key == '3' && Resident is "tight" or "spare";
             var item = Make(value.Item1, x, 1, large ? 2 : 1);
             item.itemTypes = value.Item2.Split(',').ToList();
+            if (FirstSprite.Length != 0) item.spritePath = key == '1' ? SecondSprite : FirstSprite;
             return item;
         }
     }

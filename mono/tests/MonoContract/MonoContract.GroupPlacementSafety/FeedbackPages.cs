@@ -86,6 +86,20 @@ public static partial class GroupMatrix
 #endif
             int cases = 0;
             string? paired = Environment.GetEnvironmentVariable("SIA_SAME_ID_INPUT");
+            string? catalog = Environment.GetEnvironmentVariable("SIA_ITEM_CASES");
+            if (!string.IsNullOrEmpty(catalog))
+            {
+                VocabularyChecks(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(catalog!)!, "items.tsv"));
+                foreach (var line in System.IO.File.ReadAllLines(catalog!))
+                {
+                    var f = line.Split('\t');
+                    var record = new LabelCase(f[0],f[1],f[2],f[3],f[4],"grid",f[5]=="1",f[6]=="1",2,
+                        f[7],f[8],f[9],f[10],f[11],f[12]);
+                    Exercise(f[0].Split('|')[1],f[3],f[4],f[8],false,record.ByName,record.Experiment,1,f[7],record);
+                }
+                Console.WriteLine("ITEM_CASES " + cases);
+                return 0;
+            }
             if (!string.IsNullOrEmpty(paired))
             {
                 foreach (var probe in SameIdCases(paired!))
@@ -171,7 +185,13 @@ public static partial class GroupMatrix
                 }
                 if (stock == "rightGun") pages[1].Add(FeedbackItem(1, 0, 0, true));
                 if (stock == "stray") pages[1].Add(FeedbackItem(0, 0, 0));
-                if (probe!=null && stock!="empty" && !narrow)
+                if (probe!=null && stock is "leftHeavy" or "rightHeavy")
+                {
+                    for (int tab=0; tab<2; tab++)
+                        for (int n=0; n<((tab==0)==(stock=="leftHeavy") ? 4 : 1); n++)
+                            pages[tab].Add(probe.Incoming(tab==0?'0':'1',n));
+                }
+                else if (probe!=null && stock!="empty" && !narrow)
                 {
                     var existing = probe.Incoming('0',0);
                     if (stock=="relativeLeft") existing.identifier="other_same_categories";
@@ -237,7 +257,14 @@ public static partial class GroupMatrix
                 foreach (var it in input)
                 {
                     string Tags(int n) => string.Join(",", parsed[n].Tags);
-                    int Match(int n) => parsed[n].Match(it.identifier, it.itemTypes);
+                    int Match(int n)
+                    {
+                        // Historical source arms have a two-argument matcher.
+                        if (catalog == null) return parsed[n].Match(it.identifier, it.itemTypes);
+                        var method = parsed[n].GetType().GetMethod("Match", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                        var args = new object[] { it.identifier, it.itemTypes, it.spritePath };
+                        return (int)method.Invoke(parsed[n],args.Take(method.GetParameters().Length).ToArray())!;
+                    }
                     string Score(int n) => index[n].Similarity(it.itemTypes).Ratio.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
                     int dest = Array.FindIndex(pages, x => ReferenceEquals(it.parentInventory, x)) + 1;
                     if (!string.IsNullOrEmpty(paired))

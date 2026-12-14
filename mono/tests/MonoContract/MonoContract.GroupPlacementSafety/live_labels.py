@@ -26,11 +26,12 @@ def extract(game):
     for lang in LANGS:
         bundle, = folder.glob(f"localization-string-tables-*({lang})_assets_all.bundle")
         values = table(bundle)
-        for section in ("Mechanic", "Item"):
+        for section in ("Mechanic", "Item", "UI"):
             lookup = {r["m_Id"]: r["m_Localized"] for r in values[section + "_" + lang]["m_TableData"]}
             for entry in keys[section + " Shared Data"]["m_Entries"]:
                 key = entry["m_Key"]
-                if section == "Mechanic" or key.startswith("item_"):
+                if (section in ("Mechanic", "Item") or key.startswith("item_")
+                        or key in {"ui_aug_guide_name", "book_hand_name", "intel_rev_codeword_title"}):
                     result.setdefault(key, {})[lang] = lookup.get(entry["m_Id"], "")
     return result
 
