@@ -13,6 +13,8 @@ from destination_oracle import CAPTIONS, read_frozen, target
 
 # Only reviewed ticket transitions, never the rest of a drag or a coverage exception.
 APPROVED = {
+    ("name1-exp0", "hidden:264:2", "2:cat_bar", "1", "0"): "原序交还，4 件 4 单位不变；实收 salve 替代 cat_bar（页名开、实验关）",
+    ("name1-exp1", "hidden:264:2", "2:cat_bar", "1", "0"): "原序交还，4 件 4 单位不变；实收 salve 替代 cat_bar（页名开、实验开）",
     ("name0-exp0", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",
     ("name0-exp1", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",
     ("name1-exp0", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",
@@ -97,6 +99,16 @@ def frozen(root, fixtures):
                 ids = [it["id"] for it in case["incoming"]]
                 require(all(result["key"] == key and ids == [it["id"] for it in result["applied"]]
                             for result in results), "ticket order: " + key)
+                if key in ("hidden:80:2", "hidden:264:2"):
+                    # Approvals bind ordered instances, not every transfer with equal counts.
+                    before, after = (("1111011101", "1110111101") if key == "hidden:80:2"
+                                     else ("01111", "11011"))
+                    def units(result):
+                        return "".join(str(ticket["units"]) for ticket in result["applied"])
+                    if units(results[0]) != units(results[-1]):
+                        require((units(results[0]), units(results[-1])) == (before, after)
+                                and all(x["items"] == x["units"] == after.count("1")
+                                        for x in (results[0], results[-1])), "unapproved receipts: " + key)
                 for i, (tab, reason) in enumerate(plan):
                     actual = [res["applied"][i]["tab"] for res in results]
                     require(all(0 <= n <= len(case["pages"]) for n in actual), key)
