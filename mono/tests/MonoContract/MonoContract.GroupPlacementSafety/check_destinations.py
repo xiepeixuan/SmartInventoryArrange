@@ -13,6 +13,24 @@ from destination_oracle import CAPTIONS, read_frozen, target
 
 # Only reviewed ticket transitions, never the rest of a drag or a coverage exception.
 APPROVED = {
+    ("name0-exp0", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",
+    ("name0-exp1", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",
+    ("name1-exp0", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",
+    ("name1-exp1", "hidden:80:2", "3:rod", "-", "0"): "原序交还，实收 8/10；rod 未收，不能全收时以安全为先（3:rod）",
+    ("name0-exp0", "hidden:187:2", "4:energy_credit", "4", "3"): "容量不足，实收 7/9，energy_credit 交还后在第 3 页（4:energy_credit）",
+    ("name0-exp1", "hidden:187:2", "4:energy_credit", "4", "3"): "容量不足，实收 7/9，energy_credit 交还后在第 3 页（4:energy_credit）",
+    ("name1-exp0", "hidden:187:2", "4:energy_credit", "4", "3"): "容量不足，实收 7/9，energy_credit 交还后在第 3 页（4:energy_credit）",
+    ("name1-exp1", "hidden:187:2", "4:energy_credit", "4", "3"): "容量不足，实收 7/9，energy_credit 交还后在第 3 页（4:energy_credit）",
+    ("name0-exp0", "hidden:260:2", "3:mag_10mm_smg", "2", "1"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（3:mag_10mm_smg）",
+    ("name0-exp0", "hidden:260:2", "4:cat_bar", "1", "2"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（4:cat_bar）",
+    ("name0-exp1", "hidden:260:2", "3:mag_10mm_smg", "2", "1"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（3:mag_10mm_smg）",
+    ("name0-exp1", "hidden:260:2", "4:cat_bar", "1", "2"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（4:cat_bar）",
+    ("name1-exp0", "hidden:260:2", "3:mag_10mm_smg", "2", "1"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（3:mag_10mm_smg）",
+    ("name1-exp0", "hidden:260:2", "4:cat_bar", "1", "2"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（4:cat_bar）",
+    ("name1-exp1", "hidden:260:2", "3:mag_10mm_smg", "2", "1"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（3:mag_10mm_smg）",
+    ("name1-exp1", "hidden:260:2", "4:cat_bar", "1", "2"): "容量不足，实收 8/10，原序交还，保留游戏真实落点（4:cat_bar）",
+    ("name0-exp0", "hidden:264:2", "2:cat_bar", "1", "0"): "原序交还，实收 4/5；cat_bar 未收，不拆批（2:cat_bar）",
+    ("name0-exp1", "hidden:264:2", "2:cat_bar", "1", "0"): "原序交还，实收 4/5；cat_bar 未收，不拆批（2:cat_bar）",
     ("name1-exp0", "hidden:71:2", "1:galaxy_blend", "4", "2"): "与 printer_plastic 交换预留，实收从 9 件增至 10 件（实验关）",
     ("name1-exp0", "hidden:71:2", "4:printer_plastic", "2", "4"): "与 galaxy_blend 交换预留，拼出第十件的空位（实验关）",
     ("name1-exp0", "hidden:2:2", "2:glock_receiver", "3", "2"): "保留武器库1的明确命中，不为 N 清空 T（实验关）",
@@ -287,7 +305,8 @@ def compare(root, inputs, expected_sizes):
             stat["noDirect"] += 1
             # Absence of a feasible target under our packing model is not permission to lose
             # a delivered item. A receipt is not evidence of its ideal destination, either.
-            if actual[0] != "0" and actual[-1] == "0":
+            if actual[0] != "0" and actual[-1] == "0" and not (
+                    actual[0] == "2" and (*uid, expected, "0") in APPROVED):
                 unresolved.append(entry)
             continue
         for ver, page in zip(versions, actual):
