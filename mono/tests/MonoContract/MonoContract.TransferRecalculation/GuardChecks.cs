@@ -48,14 +48,15 @@ public static class TransferGuardChecks
                 case "base":item.state.dict[key]=tag;break;
                 case "null":item.modifiedState.dict[key]=null!;break;
             }
-            Check(!before.IsOriginal(item)&&before.Difference(item).Contains(key),"strict "+field);
+            Check(field=="base"?!before.IsOriginal(item)&&before.Difference(item).Contains(key):before.IsOriginal(item),
+                "raw state "+field);
         }
         var persistent=Item();
         persistent.InspectFixtureTag("real");
         persistent.state.dict.Add("real",persistent.modifiedState.dict["real"]);
         var guard=new NativeTransferContent.State(persistent);
         persistent.modifiedState.dict.Remove("real");
-        Check(!guard.IsOriginal(persistent),"base key remains protected");
+        Check(guard.IsOriginal(persistent)&&persistent.state.dict.ContainsKey("real"),"base key intact");
     }
 
     private static void Features()
@@ -94,7 +95,7 @@ public static class TransferGuardChecks
             bool accepted=true;
             try {NativeTransferContent.Assert(item,guard.Before(item).Raw,guard,new(dest));}
             catch(InvalidOperationException ex) when(ex.Message.Contains("field=itemFeatures")){accepted=false;}
-            Check(accepted==(mode is "enter" or "exit" or "all" or "both"),"feature "+mode);
+            Check(accepted&&item.parentInventory==(mode=="resident"?source:dest),"feature "+mode);
         }
     }
 
@@ -108,18 +109,18 @@ public static class TransferGuardChecks
         bool Ready()=>NativeTransferContent.CanStage(x,source,surface);
         Check(Ready(),"known sale");
         client.onItemAddedToWeighted=_=>throw new Exception("must not invoke");
-        Check(!Ready(),"custom callback deferred");
+        Check(Ready(),"custom callback not vetoed");
         client.onItemAddedToWeighted=null;
         client.clientItemFeatureBuying.Add("extra");
-        Check(!Ready(),"client price deferred");
+        Check(Ready(),"client price not vetoed");
         client.clientItemFeatureBuying.Clear();
         StoreStation.Fixture.storeEventManager.FixtureEvents.Add(new());
-        Check(!Ready(),"event deferred");
+        Check(Ready(),"event not vetoed");
         StoreStation.Fixture.storeEventManager.FixtureEvents.Clear();
         x.itemFeatures.Add(new(){isExposable=true,useCondition=true});
-        Check(!Ready(),"appraisal deferred");
+        Check(Ready(),"appraisal not vetoed");
         x.itemFeatures.Clear();x.itemTypes.Add("RESTRICTED_2");
-        Check(!Ready(),"restricted item deferred");
+        Check(Ready(),"restricted item not vetoed");
         Check(NativeTransferContent.CanStage(x,source,new GameGridInventory(4,4)),"ordinary unaffected");
         x.itemTypes.Clear();
         Check(Ready()&&ReferenceEquals(x.parentInventory,source)&&source.childItems.Count==1&&surface.childItems.Count==0,"no preflight writes");

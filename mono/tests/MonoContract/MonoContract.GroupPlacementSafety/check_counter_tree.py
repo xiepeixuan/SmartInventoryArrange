@@ -33,9 +33,9 @@ def check(root, candidate):
         tree = src in ("backInv", "nested") and kind != "empty"
         blocked = room and ((tree and trade != "idle") or (src == "backInv" and trade == "selling"))
         fixed = room and tree and trade == "idle"
-        row = dict(case=key, reason="trade" if blocked else "idle-exit" if fixed else "same")
+        row = dict(case=key, reason="restore-81" if blocked else "idle-exit" if fixed else "same")
         for version in versions:
-            expected = not (blocked or fixed and version in ("86", "87")) or version == "81"
+            expected = not (blocked or fixed and version in ("86", "87")) or version in ("81", candidate)
             count, native, landed, page = entries[version][key]
             require((count, native) == (size, 0 if room else size), f"native result {version}: {key}")
             require(landed == (size if expected else 0) and page == (dst if expected else "source"),

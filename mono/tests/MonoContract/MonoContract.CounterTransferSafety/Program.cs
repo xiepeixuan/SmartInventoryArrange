@@ -280,6 +280,16 @@ public static class CounterTransferChecks
             if(kind=="native-slot"||kind=="recovery-fails")target.SlotAllows=(i,_)=>!ReferenceEquals(i,item);
             if(kind=="recovery-fails")outside.RejectAccept=true;
             Drop(target,item);
+            if(kind is "other-feature" or "other-item" or "nested-item")
+            {
+                Check(calls==1&&item.parentInventory==target&&Markup(item)&&
+                    detail.PreExposePrice==(kind=="other-feature"?3:0)&&residentDetail.PreExposePrice==(kind=="other-item"?4:0)&&
+                    Markup(child)==(kind=="nested-item")&&ArrangeUndo.StartLatest(),"Raw transfer projection: "+kind);
+                MelonCoroutines.Drain();
+                Check(State(outside,target)==before&&item.parentInventory==outside&&!Markup(child)&&
+                    residentDetail.PreExposePrice==0&&detail.PreExposePrice==0&&!ArrangeUndo.StartLatest(),"Undo raw projection: "+kind);
+                continue;
+            }
             Check(calls==1&&SmartInsertController.LastOutcome=="failed"&&!ArrangeUndo.StartLatest(),"Rejected without publishing undo: "+kind);
             if(kind=="recovery-fails")
                 Check(MelonLogger.Lines.Any(l=>l.Contains("rollback=failed")),"Failed rollback not reported as restored");

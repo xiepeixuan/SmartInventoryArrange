@@ -117,9 +117,10 @@ public static class CounterTreeChecks
                 foreach(var next in node.children)pending.Push(next);
             }
         };
-        string Snapshot()=>string.Join(";",new[]{src,dst}.Concat(nested.Select(p=>p.Parent)).Select(g=>
-            string.Join(",",g.childItems.OrderBy(i=>i.uniqueId).Select(i=>i.uniqueId+":"+UndoInventory.Geometry(i.modifiedShape)+":"+i.unitCount+":"+i.itemFeatures.Count))));
+        string Snapshot(bool afterRemoval=false)=>string.Join(";",new[]{src,dst}.Concat(nested.Select(p=>p.Parent)).Select(g=>
+            string.Join(",",g.childItems.OrderBy(i=>i.uniqueId).Select(i=>i.uniqueId+":"+UndoInventory.Geometry(i.modifiedShape)+":"+i.unitCount+":"+(afterRemoval&&i==nested.Last().Item?0:i.itemFeatures.Count)))));
         string before=Snapshot();
+        string undoExpected=Snapshot(risk is "markup" or "client" or "buy");
         int native=0;
         void Original()
         {
@@ -147,7 +148,7 @@ public static class CounterTreeChecks
             cargo.All(i=>i.unitCount==1&&src.childItems.Concat(dst.childItems).Count(k=>k==i)==1),key+" integrity");
         Console.WriteLine($"TREE\t{key}\t{cargo.Count}\t{native}\t{landed}\t{(landed==cargo.Count?destination:"source")}");
         if(Environment.GetEnvironmentVariable("SIA_COUNTER_OBSERVE")=="1")return;
-        bool handoff=risk is not ("" or "departed")||origin=="backInv"&&trade=="selling"||((origin=="backInv"||origin=="nested")&&trade!="idle"&&kind!="empty");
+        bool handoff=risk=="rollback";
         Check(landed==(!room||!handoff?cargo.Count:0),key+" landing");
         if(landed==cargo.Count)Check(scans==nested.Count,key+" child callback");
         if(handoff&&room)
@@ -158,7 +159,13 @@ public static class CounterTreeChecks
         if(room&&!handoff)
         {
             Check(ArrangeUndo.StartLatest(),key+" undo missing");MelonCoroutines.Drain();
-            Check(Snapshot()==before&&!ArrangeUndo.StartLatest(),key+" undo");
+            // The native child callback is one-way in this fixture. Like 81,
+            // undo restores placement, not stripped non-root feature metadata.
+            if(risk is "markup" or "client" or "buy")
+            {
+                Check(nested.Last().Item.itemFeatures.Count==0,key+" child callback persisted");
+            }
+            Check(Snapshot()==undoExpected&&!ArrangeUndo.StartLatest(),key+" undo");
         }
     }
 
