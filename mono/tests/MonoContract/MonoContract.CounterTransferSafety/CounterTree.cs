@@ -47,7 +47,7 @@ public static class CounterTreeChecks
         Open(src,dst);
         var store=PlayerStore.Fixture;
         store.currentClientInstance=trade is "customer" or "selling"?new():null;
-        store.isClientArrived=trade!="idle"||risk=="arrived";
+        store.isClientArrived=trade!="idle"||risk=="departed";
         if(trade=="selling")store.currentClientInstance!.Blueprint.onItemRemovedToWeighted=_=>throw new Exception("preflight ran a callback");
         var cargo=new List<GameItemElement>();
         var nested=new List<(GameItem Item,GameGridInventory Parent)>();
@@ -93,10 +93,30 @@ public static class CounterTreeChecks
                 case "buy":leaf.itemFeatures.Add(new(){featureType=4});break;
                 case "discount":leaf.itemFeatures.Add(new(){identifier="discountedBuy20"});break;
                 case "rollback":dst.AfterAccept=i=>{if(i==cargo.Last())throw new Exception("rollback inject");};break;
-                case "race":case "arrived":break;
+                case "race":case "departed":break;
                 default:throw new Exception(risk);
             }
         }
+        // The native out-of-counter placement callback scans all descendants,
+        // removing client, premium and (in a container) temporary buying fields.
+        dst.Owner=Item(destination);
+        int scans=0;
+        dst.AfterAccept+=i=>
+        {
+            if(!cargo.Contains(i))return;
+            var pending=new Stack<GraphNodeStorage>(i.children);
+            while(pending.Count!=0)
+            {
+                var node=pending.Pop();
+                if(node is GameItem child)
+                {
+                    scans++;
+                    child.itemFeatures.RemoveAll(x=>x.featureType is 4 or 6||
+                        x.category is "contrabandMarkUp" or "restritedMarkUp");
+                }
+                foreach(var next in node.children)pending.Push(next);
+            }
+        };
         string Snapshot()=>string.Join(";",new[]{src,dst}.Concat(nested.Select(p=>p.Parent)).Select(g=>
             string.Join(",",g.childItems.OrderBy(i=>i.uniqueId).Select(i=>i.uniqueId+":"+UndoInventory.Geometry(i.modifiedShape)+":"+i.unitCount+":"+i.itemFeatures.Count))));
         string before=Snapshot();
@@ -127,8 +147,9 @@ public static class CounterTreeChecks
             cargo.All(i=>i.unitCount==1&&src.childItems.Concat(dst.childItems).Count(k=>k==i)==1),key+" integrity");
         Console.WriteLine($"TREE\t{key}\t{cargo.Count}\t{native}\t{landed}\t{(landed==cargo.Count?destination:"source")}");
         if(Environment.GetEnvironmentVariable("SIA_COUNTER_OBSERVE")=="1")return;
-        bool handoff=risk!=""||origin=="backInv"&&trade=="selling"||((origin=="backInv"||origin=="nested")&&trade!="idle"&&kind!="empty");
+        bool handoff=risk is not ("" or "departed")||origin=="backInv"&&trade=="selling"||((origin=="backInv"||origin=="nested")&&trade!="idle"&&kind!="empty");
         Check(landed==(!room||!handoff?cargo.Count:0),key+" landing");
+        if(landed==cargo.Count)Check(scans==nested.Count,key+" child callback");
         if(handoff&&room)
         {
             Check(Snapshot()==before&&!ArrangeUndo.StartLatest(),key+" untouched");
@@ -161,7 +182,7 @@ public static class CounterTreeChecks
                 if(origin!=destination)Case(origin,destination,kind,trade,room,group);
             if(Environment.GetEnvironmentVariable("SIA_COUNTER_OBSERVE")!="1")
                 foreach(var risk in new[]{"sale","root","event","alien","missing","duplicate","unknown-parent","restricted",
-                    "contraband","markup","client","buy","discount","arrived","race","rollback"})
+                    "contraband","markup","client","buy","discount","departed","race","rollback"})
                     Case("backInv","storage_bay","deep","idle",true,true,risk);
             mod.OnDisable();
             Console.WriteLine("COUNTER_TREE PASS");

@@ -55,7 +55,9 @@ internal sealed class NativeTransferContent
         {
             // Only an idle exit. Recheck the whole tree at commit; children never
             // inherit the root's permission to gain or lose a price feature.
-            return client==null&&!store.isClientArrived&&item.unitCount==1&&!InCounter(destination)&&
+            // DismissCurrentClient clears currentClientInstance, not the arrival
+            // animation flag. Native pricing and callbacks use the former.
+            return store.currentClientInstance==null&&item.unitCount==1&&!InCounter(destination)&&
                 ReferenceEquals(item.parentInventory,source)&&IdleExit(item,children);
         }
         if(!surface)return true;
