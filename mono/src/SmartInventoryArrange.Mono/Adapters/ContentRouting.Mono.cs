@@ -101,7 +101,7 @@ internal sealed partial class ClosedInsertOperation
         // preference. Keep the latter tentative until its native suffix fits.
         bool mixedNames=false;
         if(captions!=null&&!captions.Names.Values.Any(n=>n.Fallback||n.Items.Any(id=>groups.Any(g=>g.Id==id))||
-            n.Tags.Any(tag=>_request.Items.Any(i=>i.Item.itemTypes?.Contains(tag)==true))))captions=null;
+            _request.Items.Any(i=>i.Item.itemTypes is {} types&&n.Match(i.Item.identifier,types,i.Item.spritePath)!=0)))captions=null;
         if(captions!=null)
         {
             long namesStart=PageRouteTiming.Start();
