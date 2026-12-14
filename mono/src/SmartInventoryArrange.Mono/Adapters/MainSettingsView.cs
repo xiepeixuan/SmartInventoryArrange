@@ -221,6 +221,10 @@ internal sealed partial class UnifiedSettingsGui
             V("scope-label",scopeStart,scopeY,scopeWidth,childHeight);
             A(SettingsAction.ScopeMouse,scopeStart+scopeWidth+F6Gap,scopeY,scopeMouse,childHeight);
             A(SettingsAction.ScopeAll,scopeStart+scopeWidth+scopeMouse+2*F6Gap,scopeY,scopeAll,childHeight);
+            Help("scope-hint",R("鼠标所在容器只整理指针下的一页；所有打开的会逐个整理可整理的窗口。",
+                "Under cursor: just that page. All open: each open container that can be sorted.",
+                "Под курсором — одна вкладка. Все открытые — каждое окно, где доступна сортировка."),
+                right,scopeY,childHeight,child);
             float undoy=y,undoW=W(UndoCaption,SettingsTextRole.Child)+F6TextSlack;
             V("undo-label",child,y,undoW,childHeight);
             float undoX=Key("undo",keys?.Undo??SettingsHotkey.None,SettingsBinding.Undo,child+undoW+F6Gap,y,childHeight);
@@ -524,6 +528,7 @@ internal sealed partial class UnifiedSettingsGui
             SmallKey("undo",Model.Undo,SettingsBinding.Undo);
             MainLink(SettingsAction.UndoModify,T("修改","Change"));
             MainLink(SettingsAction.UndoClear,T("清除","Clear"));
+            DrawHelp("scope-hint",F6Muted);
             DrawHelp("undo-hint",F6Muted);
         }
         ViewLabel("menu-heading",MenuCaption,F6Text,_child);

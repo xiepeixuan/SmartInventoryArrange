@@ -102,6 +102,7 @@ internal sealed partial class ClosedInsertOperation
             {
                 mixedNames=true;
                 work=trial;
+                foreach(var step in collect(ReadIndexes(reset:true)))yield return step;
             }
             else
             {
@@ -155,9 +156,20 @@ internal sealed partial class ClosedInsertOperation
         {
             // No S/C write is allowed to precede a native-layer search. Reuse
             // the first witness, including its exact poses and stack quotas.
-            foreach(var step in PlanGroup(collect,check,eligible,track,tabs,direct,work,prepared,names:mixedNames?captions!.Names:null))yield return step;
+            void ConfirmMixed()
+            {
+                if(!captions!.Current(_scope))
+                    throw new PageRouteGesture.Conflict(0,"tab-name","unchanged","renamed while planning");
+                foreach(var tab in tabs)tab.AssertCurrent();
+                foreach(var pair in routedTags)
+                    if(!InstanceOrderNative.ReadTypeArray(pair.Key).SequenceEqual(pair.Value))
+                        throw new PageRouteGesture.Conflict(0,"incoming-categories","unchanged","changed while planning");
+            }
+            foreach(var step in PlanGroup(collect,check,eligible,track,tabs,direct,work,prepared,
+                names:mixedNames?captions!.Names:null,confirm:mixedNames?ConfirmMixed:null))yield return step;
             if(Success)
             {
+                if(mixedNames)route.UsedCaptions=captions!.Captions;
                 CompleteRouting(route,_request,true);
                 yield break;
             }

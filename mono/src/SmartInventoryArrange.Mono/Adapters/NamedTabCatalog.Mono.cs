@@ -35,6 +35,7 @@ internal sealed class NamedTabCatalog
     private static readonly string[] CategoryModifiers=
         {"备用","備用","备份","備份","储备","儲備","存放","库存","庫存","专用","專用"};
     private readonly Dictionary<char,(string Text,Word Entry)[]> _words;
+    private readonly HashSet<string> _moduleCaptions=new(StringComparer.Ordinal);
     private readonly Dictionary<string,string> _labels=new(StringComparer.Ordinal);
     internal static NamedTabCatalog Default=>Embedded.Value;
     private static readonly Lazy<NamedTabCatalog> Embedded=new(()=>
@@ -66,6 +67,7 @@ internal sealed class NamedTabCatalog
             if(cells[2]=="game-category")
             {
                 _labels[text]=cells[1];
+                if(cells[1]=="MODULE")_moduleCaptions.Add(cells[4]);
                 if(IsFilter(cells[1]))continue;
             }
             Add(text,cells[0],cells[1]);
@@ -130,7 +132,12 @@ internal sealed class NamedTabCatalog
         string text=Normalize(caption??"");
         if(IsDefault(text))return Name.Empty;
         if(_labels.TryGetValue(text,out var label)&&IsFilter(label))
+        {
+            // Only the verbatim UI caption is a category; never tokenize the filter.
+            if(label=="MODULE"&&caption!=null&&_moduleCaptions.Contains(caption))
+                return Name.Empty with{DisplayCategory=label,Tags=new[]{label}};
             return Name.Empty with{DisplayCategory=label};
+        }
         var ids=new HashSet<string>(StringComparer.Ordinal);
         var tags=new HashSet<string>(StringComparer.Ordinal);
         bool fallback=false,unknown=false;

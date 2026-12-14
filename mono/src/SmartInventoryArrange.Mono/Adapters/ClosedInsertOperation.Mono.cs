@@ -266,6 +266,11 @@ internal sealed partial class ClosedInsertOperation
             var compatible=remaining.Where(i=>page.Target.Grid.MayHaveValidInventorySlot(i.Item.Item)).ToArray();
             if(compatible.Length==0||!InventorySortHelper.CanSort(page.Target.Grid)||
                 !compatible.Any(i=>i.Model.Orientations.Any(o=>AnyFit(page.CanMove,o.Mask,page.Prelude))))continue;
+            // A speculative reflow has one destination. Don't spend the real
+            // remainder's search on pages which can only receive a subset.
+            if(_confirmMixedReservation!=null&&(compatible.Length!=remaining.Count||
+                page.Free.Cast<bool>().LongCount(cell=>cell)<remaining.Sum(i=>(long)i.Model.Orientations.Min(o=>o.Mask.Area))||
+                !compatible.All(i=>i.Model.Orientations.Any(o=>AnyFit(page.CanMove,o.Mask,page.Prelude)))))continue;
             var ids=compatible.Select(i=>i.Model.ItemId).ToHashSet(StringComparer.Ordinal);
             rankable.Add((page,compatible,page.Residents.Count(item=>ids.Contains(item.identifier))));
         }
@@ -320,6 +325,10 @@ internal sealed partial class ClosedInsertOperation
                 failureKey=null;
             }
         }
+        // A failed speculative layout still owes the game a native pass and
+        // a remainder attempt. Hold back one third of the existing budget;
+        // all attempts debit the same ledger, with no extra allowance.
+        long fallbackReserve=_confirmMixedReservation!=null?_request.Work.Remaining/3:0;
         Choice? best=null;
         for(int rank=0;rank<Math.Min(rule.LocalPages,ranked.Length);rank++)
         {
@@ -440,6 +449,7 @@ internal sealed partial class ClosedInsertOperation
         check();
         if(affected.Any(p=>!_scope.Owns(p.Target.Grid)))throw new OperationCanceledException("Closed page not ready.");
         foreach(var p in affected)p.AssertCurrent();
+        _confirmMixedReservation?.Invoke();
 
         SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Commit);
         phase=profile==null?0:PageRouteTiming.Start();
@@ -481,7 +491,7 @@ internal sealed partial class ClosedInsertOperation
             }
             var (geometry,existing)=Union(page,page.Light!.Problem,page.Light.Originals,false);
 
-            var preflight=_request.Work.For(geometry,items.Length,reserve);
+            var preflight=_request.Work.For(geometry,items.Length,Math.Max(reserve,fallbackReserve));
             bool possible=InsertPlanner.MightImproveCore(geometry,existing,items.Select(i=>i.Model).ToArray(),0,preflight);
 
             if(!possible)yield break;
@@ -512,7 +522,7 @@ internal sealed partial class ClosedInsertOperation
             var models=pass==InsertPlanner.Pass.GlobalOnly?items.Select(i=>InventoryTransaction.CaptureInsertModel(i.Item.Item,i.Item.Id,_request.DefaultOrientation)).ToArray():
                 items.Select(i=>i.Model).ToArray();
             if(_request.ContentRoute is {} routed&&pass==InsertPlanner.Pass.LocalOnly)routed.Timing.LocalPasses++;
-            var work=_request.Work.For(board,models.Length,reserve);
+            var work=_request.Work.For(board,models.Length,Math.Max(reserve,fallbackReserve));
             SmartInsertFeedback.Advance(_request.Feedback,InsertPhase.Solve);
             long begin=profile==null?0:PageRouteTiming.Start();
             var stop=_request.ContentRoute?.StopToken??default;

@@ -6,13 +6,14 @@ internal sealed partial class ClosedInsertOperation
 {
     private const long GroupPlanLimit=50_000_000L;
     private Landing[]? _reservedFirst;
+    private Action? _confirmMixedReservation;
 
     // The trial board is disposable. Failed passes cannot leak reservations,
     // transfers or receipts to the next pass or to the game.
     private IEnumerable<int> PlanGroup(Func<IEnumerable<int>,IEnumerable<int>> collect,Action check,Func<bool> eligible,
         Action<Task<InsertPlan>?> track,ContentTab[] tabs,List<(Landing Landing,char Layer)> direct,InsertWork paid,
         List<(Landing Landing,char Layer)>? prepared=null,bool reserveOnly=false,
-        IReadOnlyDictionary<int,NamedTabCatalog.Name>? names=null)
+        IReadOnlyDictionary<int,NamedTabCatalog.Name>? names=null,Action? confirm=null)
     {
         var route=_request.ContentRoute!;
         // Above the repair limit, with no preferred landing and no room
@@ -37,23 +38,26 @@ internal sealed partial class ClosedInsertOperation
                 if(conflicts.Count!=0&&order.Length<=32&&trial.Remaining>0)
                 {
                     foreach(var step in Attempt(true))yield return step;
-                    if(proposed.Count==order.Length){direct.Clear();direct.AddRange(proposed);}
+                    if(proposed.Count==order.Length){direct.Clear();direct.AddRange(proposed);yield break;}
                 }
-                yield break;
             }
             // Preserve successful legacy make-room layouts. The original
             // reservations now participate in the very same commit/rollback.
-            if(route.MakeRoom)
+            if(route.MakeRoom&&(names==null||!trial.BudgetStopped))
             {
                 var changes=new List<(int Tab,char Layer)>();
-                foreach(var (land,layer) in direct)
+                foreach(var (land,layer) in names==null?direct:proposed)
                 {
+                    if(layer=='N')continue;
                     var slot=GroupPlacementGuard.Predict(_scope.Owner,land.Incoming.Item.Item);
                     var dest=slot?.numTransfer>0?slot.targetItem?.parentInventory??slot.inventory:null;
                     if(!ReferenceEquals(dest,land.Page.Target.Grid)&&!changes.Contains((land.Page.Target.Tab,layer)))
                         changes.Add((land.Page.Target.Tab,layer));
                 }
-                var room=new ClosedInsertOperation(_request with{Work=paid}){_reservedFirst=proposed.Select(x=>x.Landing).ToArray()};
+                var room=new ClosedInsertOperation(_request with{Work=paid}){
+                    _reservedFirst=proposed.Select(x=>x.Landing).ToArray(),
+                    _confirmMixedReservation=confirm
+                };
                 foreach(var step in room.Run(collect,check,eligible,track))yield return step;
                 _paidRemainder=room._paidRemainder;
                 if(room.Success)
@@ -63,7 +67,7 @@ internal sealed partial class ClosedInsertOperation
                     yield break;
                 }
             }
-            if(order.Length>32||trial.Remaining<=0)yield break;
+            if(conflicts!=null||order.Length>32||trial.Remaining<=0)yield break;
             foreach(var step in Attempt(true))yield return step;
             if(proposed.Count==order.Length){direct.Clear();direct.AddRange(proposed);}
         }
@@ -80,21 +84,48 @@ internal sealed partial class ClosedInsertOperation
             if(repair&&conflicts!=null)
                 sequence=direct.Where(x=>!conflicts.Contains(x.Landing.Incoming.Item.Item))
                     .Select(x=>x.Landing.Incoming.Item).Concat(sequence.Where(i=>!prior.ContainsKey(i.Item)||conflicts.Contains(i.Item)));
+            // In a mixed drop, keep the page-specific reservations. C and N compete on the
+            // original resident profile, not on the tentative arrivals of the first pass.
+            bool mixed=!repair&&names!=null;
+            bool Strong(GameItem item)=>prior.TryGetValue(item,out var entry)&&entry.Layer is 'T' or 'S';
+            if(mixed)
+                sequence=direct.Where(x=>Strong(x.Landing.Incoming.Item.Item)).Select(x=>x.Landing.Incoming.Item)
+                    .Concat(order.Where(i=>!Strong(i.Item)).GroupBy(i=>i.Item.identifier,StringComparer.Ordinal)
+                        .OrderByDescending(g=>g.Sum(i=>(long)Area(i.Item))).ThenBy(g=>g.Key,StringComparer.Ordinal)
+                        .SelectMany(g=>g.OrderBy(i=>i.Item.uniqueId)));
             foreach(var source in sequence)
             {
                 check();
                 var item=source.Item;
-                bool preferred=prior.TryGetValue(item,out var original);
+                bool preferred=prior.TryGetValue(item,out var original)&&(!mixed||Strong(item));
                 var incoming=new Incoming(source,InventoryTransaction.CaptureInsertGeometryModel(item,source.Id,_request.DefaultOrientation),source.Amount);
                 // Preserve the game's preferred page and orientation for N. The lookup
                 // sees the untouched inventories; earlier reservations only remove cells.
                 var suggested=preferred?null:GroupPlacementGuard.Predict(_scope.Owner,item);
-                if(!preferred&&suggested==null&&!repair)continue;
+                // No recommendation is neither a veto nor a slot witness. In the
+                // mixed pass, probe real stacks and cells on every eligible page.
+                if(!preferred&&suggested==null&&!repair&&!mixed)continue;
                 var preferredGrid=suggested?.targetItem?.parentInventory??suggested?.inventory;
                 var targets=new List<(int Tab,char Layer)>();
+                // Historically a mixed, unmatched batch went back to same-item
+                // priority. Keep that preference against a broad category, but
+                // never override a specific product name on either page.
+                if(mixed&&preferred&&original.Layer=='T'&&
+                    direct.All(x=>x.Landing.Incoming.Item.Item.identifier==item.identifier)&&
+                    original.Landing.Page.Target.Grid.childItems.All(r=>r.identifier!=item.identifier))
+                {
+                    var tags=InstanceOrderNative.ReadTypeArray(item);
+                    if(names![original.Landing.Page.Target.Tab].Match(item.identifier,tags)==1)
+                        foreach(var tab in PageContentIndex.Rank(item.identifier,tags,known).Same)
+                        {
+                            var label=names[tab.Tab];
+                            if(label.Items.Length==0&&label.Tags.Length>0&&!label.Fallback&&label.Match(item.identifier,tags)==0)
+                                targets.Add((tab.Tab,'S'));
+                        }
+                }
                 if(preferred)targets.Add((original.Landing.Page.Target.Tab,original.Layer));
                 bool pinned=preferred&&(!repair||conflicts!=null&&!conflicts.Contains(item));
-                if(repair&&preferred&&!pinned)
+                if((repair&&preferred&&!pinned)||(mixed&&!preferred))
                     foreach(var (match,layer) in NamedTabPreference.Rank(item.identifier,InstanceOrderNative.ReadTypeArray(item),known,names))
                         if(!targets.Any(t=>t.Tab==match.Tab))targets.Add((match.Tab,layer));
                 if(repair||!preferred)
@@ -113,7 +144,7 @@ internal sealed partial class ClosedInsertOperation
                     var charge=trial.For((long)page.W*page.H,page.Residents.Length+order.Length);
                     if(!charge.Try(InsertWork.Stage.PagePrelude,1))yield break;
                     Landing? chosen=null;
-                    if(pinned)
+                    if(pinned&&tab==original.Landing.Page.Target.Tab)
                     {
                         chosen=original.Landing with{Page=page};
                         if(chosen.Pose is {} pose)
