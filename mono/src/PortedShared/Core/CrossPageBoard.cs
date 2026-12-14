@@ -7,12 +7,14 @@ internal readonly record struct CrossPageMove(int Item,int From,int To,int X,int
 internal readonly record struct CrossPageScore(int Both,int Title,int Same,int Category,int Exact,int Similarity,
     int Empty,int Join,int LowSame,int Fallback,int Native):IComparable<CrossPageScore>
 {
-    public int CompareTo(CrossPageScore other)=>(Both,Title,Same,Category,Exact,Similarity,Empty,Join,LowSame,Fallback,Native)
-        .CompareTo((other.Both,other.Title,other.Same,other.Category,other.Exact,other.Similarity,other.Empty,other.Join,other.LowSame,other.Fallback,other.Native));
-    internal bool PrimaryImproves(CrossPageScore old)=>(Both,Title,Same,Category,Exact,Similarity)
-        .CompareTo((old.Both,old.Title,old.Same,old.Category,old.Exact,old.Similarity))>0;
+    private int Product { get; init; }
+    public int CompareTo(CrossPageScore other)=>(Product,Both,Same,Title,Category,Exact,Similarity,Empty,Join,LowSame,Fallback,Native)
+        .CompareTo((other.Product,other.Both,other.Same,other.Title,other.Category,other.Exact,other.Similarity,other.Empty,other.Join,other.LowSame,other.Fallback,other.Native));
+    internal bool PrimaryImproves(CrossPageScore old)=>(Product,Both,Same,Title,Category,Exact,Similarity)
+        .CompareTo((old.Product,old.Both,old.Same,old.Title,old.Category,old.Exact,old.Similarity))>0;
     internal CrossPageScore Add(TabFit fit,int count,int priority)=>this with
     {
+        Product=Product+(fit.NameStrength==2?count:0),
         Both=Both+(fit.Layer=='B'?count:0),Title=Title+(fit.Layer=='T'?count:0),Same=Same+(fit.Layer=='S'?count:0),
         Category=Category+(fit.Layer=='C'?count:0),Empty=Empty+(fit.Layer=='E'?count:0),
         LowSame=LowSame+(fit.Layer=='s'?count:0),Fallback=Fallback+(fit.Layer=='F'?count:0),Native=Native-count*priority,

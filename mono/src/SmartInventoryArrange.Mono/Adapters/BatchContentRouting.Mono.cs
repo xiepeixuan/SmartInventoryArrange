@@ -85,13 +85,13 @@ internal sealed partial class ClosedInsertOperation
                 planner.BeginAtom(i);
                 var one=incoming[i];var item=one.Item.Item;var tags=itemTags[i]=capture.Tags[i]??=InstanceOrderNative.ReadTypeArray(item);
                 if(!planner.Work.Try(Work.Stage.Rank,3_000+800L*pages.Count,ExperimentalCommitReserve))yield break;
-                var ranked=fits[i]=new TabFit[pages.Count];bool hasName=false;
+                var ranked=fits[i]=new TabFit[pages.Count];
                 for(int j=0;j<pages.Count;j++)
                 {
                     if(captions!=null&&captions.Names.TryGetValue(tabs[j].Target.Tab,out var name)&&!name.Fallback)
                     {
-                        int strength=name.Match(item.identifier,tags);
-                        ranked[j]=new('N',strength);hasName|=strength>0;
+                        int strength=name.Match(item.identifier,tags,item.spritePath);
+                        ranked[j]=new('N',strength);
                     }
                 }
                 for(int j=0;j<pages.Count;j++)
@@ -100,7 +100,7 @@ internal sealed partial class ClosedInsertOperation
                     bool same=t.Index.Count(item.identifier).Instances>0;
                     var score=t.Index.Similarity(tags);
                     bool miscellaneous=captions!=null&&captions.Names.TryGetValue(t.Target.Tab,out var name)&&name.Fallback;
-                    ranked[j]=new(strength>0?(same?'B':'T'):same?(hasName?'s':'S'):score.Suitable?'C':miscellaneous?'F':'N',
+                    ranked[j]=new(strength==2?(same?'B':'T'):same?'S':strength==1?'T':score.Suitable?'C':miscellaneous?'F':'N',
                         strength,strength>0?score.Ratio:0m);
                 }
                 for(int j=0;j<pages.Count;j++)

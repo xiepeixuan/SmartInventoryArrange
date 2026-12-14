@@ -145,7 +145,7 @@ internal sealed partial class ClosedInsertOperation
                     if(cells.Count==0)yield break;
                     var mask=new ShapeMask(cells);
                     var tags=InstanceOrderNative.ReadTypeArray(item);
-                    if(caption is {Fallback:false}&&caption.Match(item.identifier,tags)>0)matching++;
+                    if(caption is {Fallback:false}&&caption.Match(item.identifier,tags,item.spritePath)>0)matching++;
                     bool locked=item.contentWindow!=null||item.examineWindow!=null||NativeRules.IsAnchored(item)||
                         RepackProtection.Holds(item)||FixedRules.PreserveGeometry(item)||!admission.AllowsItemMove(item,g,g,()=>board.Charge(12_000));
                     if(!ids.TryAdd(item,actors.Count)||!board.AddItem(actors.Count,p,item.unitCount,mask,x,y))yield break;
@@ -169,13 +169,13 @@ internal sealed partial class ClosedInsertOperation
 
             for(int i=0;i<n;i++)
             {
-                var a=actors[i];bool named=false;
+                var a=actors[i];
                 for(int p=0;p<np;p++)
                 {
                     if(!board.Charge(22_000))yield break;
                     var label=names?.Names.GetValueOrDefault(physical[p].Tab);
-                    int strength=label is {Fallback:false}?label.Match(a.Item.identifier,a.Tags):0;
-                    scratch.FitAt(i,p)=new('N',strength);named|=strength>0;
+                    int strength=label is {Fallback:false}?label.Match(a.Item.identifier,a.Tags,a.Item.spritePath):0;
+                    scratch.FitAt(i,p)=new('N',strength);
                     yield return 0;
                 }
                 for(int p=0;p<np;p++)
@@ -184,7 +184,7 @@ internal sealed partial class ClosedInsertOperation
                     bool same=indices[p].Index.Count(a.Item.identifier).Instances>0;
                     int exact=scratch.FitAt(i,p).NameStrength;
                     var similar=indices[p].Index.Similarity(a.Tags);
-                    scratch.FitAt(i,p)=new(exact>0?(same?'B':'T'):same?(named?'s':'S'):
+                    scratch.FitAt(i,p)=new(exact==2?(same?'B':'T'):same?'S':exact==1?'T':
                         similar.Suitable?'C':label?.Fallback==true?'F':'N',exact,similar.Ratio);
                 }
                 for(int p=0;p<np;p++)
@@ -344,7 +344,7 @@ internal sealed partial class ClosedInsertOperation
             int Suitability(CrossActor a,int p)
             {
                 var label=names?.Names.GetValueOrDefault(physical[p].Tab);
-                if(trusted[p]&&label is {Fallback:false}&&label.Match(a.Item.identifier,a.Tags)>0)return 5;
+                if(trusted[p]&&label is {Fallback:false}&&label.Match(a.Item.identifier,a.Tags,a.Item.spritePath)>0)return 5;
                 var index=indices[p].Index;
                 if(index.Count(a.Item.identifier).Instances>(a.Page==p?1:0))return 4;
                 return index.Similarity(a.Tags).Suitable?3:label?.Fallback==true?2:1;
@@ -470,7 +470,7 @@ internal sealed partial class ClosedInsertOperation
                 foreach(var item in items)
                 {
                     var tags=item.itemTypes;
-                    if(label is {Fallback:false}&&label.Match(item.identifier,tags)>0)matching++;
+                    if(label is {Fallback:false}&&label.Match(item.identifier,tags,item.spritePath)>0)matching++;
                     if(Primary(tags) is not {} category)continue;
                     residentCategories.Add(category);
                     var shape=item.modifiedShape;
@@ -486,14 +486,14 @@ internal sealed partial class ClosedInsertOperation
                 if(dominant==null)continue;
                 foreach(var item in items)
                     if(Primary(item.itemTypes) is {} category&&category!=dominant&&
-                        (!trusted||label==null||label.Match(item.identifier,item.itemTypes)==0))return true;
+                        (!trusted||label==null||label.Match(item.identifier,item.itemTypes,item.spritePath)==0))return true;
             }
             return defaultEmpty&&_request.Items.Any(x=>Primary(x.Item.itemTypes) is {} c&&!residentCategories.Contains(c));
         }
         static int Compare(TabFit a,TabFit b)
         {
-            static int Rank(char layer)=>layer switch{'B'=>8,'T'=>7,'S'=>6,'C'=>5,'E'=>4,'s'=>3,'F'=>2,_=>1};
-            return (Rank(a.Layer),a.NameStrength,a.Ratio).CompareTo((Rank(b.Layer),b.NameStrength,b.Ratio));
+            static int Rank(TabFit fit)=>fit.NameStrength==2?8:fit.Layer switch{'S'=>7,'T'=>6,'C'=>5,'E'=>4,'s'=>3,'F'=>2,_=>1};
+            return (Rank(a),a.NameStrength,a.Ratio).CompareTo((Rank(b),b.NameStrength,b.Ratio));
         }
         static bool Preferred(char layer)=>layer is 'B' or 'T' or 'S' or 'C';
         static string? Primary(IReadOnlyList<string> tags)=>tags.Contains("FIREARM")?"FIREARM":tags.FirstOrDefault();

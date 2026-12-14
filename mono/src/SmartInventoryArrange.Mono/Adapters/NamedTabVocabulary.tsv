@@ -2768,3 +2768,136 @@ item	wire_spool	game-item	ru	Катушка проводов
 item	wire_spooler	game-item	zh	绕线器
 item	wire_spooler	game-item	en	Wire Spooler
 item	wire_spooler	game-item	ru	Намотчик катушек
+# Full captions only: localized and legacy labels; variants share their base ItemId.
+item	1ml_dropper	game-exact	ru	Пипетка (1 мл)
+item	5ml_dropper	game-exact	ru	Пипетка (5 мл)
+item	bottled_water	game-exact	zh	水瓶（标准）
+item	card_pharma	game-exact	zh	名片（药剂师）
+item	cert1	game-exact	zh	鉴定委员会初级证书
+item	cert1	game-exact	en	Appraiser Board Junior Certificate
+item	cert1	game-exact	ru	Сертификат о приёме в Оценочную комиссию
+item	cert2	game-exact	zh	鉴定委员会认证证书
+item	cert2	game-exact	en	Appraiser Board Certificate
+item	cert2	game-exact	ru	Сертификат Оценочной комиссии
+item	cert3	game-exact	zh	鉴定委员会高级认证证书
+item	cert3	game-exact	en	Appraiser Board Senior Certificate
+item	cert3	game-exact	ru	Сертификат старшего оценщика Оценочной комиссии
+item	cert4	game-exact	zh	鉴定委员会大师认证证书
+item	cert4	game-exact	en	Appraiser Board Master Certificate
+item	cert4	game-exact	ru	Сертификат мастера-оценщика Оценочной комиссии
+item	dna_manipulator_module_negative_filter	game-exact	zh	负面特性筛选模组
+item	dna_manipulator_module_negative_filter	game-exact	en	Negative Trait Filter Module
+item	dna_manipulator_module_negative_filter	game-exact	ru	Модуль фильтрации негативных черт
+item	dna_manipulator_module_positive_filter	game-exact	zh	正面特性筛选模组
+item	dna_manipulator_module_positive_filter	game-exact	en	Positive Trait Filter Module
+item	dna_manipulator_module_positive_filter	game-exact	ru	Модуль фильтрации позитивных черт
+item	dna_manipulator_module_precision	game-exact	zh	精准提取模组
+item	dna_manipulator_module_precision	game-exact	en	Precision Extraction Module
+item	dna_manipulator_module_precision	game-exact	ru	Модуль точного извлечения
+item	dna_manipulator_module_stabilizer	game-exact	zh	基因稳定模组
+item	dna_manipulator_module_stabilizer	game-exact	en	Genetic Stabilizer Module
+item	dna_manipulator_module_stabilizer	game-exact	ru	Модуль стабилизации
+item	eel	game-exact	zh	鳗鱼
+item	eel	game-exact	en	Eel
+item	eel	game-exact	ru	Угорь
+item	electric_eel	game-exact	zh	电鳗
+item	electric_eel	game-exact	en	Electric Eel
+item	electric_eel	game-exact	ru	Электрический угорь
+item	energy_credit_hyp	game-exact	zh	超科技能量电池
+item	energy_credit_hyp	game-exact	ru	Аккумулятор (гипертех)
+item	graft_tilapia	game-exact	zh	植皮罗非鱼
+item	graft_tilapia	game-exact	en	Graft Tilapia
+item	graft_tilapia	game-exact	ru	Модифицированная тиляпия
+item	graft_tilapia_fry	game-exact	zh	植皮罗非鱼苗
+item	graft_tilapia_fry	game-exact	en	Graft Tilapia Fry
+item	graft_tilapia_fry	game-exact	ru	Мальки модифицированной тиляпии
+item	graft_tilapia_roe	game-exact	zh	植皮罗非鱼卵
+item	graft_tilapia_roe	game-exact	en	Graft Tilapia Roe
+item	graft_tilapia_roe	game-exact	ru	Икра модифицированной тиляпии
+item	gutter_tilapia	game-exact	zh	阴沟罗非鱼
+item	gutter_tilapia	game-exact	en	Gutter Tilapia
+item	gutter_tilapia	game-exact	ru	Канализационная тиляпия
+item	gutter_tilapia_fry	game-exact	zh	阴沟罗非鱼苗
+item	gutter_tilapia_fry	game-exact	en	Gutter Tilapia Fry
+item	gutter_tilapia_fry	game-exact	ru	Мальки канализационной тиляпии
+item	gutter_tilapia_roe	game-exact	zh	阴沟罗非鱼卵
+item	gutter_tilapia_roe	game-exact	en	Gutter Tilapia Roe
+item	gutter_tilapia_roe	game-exact	ru	Икра канализационной тиляпии
+item	hypertech_bay	game-exact	ru	Шкаф (гипертех)
+item	large_bottled_water	game-exact	zh	水瓶（大号）
+item	liquid_luck	game-exact	zh	好运水
+item	lou_bomb	game-exact	zh	塑性炸药（已激活）
+item	lou_bomb	game-exact	ru	Взведённая пластичная взрывчатка
+item	lou_locker	game-exact	zh	卢的储物柜
+item	lou_locker	game-exact	en	Lou's Locker
+item	lou_locker	game-exact	ru	Шкафчик Лу
+item	lou_old_orders	game-exact	zh	共和国的旧军令
+item	lou_old_orders	game-exact	ru	Старый приказ
+item	mind_reprogrammer	game-exact	zh	心智重编仪
+item	mind_reprogrammer	game-exact	ru	Программатор сознания
+item	mini_bottle	game-exact	zh	水瓶（微型）
+item	mirage_generator	game-exact	zh	Mirage Projector
+item	mirage_generator	game-exact	en	Mirage Projector
+item	mirage_generator	game-exact	ru	Mirage Projector
+item	plant_dna_disk	game-exact	zh	DNA数据盘
+item	plant_dna_disk	game-exact	en	DNA Data Disk
+item	plant_dna_disk	game-exact	ru	Диск для записи генетических данных
+item	plant_dna_manipulator	game-exact	zh	DNA编辑器
+item	plant_dna_manipulator	game-exact	en	DNA Manipulator
+item	plant_dna_manipulator	game-exact	ru	Редактор ДНК
+item	printer_chip_box_cutter	game-exact	zh	3D打印机芯片（美工刀×3）
+item	printer_chip_box_cutter	game-exact	en	3D Printer Chip (x3 Box Cutter)
+item	printer_chip_box_cutter	game-exact	ru	Чип для 3D-принтера (3 канцелярских ножа)
+item	printer_chip_combat_knife	game-exact	zh	3D打印机芯片（战斗匕首×5）
+item	printer_chip_combat_knife	game-exact	en	3D Printer Chip (x5 Combat Knife)
+item	printer_chip_combat_knife	game-exact	ru	Чип для 3D-принтера (5 боевых ножей)
+item	printer_chip_combat_machete	game-exact	zh	3D打印机芯片（战斗砍刀×3）
+item	printer_chip_combat_machete	game-exact	en	3D Printer Chip (x3 Combat Machete)
+item	printer_chip_combat_machete	game-exact	ru	Чип для 3D-принтера (3 боевых мачете)
+item	printer_chip_small_bottle	game-exact	zh	3D打印机芯片（x6 小号塑料瓶）
+item	rev_codeword	game-exact	zh	暗号清单
+item	rev_codeword	game-exact	en	Codeword List
+item	rev_codeword	game-exact	ru	Список кодовых слов
+item	self_refilling_neuroactive_perfume	game-exact	zh	“同步”神经活性香水（自动补充型）
+item	self_refilling_neuroactive_perfume	game-exact	ru	Самопополняемые нейроактивные духи SYNC
+item	sign_firearm	game-exact	ru	Неоновая вывеска «Огнестрел»
+item	sign_firearm_heavy	game-exact	ru	Неоновая вывеска «Крупнокалиберный огнестрел»
+item	sign_ruined_machine	game-exact	zh	废料客霓虹灯牌
+item	sign_ruined_machine	game-exact	en	Junker Neon Sign
+item	sign_ruined_machine	game-exact	ru	Неоновая вывеска «Старьёвщик»
+item	small_bottled_water	game-exact	zh	水瓶（小号）
+item	storage_bay_expansion_kit	game-exact	ru	Набор расширения отсеков для хранения
+item	storage_coordinator	game-exact	zh	仓储管理器
+item	storage_coordinator	game-exact	ru	Координатор хранения
+item	sturgeon	game-exact	zh	鲟鱼
+item	sturgeon	game-exact	en	Sturgeon
+item	sturgeon	game-exact	ru	Осётр
+item	tilapia	game-exact	zh	罗非鱼
+item	tilapia	game-exact	en	Tilapia
+item	tilapia	game-exact	ru	Тиляпия
+item	tilapia_fry	game-exact	zh	罗非鱼苗
+item	tilapia_fry	game-exact	en	Tilapia Fry
+item	tilapia_fry	game-exact	ru	Мальки тиляпии
+item	tilapia_roe	game-exact	zh	罗非鱼卵
+item	tilapia_roe	game-exact	en	Tilapia Roe
+item	tilapia_roe	game-exact	ru	Икра тиляпии
+item	turbo_booster_hypertech	game-exact	ru	Турбоусилитель (гипертех)
+item	tutorial_page	game-exact	zh	Title
+item	tutorial_page	game-exact	en	Title
+item	tutorial_page	game-exact	ru	Title
+item	water_jug	game-exact	zh	水桶
+item	cert1	legacy-exact	en	Appraisal Board Junior Certificate
+item	cert2	legacy-exact	en	Appraisal Board Certificate
+item	cert3	legacy-exact	en	Appraisal Board Senior Certificate
+item	cert4	legacy-exact	en	Appraisal Board Master Certificate
+item	nutrifruit	variant:nutrifruit_s	zh	小型营养果
+item	nutrifruit	variant:nutrifruit_s	en	Small Nutrifruit
+item	nutrifruit	variant:nutrifruit_s	ru	Нутрифрукты (немного)
+item	nutrifruit	variant:nutrifruit_s	zh	小营养果
+item	nutrifruit	variant:nutrifruit_l	zh	大型营养果
+item	nutrifruit	variant:nutrifruit_l	en	Large Nutrifruit
+item	nutrifruit	variant:nutrifruit_l	ru	Нутрифрукты (много)
+item	nutrifruit	variant:nutrifruit_l	zh	大营养果
+item	nutrifruit	variant:nutrifruit_xl	zh	巨型营养果
+item	nutrifruit	variant:nutrifruit_xl	en	Huge Nutrifruit
+item	nutrifruit	variant:nutrifruit_xl	ru	Нутрифрукты (очень много)

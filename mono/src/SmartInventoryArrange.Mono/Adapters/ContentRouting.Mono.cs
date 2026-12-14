@@ -341,12 +341,18 @@ internal sealed partial class ClosedInsertOperation
             {
                 check();
                 long directCeiling=ledger.Used+perGroup;
+                // An incoming reservation is not a pre-existing resident. If two
+                // instances have no category in common, don't let the first create
+                // an artificial S on the second one's category decision.
+                bool distinct=names!=null&&group.Items.Length>1&&group.Items.Skip(1)
+                    .Any(x=>!x.Item.itemTypes.Any(tag=>group.Items[0].Item.itemTypes.Contains(tag)));
+                var deferred=distinct?new List<(PageContentIndex Profile,Landing Step)>():null;
                 var batches=names==null?new[]{group.Items}:group.Items.Select(i=>new[]{i});
                 foreach(var batch in batches)
                 {
                     var itemTags=batch.ToDictionary(i=>i.Item,i=>InstanceOrderNative.ReadTypeArray(i.Item));
                     var tags=itemTags.Values.SelectMany(t=>t).Distinct(StringComparer.Ordinal).ToArray();
-                    var options=NamedTabPreference.Rank(group.Id,tags,rankedTabs,names).ToArray();
+                    var options=NamedTabPreference.Rank(group.Id,tags,rankedTabs,names,names==null?null:batch[0].Item.spritePath).ToArray();
                     if(options.Length==0)continue;
                     var incoming=batch.Select(i=>new Incoming(i,InventoryTransaction.CaptureInsertGeometryModel(i.Item,i.Id,_request.DefaultOrientation),i.Amount)).ToArray();
                     foreach(var (match,layer) in options)
@@ -370,11 +376,19 @@ internal sealed partial class ClosedInsertOperation
                         {
                             var item=action.Incoming.Item.Item;
                             direct.Add((action,layer));reserved.Add(item);routedTags.Add(item,itemTags[item]);
-                            if(action.Pose is {} pose)tab.Index.Add(item.identifier,action.Units,pose.Mask.Area,itemTags[item]);
+                            if(action.Pose is {} pose)
+                            {
+                                if(deferred==null)tab.Index.Add(item.identifier,action.Units,pose.Mask.Area,itemTags[item]);
+                                else deferred.Add((tab.Index,action));
+                            }
                         }
                         break;
-    }
+                    }
                 }
+                if(deferred!=null)
+                    foreach(var (profile,step) in deferred)
+                        if(step.Pose is {} occupied)
+                            profile.Add(group.Id,step.Units,occupied.Mask.Area,routedTags[step.Incoming.Item.Item]);
             }
         }
         IEnumerable<int> ReceiveNative()
@@ -421,8 +435,8 @@ internal sealed partial class ClosedInsertOperation
     {
         if(captions==null||original.Tab==proposed.Tab)return true;
         var id=item.identifier;
-        var from=NamedTabPreference.Tier(captions.Names[original.Tab],id,tags,original.Grid.childItems.Any(x=>x.identifier==id));
-        var to=NamedTabPreference.Tier(captions.Names[proposed.Tab],id,tags,proposed.Grid.childItems.Any(x=>x.identifier==id));
+        var from=NamedTabPreference.Tier(captions.Names[original.Tab],id,tags,original.Grid.childItems.Any(x=>x.identifier==id),item.spritePath);
+        var to=NamedTabPreference.Tier(captions.Names[proposed.Tab],id,tags,proposed.Grid.childItems.Any(x=>x.identifier==id),item.spritePath);
         return to>=from;
     }
 

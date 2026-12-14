@@ -22,9 +22,10 @@ internal readonly record struct Rank(long Units,long Same,long Name,long Similar
     public int CompareTo(Rank a)
     {
         int c=Units.CompareTo(a.Units);if(c!=0)return c;
+        c=(ExactBoth+ExactName).CompareTo(a.ExactBoth+a.ExactName);if(c!=0)return c;
         c=Both.CompareTo(a.Both);if(c!=0)return c;
-        c=Name.CompareTo(a.Name);if(c!=0)return c;
         c=Same.CompareTo(a.Same);if(c!=0)return c;
+        c=Name.CompareTo(a.Name);if(c!=0)return c;
         c=ExactBoth.CompareTo(a.ExactBoth);if(c!=0)return c;
         c=ExactName.CompareTo(a.ExactName);if(c!=0)return c;
         c=BothSimilarity.CompareTo(a.BothSimilarity);if(c!=0)return c;

@@ -114,28 +114,10 @@ internal sealed partial class ClosedInsertOperation
                 if(!preferred&&!reuseOrder&&suggestedTabs!=null)
                     suggestedTabs[item]=_scope.NativeOrder.FirstOrDefault(t=>ReferenceEquals(t.Grid,preferredGrid))?.Tab??0;
                 var targets=new List<(int Tab,char Layer)>();
-                // Historically a mixed, unmatched batch went back to same-item
-                // priority. Keep that preference against a broad category, but
-                // never override a specific product name on either page.
-                if(mixed&&preferred&&original.Layer=='T'&&
-                    direct.All(x=>x.Landing.Incoming.Item.Item.identifier==item.identifier)&&
-                    original.Landing.Page.Target.Grid.childItems.All(r=>r.identifier!=item.identifier))
-                {
-                    var tags=InstanceOrderNative.ReadTypeArray(item);
-                    var title=names![original.Landing.Page.Target.Tab];
-                    if(title.Match(item.identifier,tags)==1&&
-                        !title.Tags.Any(tag=>tags.Contains(tag)&&PageContentIndex.Weight(tag)==PageContentIndex.SpecificWeight))
-                        foreach(var tab in PageContentIndex.Rank(item.identifier,tags,known).Same)
-                        {
-                            var label=names[tab.Tab];
-                            if(label.Items.Length==0&&label.Tags.Length>0&&!label.Fallback&&label.Match(item.identifier,tags)==0)
-                                targets.Add((tab.Tab,'S'));
-                        }
-                }
                 if(preferred)targets.Add((original.Landing.Page.Target.Tab,original.Layer));
                 bool pinned=preferred&&(!repair||conflicts!=null&&!conflicts.Contains(item));
                 if((repair&&preferred&&!pinned)||(mixed&&!preferred))
-                    foreach(var (match,layer) in NamedTabPreference.Rank(item.identifier,InstanceOrderNative.ReadTypeArray(item),known,names))
+                    foreach(var (match,layer) in NamedTabPreference.Rank(item.identifier,InstanceOrderNative.ReadTypeArray(item),known,names,item.spritePath))
                         if(!targets.Any(t=>t.Tab==match.Tab))targets.Add((match.Tab,layer));
                 if(repair||!preferred)
                     foreach(var tab in _scope.NativeOrder.OrderByDescending(t=>reuseOrder?t.Tab==hint:ReferenceEquals(t.Grid,preferredGrid)))

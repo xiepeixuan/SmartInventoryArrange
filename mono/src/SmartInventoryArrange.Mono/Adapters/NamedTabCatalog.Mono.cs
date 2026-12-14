@@ -15,9 +15,12 @@ internal sealed class NamedTabCatalog
         // for routing. Generic UI filters must not attract unrelated items.
         internal string? DisplayCategory { get; init; }
         internal bool Useful=>Fallback||Items.Length!=0||Tags.Length!=0;
-        internal int Match(string id,IReadOnlyList<string> tags)
+        // Some sizes share one ItemId. The optional qualifier is read from the actual
+        // instance, not inferred from count, contents, translated strings or orientation.
+        internal string? Variant { get; init; }
+        internal int Match(string id,IReadOnlyList<string> tags,string? sprite=null)
         {
-            if(Array.IndexOf(Items,id)>=0)return 2;
+            if(Array.IndexOf(Items,id)>=0&&(Variant==null||Variant==sprite))return 2;
             for(int i=0;i<Tags.Length;i++)
                 for(int j=0;j<tags.Count;j++)
                     if(Tags[i]==tags[j])return 1;
@@ -35,6 +38,8 @@ internal sealed class NamedTabCatalog
     private static readonly string[] CategoryModifiers=
         {"备用","備用","备份","備份","储备","儲備","存放","库存","庫存","专用","專用"};
     private readonly Dictionary<char,(string Text,Word Entry)[]> _words;
+    private readonly Dictionary<string,HashSet<string>> _exact=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,Name> _variants=new(StringComparer.Ordinal);
     private readonly HashSet<string> _moduleCaptions=new(StringComparer.Ordinal);
     private readonly Dictionary<string,string> _labels=new(StringComparer.Ordinal);
     internal static NamedTabCatalog Default=>Embedded.Value;
@@ -64,6 +69,18 @@ internal sealed class NamedTabCatalog
             if(cells.Length!=5||cells[0] is not ("item" or "category" or "fallback"))
                 throw new FormatException("Invalid named tab vocabulary row.");
             string text=Normalize(cells[4]);
+            if(cells[2].StartsWith("variant:",StringComparison.Ordinal))
+            {
+                _variants[text]=new(new[]{cells[1]},Array.Empty<string>(),false){Variant=cells[2].Substring(8)};
+                continue;
+            }
+            if(cells[2] is "game-exact" or "legacy-exact")
+            {
+                // New full names must not introduce category matches inside unrelated captions.
+                if(!_exact.TryGetValue(text,out var set))_exact.Add(text,set=new(StringComparer.Ordinal));
+                set.Add(cells[1]);
+                continue;
+            }
             if(cells[2]=="game-category")
             {
                 _labels[text]=cells[1];
@@ -131,6 +148,7 @@ internal sealed class NamedTabCatalog
     {
         string text=Normalize(caption??"");
         if(IsDefault(text))return Name.Empty;
+        if(_variants.TryGetValue(text,out var variant))return variant;
         if(_labels.TryGetValue(text,out var label)&&IsFilter(label))
         {
             // Only the verbatim UI caption is a category; never tokenize the filter.
@@ -139,6 +157,7 @@ internal sealed class NamedTabCatalog
             return Name.Empty with{DisplayCategory=label};
         }
         var ids=new HashSet<string>(StringComparer.Ordinal);
+        if(_exact.TryGetValue(text,out var products))ids.UnionWith(products);
         var tags=new HashSet<string>(StringComparer.Ordinal);
         bool fallback=false,unknown=false;
         for(int i=0;i<text.Length;)
@@ -227,16 +246,16 @@ internal sealed class NamedTabCatalog
 
 internal static class NamedTabPreference
 {
-    internal enum NameTier { Other, ConflictingSame, Category, CompatibleSame, Specific }
-    internal static NameTier Tier(NamedTabCatalog.Name name,string id,IReadOnlyList<string> tags,bool same)
+    internal enum NameTier { Other, Category, Same, Specific }
+    internal static NameTier Tier(NamedTabCatalog.Name name,string id,IReadOnlyList<string> tags,bool same,string? sprite=null)
     {
-        int strength=name.Fallback?0:name.Match(id,tags);
+        int strength=name.Fallback?0:name.Match(id,tags,sprite);
         if(strength==2)return NameTier.Specific;
-        if(same)return !name.Fallback&&(!name.Useful||strength==1)?NameTier.CompatibleSame:NameTier.ConflictingSame;
+        if(same)return NameTier.Same;
         return strength==1?NameTier.Category:NameTier.Other;
     }
     internal static IEnumerable<(PageContentIndex.RankedTab Tab,char Layer)> Rank(string id,IReadOnlyList<string> tags,
-        IReadOnlyList<(int Tab,PageContentIndex Index)> pages,IReadOnlyDictionary<int,NamedTabCatalog.Name>? names)
+        IReadOnlyList<(int Tab,PageContentIndex Index)> pages,IReadOnlyDictionary<int,NamedTabCatalog.Name>? names,string? sprite=null)
     {
         var (same,similar)=PageContentIndex.Rank(id,tags,pages);
         if(names==null)
@@ -247,7 +266,7 @@ internal static class NamedTabPreference
         }
         var named=pages.Select((p,n)=>(Rank:new PageContentIndex.RankedTab(p.Tab,n,p.Index.Count(id).Instances,p.Index.Similarity(tags)),
             Name:names[p.Tab])).ToArray();
-        var titles=named.Where(x=>!x.Name.Fallback).Select(x=>(x.Rank,Strength:x.Name.Match(id,tags)))
+        var titles=named.Where(x=>!x.Name.Fallback).Select(x=>(x.Rank,Strength:x.Name.Match(id,tags,sprite)))
             .Where(x=>x.Strength!=0).OrderByDescending(x=>x.Rank.Same!=0)
             .ThenByDescending(x=>x.Rank.Score.Ratio).ThenBy(x=>x.Rank.NativeRank).ToArray();
         var emitted=new HashSet<int>();
@@ -255,19 +274,12 @@ internal static class NamedTabPreference
         // T1: specific names can still direct an item away from a same-ID page.
         foreach(var x in titles)
             if(x.Strength==2&&emitted.Add(x.Rank.Tab))yield return (x.Rank,'T');
-        // S+: keep a type together if the existing page is neutral or describes it.
-        foreach(var tab in same)
-        {
-            var name=names[tab.Tab];
-            if(Tier(name,id,tags,true)==NameTier.CompatibleSame&&emitted.Add(tab.Tab))
-                yield return (tab,'S');
-        }
-        // T2: the category only outranks same-ID pages with a conflicting or fallback caption.
-        foreach(var x in titles)
-            if(x.Strength==1&&emitted.Add(x.Rank.Tab))yield return (x.Rank,'T');
-        // Any remaining same-ID page is S−. Exact and compatible pages were emitted above.
+        // S: every existing same-ID page precedes category titles, including
+        // pages with unrelated product names, neutral labels or fallback labels.
         foreach(var tab in same)
             if(emitted.Add(tab.Tab))yield return (tab,'S');
+        foreach(var x in titles)
+            if(x.Strength==1&&emitted.Add(x.Rank.Tab))yield return (x.Rank,'T');
         foreach(var tab in similar)
             if(emitted.Add(tab.Tab))yield return (tab,'C');
         foreach(var tab in named)
