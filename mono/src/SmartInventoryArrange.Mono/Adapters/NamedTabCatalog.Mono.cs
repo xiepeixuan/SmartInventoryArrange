@@ -21,6 +21,9 @@ internal sealed class NamedTabCatalog
         internal int Match(string id,IReadOnlyList<string> tags,string? sprite=null)
         {
             if(Array.IndexOf(Items,id)>=0&&(Variant==null||Variant==sprite))return 2;
+            // This directory entry has only the broad WEAPON type. Match its
+            // specific tab category without changing native types or admission.
+            if(id=="stun_gun"&&Array.IndexOf(Tags,"FIREARM")>=0)return 1;
             for(int i=0;i<Tags.Length;i++)
                 for(int j=0;j<tags.Count;j++)
                     if(Tags[i]==tags[j])return 1;

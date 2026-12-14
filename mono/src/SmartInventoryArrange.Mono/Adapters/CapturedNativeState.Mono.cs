@@ -62,7 +62,7 @@ internal sealed class CapturedOrder
     private bool SameOrderValues(CapturedOrder other)=>_value==other._value&&Bits(_value.Purity)==Bits(other._value.Purity)&&
         Bits(_value.ChemicalContamination)==Bits(other._value.ChemicalContamination)&&Bits(_value.PhysicalContamination)==Bits(other._value.PhysicalContamination);
     internal bool SameValues(CapturedOrder other)=>SameOrderValues(other)&&_features.SequenceEqual(other._features);
-    // The caller has already proved the full native feature list delta. This
+    // The caller has already proved the exact native premium delta. This
     // also requires every other value in the existing guard to remain exact.
     internal bool SameWithoutAddedMarkup(CapturedOrder more,string identifier)
     {
