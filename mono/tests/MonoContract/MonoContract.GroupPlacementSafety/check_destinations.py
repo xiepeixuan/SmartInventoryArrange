@@ -11,8 +11,19 @@ import check_coverage as coverage
 from check_coverage import require
 from destination_oracle import CAPTIONS, read_frozen, target
 
-# No reviewed destination losses. A coverage exception is not a page exception.
-APPROVED = {}
+# Only reviewed ticket transitions, never the rest of a drag or a coverage exception.
+APPROVED = {
+    ("name1-exp0", "hidden:71:2", "1:galaxy_blend", "4", "2"): "与 printer_plastic 交换预留，实收从 9 件增至 10 件（实验关）",
+    ("name1-exp0", "hidden:71:2", "4:printer_plastic", "2", "4"): "与 galaxy_blend 交换预留，拼出第十件的空位（实验关）",
+    ("name1-exp0", "hidden:2:2", "2:glock_receiver", "3", "2"): "保留武器库1的明确命中，不为 N 清空 T（实验关）",
+    ("name1-exp0", "hidden:21:2", "4:smg", "2", "1"): "武器库1 明确匹配，保持 T 而非 N（实验关）",
+    ("name1-exp0", "hidden:96:2", "7:processed_meat", "2", "1"): "吃喝明确匹配食物，保持 T 而非 N（实验关）",
+    ("name1-exp1", "hidden:71:2", "1:galaxy_blend", "4", "2"): "与 printer_plastic 交换预留，实收从 9 件增至 10 件（实验开）",
+    ("name1-exp1", "hidden:71:2", "4:printer_plastic", "2", "4"): "与 galaxy_blend 交换预留，拼出第十件的空位（实验开）",
+    ("name1-exp1", "hidden:2:2", "2:glock_receiver", "3", "2"): "保留武器库1的明确命中，不为 N 清空 T（实验开）",
+    ("name1-exp1", "hidden:21:2", "4:smg", "2", "1"): "武器库1 明确匹配，保持 T 而非 N（实验开）",
+    ("name1-exp1", "hidden:96:2", "7:processed_meat", "2", "1"): "吃喝明确匹配食物，保持 T 而非 N（实验开）",
+}
 TYPES = ("combat_knife", "handmade_pistol", "heavy_pistol_ammo", "salve")
 STOCK = ("empty", "both", "left", "right", "rightGun", "stray", "same")
 BATCH = ("0", "1", "2", "012", "210", "03", "30")

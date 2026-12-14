@@ -8,7 +8,7 @@ import re
 
 LANGS = ("zh", "en", "ru")
 # UI selectors and bare generic captions are labels, not routing preferences.
-NEUTRAL = {"ALL_TYPE", "ALL_TYPE_EXCEPT_CONTRABAND", "STORAGE", "MODULE", "NODE",
+NEUTRAL = {"ALL_TYPE", "ALL_TYPE_EXCEPT_CONTRABAND", "STORAGE", "NODE",
            "MODDABLE", "RESTRICTED_1", "RESTRICTED_2", "RESTRICTED_3"}
 
 

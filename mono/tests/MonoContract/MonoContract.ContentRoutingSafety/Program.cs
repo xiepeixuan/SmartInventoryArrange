@@ -988,8 +988,16 @@ public static class ContentRoutingChecks
                     Need(suffixOnly.Parse("食"+suffix+modifier+"2").Tags.SequenceEqual(new[]{"FOOD"}),"modified suffix "+suffix+modifier);
                     Need(!suffixOnly.Parse("食"+suffix+modifier+"灯").Useful,"no partial modified suffix "+suffix+modifier);
                 }
-                foreach(var label in new[]{"储藏","Storage","Cold Storage","Module","Modules","Node","Moddable",
-                    "Restricted I","Restricted II","Restricted III","一级管制","二级管制","三级管制","Хранилище","Модули","Узел","Можно модифицировать"})
+                foreach(var label in new[]{"模组","Modules","Модули"})
+                {
+                    var name=parser.Parse(label);
+                    Need(name.Match("probe",new[]{"MODULE"})==1&&name.Match("probe",new[]{"NODE"})==0&&
+                        name.DisplayCategory=="MODULE","whole official module label is T2: "+label);
+                    foreach(string longer in new[]{label+"2",label+" QXZV","QXZV "+label,label+"!"})
+                        Need(!parser.Parse(longer).Tags.Contains("MODULE"),"no generic module substring: "+longer);
+                }
+                foreach(var label in new[]{"储藏","Storage","Cold Storage","Module","Node","Moddable",
+                    "Restricted I","Restricted II","Restricted III","一级管制","二级管制","三级管制","Хранилище","Узел","Можно модифицировать"})
                     Need(!parser.Parse(label).Useful,"general category is not a page name: "+label);
                 foreach(var label in new[]{"容器","背包","Containers","Backpacks","Рюкзаки","Контейнеры"})
                     Need(parser.Parse(label).Tags.Contains("STORAGE"),"explicit storage alias "+label);
