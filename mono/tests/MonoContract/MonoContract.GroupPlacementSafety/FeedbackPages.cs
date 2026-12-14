@@ -15,17 +15,22 @@ public static class ScopeProfiles
     {
         const string key = "ArrangeShortcutScope";
         if (ModHelper.ConfigRoot != null) throw new Exception("In-memory profiles required");
+        ModHelper.LegacyProfileFixture = false;
         foreach (string? saved in new string?[] { null, "AllOpen", "UnderMouse" })
         {
-            var config = new ModConfig("scope-probe");
+            ModHelper.Configs.Clear();
+            var config = ModHelper.GetConfig("smart_inventory_arrange");
             if (saved != null) config.Saved[key] = saved;
-            SettingsRuntime.Initialize(config);
+            var mod = new SmartArrangeMonoMod();
+            mod.Init(new());
+            mod.OnEnable();
             string expected = saved ?? "AllOpen";
             if (SettingsRuntime.ShortcutScope.ToString() != expected) throw new Exception("Scope changed on load");
             var unrelated = (ConfigEntry<bool>)config.Entries["ShowReleaseNotices"];
             unrelated.Set(!unrelated.Value);
             if (config.Saved[key] != expected) throw new Exception("Scope changed on unrelated save");
             Console.WriteLine($"SCOPE {saved ?? "absent"} -> {SettingsRuntime.ShortcutScope} -> {config.Saved[key]}");
+            mod.OnDisable();
         }
         Console.WriteLine("SCOPE_PROFILES PASS 3");
         return 0;
